@@ -4,6 +4,7 @@ import {
   type LatLng,
   type Route,
   type RouteKind,
+  type RoutePreference,
   type WalkTarget,
 } from "@shared/schemas/route";
 import type { Graph } from "./graph";
@@ -16,8 +17,9 @@ import type { Graph } from "./graph";
  *     length × (1 + β × (1 − shade)) × penalty
  *
  * β = 0 is the plain shortest route; a bigger β walks further to stay in the
- * shade. `penalty` makes already-used streets dearer, so alternatives and
- * loops find other streets. A* with straight-line distance as the guide is
+ * shade. In winter mode (preference "sun") the same search runs on
+ * sun = 1 − shade, so it walks further to stay in the sun. `penalty` makes
+ * already-used streets dearer, so alternatives and loops find other streets. A* with straight-line distance as the guide is
  * exact, because no street costs less than its length.
  */
 
@@ -58,8 +60,14 @@ export function edgeCost(
   shade: number,
   beta: number,
   penalty = 1,
+  preference: RoutePreference = "shade",
 ) {
-  return length * (1 + beta * (1 - shade)) * penalty;
+  return length * (1 + beta * (1 - wanted(shade, preference))) * penalty;
+}
+
+/** The share of an edge, or a route, that is what the walker wants: 0 to 1. */
+export function wanted(shade: number, preference: RoutePreference) {
+  return preference === "sun" ? 1 - shade : shade;
 }
 
 /**
@@ -72,6 +80,7 @@ export function findPath(
   goal: number,
   beta: number,
   penalty?: Float32Array,
+  preference: RoutePreference = "shade",
 ): Path | null {
   if (start === goal) return { nodes: [start], edges: [] };
   const n = graph.size;
@@ -99,6 +108,7 @@ export function findPath(
           graph.shade[e],
           beta,
           penalty ? penalty[e] : 1,
+          preference,
         );
       if (c < cost[next]) {
         cost[next] = c;
@@ -153,19 +163,20 @@ function isNew(graph: Graph, found: Path[], path: Path, limit: number) {
   return found.every((other) => overlap(graph, other, path) <= limit);
 }
 
-/** Two to four routes from A to B, shadiest first. */
+/** Two to four routes from A to B, shadiest (or, for "sun", sunniest) first. */
 export function routeToDestination(
   graph: Graph,
   from: LatLng,
   to: LatLng,
   countTrees: (route: Route) => number = () => 0,
+  preference: RoutePreference = "shade",
 ): Route[] {
   const start = snap(graph, from);
   const goal = snap(graph, to);
   const found: Path[] = [];
 
   for (const beta of DESTINATION_BETAS) {
-    const path = findPath(graph, start, goal, beta);
+    const path = findPath(graph, start, goal, beta, undefined, preference);
     if (
       path &&
       path.edges.length > 0 &&
@@ -181,24 +192,28 @@ export function routeToDestination(
   const penalty = new Float32Array(graph.edgeCount).fill(1);
   for (let tries = 0; found.length < 2 && tries < 3; tries++) {
     for (const path of found) addPenalty(penalty, path, ALTERNATIVE_PENALTY);
-    const path = findPath(graph, start, goal, 2, penalty);
+    const path = findPath(graph, start, goal, 2, penalty, preference);
     if (path && isNew(graph, found, path, SAME_ROUTE_OVERLAP)) found.push(path);
   }
 
-  const measured = found.map((path) => ({ path, ...measure(graph, path) }));
+  const measured = found.map((path) => {
+    const m = measure(graph, path);
+    return { path, ...m, share: wanted(m.shade, preference) };
+  });
   const fastest = measured.reduce((a, b) => (b.length < a.length ? b : a));
-  measured.sort((a, b) => b.shade - a.shade || a.length - b.length);
+  measured.sort((a, b) => b.share - a.share || a.length - b.length);
+  const best: RouteKind = preference === "sun" ? "sunniest" : "shadiest";
 
   return measured.map((m, i) => {
     const kind: RouteKind =
-      i === 0 ? "shadiest" : m === fastest ? "fastest" : "balanced";
+      i === 0 ? best : m === fastest ? "fastest" : "balanced";
     return toRoute(graph, m.path, kind, `d${i}`, countTrees);
   });
 }
 
 /**
  * Up to three loops of about the target length that start and end at
- * `from`, shadiest first.
+ * `from`, shadiest (or, for "sun", sunniest) first.
  *
  * Each loop is a triangle: out to a point in one direction, across to a
  * second point, and home, with the streets already walked made dearer so
@@ -209,22 +224,27 @@ export function freeWalk(
   from: LatLng,
   target: WalkTarget,
   countTrees: (route: Route) => number = () => 0,
+  preference: RoutePreference = "shade",
 ): Route[] {
   const start = snap(graph, from);
-  const wanted = targetToMeters(target);
-  const candidates: { path: Path; length: number; shade: number }[] = [];
+  const goal = targetToMeters(target);
+  const candidates: { path: Path; length: number; share: number }[] = [];
 
   for (let k = 0; k < LOOP_BEARINGS; k++) {
     const bearing = (2 * Math.PI * k) / LOOP_BEARINGS;
     // Streets are not straight lines: about 1.2 × the straight distance.
-    let side = wanted / 3.6;
+    let side = goal / 3.6;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const loop = triangle(graph, start, bearing, side);
+      const loop = triangle(graph, start, bearing, side, preference);
       if (!loop) break;
       const m = measure(graph, loop);
-      const ratio = wanted / m.length;
+      const ratio = goal / m.length;
       if (Math.abs(1 - ratio) <= LOOP_TOLERANCE) {
-        candidates.push({ path: loop, ...m });
+        candidates.push({
+          path: loop,
+          length: m.length,
+          share: wanted(m.shade, preference),
+        });
         break;
       }
       side *= ratio;
@@ -234,8 +254,8 @@ export function freeWalk(
   // The closest to the asked length wins ties; then drop near-copies.
   candidates.sort(
     (a, b) =>
-      b.shade - a.shade ||
-      Math.abs(a.length - wanted) - Math.abs(b.length - wanted),
+      b.share - a.share ||
+      Math.abs(a.length - goal) - Math.abs(b.length - goal),
   );
   const chosen: Path[] = [];
   for (const c of candidates) {
@@ -248,7 +268,13 @@ export function freeWalk(
   );
 }
 
-function triangle(graph: Graph, start: number, bearing: number, side: number) {
+function triangle(
+  graph: Graph,
+  start: number,
+  bearing: number,
+  side: number,
+  preference: RoutePreference,
+) {
   const corner = (angle: number) => {
     const lng = graph.lng[start] + (Math.sin(angle) * side) / graph.mPerDegLng;
     const lat = graph.lat[start] + (Math.cos(angle) * side) / 111_320;
@@ -265,7 +291,7 @@ function triangle(graph: Graph, start: number, bearing: number, side: number) {
     [a, b],
     [b, start],
   ]) {
-    const leg = findPath(graph, p, q, LOOP_BETA, penalty);
+    const leg = findPath(graph, p, q, LOOP_BETA, penalty, preference);
     if (!leg) return null;
     addPenalty(penalty, leg, LOOP_PENALTY);
     legs.push(leg);

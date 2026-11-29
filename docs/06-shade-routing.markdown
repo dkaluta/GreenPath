@@ -6,9 +6,10 @@ from, and why it is built this way. Status: **approved and built**
 
 ## What the feature needs
 
-- `POST /api/routes`: two to four walking routes, shadiest first, either **to a
-  destination** or as a **free walk** of a chosen length (steps, distance or
-  time) that starts and ends where you are.
+- `POST /api/routes`: two to four walking routes, shadiest first (sunniest first
+  in [winter mode](#winter-mode)), either **to a destination** or as a **free
+  walk** of a chosen length (steps, distance or time) that starts and ends where
+  you are.
 - `GET /api/trees?bbox=`: the street trees in the map view.
 - It all runs on Cloudflare Workers: no file system, no native packages, about
   10ms of CPU per request on the free plan (the paid plan allows far more).
@@ -195,6 +196,31 @@ origin against its quadkey so the pixels line up, and caches the window in
   request rounded to about 10 m). The CPU per request fits the free plan's 10
   ms; if it ever stops fitting, the ways out are the paid plan, fewer variants,
   or the Cache API.
+
+### Winter mode
+
+On cold days a sunny street is the pleasant one, so the person can flip the
+router to seek the sun instead.
+
+- **The setting.** "מצב חורף" (Winter mode) in the app menu, next to the light
+  and dark theme. It is kept on the device in `localStorage` under
+  `greenpath.winter` (`client/lib/winter.ts`). From November to February the
+  home screen suggests it once a season, with "turn on" and "not now"; either
+  answer is remembered under `greenpath.winterHint`. It never turns itself on.
+- **The request.** Both kinds of `POST /api/routes` take
+  `"preference": "shade" | "sun"`, `"shade"` by default, so older clients are
+  unchanged. The answer echoes it as `preference`, and the cache key includes
+  it.
+- **The cost.** No new data: the same search runs on sun = 1 − shade per edge,
+  so the weight becomes `length × (1 + β × shade) × penalty`. Routes and loops
+  are sorted by sun share, sunniest first; the first is labelled `sunniest`
+  instead of `shadiest`. `shade` on each route is still the shaded share, so the
+  client shows `1 − shade` as "% בשמש".
+- **The screens.** The route options say "הכי שמשי" and "40% בשמש", the free
+  walk title becomes "סיבובים בשמש", and on the map the chosen route's sunny
+  stretches stay warm amber (`--map-sun`) while the shaded ones turn a cold grey
+  blue (`--map-cold`, line kind `"cold"`). The legend on home becomes a frosty
+  pill with a snowflake and a sun line: "רחוב בשמש".
 
 ### Trees API
 

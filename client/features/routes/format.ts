@@ -1,4 +1,4 @@
-import type { WalkUnit } from "@shared/schemas/route";
+import type { RoutePreference, WalkUnit } from "@shared/schemas/route";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 
@@ -43,9 +43,17 @@ export function formatDistance(m: number) {
     : kilometres.format(m / 1000);
 }
 
-/** "78% צל" */
-export function formatShade(share: number) {
-  return t.route.shadeShare.replace("{percent}", percent.format(share));
+/**
+ * A route's shade, "78% צל", or in winter mode its sun, "22% בשמש". `shade`
+ * is the route's shaded share, 0 to 1; the sunny share is 1 − shade.
+ */
+export function formatShade(
+  shade: number,
+  preference: RoutePreference = "shade",
+) {
+  return preference === "sun"
+    ? t.route.sunShare.replace("{percent}", percent.format(1 - shade))
+    : t.route.shadeShare.replace("{percent}", percent.format(shade));
 }
 
 export function formatTrees(count: number) {

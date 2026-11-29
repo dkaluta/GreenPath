@@ -42,6 +42,17 @@ describe("routeRequestSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("defaults the preference to shade and accepts sun", () => {
+    const request = { kind: "destination", from, to: from };
+    expect(routeRequestSchema.parse(request).preference).toBe("shade");
+    expect(
+      routeRequestSchema.parse({ ...request, preference: "sun" }).preference,
+    ).toBe("sun");
+    expect(
+      routeRequestSchema.safeParse({ ...request, preference: "rain" }).success,
+    ).toBe(false);
+  });
+
   it("rejects a destination request without a destination", () => {
     expect(
       routeRequestSchema.safeParse({ kind: "destination", from }).success,

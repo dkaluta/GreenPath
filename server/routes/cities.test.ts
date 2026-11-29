@@ -151,6 +151,23 @@ describe("POST /api/routes in each city", () => {
       expect(response.headers.get("X-Data-Sources")).toContain("OpenStreetMap");
     });
 
+    it(`ranks by sun across ${id} in winter mode`, async () => {
+      const response = await post({
+        kind: "destination",
+        ...trip,
+        preference: "sun",
+      });
+      expect(response.status).toBe(200);
+      const body = routesResponseSchema.parse(await response.json());
+      expect(body.preference).toBe("sun");
+      expect(body.routes[0].kind).toBe("sunniest");
+      for (let i = 1; i < body.routes.length; i++) {
+        expect(1 - body.routes[i].shade).toBeLessThanOrEqual(
+          1 - body.routes[i - 1].shade,
+        );
+      }
+    });
+
     it(`finds a free walk in ${id}`, async () => {
       const response = await post({
         kind: "free",

@@ -64,18 +64,28 @@ export const walkTargetSchema = z
     { message: "The walk length is out of range", path: ["value"] },
   );
 
+/**
+ * What the walk should seek. "shade" (the default) for hot days; "sun" is
+ * winter mode, for cold days: the same search with sun = 1 − shade.
+ */
+export const routePreferenceSchema = z.enum(["shade", "sun"]);
+
+const preference = routePreferenceSchema.default("shade");
+
 export const routeRequestSchema = z.discriminatedUnion("kind", [
-  /** From A to B along the shade. */
+  /** From A to B along the shade (or the sun). */
   z.object({
     kind: z.literal("destination"),
     from: latLngSchema,
     to: latLngSchema,
+    preference,
   }),
   /** A loop of a chosen length that starts and ends at `from`. */
   z.object({
     kind: z.literal("free"),
     from: latLngSchema,
     target: walkTargetSchema,
+    preference,
   }),
 ]);
 
@@ -101,11 +111,13 @@ export const lineStringSchema = z.object({
 
 /**
  * What a route is good for, used for its label on the choice screen.
- * shadiest: the most shade. fastest: the shortest. balanced: in between.
- * loop: one of several free walks.
+ * shadiest: the most shade. sunniest: the most sun (winter mode).
+ * fastest: the shortest. balanced: in between. loop: one of several free
+ * walks.
  */
 export const routeKindSchema = z.enum([
   "shadiest",
+  "sunniest",
   "balanced",
   "fastest",
   "loop",
@@ -119,7 +131,10 @@ export const routeSchema = z.object({
   geometry: lineStringSchema,
   distance_m: z.number().nonnegative(),
   duration_s: z.number().nonnegative(),
-  /** The share of the route's length that is shaded, 0 to 1. */
+  /**
+   * The share of the route's length that is shaded, 0 to 1. The sunny
+   * share is 1 − shade.
+   */
   shade: share,
   /**
    * Shade per piece of the line: segment_shade[i] is the shade between
@@ -135,13 +150,16 @@ export const routesResponseSchema = z.object({
   area: z.string(),
   /** The city whose street graph the routes were found on. */
   city: cityRefSchema,
-  /** Two to four routes, shadiest first. */
+  /** What the routes were ranked by: the request's preference. */
+  preference: routePreferenceSchema.default("shade"),
+  /** Two to four routes, shadiest first (sunniest first for "sun"). */
   routes: z.array(routeSchema).min(1).max(4),
 });
 
 export type LatLng = z.infer<typeof latLngSchema>;
 export type WalkUnit = z.infer<typeof walkUnitSchema>;
 export type WalkTarget = z.infer<typeof walkTargetSchema>;
+export type RoutePreference = z.infer<typeof routePreferenceSchema>;
 export type RouteRequest = z.infer<typeof routeRequestSchema>;
 export type LineString = z.infer<typeof lineStringSchema>;
 export type RouteKind = z.infer<typeof routeKindSchema>;

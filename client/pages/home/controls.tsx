@@ -1,8 +1,15 @@
 import type { Ref } from "react";
+import { Button } from "../../components";
 import type { MapFilter, MapFilters } from "../../features/map";
-import { CheckIcon, SearchIcon } from "../../features/map/icons";
+import {
+  CheckIcon,
+  SearchIcon,
+  SnowflakeIcon,
+  SunIcon,
+} from "../../features/map/icons";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
+import { dismissWinterHint, setWinter, useWinter } from "../../lib/winter";
 import styles from "./HomePage.module.css";
 
 /*
@@ -121,13 +128,48 @@ export function FilterChips({
   );
 }
 
-/** The shaded-street key: a leaf-green line and its name. */
+/**
+ * The street key: a leaf-green line and "shaded street", or in winter mode
+ * a frosty pill with a snowflake, a warm sun line and "sunny street".
+ */
 export function Legend({ className }: { className?: string }) {
+  const winter = useWinter();
+  if (winter) {
+    return (
+      <p className={cx(styles.legend, styles.legendWinter, className)}>
+        <SnowflakeIcon size={16} className={styles.legendSnow} />
+        <span className={styles.legendSun} aria-hidden="true" />
+        <SunIcon size={16} className={styles.legendSunIcon} />
+        {t.map.legendSun}
+      </p>
+    );
+  }
   return (
     <p className={cx(styles.legend, className)}>
       <span className={styles.legendLine} aria-hidden="true" />
       {t.map.legendShade}
     </p>
+  );
+}
+
+/**
+ * In the cold months, once a season: "Cold today? Winter mode finds you the
+ * sunny streets." Either answer is remembered (client/lib/winter.ts).
+ */
+export function WinterSuggestion({ className }: { className?: string }) {
+  return (
+    <aside className={cx(styles.winterHint, className)} role="note">
+      <SnowflakeIcon size={20} className={styles.legendSnow} />
+      <p className={styles.winterHintText}>{t.winter.suggest}</p>
+      <div className={styles.winterHintActions}>
+        <Button size="sm" onClick={() => setWinter(true)}>
+          {t.winter.turnOn}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={dismissWinterHint}>
+          {t.winter.notNow}
+        </Button>
+      </div>
+    </aside>
   );
 }
 

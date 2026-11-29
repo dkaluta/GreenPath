@@ -279,6 +279,8 @@ export function buildMapStyle({
               ["get", "kind"],
               "sun",
               colors.sun,
+              "cold",
+              colors.cold,
               "plain",
               colors.label,
               colors.shade,

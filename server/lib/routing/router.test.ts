@@ -73,6 +73,12 @@ describe("edgeCost", () => {
     expect(edgeCost(100, 0.5, 2)).toBe(200);
     expect(edgeCost(100, 0, 1, 2)).toBe(400);
   });
+
+  it("charges for shade instead in winter mode", () => {
+    expect(edgeCost(100, 0, 5, 1, "sun")).toBe(100);
+    expect(edgeCost(100, 1, 1, 1, "sun")).toBe(200);
+    expect(edgeCost(100, 0.5, 2, 1, "sun")).toBe(200);
+  });
 });
 
 describe("findPath", () => {
@@ -88,6 +94,13 @@ describe("findPath", () => {
     const path = findPath(g, 0, 2, 3)!;
     expect(path.nodes).toEqual([0, 3, 4, 5, 2]);
     expect(measure(g, path)).toEqual({ length: 300, shade: 1 });
+  });
+
+  it("keeps to the sunny street in winter mode, however strong beta", () => {
+    const g = grid();
+    const path = findPath(g, 0, 2, 8, undefined, "sun")!;
+    expect(path.nodes).toEqual([0, 1, 2]);
+    expect(measure(g, path)).toEqual({ length: 100, shade: 0 });
   });
 
   it("is empty from a node to itself", () => {
@@ -114,6 +127,22 @@ describe("routeToDestination", () => {
         route.geometry.coordinates.length - 1,
       );
     }
+  });
+
+  it("returns the sunniest first in winter mode, sorted by sun", () => {
+    const g = grid();
+    const from = { lng: g.lng[0], lat: g.lat[0] };
+    const to = { lng: g.lng[2], lat: g.lat[2] };
+    const routes = routeToDestination(g, from, to, undefined, "sun");
+
+    // Here the sunny street is also the shortest, so it may be the only one.
+    expect(routes.length).toBeGreaterThanOrEqual(1);
+    expect(routes[0].kind).toBe("sunniest");
+    expect(routes[0].shade).toBe(0);
+    for (let i = 1; i < routes.length; i++) {
+      expect(1 - routes[i].shade).toBeLessThanOrEqual(1 - routes[i - 1].shade);
+    }
+    expect(routes.some((r) => r.kind === "shadiest")).toBe(false);
   });
 
   it("refuses points far outside the graph", () => {
@@ -159,6 +188,40 @@ describe("the Givatayim pilot graph", () => {
       expect(routes[i].shade).toBeLessThanOrEqual(routes[i - 1].shade);
     }
     expect(routes[0].trees).toBeGreaterThan(0);
+  });
+
+  it("finds 2 to 4 sun-ranked routes across the city in winter mode", () => {
+    const routes = routeToDestination(
+      graph,
+      { lat: 32.0647, lng: 34.8074 },
+      { lat: 32.0776, lng: 34.8142 },
+      countTrees,
+      "sun",
+    );
+    expect(routes.length).toBeGreaterThanOrEqual(2);
+    expect(routes.length).toBeLessThanOrEqual(4);
+    expect(routes[0].kind).toBe("sunniest");
+    for (let i = 1; i < routes.length; i++) {
+      expect(1 - routes[i].shade).toBeLessThanOrEqual(1 - routes[i - 1].shade);
+    }
+    // Ranked the other way, the sunniest is never shadier than the shadiest.
+    const shady = routeToDestination(
+      graph,
+      { lat: 32.0647, lng: 34.8074 },
+      { lat: 32.0776, lng: 34.8142 },
+    );
+    expect(routes[0].shade).toBeLessThanOrEqual(shady[0].shade);
+  });
+
+  it("finds sunny loops sorted by sun in winter mode", () => {
+    const target = { unit: "minutes" as const, value: 30 };
+    const routes = freeWalk(graph, PILOT_AREA.center, target, undefined, "sun");
+    expect(routes.length).toBeGreaterThanOrEqual(1);
+    for (let i = 1; i < routes.length; i++) {
+      expect(1 - routes[i].shade).toBeLessThanOrEqual(1 - routes[i - 1].shade);
+    }
+    const shady = freeWalk(graph, PILOT_AREA.center, target);
+    expect(routes[0].shade).toBeLessThanOrEqual(shady[0].shade);
   });
 
   it("finds loops close to the asked length", () => {

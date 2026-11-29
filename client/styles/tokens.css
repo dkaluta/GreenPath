@@ -49,6 +49,7 @@
   --map-street-casing: #e2ddd2;
   --map-shade: var(--color-leaf); /* the shaded-street line on top of streets */
   --map-sun: #d9a441; /* a sunny stretch of a route: darker than --color-sun, to show on land */
+  --map-cold: #8fa9bf; /* winter mode: a shaded, cold stretch of a route */
   --map-label: var(--color-text);
   --map-label-park: #3f6b47; /* park and water names: green text reads on the pale fills */
   --map-location: var(--color-accent);
@@ -209,4 +210,5 @@
   --map-label-park: #a9d3a9;
   --map-location: #f1f58d;
   --map-poi: #a9d3a9;
+  --map-cold: #6f8ba3;
 }

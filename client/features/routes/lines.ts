@@ -1,14 +1,20 @@
-import type { Route } from "@shared/schemas/route";
+import type { Route, RoutePreference } from "@shared/schemas/route";
 import type { MapLine } from "../map";
 
 /**
  * The routes as map lines: the others faded underneath, then the chosen one
  * split into its shaded and sunny stretches. Ids are "<route id>:<n>".
+ *
+ * For "shade" the shaded stretches are leaf green and the sunny ones amber.
+ * In winter mode ("sun") the sunny stretches are the good ones: they stay
+ * warm amber, and the shaded ones turn cold grey blue.
  */
 export function routeLines(
   routes: Route[],
   selected: Route | undefined,
+  preference: RoutePreference = "shade",
 ): MapLine[] {
+  const shadeKind = preference === "sun" ? "cold" : "shade";
   const lines: MapLine[] = routes
     .filter((route) => route !== selected)
     .map((route) => ({
@@ -28,7 +34,7 @@ export function routeLines(
     lines.push({
       id: `${selected.id}:${lines.length}`,
       coordinates: coords.slice(start, i + 1),
-      kind: shaded ? "shade" : "sun",
+      kind: shaded ? shadeKind : "sun",
     });
     start = i;
   }
