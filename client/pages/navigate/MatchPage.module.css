@@ -1,7 +1,7 @@
 /* Inside <MapScreen phone="page">: the page frame and title are there. */
 
-/* Your photo, with its label on a chip in the top corner. */
-.yours {
+/* The example picture, with its label on a chip in the top corner. */
+.example {
   position: relative;
   margin: 0;
 }
@@ -9,14 +9,61 @@
 .label {
   position: absolute;
   inset-block-start: var(--space-3);
-  inset-inline-start: var(--space-3);
+  inset-inline-end: var(--space-3);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background-color: var(--color-surface);
   font-size: var(--text-xs);
 }
 
-.reference {
+/* Four views of the species to switch between. */
+.views {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.view > :first-child {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+}
+
+.view[aria-pressed="true"] {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.view[aria-pressed="true"] > :first-child {
+  border-color: var(--color-text);
+}
+
+.view:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.viewName {
+  white-space: nowrap;
+}
+
+/* The person's own photo, small, under the examples. */
+.yours {
   display: flex;
   align-items: center;
   gap: var(--space-4);

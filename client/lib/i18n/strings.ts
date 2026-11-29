@@ -22,7 +22,7 @@ const he = {
   },
   nav: {
     map: "מפה",
-    collection: "האוסף שלי",
+    collection: "המגדיר שלי",
     signIn: "כניסה",
     signOut: "יציאה",
     back: "חזרה",
@@ -34,7 +34,7 @@ const he = {
   actions: {
     toDestination: "ליעד",
     freeWalk: "הליכה חופשית",
-    myCollection: "האוסף שלי",
+    myCollection: "המגדיר שלי",
     findRoute: "מצאו מסלול",
     setOff: "יוצאים לדרך",
     stopHere: "עצרו כאן",
@@ -80,13 +80,53 @@ const he = {
     searchPlaceholder: "לאן?",
     search: "חיפוש",
     profile: "פרופיל ותפריט",
-    mode: "סוג ההליכה",
     menu: "תפריט",
     recents: "אחרונים",
     recentsEmpty: "עוד לא חיפשתם יעדים.",
     destinationHint: "חפשו כתובת או מקום, ונמצא את הדרך המוצלת ביותר.",
-    freeWalkHint: "בוחרים כמה ללכת, ומקבלים מסלול מוצל עם משימות בדרך.",
-    freeWalkStart: "הגדרת הליכה",
+    freeWalkPill: "או סתם לצאת לסיבוב בצל",
+    freeWalkActive: "סיבוב חופשי בצל",
+    closeFreeWalk: "סגירת הסיבוב החופשי",
+  },
+  progress: {
+    avatarLabel: "אני: דרגה {level}, {rank}. תפריט והמגדיר שלי",
+    rankLine: "דרגה {level} · {rank}",
+    toNext: "עוד {count} אימותים לדרגה הבאה: {rank}",
+    top: "הגעתם לדרגה הגבוהה ביותר",
+    ranks: {
+      sprout: "נבט",
+      sapling: "שתיל",
+      young: "עץ צעיר",
+      veteran: "עץ ותיק",
+    },
+    challengePill: "אתגר החודש: {title} · {done}/{goal}",
+    challenges: {
+      almondBlossom: {
+        short: "שקדיות פורחות",
+        title: "עונת השקדייה",
+        body: "צלמו {goal} שקדיות פורחות, גם כאלה שכבר במאגר",
+      },
+      olive: {
+        short: "זיתים בעיר",
+        title: "עונת הזית",
+        body: "צלמו {goal} עצי זית, גם כאלה שכבר במאגר",
+      },
+      jacaranda: {
+        short: "ג׳קרנדות פורחות",
+        title: "עונת הג׳קרנדה",
+        body: "צלמו {goal} ג׳קרנדות פורחות, גם כאלה שכבר במאגר",
+      },
+      ficus: {
+        short: "פיקוסים מצלים",
+        title: "עונת הפיקוס",
+        body: "צלמו {goal} פיקוסים, גם כאלה שכבר במאגר",
+      },
+      carob: {
+        short: "חרובים מבשילים",
+        title: "עונת החרוב",
+        body: "צלמו {goal} עצי חרוב, גם כאלה שכבר במאגר",
+      },
+    },
   },
   report: {
     title: "מה רואים כאן?",
@@ -94,6 +134,10 @@ const he = {
     kinds: {
       missing_from_map: { title: "עץ שלא מופיע במפה", hint: "" },
       gone: { title: "עץ חסר", hint: "במפה יש עץ, אבל כאן אין" },
+      no_shade: {
+        title: "אין כאן צל",
+        hint: "במפה מסומן מוצל, אבל לא מצאתי עץ או צל",
+      },
       damaged: { title: "עץ פגוע", hint: "יישלח לעירייה, לא יוצג במפה" },
     },
     locating: "מאתרים את המיקום שלכם…",
@@ -103,6 +147,13 @@ const he = {
     failed: "הדיווח לא נשלח. נסו שוב.",
   },
   verify: {
+    stop: {
+      title: "עץ בדרך · צריך את העין שלך",
+      body: "כל עץ שמאמתים מדייק את המסלולים המוצלים, גם שלך.",
+      newSpecies: "והסוג הזה עוד לא במגדיר שלך.",
+      photograph: "לצלם",
+      later: "לא עכשיו",
+    },
     signInTitle: "כדי לעזור למפה צריך להיכנס",
     signInBody: "הדיווחים והאימותים נשמרים בשם המשתמש הבדוי שלכם.",
     signIn: "כניסה",
@@ -115,12 +166,10 @@ const he = {
     oppositeOnStreet: "מול בית מספר {number}, {street}",
     reference: "{species}, ככה הוא נראה בדרך כלל",
     capture: {
+      wholeTitle: "צלמו את כל העץ",
       close: "סגירה",
-      step: "{step}/2 · {what}",
       whole: "כל העץ",
-      leaves: "העלים",
       wholeHint: "הכניסו את כל העץ למסגרת",
-      leavesHint: "התקרבו לעלים",
       shutter: "צילום",
       noTree: "אין כאן עץ",
       noCamera: "אין גישה למצלמה. אפשר לצלם או לבחור תמונה במקום.",
@@ -129,14 +178,23 @@ const he = {
       uploadFailed: "התמונה לא עלתה. נסו שוב.",
       noTreeSaved: "תודה! סימנו שאין כאן עץ",
     },
+    checking: {
+      title: "בודקים איזה עץ זה…",
+      body: "משווים את הצילום לעצים שבמאגר באזור",
+    },
     match: {
+      question: "זה {species}?",
+      example: "דוגמה · {view}",
+      views: { whole: "כל העץ", leaf: "עלה", trunk: "גזע", fruit: "פרי" },
+      examples: "דוגמאות להשוואה",
+      compare: "השוו לדוגמאות של {species} למעלה",
       title: "זה אותו עץ?",
       yourPhoto: "הצילום שלך",
       usually: "ככה הוא נראה בדרך כלל",
       yes: "כן",
       no: "לא",
       notSure: "לא בטוח",
-      savedSame: "תודה! {species} נוסף לאוסף שלכם",
+      savedSame: "תודה! {species} נוסף למגדיר שלכם",
       saved: "תודה על הבדיקה",
       failed: "התשובה לא נשמרה. נסו שוב.",
       noPhoto: "עוד אין צילום של העץ.",
@@ -144,13 +202,13 @@ const he = {
     },
   },
   summary: {
-    title: "הגעתם",
+    title: "הגעתם ליעד!",
     distance: "ק״מ",
     steps: "צעדים",
     shade: "בצל",
     trees: { one: "אימתתם עץ אחד", other: "אימתתם {count} עצים" },
     noTrees: "הפעם לא אימתתם עצים",
-    toCollection: "לאוסף שלי",
+    toCollection: "למגדיר שלי",
     saving: "שומרים את ההליכה…",
     saveFailed: "לא הצלחנו לשמור את ההליכה.",
     retry: "נסו שוב",
@@ -158,7 +216,7 @@ const he = {
     empty: "עוד לא סיימתם הליכה. צאו לדרך, והסיכום יופיע כאן.",
   },
   collection: {
-    title: "האוסף שלי",
+    title: "המגדיר שלי",
     back: "חזרה",
     speciesCount: { one: "סוג אחד", other: "{count} סוגים" },
     streetsCount: {
@@ -169,7 +227,19 @@ const he = {
     notYet: "עוד לא",
     failed: "לא הצלחנו לטעון את האוסף.",
     retry: "נסו שוב",
+    found: "{count} מתוך {total} סוגים בעיר",
+    foundLabel: "כמה סוגים מצאתם",
+    about: "על העץ",
+    facts: "נתונים מגניבים",
+    yourChecks: "האימותים שלך",
+    yourPhoto: "הצילום שלך · {date}",
+    firstFind: "גילוי ראשון",
+    noStreet: "בלי שם רחוב",
+    notInGuide:
+      "הסוג הזה עוד לא במגדיר שלך. אמתו עץ כזה בהליכה, והדף שלו ייפתח.",
+    page: "{species}: הדף במגדיר",
     species: {
+      almond: "שקדייה",
       ficus: "פיקוס",
       olive: "זית",
       carob: "חרוב",
@@ -288,7 +358,7 @@ const he = {
       purpose: "משווים את הצילום שלכם לתמונה של סוג העץ: כן, לא או לא בטוח.",
     },
     summary: {
-      title: "הגעתם",
+      title: "הגעתם ליעד!",
       purpose: "סיכום ההליכה: מרחק, צעדים, אחוז צל ועצים שאימתתם.",
     },
     collection: {
@@ -307,6 +377,9 @@ const he = {
     decrease: "פחות",
     increase: "יותר",
     findRoute: "מצאו לי מסלול",
+    question: "כמה זמן או כמה רחוק?",
+    startFrom: "מתחילים מ",
+    yourLocation: "המיקום שלך",
   },
   route: {
     names: {
@@ -362,7 +435,7 @@ const ar: Strings = {
   },
   nav: {
     map: "الخريطة",
-    collection: "مجموعتي",
+    collection: "دليلي",
     signIn: "تسجيل الدخول",
     signOut: "تسجيل الخروج",
     back: "رجوع",
@@ -374,7 +447,7 @@ const ar: Strings = {
   actions: {
     toDestination: "إلى وجهة",
     freeWalk: "نزهة حرة",
-    myCollection: "مجموعتي",
+    myCollection: "دليلي",
     findRoute: "ابحثوا عن مسار",
     setOff: "انطلقوا",
     stopHere: "توقفوا هنا",
@@ -421,14 +494,53 @@ const ar: Strings = {
     searchPlaceholder: "إلى أين؟",
     search: "بحث",
     profile: "الملف الشخصي والقائمة",
-    mode: "نوع المشي",
     menu: "القائمة",
     recents: "الأخيرة",
     recentsEmpty: "لم تبحثوا عن وجهات بعد.",
     destinationHint: "ابحثوا عن عنوان أو مكان، وسنجد الطريق الأكثر ظلًا.",
-    freeWalkHint:
-      "اختاروا كم تريدون أن تمشوا، واحصلوا على مسار مظلل مع مهام على الطريق.",
-    freeWalkStart: "إعداد النزهة",
+    freeWalkPill: "أو فقط جولة في الظل",
+    freeWalkActive: "جولة حرة في الظل",
+    closeFreeWalk: "إغلاق الجولة الحرة",
+  },
+  progress: {
+    avatarLabel: "أنا: المستوى {level}، {rank}. القائمة ودليلي",
+    rankLine: "المستوى {level} · {rank}",
+    toNext: "{count} تحققات أخرى للمستوى التالي: {rank}",
+    top: "وصلتم إلى أعلى مستوى",
+    ranks: {
+      sprout: "برعم",
+      sapling: "شتلة",
+      young: "شجرة فتية",
+      veteran: "شجرة معمّرة",
+    },
+    challengePill: "تحدي الشهر: {title} · {done}/{goal}",
+    challenges: {
+      almondBlossom: {
+        short: "لوز مزهر",
+        title: "موسم اللوز",
+        body: "صوّروا {goal} أشجار لوز مزهرة، حتى الموجودة في القاعدة",
+      },
+      olive: {
+        short: "زيتون في المدينة",
+        title: "موسم الزيتون",
+        body: "صوّروا {goal} أشجار زيتون، حتى الموجودة في القاعدة",
+      },
+      jacaranda: {
+        short: "جاكرندا مزهرة",
+        title: "موسم الجاكرندا",
+        body: "صوّروا {goal} أشجار جاكرندا مزهرة، حتى الموجودة في القاعدة",
+      },
+      ficus: {
+        short: "فيكوس ظليل",
+        title: "موسم الفيكوس",
+        body: "صوّروا {goal} أشجار فيكوس، حتى الموجودة في القاعدة",
+      },
+      carob: {
+        short: "خرّوب ينضج",
+        title: "موسم الخرّوب",
+        body: "صوّروا {goal} أشجار خرّوب، حتى الموجودة في القاعدة",
+      },
+    },
   },
   report: {
     title: "ماذا ترون هنا؟",
@@ -436,6 +548,10 @@ const ar: Strings = {
     kinds: {
       missing_from_map: { title: "شجرة غير موجودة على الخريطة", hint: "" },
       gone: { title: "شجرة مفقودة", hint: "على الخريطة شجرة، لكن لا شجرة هنا" },
+      no_shade: {
+        title: "لا ظل هنا",
+        hint: "مُعلَّم مظللًا في الخريطة، لكن لم أجد شجرة أو ظلًا",
+      },
       damaged: {
         title: "شجرة متضررة",
         hint: "يُرسل إلى البلدية، ولا يظهر على الخريطة",
@@ -449,6 +565,13 @@ const ar: Strings = {
     failed: "لم يُرسل البلاغ. حاولوا مرة أخرى.",
   },
   verify: {
+    stop: {
+      title: "شجرة على الطريق · نحتاج عينك",
+      body: "كل شجرة نتحقق منها تجعل المسارات المظللة أدق، ومساراتك أيضًا.",
+      newSpecies: "وهذا النوع ليس في دليلك بعد.",
+      photograph: "صوّروا",
+      later: "ليس الآن",
+    },
     signInTitle: "سجّلوا الدخول لتساعدوا الخريطة",
     signInBody: "تُحفظ البلاغات والتحققات باسم المستخدم المستعار الخاص بكم.",
     signIn: "تسجيل الدخول",
@@ -461,12 +584,10 @@ const ar: Strings = {
     oppositeOnStreet: "مقابل المبنى رقم {number}، {street}",
     reference: "{species}، هكذا تبدو عادةً",
     capture: {
+      wholeTitle: "صوّروا الشجرة كلها",
       close: "إغلاق",
-      step: "{step}/2 · {what}",
       whole: "الشجرة كاملة",
-      leaves: "الأوراق",
       wholeHint: "أدخلوا الشجرة كلها في الإطار",
-      leavesHint: "اقتربوا من الأوراق",
       shutter: "التقاط",
       noTree: "لا توجد شجرة هنا",
       noCamera:
@@ -476,14 +597,28 @@ const ar: Strings = {
       uploadFailed: "لم تُرفع الصورة. حاولوا مرة أخرى.",
       noTreeSaved: "شكرًا! سجّلنا أنه لا توجد شجرة هنا",
     },
+    checking: {
+      title: "نفحص أي شجرة هذه…",
+      body: "نقارن الصورة بالأشجار الموجودة في القاعدة في المنطقة",
+    },
     match: {
+      question: "هل هذه {species}؟",
+      example: "مثال · {view}",
+      views: {
+        whole: "الشجرة كلها",
+        leaf: "ورقة",
+        trunk: "جذع",
+        fruit: "ثمرة",
+      },
+      examples: "أمثلة للمقارنة",
+      compare: "قارنوا بأمثلة {species} في الأعلى",
       title: "هل هي الشجرة نفسها؟",
       yourPhoto: "صورتكم",
       usually: "هكذا تبدو عادةً",
       yes: "نعم",
       no: "لا",
       notSure: "غير متأكد",
-      savedSame: "شكرًا! أُضيفت {species} إلى مجموعتكم",
+      savedSame: "شكرًا! أُضيفت {species} إلى دليلكم",
       saved: "شكرًا على التحقق",
       failed: "لم تُحفظ الإجابة. حاولوا مرة أخرى.",
       noPhoto: "لا توجد صورة للشجرة بعد.",
@@ -491,7 +626,7 @@ const ar: Strings = {
     },
   },
   summary: {
-    title: "وصلتم",
+    title: "وصلتم إلى الوجهة!",
     distance: "كم",
     steps: "خطوات",
     shade: "في الظل",
@@ -500,7 +635,7 @@ const ar: Strings = {
       other: "الأشجار التي تحققتم منها: {count}",
     },
     noTrees: "لم تتحققوا من أشجار هذه المرة",
-    toCollection: "إلى مجموعتي",
+    toCollection: "إلى دليلي",
     saving: "نحفظ النزهة…",
     saveFailed: "لم نتمكن من حفظ النزهة.",
     retry: "حاولوا مرة أخرى",
@@ -508,7 +643,7 @@ const ar: Strings = {
     empty: "لم تُنهوا نزهة بعد. انطلقوا، وسيظهر الملخص هنا.",
   },
   collection: {
-    title: "مجموعتي",
+    title: "دليلي",
     back: "رجوع",
     speciesCount: { one: "نوع واحد", other: "الأنواع: {count}" },
     streetsCount: {
@@ -520,7 +655,19 @@ const ar: Strings = {
     notYet: "ليس بعد",
     failed: "لم نتمكن من تحميل المجموعة.",
     retry: "حاولوا مرة أخرى",
+    found: "{count} من {total} نوعًا في المدينة",
+    foundLabel: "كم نوعًا وجدتم",
+    about: "عن الشجرة",
+    facts: "معلومات مدهشة",
+    yourChecks: "تحققاتكم",
+    yourPhoto: "صورتكم · {date}",
+    firstFind: "اكتشاف أول",
+    noStreet: "بلا اسم شارع",
+    notInGuide:
+      "هذا النوع ليس في دليلكم بعد. تحققوا من شجرة كهذه في نزهة، وستُفتح صفحتها.",
+    page: "{species}: الصفحة في الدليل",
     species: {
+      almond: "لوز",
       ficus: "فيكس",
       olive: "زيتون",
       carob: "خرّوب",
@@ -644,7 +791,7 @@ const ar: Strings = {
       purpose: "قارنوا صورتكم بصورة نوع الشجرة: نعم، لا، أو غير متأكد.",
     },
     summary: {
-      title: "وصلتم",
+      title: "وصلتم إلى الوجهة!",
       purpose:
         "ملخص المشي: المسافة والخطوات ونسبة الظل والأشجار التي تحققتم منها.",
     },
@@ -665,6 +812,9 @@ const ar: Strings = {
     decrease: "أقل",
     increase: "أكثر",
     findRoute: "ابحثوا لي عن مسار",
+    question: "كم من الوقت أو كم من المسافة؟",
+    startFrom: "نبدأ من",
+    yourLocation: "موقعك",
   },
   route: {
     names: {
@@ -718,7 +868,7 @@ const en: Strings = {
   },
   nav: {
     map: "Map",
-    collection: "My collection",
+    collection: "My guide",
     signIn: "Sign in",
     signOut: "Sign out",
     back: "Back",
@@ -730,7 +880,7 @@ const en: Strings = {
   actions: {
     toDestination: "To a destination",
     freeWalk: "Free walk",
-    myCollection: "My collection",
+    myCollection: "My guide",
     findRoute: "Find a route",
     setOff: "Set off",
     stopHere: "Stop here",
@@ -777,15 +927,54 @@ const en: Strings = {
     searchPlaceholder: "Where to?",
     search: "Search",
     profile: "Profile and menu",
-    mode: "Kind of walk",
     menu: "Menu",
     recents: "Recents",
     recentsEmpty: "You have not searched for anywhere yet.",
     destinationHint:
       "Search for an address or a place, and we will find the shadiest way there.",
-    freeWalkHint:
-      "Choose how far to walk, and get a shaded route with tasks along the way.",
-    freeWalkStart: "Set up a walk",
+    freeWalkPill: "Or just go for a shady loop",
+    freeWalkActive: "Free walk in the shade",
+    closeFreeWalk: "Close the free walk",
+  },
+  progress: {
+    avatarLabel: "Me: level {level}, {rank}. Menu and my guide",
+    rankLine: "Level {level} · {rank}",
+    toNext: "{count} more checks to the next level: {rank}",
+    top: "You reached the highest level",
+    ranks: {
+      sprout: "Sprout",
+      sapling: "Sapling",
+      young: "Young tree",
+      veteran: "Old tree",
+    },
+    challengePill: "This month: {title} · {done}/{goal}",
+    challenges: {
+      almondBlossom: {
+        short: "Almonds in blossom",
+        title: "Almond season",
+        body: "Photograph {goal} almond trees in blossom, ones already on the map count too",
+      },
+      olive: {
+        short: "Olives in the city",
+        title: "Olive season",
+        body: "Photograph {goal} olive trees, ones already on the map count too",
+      },
+      jacaranda: {
+        short: "Jacarandas in bloom",
+        title: "Jacaranda season",
+        body: "Photograph {goal} jacarandas in bloom, ones already on the map count too",
+      },
+      ficus: {
+        short: "Shady figs",
+        title: "Fig season",
+        body: "Photograph {goal} ficus trees, ones already on the map count too",
+      },
+      carob: {
+        short: "Ripening carobs",
+        title: "Carob season",
+        body: "Photograph {goal} carob trees, ones already on the map count too",
+      },
+    },
   },
   report: {
     title: "What do you see here?",
@@ -795,6 +984,10 @@ const en: Strings = {
       gone: {
         title: "A missing tree",
         hint: "The map shows a tree, but there isn't one here",
+      },
+      no_shade: {
+        title: "No shade here",
+        hint: "The map says shaded, but I found no tree or shade",
       },
       damaged: {
         title: "A damaged tree",
@@ -809,6 +1002,13 @@ const en: Strings = {
     failed: "The report wasn't sent. Please try again.",
   },
   verify: {
+    stop: {
+      title: "A tree on the way · we need your eye",
+      body: "Every tree you check makes the shaded routes more accurate, yours too.",
+      newSpecies: "And this kind is not in your guide yet.",
+      photograph: "Photograph",
+      later: "Not now",
+    },
     signInTitle: "Sign in to help the map",
     signInBody:
       "Reports and checks are saved under your pseudonymous username.",
@@ -822,12 +1022,10 @@ const en: Strings = {
     oppositeOnStreet: "Opposite number {number}, {street}",
     reference: "{species}, as it usually looks",
     capture: {
+      wholeTitle: "Photograph the whole tree",
       close: "Close",
-      step: "{step}/2 · {what}",
       whole: "The whole tree",
-      leaves: "The leaves",
       wholeHint: "Fit the whole tree in the frame",
-      leavesHint: "Get close to the leaves",
       shutter: "Take photo",
       noTree: "There's no tree here",
       noCamera:
@@ -837,14 +1035,28 @@ const en: Strings = {
       uploadFailed: "The photo didn't upload. Please try again.",
       noTreeSaved: "Thank you! We noted there's no tree here",
     },
+    checking: {
+      title: "Checking which tree this is…",
+      body: "Comparing your photo with the trees on the map nearby",
+    },
     match: {
+      question: "Is this a {species}?",
+      example: "Example · {view}",
+      views: {
+        whole: "Whole tree",
+        leaf: "Leaf",
+        trunk: "Trunk",
+        fruit: "Fruit",
+      },
+      examples: "Examples to compare",
+      compare: "Compare with the {species} examples above",
       title: "Is it the same tree?",
       yourPhoto: "Your photo",
       usually: "How it usually looks",
       yes: "Yes",
       no: "No",
       notSure: "Not sure",
-      savedSame: "Thank you! {species} is in your collection",
+      savedSame: "Thank you! {species} is in your guide",
       saved: "Thanks for checking",
       failed: "Your answer wasn't saved. Please try again.",
       noPhoto: "There's no photo of the tree yet.",
@@ -852,13 +1064,13 @@ const en: Strings = {
     },
   },
   summary: {
-    title: "You made it",
+    title: "You made it!",
     distance: "km",
     steps: "steps",
     shade: "in shade",
     trees: { one: "You checked 1 tree", other: "You checked {count} trees" },
     noTrees: "You didn't check any trees this time",
-    toCollection: "My collection",
+    toCollection: "My guide",
     saving: "Saving your walk…",
     saveFailed: "We couldn't save your walk.",
     retry: "Try again",
@@ -867,7 +1079,7 @@ const en: Strings = {
       "You haven't finished a walk yet. Set off, and your summary shows up here.",
   },
   collection: {
-    title: "My collection",
+    title: "My guide",
     back: "Back",
     speciesCount: { one: "1 type", other: "{count} types" },
     streetsCount: {
@@ -878,7 +1090,19 @@ const en: Strings = {
     notYet: "Not yet",
     failed: "We couldn't load your collection.",
     retry: "Try again",
+    found: "{count} of {total} kinds in the city",
+    foundLabel: "How many kinds you found",
+    about: "About the tree",
+    facts: "Cool facts",
+    yourChecks: "Your checks",
+    yourPhoto: "Your photo · {date}",
+    firstFind: "First find",
+    noStreet: "No street name",
+    notInGuide:
+      "This kind is not in your guide yet. Check one on a walk, and its page opens.",
+    page: "{species}: its page in the guide",
     species: {
+      almond: "Almond",
       ficus: "Ficus",
       olive: "Olive",
       carob: "Carob",
@@ -1005,7 +1229,7 @@ const en: Strings = {
         "Compare your photo with a picture of the tree type: yes, no, or not sure.",
     },
     summary: {
-      title: "You made it",
+      title: "You made it!",
       purpose:
         "Your walk in numbers: distance, steps, share of shade and the trees you checked.",
     },
@@ -1026,6 +1250,9 @@ const en: Strings = {
     decrease: "Less",
     increase: "More",
     findRoute: "Find me a route",
+    question: "How long or how far?",
+    startFrom: "Starting from",
+    yourLocation: "Your location",
   },
   route: {
     names: {

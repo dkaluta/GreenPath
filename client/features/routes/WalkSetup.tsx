@@ -2,19 +2,20 @@ import { WALK_LIMITS, type WalkUnit } from "@shared/schemas/route";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components";
-import { MapScreen } from "../../features/map";
-import { formatWalkValue } from "../../features/routes/format";
-import styles from "../../features/routes/screen.module.css";
 import { t } from "../../lib/i18n";
+import { formatWalkValue } from "./format";
+import styles from "./screen.module.css";
 
-const UNITS: WalkUnit[] = ["minutes", "meters", "steps"];
+/** Time first: the wireframe's default. Steps stay valid in /route links. */
+const UNITS: WalkUnit[] = ["minutes", "meters"];
 
 /**
- * Screen 2, free walk setup (wireframe 100:74): choose how long to walk, in
- * time, distance or steps, then find shaded loops on /route. A bottom
- * sheet over the map on phones, the floating panel on desktop.
+ * Free walk setup (wireframe 644:28041): where the walk starts, then how
+ * long or how far, then find shaded loops on /route. Without `heading`
+ * the question is left to the frame around it, such as a sheet's title. Shown in the home
+ * screen's bottom sheet on phones and its panel on desktop.
  */
-export default function WalkSetupPage() {
+export function WalkSetup({ heading = true }: { heading?: boolean }) {
   const navigate = useNavigate();
   const [unit, setUnit] = useState<WalkUnit>("minutes");
   const [values, setValues] = useState<Record<WalkUnit, number>>({
@@ -33,7 +34,14 @@ export default function WalkSetupPage() {
     }));
 
   return (
-    <MapScreen title={t.screens.walk.title} back="/" expanded>
+    <div className={styles.walkSetup}>
+      {heading ? <h2 className={styles.question}>{t.walk.question}</h2> : null}
+
+      <p className={styles.start}>
+        <span className={styles.startLabel}>{t.walk.startFrom}</span>
+        <span className={styles.startPlace}>{t.walk.yourLocation}</span>
+      </p>
+
       <fieldset className={styles.segmented}>
         <legend className={styles.visuallyHidden}>{t.walk.unitGroup}</legend>
         {UNITS.map((u) => (
@@ -82,6 +90,6 @@ export default function WalkSetupPage() {
       >
         {t.walk.findRoute}
       </Button>
-    </MapScreen>
+    </div>
   );
 }

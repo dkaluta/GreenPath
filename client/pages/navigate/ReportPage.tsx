@@ -20,15 +20,16 @@ import styles from "./ReportPage.module.css";
 
 const KINDS: { kind: ReportKind; Icon: typeof TreeAddIcon }[] = [
   { kind: "missing_from_map", Icon: TreeAddIcon },
-  { kind: "gone", Icon: TreeMissingIcon },
+  { kind: "no_shade", Icon: TreeMissingIcon },
   { kind: "damaged", Icon: TreeDamagedIcon },
 ];
 
 /**
- * Wireframe 100:181, "מה רואים כאן?": a bottom sheet with three kinds of
- * report. The report is placed where the phone is. Navigation can pass the
+ * Wireframe 644:28230, "מה רואים כאן?": a bottom sheet with three kinds of
+ * report: a tree missing from the map, no shade where the map says there
+ * is (in place of "עץ חסר" since 28.11), and a damaged tree. The report is placed where the phone is. Navigation can pass the
  * nearest tree (`navigate("/navigate/report", { state: { tree } })`) so a
- * "gone" or "damaged" report points at it.
+ * "damaged" report points at it.
  */
 export default function ReportPage() {
   const navigate = useNavigate();
@@ -46,7 +47,7 @@ export default function ReportPage() {
     setError(null);
     setPending(kind);
     const point = await currentPosition();
-    const treeId = kind === "missing_from_map" ? null : (tree?.id ?? null);
+    const treeId = kind === "damaged" ? (tree?.id ?? null) : null;
 
     if (!point && !treeId) {
       setPending(null);
