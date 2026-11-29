@@ -134,6 +134,10 @@ const he = {
     kinds: {
       missing_from_map: { title: "עץ שלא מופיע במפה", hint: "" },
       gone: { title: "עץ חסר", hint: "במפה יש עץ, אבל כאן אין" },
+      no_shade: {
+        title: "אין כאן צל",
+        hint: "במפה מסומן מוצל, אבל לא מצאתי עץ או צל",
+      },
       damaged: { title: "עץ פגוע", hint: "יישלח לעירייה, לא יוצג במפה" },
     },
     locating: "מאתרים את המיקום שלכם…",
@@ -143,6 +147,13 @@ const he = {
     failed: "הדיווח לא נשלח. נסו שוב.",
   },
   verify: {
+    stop: {
+      title: "עץ בדרך · צריך את העין שלך",
+      body: "כל עץ שמאמתים מדייק את המסלולים המוצלים, גם שלך.",
+      newSpecies: "והסוג הזה עוד לא במגדיר שלך.",
+      photograph: "לצלם",
+      later: "לא עכשיו",
+    },
     signInTitle: "כדי לעזור למפה צריך להיכנס",
     signInBody: "הדיווחים והאימותים נשמרים בשם המשתמש הבדוי שלכם.",
     signIn: "כניסה",
@@ -519,6 +530,10 @@ const ar: Strings = {
     kinds: {
       missing_from_map: { title: "شجرة غير موجودة على الخريطة", hint: "" },
       gone: { title: "شجرة مفقودة", hint: "على الخريطة شجرة، لكن لا شجرة هنا" },
+      no_shade: {
+        title: "لا ظل هنا",
+        hint: "مُعلَّم مظللًا في الخريطة، لكن لم أجد شجرة أو ظلًا",
+      },
       damaged: {
         title: "شجرة متضررة",
         hint: "يُرسل إلى البلدية، ولا يظهر على الخريطة",
@@ -532,6 +547,13 @@ const ar: Strings = {
     failed: "لم يُرسل البلاغ. حاولوا مرة أخرى.",
   },
   verify: {
+    stop: {
+      title: "شجرة على الطريق · نحتاج عينك",
+      body: "كل شجرة نتحقق منها تجعل المسارات المظللة أدق، ومساراتك أيضًا.",
+      newSpecies: "وهذا النوع ليس في دليلك بعد.",
+      photograph: "صوّروا",
+      later: "ليس الآن",
+    },
     signInTitle: "سجّلوا الدخول لتساعدوا الخريطة",
     signInBody: "تُحفظ البلاغات والتحققات باسم المستخدم المستعار الخاص بكم.",
     signIn: "تسجيل الدخول",
@@ -922,6 +944,10 @@ const en: Strings = {
         title: "A missing tree",
         hint: "The map shows a tree, but there isn't one here",
       },
+      no_shade: {
+        title: "No shade here",
+        hint: "The map says shaded, but I found no tree or shade",
+      },
       damaged: {
         title: "A damaged tree",
         hint: "Sent to the municipality, not shown on the map",
@@ -935,6 +961,13 @@ const en: Strings = {
     failed: "The report wasn't sent. Please try again.",
   },
   verify: {
+    stop: {
+      title: "A tree on the way · we need your eye",
+      body: "Every tree you check makes the shaded routes more accurate, yours too.",
+      newSpecies: "And this kind is not in your guide yet.",
+      photograph: "Photograph",
+      later: "Not now",
+    },
     signInTitle: "Sign in to help the map",
     signInBody:
       "Reports and checks are saved under your pseudonymous username.",
