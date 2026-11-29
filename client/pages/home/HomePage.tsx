@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { Button, Popover } from "../../components";
+import { useLocation, useNavigate } from "react-router";
+import { Popover } from "../../components";
+import { Avatar } from "../../features/collection/Avatar";
+import { useCollection } from "../../features/collection/hooks";
+import { challengeFor, rankFor } from "../../features/collection/progress";
 import {
   ALL_FILTERS_ON,
   AppMenu,
@@ -15,30 +18,31 @@ import {
   type MapFilters,
   type MapHandle,
 } from "../../features/map";
-import {
-  ClockIcon,
-  LayersIcon,
-  LocateIcon,
-  ProfileIcon,
-} from "../../features/map/icons";
+import { ClockIcon, LayersIcon, LocateIcon } from "../../features/map/icons";
+import { WalkSetup } from "../../features/routes/WalkSetup";
+import { useAuth } from "../../lib/auth";
+import { fill } from "../../features/walks/format";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import {
+  ChallengePill,
   FilterChips,
+  FreeWalkPill,
   Legend,
-  ModeToggle,
   Recents,
   SearchBox,
-  type WalkMode,
 } from "./controls";
 import styles from "./HomePage.module.css";
 import { addRecent, readRecents } from "./recents";
 
 /**
- * Home: the map, full screen. Wireframe 100:36.
+ * Home: the map, full screen. Wireframe 644:27938 (28.11).
  *
- * Phone: floating pills on top (search, profile, ליעד / הליכה חופשית), the
- * shaded-street key at the bottom, and a bottom sheet for anything more.
+ * Phone: floating on top, the search and "me" (the rank avatar, which opens
+ * the menu with the guide first), then a free walk pill and the month's
+ * challenge. The free walk setup (wireframe 644:28041) opens in a bottom
+ * sheet at /walk, with the pill turned dark and a × to close it; nothing
+ * else on the screen goes away. The shaded-street key is at the bottom.
  * Desktop: laid out like Google Maps, with a rail on the start side, a
  * floating search panel, filter chips along the top and the map controls in
  * the bottom end corner. Both mirror between right-to-left and left-to-right
@@ -51,29 +55,33 @@ export default function HomePage() {
   const mapRef = useRef<MapHandle>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const [mode, setMode] = useState<WalkMode>("destination");
+  const location = useLocation();
+  const walkOpen = location.pathname === "/walk";
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
   const [filters, setFilters] = useState<MapFilters>(ALL_FILTERS_ON);
-  /** Phone only: which bottom sheet is up, if any. */
-  const [sheet, setSheet] = useState<"search" | "walk" | null>(null);
+  /** Phone only: the search sheet, up while searching. */
+  const [searching, setSearching] = useState(false);
   const [sheetExpanded, setSheetExpanded] = useState(false);
+  const sheet = walkOpen ? "walk" : searching ? "search" : null;
 
   const { position, locate } = useLocate(mapRef);
+  const { user } = useAuth();
+  const collection = useCollection({ enabled: Boolean(user) });
+  const rank = rankFor(collection.data?.trees_verified ?? 0);
+  const challenge = challengeFor(collection.data);
 
   const search = (destination: string) => {
     setRecents(addRecent(destination));
     navigate(`/route?to=${encodeURIComponent(destination)}`);
   };
 
-  const changeMode = (next: WalkMode) => {
-    setMode(next);
-    if (!isDesktop) {
-      setSheet(next === "walk" ? "walk" : null);
-      setSheetExpanded(false);
-    }
-    if (next === "destination") searchRef.current?.focus();
+  const openWalk = () => {
+    setSearching(false);
+    setSheetExpanded(false);
+    navigate("/walk");
   };
+  const closeWalk = () => navigate("/", { replace: true });
 
   const toggleFilter = (filter: MapFilter) =>
     setFilters((current) => ({ ...current, [filter]: !current[filter] }));
@@ -86,8 +94,8 @@ export default function HomePage() {
       onSubmit={search}
       onFocus={() => {
         if (isDesktop) return;
-        setMode("destination");
-        setSheet("search");
+        if (walkOpen) closeWalk();
+        setSearching(true);
       }}
     />
   );
@@ -106,19 +114,20 @@ export default function HomePage() {
     />
   );
 
-  const walkContent = (
-    <>
-      <p className={styles.hint}>{t.home.freeWalkHint}</p>
-      <Button render={<Link to="/walk" />} nativeButton={false}>
-        {t.home.freeWalkStart}
-      </Button>
-    </>
-  );
-
   const destinationContent = (
     <>
       <p className={styles.hint}>{t.home.destinationHint}</p>
       <Recents recents={recents} onPick={search} />
+    </>
+  );
+
+  const pills = (
+    <>
+      <FreeWalkPill open={walkOpen} onOpen={openWalk} onClose={closeWalk} />
+      <ChallengePill
+        challenge={challenge}
+        onClick={() => navigate("/collection")}
+      />
     </>
   );
 
@@ -130,7 +139,7 @@ export default function HomePage() {
             icon={<ClockIcon />}
             label={t.home.recents}
             onClick={() => {
-              setMode("destination");
+              if (walkOpen) closeWalk();
               searchRef.current?.focus();
             }}
           />
@@ -141,9 +150,9 @@ export default function HomePage() {
 
           <aside className={styles.panel} aria-label={t.home.searchLabel}>
             {searchBox}
-            <ModeToggle mode={mode} onChange={changeMode} />
+            <div className={styles.pills}>{pills}</div>
             <div className={styles.panelBody}>
-              {mode === "walk" ? walkContent : destinationContent}
+              {walkOpen ? <WalkSetup /> : destinationContent}
             </div>
           </aside>
 
@@ -190,13 +199,19 @@ export default function HomePage() {
           {searchBox}
           <AppMenu
             trigger={
-              <MapButton label={t.home.profile} className={styles.profile}>
-                <ProfileIcon />
+              <MapButton
+                label={fill(t.progress.avatarLabel, {
+                  level: rank.level,
+                  rank: t.progress.ranks[rank.key],
+                })}
+                className={styles.profile}
+              >
+                <Avatar rank={rank} />
               </MapButton>
             }
           />
         </div>
-        <ModeToggle mode={mode} onChange={changeMode} />
+        {pills}
       </div>
 
       {sheet ? null : (
@@ -210,16 +225,20 @@ export default function HomePage() {
 
       {sheet ? (
         <BottomSheet
-          title={sheet === "walk" ? t.actions.freeWalk : t.home.searchLabel}
-          expanded={sheetExpanded}
+          title={sheet === "walk" ? t.walk.question : t.home.searchLabel}
+          expanded={sheet === "walk" || sheetExpanded}
           onExpandedChange={setSheetExpanded}
           onClose={() => {
-            setSheet(null);
+            setSearching(false);
             setSheetExpanded(false);
-            if (sheet === "walk") setMode("destination");
+            if (walkOpen) closeWalk();
           }}
         >
-          {sheet === "walk" ? walkContent : destinationContent}
+          {sheet === "walk" ? (
+            <WalkSetup heading={false} />
+          ) : (
+            destinationContent
+          )}
         </BottomSheet>
       ) : null}
     </div>

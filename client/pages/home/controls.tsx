@@ -1,7 +1,9 @@
 import type { Ref } from "react";
 import type { MapFilter, MapFilters } from "../../features/map";
 import { CheckIcon, SearchIcon } from "../../features/map/icons";
+import type { Challenge } from "../../features/collection/progress";
 import { cx } from "../../lib/cx";
+import { fill } from "../../features/walks/format";
 import { t } from "../../lib/i18n";
 import styles from "./HomePage.module.css";
 
@@ -10,8 +12,6 @@ import styles from "./HomePage.module.css";
  * every map screen shares (the rail, the app menu, the round map buttons)
  * are in client/features/map/chrome.tsx.
  */
-
-export type WalkMode = "destination" | "walk";
 
 export function SearchBox({
   inputRef,
@@ -59,32 +59,87 @@ export function SearchBox({
   );
 }
 
-/** ליעד / הליכה חופשית. */
-export function ModeToggle({
-  mode,
-  onChange,
+/**
+ * Free walk, under the search (wireframe 644:27938): a pill that opens the
+ * walk setup, and turns dark with a × while it is open, so nothing on the
+ * screen disappears when switching between a destination and a free walk.
+ */
+export function FreeWalkPill({
+  open,
+  onOpen,
+  onClose,
 }: {
-  mode: WalkMode;
-  onChange: (mode: WalkMode) => void;
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
 }) {
-  const options: [WalkMode, string][] = [
-    ["destination", t.actions.toDestination],
-    ["walk", t.actions.freeWalk],
-  ];
+  if (open) {
+    return (
+      <button
+        type="button"
+        className={cx(styles.pill, styles.pillActive)}
+        aria-label={t.home.closeFreeWalk}
+        onClick={onClose}
+      >
+        <LoopIcon />
+        {t.home.freeWalkActive}
+        <span aria-hidden="true" className={styles.pillClose}>
+          ×
+        </span>
+      </button>
+    );
+  }
   return (
-    <div className={styles.modeToggle} role="group" aria-label={t.home.mode}>
-      {options.map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          className={styles.mode}
-          aria-pressed={mode === value}
-          onClick={() => onChange(value)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <button type="button" className={styles.pill} onClick={onOpen}>
+      <LoopIcon />
+      {t.home.freeWalkPill}
+      <span aria-hidden="true" className={styles.pillChevron}>
+        ›
+      </span>
+    </button>
+  );
+}
+
+/** "אתגר החודש: שקדיות פורחות · 2/5", leading to the guide. */
+export function ChallengePill({
+  challenge,
+  onClick,
+}: {
+  challenge: Challenge;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={cx(styles.pill, styles.pillQuiet)}
+      onClick={onClick}
+    >
+      {fill(t.progress.challengePill, {
+        title: t.progress.challenges[challenge.key].short,
+        done: challenge.done,
+        goal: challenge.goal,
+      })}
+    </button>
+  );
+}
+
+function LoopIcon() {
+  return (
+    <svg
+      width={18}
+      height={18}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+      <path d="M20 4v5h-5" />
+    </svg>
   );
 }
 

@@ -80,13 +80,53 @@ const he = {
     searchPlaceholder: "לאן?",
     search: "חיפוש",
     profile: "פרופיל ותפריט",
-    mode: "סוג ההליכה",
     menu: "תפריט",
     recents: "אחרונים",
     recentsEmpty: "עוד לא חיפשתם יעדים.",
     destinationHint: "חפשו כתובת או מקום, ונמצא את הדרך המוצלת ביותר.",
-    freeWalkHint: "בוחרים כמה ללכת, ומקבלים מסלול מוצל עם משימות בדרך.",
-    freeWalkStart: "הגדרת הליכה",
+    freeWalkPill: "או סתם לצאת לסיבוב בצל",
+    freeWalkActive: "סיבוב חופשי בצל",
+    closeFreeWalk: "סגירת הסיבוב החופשי",
+  },
+  progress: {
+    avatarLabel: "אני: דרגה {level}, {rank}. תפריט והמגדיר שלי",
+    rankLine: "דרגה {level} · {rank}",
+    toNext: "עוד {count} אימותים לדרגה הבאה: {rank}",
+    top: "הגעתם לדרגה הגבוהה ביותר",
+    ranks: {
+      sprout: "נבט",
+      sapling: "שתיל",
+      young: "עץ צעיר",
+      veteran: "עץ ותיק",
+    },
+    challengePill: "אתגר החודש: {title} · {done}/{goal}",
+    challenges: {
+      almondBlossom: {
+        short: "שקדיות פורחות",
+        title: "עונת השקדייה",
+        body: "צלמו {goal} שקדיות פורחות, גם כאלה שכבר במאגר",
+      },
+      olive: {
+        short: "זיתים בעיר",
+        title: "עונת הזית",
+        body: "צלמו {goal} עצי זית, גם כאלה שכבר במאגר",
+      },
+      jacaranda: {
+        short: "ג׳קרנדות פורחות",
+        title: "עונת הג׳קרנדה",
+        body: "צלמו {goal} ג׳קרנדות פורחות, גם כאלה שכבר במאגר",
+      },
+      ficus: {
+        short: "פיקוסים מצלים",
+        title: "עונת הפיקוס",
+        body: "צלמו {goal} פיקוסים, גם כאלה שכבר במאגר",
+      },
+      carob: {
+        short: "חרובים מבשילים",
+        title: "עונת החרוב",
+        body: "צלמו {goal} עצי חרוב, גם כאלה שכבר במאגר",
+      },
+    },
   },
   report: {
     title: "מה רואים כאן?",
@@ -307,6 +347,9 @@ const he = {
     decrease: "פחות",
     increase: "יותר",
     findRoute: "מצאו לי מסלול",
+    question: "כמה זמן או כמה רחוק?",
+    startFrom: "מתחילים מ",
+    yourLocation: "המיקום שלך",
   },
   route: {
     kinds: {
@@ -410,14 +453,53 @@ const ar: Strings = {
     searchPlaceholder: "إلى أين؟",
     search: "بحث",
     profile: "الملف الشخصي والقائمة",
-    mode: "نوع المشي",
     menu: "القائمة",
     recents: "الأخيرة",
     recentsEmpty: "لم تبحثوا عن وجهات بعد.",
     destinationHint: "ابحثوا عن عنوان أو مكان، وسنجد الطريق الأكثر ظلًا.",
-    freeWalkHint:
-      "اختاروا كم تريدون أن تمشوا، واحصلوا على مسار مظلل مع مهام على الطريق.",
-    freeWalkStart: "إعداد النزهة",
+    freeWalkPill: "أو فقط جولة في الظل",
+    freeWalkActive: "جولة حرة في الظل",
+    closeFreeWalk: "إغلاق الجولة الحرة",
+  },
+  progress: {
+    avatarLabel: "أنا: المستوى {level}، {rank}. القائمة ودليلي",
+    rankLine: "المستوى {level} · {rank}",
+    toNext: "{count} تحققات أخرى للمستوى التالي: {rank}",
+    top: "وصلتم إلى أعلى مستوى",
+    ranks: {
+      sprout: "برعم",
+      sapling: "شتلة",
+      young: "شجرة فتية",
+      veteran: "شجرة معمّرة",
+    },
+    challengePill: "تحدي الشهر: {title} · {done}/{goal}",
+    challenges: {
+      almondBlossom: {
+        short: "لوز مزهر",
+        title: "موسم اللوز",
+        body: "صوّروا {goal} أشجار لوز مزهرة، حتى الموجودة في القاعدة",
+      },
+      olive: {
+        short: "زيتون في المدينة",
+        title: "موسم الزيتون",
+        body: "صوّروا {goal} أشجار زيتون، حتى الموجودة في القاعدة",
+      },
+      jacaranda: {
+        short: "جاكرندا مزهرة",
+        title: "موسم الجاكرندا",
+        body: "صوّروا {goal} أشجار جاكرندا مزهرة، حتى الموجودة في القاعدة",
+      },
+      ficus: {
+        short: "فيكوس ظليل",
+        title: "موسم الفيكوس",
+        body: "صوّروا {goal} أشجار فيكوس، حتى الموجودة في القاعدة",
+      },
+      carob: {
+        short: "خرّوب ينضج",
+        title: "موسم الخرّوب",
+        body: "صوّروا {goal} أشجار خرّوب، حتى الموجودة في القاعدة",
+      },
+    },
   },
   report: {
     title: "ماذا ترون هنا؟",
@@ -654,6 +736,9 @@ const ar: Strings = {
     decrease: "أقل",
     increase: "أكثر",
     findRoute: "ابحثوا لي عن مسار",
+    question: "كم من الوقت أو كم من المسافة؟",
+    startFrom: "نبدأ من",
+    yourLocation: "موقعك",
   },
   route: {
     kinds: {
@@ -755,15 +840,54 @@ const en: Strings = {
     searchPlaceholder: "Where to?",
     search: "Search",
     profile: "Profile and menu",
-    mode: "Kind of walk",
     menu: "Menu",
     recents: "Recents",
     recentsEmpty: "You have not searched for anywhere yet.",
     destinationHint:
       "Search for an address or a place, and we will find the shadiest way there.",
-    freeWalkHint:
-      "Choose how far to walk, and get a shaded route with tasks along the way.",
-    freeWalkStart: "Set up a walk",
+    freeWalkPill: "Or just go for a shady loop",
+    freeWalkActive: "Free walk in the shade",
+    closeFreeWalk: "Close the free walk",
+  },
+  progress: {
+    avatarLabel: "Me: level {level}, {rank}. Menu and my guide",
+    rankLine: "Level {level} · {rank}",
+    toNext: "{count} more checks to the next level: {rank}",
+    top: "You reached the highest level",
+    ranks: {
+      sprout: "Sprout",
+      sapling: "Sapling",
+      young: "Young tree",
+      veteran: "Old tree",
+    },
+    challengePill: "This month: {title} · {done}/{goal}",
+    challenges: {
+      almondBlossom: {
+        short: "Almonds in blossom",
+        title: "Almond season",
+        body: "Photograph {goal} almond trees in blossom, ones already on the map count too",
+      },
+      olive: {
+        short: "Olives in the city",
+        title: "Olive season",
+        body: "Photograph {goal} olive trees, ones already on the map count too",
+      },
+      jacaranda: {
+        short: "Jacarandas in bloom",
+        title: "Jacaranda season",
+        body: "Photograph {goal} jacarandas in bloom, ones already on the map count too",
+      },
+      ficus: {
+        short: "Shady figs",
+        title: "Fig season",
+        body: "Photograph {goal} ficus trees, ones already on the map count too",
+      },
+      carob: {
+        short: "Ripening carobs",
+        title: "Carob season",
+        body: "Photograph {goal} carob trees, ones already on the map count too",
+      },
+    },
   },
   report: {
     title: "What do you see here?",
@@ -1004,6 +1128,9 @@ const en: Strings = {
     decrease: "Less",
     increase: "More",
     findRoute: "Find me a route",
+    question: "How long or how far?",
+    startFrom: "Starting from",
+    yourLocation: "Your location",
   },
   route: {
     kinds: {
