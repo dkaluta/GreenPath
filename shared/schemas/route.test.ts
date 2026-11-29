@@ -42,6 +42,18 @@ describe("routeRequestSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("takes an optional hills preference, and only a known one", () => {
+    const request = { kind: "destination", from, to: from };
+    for (const hills of [undefined, "avoid", "seek", "ignore"]) {
+      expect(routeRequestSchema.safeParse({ ...request, hills }).success).toBe(
+        true,
+      );
+    }
+    expect(
+      routeRequestSchema.safeParse({ ...request, hills: "uphill" }).success,
+    ).toBe(false);
+  });
+
   it("rejects a destination request without a destination", () => {
     expect(
       routeRequestSchema.safeParse({ kind: "destination", from }).success,
@@ -74,9 +86,39 @@ describe("routeSchema", () => {
       shade: 1.2,
       segment_shade: [1],
       trees: 0,
+      ascent_m: 12,
+      descent_m: 3,
     };
     expect(routeSchema.safeParse(route).success).toBe(false);
     expect(routeSchema.safeParse({ ...route, shade: 0.8 }).success).toBe(true);
+  });
+
+  it("needs the climb, and never a negative one", () => {
+    const route = {
+      id: "d0",
+      kind: "shadiest",
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [34.8, 32.06],
+          [34.81, 32.07],
+        ],
+      },
+      distance_m: 100,
+      duration_s: 75,
+      shade: 0.5,
+      segment_shade: [0.5],
+      trees: 0,
+      ascent_m: 12,
+      descent_m: 3,
+    };
+    expect(routeSchema.safeParse(route).success).toBe(true);
+    expect(routeSchema.safeParse({ ...route, ascent_m: -1 }).success).toBe(
+      false,
+    );
+    const withoutClimb: Partial<typeof route> = { ...route };
+    delete withoutClimb.ascent_m;
+    expect(routeSchema.safeParse(withoutClimb).success).toBe(false);
   });
 });
 

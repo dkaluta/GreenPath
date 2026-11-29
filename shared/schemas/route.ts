@@ -64,18 +64,27 @@ export const walkTargetSchema = z
     { message: "The walk length is out of range", path: ["value"] },
   );
 
+/**
+ * What to do about hills. avoid (the default): climbing costs extra, and so
+ * do steep descents. seek: slopes, up or down, are welcome, for a workout.
+ * ignore: route as if the city were flat.
+ */
+export const hillsSchema = z.enum(["avoid", "seek", "ignore"]);
+
 export const routeRequestSchema = z.discriminatedUnion("kind", [
   /** From A to B along the shade. */
   z.object({
     kind: z.literal("destination"),
     from: latLngSchema,
     to: latLngSchema,
+    hills: hillsSchema.optional(),
   }),
   /** A loop of a chosen length that starts and ends at `from`. */
   z.object({
     kind: z.literal("free"),
     from: latLngSchema,
     target: walkTargetSchema,
+    hills: hillsSchema.optional(),
   }),
 ]);
 
@@ -128,6 +137,9 @@ export const routeSchema = z.object({
   segment_shade: z.array(share),
   /** Street trees within about 15 m of the way. */
   trees: z.number().int().nonnegative(),
+  /** Metres climbed and metres descended along the way, whole metres. */
+  ascent_m: z.number().nonnegative(),
+  descent_m: z.number().nonnegative(),
 });
 
 export const routesResponseSchema = z.object({
@@ -142,6 +154,7 @@ export const routesResponseSchema = z.object({
 export type LatLng = z.infer<typeof latLngSchema>;
 export type WalkUnit = z.infer<typeof walkUnitSchema>;
 export type WalkTarget = z.infer<typeof walkTargetSchema>;
+export type Hills = z.infer<typeof hillsSchema>;
 export type RouteRequest = z.infer<typeof routeRequestSchema>;
 export type LineString = z.infer<typeof lineStringSchema>;
 export type RouteKind = z.infer<typeof routeKindSchema>;

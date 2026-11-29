@@ -10,12 +10,15 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button, Spinner } from "../../components";
 import {
+  formatClimb,
   formatDistance,
   formatDuration,
   formatShade,
   formatTrees,
 } from "../../features/routes/format";
 import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
+import { HillsChoice } from "../../features/routes/HillsChoice";
+import { useHills } from "../../features/routes/hills";
 import { useOrigin, useRoutes } from "../../features/routes/hooks";
 import { routeLines } from "../../features/routes/lines";
 import styles from "../../features/routes/screen.module.css";
@@ -27,7 +30,8 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
 
 /**
  * Screen 3, choose a route (wireframe 100:112): two to four routes with
- * their time and share of shade, shadiest first.
+ * their time, share of shade and climb, shadiest first. A switch above them
+ * asks for fewer climbs (the default) or more (`&hills=seek`).
  *
  *   /route?to=lat,lng[&from=lat,lng]   to a destination
  *   /route?walk=minutes:30[&from=...]  a free walk (units: minutes, meters, steps)
@@ -48,12 +52,13 @@ export default function RouteChoicePage() {
   const wanted = Boolean(to || walk);
 
   const origin = useOrigin(from, wanted);
+  const hills = useHills();
   const request = useMemo<RouteRequest | null>(() => {
     if (!origin) return null;
-    if (walk) return { kind: "free", from: origin.point, target: walk };
-    if (to) return { kind: "destination", from: origin.point, to };
+    if (walk) return { kind: "free", from: origin.point, target: walk, hills };
+    if (to) return { kind: "destination", from: origin.point, to, hills };
     return null;
-  }, [origin, walk, to]);
+  }, [origin, walk, to, hills]);
 
   const query = useRoutes(request);
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
@@ -83,6 +88,7 @@ export default function RouteChoicePage() {
         if (route) setChosenId(route.id);
       }}
     >
+      {wanted ? <HillsChoice /> : null}
       {!wanted ? (
         <>
           <p className={styles.subtitle}>{t.route.noDestination}</p>
@@ -173,6 +179,9 @@ function RouteOption({
         <span className={styles.kind}>{t.route.kinds[kind]}</span>
         <span className={styles.detail}>
           {formatDistance(route.distance_m)} · {formatTrees(route.trees)}
+        </span>
+        <span className={styles.detail}>
+          {formatClimb(route.ascent_m, route.descent_m)}
         </span>
       </span>
       <span className={styles.optionNumbers}>
