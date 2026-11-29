@@ -160,8 +160,9 @@ Keep the localhost entry. You still need it to work on your own machine.
 
 Passkeys are tied to an address too. In **Authentication** → **Passkeys**, the
 **Relying Party ID** must be your deployed domain and **Relying Party Origins**
-must include `https://your-address.workers.dev`. Set the ID before anyone signs
-up: changing it later makes every passkey stop working. See
+must be `https://your-address.workers.dev` (Supabase will not take `localhost`
+next to it, so passkeys then work only on the deployed site). Set the ID before
+anyone signs up: changing it later makes every passkey stop working. See
 [3. Passkey sign-in](03-passkeys.markdown).
 
 ## Keep the database awake

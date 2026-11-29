@@ -49,13 +49,19 @@ authentication**. Fill in:
 | -------------------------- | -------------------------------------------------------------- |
 | Relying Party Display Name | `GreenPath`                                                    |
 | Relying Party ID           | your domain with nothing else, e.g. `your-address.workers.dev` |
-| Relying Party Origins      | `https://your-address.workers.dev,http://localhost:3000`       |
+| Relying Party Origins      | `https://your-address.workers.dev`                             |
 
 - The **Relying Party ID** is the domain passkeys are tied to. **Changing it
   later makes every existing passkey stop working**, so pick the real domain
   before people sign up. For local-only work use `localhost`.
 - A passkey made on `localhost` only works on `localhost`, and one made on the
   deployed site only works there.
+- Every origin must match the Relying Party ID or be a subdomain of it, so
+  Supabase refuses `http://localhost:3000` next to a `workers.dev` ID. One
+  project serves passkeys on one domain: once the ID is the deployed domain,
+  passkeys only work on the deployed site. To try passkeys locally, use a second
+  Supabase project whose ID is `localhost` and whose origin is
+  `http://localhost:3000`.
 - Origins must be `https`, except `localhost`.
 
 If the switch seems not to take effect (sign-in says passkeys are switched off),
