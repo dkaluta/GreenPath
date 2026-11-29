@@ -14,6 +14,7 @@ type SpeciesKey = keyof typeof t.collection.species;
 
 export const CATALOGUE: { scientific: string; key: SpeciesKey }[] = [
   { scientific: "Ficus microcarpa", key: "ficus" },
+  { scientific: "Prunus dulcis", key: "almond" },
   { scientific: "Olea europaea", key: "olive" },
   { scientific: "Ceratonia siliqua", key: "carob" },
   { scientific: "Phoenix dactylifera", key: "datePalm" },
