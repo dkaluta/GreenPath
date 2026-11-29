@@ -216,6 +216,24 @@
   white-space: nowrap;
 }
 
+/* The route's name, and a tag after it such as "מעט צל באזור". */
+.kindRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tag {
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* --- Free walk setup: the question and where it starts ------------------- */
 
 .walkSetup {
