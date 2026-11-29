@@ -1,0 +1,71 @@
+/* Inside <MapScreen phone="page">: the photo with a line sweeping over it. */
+
+.scan {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+
+.line {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 2px;
+  background-color: var(--color-text);
+  box-shadow: 0 0 0.75rem 0.25rem var(--color-surface);
+  animation: sweep 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes sweep {
+  from {
+    inset-block-start: 5%;
+  }
+  to {
+    inset-block-start: 95%;
+  }
+}
+
+.body {
+  margin: 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.dots span {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--color-text-muted);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    animation: none;
+    inset-block-start: 50%;
+  }
+
+  .dots span {
+    animation: none;
+  }
+}

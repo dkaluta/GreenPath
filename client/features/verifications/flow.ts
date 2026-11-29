@@ -25,7 +25,20 @@ export type StopTree = {
   distanceM: number;
   /** A picture of the species, when there is one. */
   referenceImageUrl?: string | null;
+  /**
+   * Example pictures of the species from several sides, for the
+   * comparison. The whole tree falls back to referenceImageUrl.
+   */
+  referenceImages?: Partial<Record<ReferenceView, string>>;
 };
+
+export type ReferenceView = "whole" | "leaf" | "trunk" | "fruit";
+export const REFERENCE_VIEWS: ReferenceView[] = [
+  "whole",
+  "leaf",
+  "trunk",
+  "fruit",
+];
 
 export type VerifyFlow = {
   tree: StopTree;

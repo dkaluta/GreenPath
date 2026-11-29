@@ -5,7 +5,12 @@ import { useToast } from "../../components";
 import { speciesName } from "../../features/collection/species";
 import { MapScreen } from "../../features/map";
 import actions from "../../features/verifications/actions.module.css";
-import { clearFlow, currentFlow } from "../../features/verifications/flow";
+import {
+  clearFlow,
+  currentFlow,
+  REFERENCE_VIEWS,
+  type ReferenceView,
+} from "../../features/verifications/flow";
 import { useCreateVerification } from "../../features/verifications/hooks";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { TreePicture } from "../../features/verifications/TreePicture";
@@ -16,9 +21,11 @@ import { t } from "../../lib/i18n";
 import styles from "./MatchPage.module.css";
 
 /**
- * Wireframe 100:275, "זה אותו עץ?": your photo next to how the expected
- * species usually looks, and yes / no / not sure. "Yes" adds the species
- * to the collection. A full page, as in the wireframe.
+ * Wireframe 644:28325, "זה פיקוס?": since 28.11 the examples are the big
+ * picture, with four views to switch between (the whole tree, a leaf, the
+ * trunk, the fruit), and the person's photo is small underneath. Then
+ * yes / no / not sure; there is no "take it again". "Yes" adds the species
+ * to the guide. A full page, as in the wireframe.
  */
 export default function MatchPage() {
   const navigate = useNavigate();
@@ -27,6 +34,7 @@ export default function MatchPage() {
   const verify = useCreateVerification();
   const [flow] = useState(currentFlow);
   const [chosen, setChosen] = useState<VerificationAnswer | null>(null);
+  const [view, setView] = useState<ReferenceView>("whole");
 
   const name = speciesName(flow.tree.species);
 
@@ -82,21 +90,54 @@ export default function MatchPage() {
   }
 
   const busy = verify.isPending;
+  const images = flow.tree.referenceImages ?? {};
+  const imageFor = (v: ReferenceView) =>
+    images[v] ?? (v === "whole" ? flow.tree.referenceImageUrl : null);
+  const viewName = t.verify.match.views[view];
 
   return (
-    <MapScreen title={t.verify.match.title} back="/navigate" phone="page">
-      <figure className={styles.yours}>
-        <TreePicture src={flow.treePhoto.url} alt="" size="lg" />
+    <MapScreen
+      title={fill(t.verify.match.question, { species: name })}
+      back="/navigate"
+      phone="page"
+    >
+      <figure className={styles.example}>
+        <TreePicture
+          src={imageFor(view)}
+          alt={fill(t.verify.match.example, { view: viewName })}
+          size="lg"
+        />
         <figcaption className={styles.label}>
-          {t.verify.match.yourPhoto}
+          {fill(t.verify.match.example, { view: viewName })}
         </figcaption>
       </figure>
 
-      <div className={styles.reference}>
-        <TreePicture src={flow.tree.referenceImageUrl} alt="" size="sm" />
+      <div
+        className={styles.views}
+        role="group"
+        aria-label={t.verify.match.examples}
+      >
+        {REFERENCE_VIEWS.map((v) => (
+          <button
+            key={v}
+            type="button"
+            className={styles.view}
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+          >
+            <TreePicture src={imageFor(v)} alt="" size="sm" />
+            <span className={styles.viewName}>{t.verify.match.views[v]}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className={styles.yours}>
+        <TreePicture src={flow.treePhoto.url} alt="" size="sm" />
         <div>
-          <p className={styles.name}>{name}</p>
-          <p className={styles.usually}>{t.verify.match.usually}</p>
+          <p className={styles.name}>{t.verify.match.yourPhoto}</p>
+          <p className={styles.usually}>
+            {fill(t.verify.match.compare, { species: name })}
+          </p>
         </div>
       </div>
 

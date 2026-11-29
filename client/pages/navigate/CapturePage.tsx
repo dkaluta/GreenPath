@@ -14,7 +14,6 @@ import {
 import { CloseIcon } from "../../features/verifications/icons";
 import { fileToJpeg, frameToJpeg } from "../../features/verifications/photo";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
-import { fill, formatNumber } from "../../features/walks/format";
 import { ApiRequestError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { t } from "../../lib/i18n";
@@ -23,9 +22,10 @@ import styles from "./CapturePage.module.css";
 type Camera = "starting" | "live" | "unavailable";
 
 /**
- * Wireframe 100:255: the camera. Step 1/2 is the whole tree, step 2/2 its
- * leaves; each photo uploads as soon as it is taken. "No tree here" records
- * that answer and goes back to navigating.
+ * Wireframe 644:28305: the camera. One photo of the whole tree (since 28.11
+ * there is no second step for the leaves); it uploads as soon as it is
+ * taken, and the checking screen follows. "No tree here" records that
+ * answer and goes back to navigating.
  *
  * Uses the live camera (getUserMedia) where the browser allows it, and
  * falls back to the phone's own camera app through
@@ -43,9 +43,6 @@ export default function CapturePage() {
   const [camera, setCamera] = useState<Camera>("starting");
   const [flow, setFlow] = useState(currentFlow);
   const [error, setError] = useState<string | null>(null);
-
-  // Step 2 once the whole tree is in.
-  const step: 1 | 2 = flow.treePhoto ? 2 : 1;
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -88,13 +85,10 @@ export default function CapturePage() {
     setError(null);
     try {
       const photo = await upload.mutateAsync(file);
-      const next =
-        step === 1
-          ? { ...flow, treePhoto: photo }
-          : { ...flow, leavesPhoto: photo };
+      const next = { ...flow, treePhoto: photo, leavesPhoto: null };
       writeFlow(next);
       setFlow(next);
-      if (step === 2) navigate("/navigate/match");
+      navigate("/navigate/checking");
     } catch (err) {
       setError(
         err instanceof ApiRequestError && err.status !== 500
@@ -142,7 +136,6 @@ export default function CapturePage() {
   }
 
   const busy = upload.isPending || verify.isPending;
-  const what = step === 1 ? t.verify.capture.whole : t.verify.capture.leaves;
 
   return (
     <div className={styles.screen}>
@@ -155,9 +148,7 @@ export default function CapturePage() {
       />
 
       <div className={styles.top}>
-        <span className={styles.step}>
-          {fill(t.verify.capture.step, { step: formatNumber(step), what })}
-        </span>
+        <span className={styles.step}>{t.verify.capture.wholeTitle}</span>
         <button
           type="button"
           className={styles.close}
@@ -179,11 +170,7 @@ export default function CapturePage() {
         {camera === "unavailable" ? (
           <p className={styles.message}>{t.verify.capture.noCamera}</p>
         ) : null}
-        <p className={styles.hint}>
-          {step === 1
-            ? t.verify.capture.wholeHint
-            : t.verify.capture.leavesHint}
-        </p>
+        <p className={styles.hint}>{t.verify.capture.wholeHint}</p>
       </div>
 
       <div className={styles.bottom}>
@@ -219,7 +206,7 @@ export default function CapturePage() {
           className={styles.shutter}
           aria-label={
             camera === "live"
-              ? `${t.verify.capture.shutter}: ${what}`
+              ? `${t.verify.capture.shutter}: ${t.verify.capture.whole}`
               : t.verify.capture.pickPhoto
           }
           disabled={busy || camera === "starting"}
@@ -229,16 +216,14 @@ export default function CapturePage() {
           <span className={styles.shutterInner} />
         </button>
 
-        {step === 1 ? (
-          <button
-            type="button"
-            className={styles.noTree}
-            disabled={busy}
-            onClick={noTree}
-          >
-            {t.verify.capture.noTree}
-          </button>
-        ) : null}
+        <button
+          type="button"
+          className={styles.noTree}
+          disabled={busy}
+          onClick={noTree}
+        >
+          {t.verify.capture.noTree}
+        </button>
       </div>
     </div>
   );
