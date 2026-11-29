@@ -2,7 +2,6 @@ import {
   latLngSchema,
   walkTargetSchema,
   type LatLng,
-  type Route,
   type RouteRequest,
   type WalkTarget,
 } from "@shared/schemas/route";
@@ -10,11 +9,15 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button, Spinner } from "../../components";
 import {
-  formatDistance,
   formatDuration,
   formatShade,
-  formatTrees,
+  formatWalkValue,
 } from "../../features/routes/format";
+import {
+  describeRoutes,
+  type DescribedRoute,
+} from "../../features/routes/names";
+import { fill } from "../../features/walks/format";
 import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
 import { useOrigin, useRoutes } from "../../features/routes/hooks";
 import { routeLines } from "../../features/routes/lines";
@@ -26,8 +29,11 @@ import { t } from "../../lib/i18n";
 const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
 
 /**
- * Screen 3, choose a route (wireframe 100:112): two to four routes with
- * their time and share of shade, shadiest first.
+ * Screen 3, choose a route (wireframes 644:28141, 644:28453, 644:28495):
+ * two to four routes with their time and share of shade, shadiest first,
+ * named "המסלול הכי מוצל", "המסלול הירוק" and "המסלול המהיר" (or "מסלול
+ * הגילוי" on a free walk; see features/routes/names.ts). Where even the
+ * shadiest has little shade, it says so in a tag rather than a paragraph.
  *
  *   /route?to=lat,lng[&from=lat,lng]   to a destination
  *   /route?walk=minutes:30[&from=...]  a free walk (units: minutes, meters, steps)
@@ -59,6 +65,7 @@ export default function RouteChoicePage() {
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const selected = routes.find((r) => r.id === chosenId) ?? routes[0];
+  const described = useMemo(() => describeRoutes(routes), [routes]);
 
   const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
   const markers = useMemo<MapMarker[]>(() => {
@@ -72,7 +79,11 @@ export default function RouteChoicePage() {
 
   return (
     <MapScreen
-      title={walk ? t.route.freeTitle : t.route.destinationTitle}
+      title={
+        walk
+          ? fill(t.route.freeHeading, { length: walkLength(walk) })
+          : t.route.destinationHeading
+      }
       back={walk ? "/walk" : "/"}
       expanded
       lines={lines}
@@ -121,13 +132,12 @@ export default function RouteChoicePage() {
           ) : null}
           <fieldset className={styles.options}>
             <legend className={styles.visuallyHidden}>{t.route.options}</legend>
-            {routes.map((route, i) => (
+            {described.map((option) => (
               <RouteOption
-                key={route.id}
-                route={route}
-                index={i}
-                checked={route === selected}
-                onChoose={() => setChosenId(route.id)}
+                key={option.route.id}
+                option={option}
+                checked={option.route === selected}
+                onChoose={() => setChosenId(option.route.id)}
               />
             ))}
           </fieldset>
@@ -138,7 +148,7 @@ export default function RouteChoicePage() {
               navigate("/navigate", { state: { route: selected } })
             }
           >
-            {t.route.go}
+            {walk ? t.route.goLoop : t.route.go}
           </Button>
           <p className={styles.credits}>{t.route.credits}</p>
         </>
@@ -148,18 +158,15 @@ export default function RouteChoicePage() {
 }
 
 function RouteOption({
-  route,
-  index,
+  option,
   checked,
   onChoose,
 }: {
-  route: Route;
-  index: number;
+  option: DescribedRoute;
   checked: boolean;
   onChoose: () => void;
 }) {
-  // Loops are all "loops"; the first one is the shadiest of them.
-  const kind = route.kind === "loop" && index === 0 ? "shadiest" : route.kind;
+  const { route } = option;
   return (
     <label className={styles.option}>
       <input
@@ -170,10 +177,13 @@ function RouteOption({
         onChange={onChoose}
       />
       <span className={styles.optionName}>
-        <span className={styles.kind}>{t.route.kinds[kind]}</span>
-        <span className={styles.detail}>
-          {formatDistance(route.distance_m)} · {formatTrees(route.trees)}
+        <span className={styles.kindRow}>
+          <span className={styles.kind}>{t.route.names[option.name]}</span>
+          {option.lowShade ? (
+            <span className={styles.tag}>{t.route.lowShade}</span>
+          ) : null}
         </span>
+        <span className={styles.detail}>{option.detail}</span>
       </span>
       <span className={styles.optionNumbers}>
         <span className={styles.time}>{formatDuration(route.duration_s)}</span>
@@ -181,6 +191,12 @@ function RouteOption({
       </span>
     </label>
   );
+}
+
+/** "30 דק׳", "2 ק״מ": the length asked for, for the screen's heading. */
+function walkLength(walk: WalkTarget) {
+  const { number, unit } = formatWalkValue(walk.unit, walk.value);
+  return `${number} ${unit}`;
 }
 
 function isOutside(error: Error) {
