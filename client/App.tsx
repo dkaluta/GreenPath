@@ -19,6 +19,7 @@ const ReportPage = lazy(() => import("./pages/navigate/ReportPage"));
 const StopPage = lazy(() => import("./pages/navigate/StopPage"));
 const CapturePage = lazy(() => import("./pages/navigate/CapturePage"));
 const MatchPage = lazy(() => import("./pages/navigate/MatchPage"));
+const CheckingPage = lazy(() => import("./pages/navigate/CheckingPage"));
 const SummaryPage = lazy(() => import("./pages/summary/SummaryPage"));
 const CollectionPage = lazy(() => import("./pages/collection/CollectionPage"));
 const SignInPage = lazy(() => import("./pages/signin/SignInPage"));
@@ -100,6 +101,10 @@ export function App() {
                         <Route
                           path="/navigate/capture"
                           element={<CapturePage />}
+                        />
+                        <Route
+                          path="/navigate/checking"
+                          element={<CheckingPage />}
                         />
                         <Route path="/navigate/match" element={<MatchPage />} />
                       </Route>
