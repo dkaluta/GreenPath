@@ -24,6 +24,9 @@ type VerificationRow = {
 /** Plenty for one person; keeps a runaway account from costing a lot. */
 const ROW_LIMIT = 5000;
 
+/** The latest confirmations kept per species, for its page in the guide. */
+const VERIFICATIONS_PER_SPECIES = 50;
+
 /** Pure, so it can be tested without a database. */
 export function buildCollection(
   verifications: VerificationRow[],
@@ -40,6 +43,7 @@ export function buildCollection(
       first: string;
       latest: string;
       photo_path: string | null;
+      verifications: { at: string; street: string | null }[];
     }
   >();
 
@@ -52,10 +56,12 @@ export function buildCollection(
         first: row.created_at,
         latest: row.created_at,
         photo_path: row.tree_photo_path,
+        verifications: [{ at: row.created_at, street: row.street }],
       });
       continue;
     }
     entry.count += 1;
+    entry.verifications.push({ at: row.created_at, street: row.street });
     if (row.created_at < entry.first) entry.first = row.created_at;
     if (row.created_at > entry.latest && row.tree_photo_path) {
       entry.latest = row.created_at;
@@ -76,6 +82,9 @@ export function buildCollection(
         count: entry.count,
         first_collected_at: entry.first,
         photo_path: entry.photo_path,
+        verifications: entry.verifications
+          .sort((a, b) => b.at.localeCompare(a.at))
+          .slice(0, VERIFICATIONS_PER_SPECIES),
       }))
       .sort((a, b) => b.first_collected_at.localeCompare(a.first_collected_at)),
     streets_helped: streets.size,

@@ -95,12 +95,6 @@
   background-color: var(--color-bg);
 }
 
-.panel .modeToggle {
-  box-shadow: none;
-  background-color: var(--color-bg);
-  align-self: flex-start;
-}
-
 .panelBody {
   overflow-y: auto;
   padding-inline: var(--space-1);
@@ -169,30 +163,6 @@
   display: none;
 }
 
-.modeToggle {
-  display: inline-flex;
-  padding: var(--space-1);
-  border-radius: var(--radius-pill);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-float);
-}
-
-.mode {
-  padding: var(--space-2) var(--space-4);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.mode[aria-pressed="true"] {
-  background-color: var(--color-accent);
-  color: var(--color-text-on-accent);
-  font-weight: 700;
-}
-
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -243,7 +213,7 @@
   background-color: var(--map-shade);
 }
 
-:where(.search, .searchButton, .mode, .chip, .recent):focus-visible {
+:where(.search, .searchButton, .chip, .recent):focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
 }
@@ -294,4 +264,72 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* --- The pills under the search: free walk and the month's challenge ----- */
+
+.pills {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-float);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.pill:hover {
+  background-color: var(--color-surface-hover);
+}
+
+.pillActive,
+.pillActive:hover {
+  background-color: var(--color-text);
+  color: var(--color-bg);
+  font-weight: 600;
+}
+
+.pillQuiet {
+  font-size: var(--text-xs);
+}
+
+.pillChevron {
+  color: var(--color-text-muted);
+}
+
+/* The chevron points onwards: to the end side, so it mirrors in RTL. */
+:dir(rtl) .pillChevron {
+  transform: scaleX(-1);
+}
+
+.pillClose {
+  margin-inline-start: var(--space-1);
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+
+.pill:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.panel .pill {
+  box-shadow: none;
+  background-color: var(--color-bg);
+}
+
+.panel .pillActive {
+  background-color: var(--color-text);
 }
