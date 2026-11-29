@@ -333,7 +333,15 @@ const he = {
     example: "נסו מסלול לדוגמה בגבעתיים",
     map: "מפת המסלולים",
     credits:
-      "נתונים: © תורמי OpenStreetMap ‏(ODbL), יער עירוני דיגיטלי (ODbL), CHMv2 © Meta ו-WRI ‏(CC BY 4.0)",
+      "נתונים: © תורמי OpenStreetMap ‏(ODbL), יער עירוני דיגיטלי (ODbL), CHMv2 © Meta ו-WRI ‏(CC BY 4.0), Copernicus DEM ‏© DLR ו-Airbus ‏(ESA ו-EU)",
+  },
+  hills: {
+    label: "עליות",
+    avoid: "פחות עליות",
+    seek: "יותר עליות",
+    climb: "עלייה {height}",
+    descent: "ירידה {height}",
+    flat: "כמעט בלי עליות",
   },
 };
 
@@ -680,7 +688,15 @@ const ar: Strings = {
     example: "جرّبوا مسارًا نموذجيًا في جفعاتايم",
     map: "خريطة المسارات",
     credits:
-      "البيانات: © مساهمو OpenStreetMap ‏(ODbL)، الغابة الحضرية الرقمية (ODbL)، CHMv2 © Meta وWRI ‏(CC BY 4.0)",
+      "البيانات: © مساهمو OpenStreetMap ‏(ODbL)، الغابة الحضرية الرقمية (ODbL)، CHMv2 © Meta وWRI ‏(CC BY 4.0)، Copernicus DEM ‏© DLR وAirbus ‏(ESA والاتحاد الأوروبي)",
+  },
+  hills: {
+    label: "الصعود",
+    avoid: "صعود أقل",
+    seek: "صعود أكثر",
+    climb: "صعود {height}",
+    descent: "نزول {height}",
+    flat: "شبه مستوٍ",
   },
 };
 
@@ -1030,7 +1046,15 @@ const en: Strings = {
     example: "Try an example route in Givatayim",
     map: "Route map",
     credits:
-      "Data: © OpenStreetMap contributors (ODbL), Digital Urban Forest (ODbL), CHMv2 © Meta and WRI (CC BY 4.0)",
+      "Data: © OpenStreetMap contributors (ODbL), Digital Urban Forest (ODbL), CHMv2 © Meta and WRI (CC BY 4.0), Copernicus DEM © DLR and Airbus (ESA and EU)",
+  },
+  hills: {
+    label: "Climbs",
+    avoid: "Fewer climbs",
+    seek: "More climbs",
+    climb: "{height} up",
+    descent: "{height} down",
+    flat: "Almost flat",
   },
 };
 

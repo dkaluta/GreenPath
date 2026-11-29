@@ -29,6 +29,8 @@ import {
  *   { "kind": "destination", "from": {lat, lng}, "to": {lat, lng} }
  *   { "kind": "free", "from": {lat, lng}, "target": {"unit": "minutes", "value": 30} }
  *
+ * Either may add "hills": "avoid" (the default), "seek" or "ignore".
+ *
  * Answers { area, city, routes } with up to four routes, shadiest first. The
  * city is picked from the starting point (see citiesAt). A point outside
  * every supported city gets a 422 `outside_pilot_area`. See
@@ -42,9 +44,10 @@ const CACHE_SIZE = 200;
 function cacheKey(request: RouteRequest) {
   const p = (point: { lat: number; lng: number }) =>
     `${point.lat.toFixed(4)},${point.lng.toFixed(4)}`;
+  const hills = request.hills ?? "avoid";
   return request.kind === "destination"
-    ? `d|${p(request.from)}|${p(request.to)}`
-    : `f|${p(request.from)}|${request.target.unit}|${request.target.value}`;
+    ? `d|${hills}|${p(request.from)}|${p(request.to)}`
+    : `f|${hills}|${p(request.from)}|${request.target.unit}|${request.target.value}`;
 }
 
 /**
@@ -92,8 +95,20 @@ export const routes = new Hono<AppEnv>().post(
       try {
         const found =
           request.kind === "destination"
-            ? routeToDestination(graph, request.from, request.to, countTrees)
-            : freeWalk(graph, request.from, request.target, countTrees);
+            ? routeToDestination(
+                graph,
+                request.from,
+                request.to,
+                countTrees,
+                request.hills,
+              )
+            : freeWalk(
+                graph,
+                request.from,
+                request.target,
+                countTrees,
+                request.hills,
+              );
         const body: RoutesResponse = {
           area: city.id,
           city: cityRef(city),

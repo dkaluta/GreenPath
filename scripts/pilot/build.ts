@@ -15,7 +15,9 @@
  *      (1.6 GB, downloaded once into scripts/pilot/.cache/; one pass over the
  *      file serves every city being built),
  *   3. reads the CHMv2 canopy-height raster for the area straight from AWS,
- *      with HTTP range requests (only the 512 px tiles it needs),
+ *      with HTTP range requests (only the 512 px tiles it needs), and the
+ *      Copernicus GLO-30 elevation model the same way, for each street
+ *      corner's height,
  *   4. scores every street segment from 0 (full sun) to 1 (full shade),
  *   5. keeps the streets within 300 m of the boundary and the trees within
  *      150 m of it (with --bbox-only: everything in the city's box plus those
@@ -28,7 +30,8 @@
  * second run is offline and quick. Delete a file there to fetch it again.
  *
  * Data licences: OpenStreetMap and יער עירוני דיגיטלי are ODbL, CHMv2 is
- * CC BY 4.0. The outputs are a derived database and are offered under ODbL.
+ * CC BY 4.0, Copernicus GLO-30 is free to use with attribution. The outputs
+ * are a derived database and are offered under ODbL.
  * See docs/06-shade-routing.markdown.
  */
 
@@ -664,6 +667,272 @@ async function loadCanopy(): Promise<CanopyGrid> {
   return grid;
 }
 
+// --- 3b. Elevation from Copernicus GLO-30 -----------------------------------------
+
+/*
+ * Copernicus GLO-30 is one Cloud-Optimised GeoTIFF per 1° × 1° cell, 1 arc
+ * second (~30 m) float32 heights above sea level, public on AWS. As with
+ * CHMv2, only the window over AREA is read and it is cached in .cache/dem/.
+ *
+ * GLO-30 is a surface model: in a city its pixels mix streets with roofs and
+ * crowns. So a node's height is the low end of what is around it (streets
+ * are the low ground between buildings) and is then smoothed along the
+ * streets; see nodeElevations.
+ */
+
+const DEM_BASE = "https://copernicus-dem-30m.s3.amazonaws.com";
+
+/** A height grid covering AREA, read from the GLO-30 cells it touches. */
+class DemGrid {
+  /** Pixel-centre coordinates of the first pixel, and the pixel size. */
+  readonly lng0: number;
+  readonly lat0: number;
+  readonly step: number;
+  readonly width: number;
+  readonly height: number;
+  readonly data: Float32Array;
+
+  constructor(
+    lng0: number,
+    lat0: number,
+    step: number,
+    width: number,
+    height: number,
+    data: Float32Array,
+  ) {
+    this.lng0 = lng0;
+    this.lat0 = lat0;
+    this.step = step;
+    this.width = width;
+    this.height = height;
+    this.data = data;
+  }
+
+  /** Bilinear height in metres; NaN outside the grid. */
+  at(lng: number, lat: number) {
+    const fx = (lng - this.lng0) / this.step;
+    const fy = (this.lat0 - lat) / this.step;
+    const x = Math.floor(fx);
+    const y = Math.floor(fy);
+    if (x < 0 || y < 0 || x + 1 >= this.width || y + 1 >= this.height)
+      return NaN;
+    const tx = fx - x;
+    const ty = fy - y;
+    const v = (xx: number, yy: number) => this.data[yy * this.width + xx];
+    return (
+      (v(x, y) * (1 - tx) + v(x + 1, y) * tx) * (1 - ty) +
+      (v(x, y + 1) * (1 - tx) + v(x + 1, y + 1) * tx) * ty
+    );
+  }
+}
+
+function demCellName(lng: number, lat: number) {
+  const ns = lat >= 0 ? "N" : "S";
+  const ew = lng >= 0 ? "E" : "W";
+  const la = String(Math.abs(lat)).padStart(2, "0");
+  const lo = String(Math.abs(lng)).padStart(3, "0");
+  return `Copernicus_DSM_COG_10_${ns}${la}_00_${ew}${lo}_00_DEM`;
+}
+
+async function loadDem(): Promise<DemGrid> {
+  // 1 arc second, with a few pixels of margin for the bilinear lookups.
+  const step = 1 / 3600;
+  const pad = 4 * step;
+  const minLng = AREA.minLng - pad;
+  const maxLng = AREA.maxLng + pad;
+  const minLat = AREA.minLat - pad;
+  const maxLat = AREA.maxLat + pad;
+  const width = Math.ceil((maxLng - minLng) / step) + 1;
+  const height = Math.ceil((maxLat - minLat) / step) + 1;
+  // Pixel centres sit on whole arc seconds in GLO-30.
+  const lng0 = Math.floor(minLng / step) * step;
+  const lat0 = Math.ceil(maxLat / step) * step;
+  const data = new Float32Array(width * height).fill(NaN);
+
+  for (
+    let cellLat = Math.floor(minLat);
+    cellLat <= Math.floor(maxLat);
+    cellLat++
+  ) {
+    for (
+      let cellLng = Math.floor(minLng);
+      cellLng <= Math.floor(maxLng);
+      cellLng++
+    ) {
+      const name = demCellName(cellLng, cellLat);
+      const cacheFile = join(
+        CACHE,
+        "dem",
+        `${name}-${lng0.toFixed(6)}-${lat0.toFixed(6)}-${width}x${height}.bin`,
+      );
+      let window: {
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+        px: Float32Array;
+      };
+      if (existsSync(cacheFile)) {
+        const bytes = await readFile(cacheFile);
+        const header = new Int32Array(bytes.buffer, bytes.byteOffset, 4);
+        window = {
+          x: header[0],
+          y: header[1],
+          w: header[2],
+          h: header[3],
+          px: new Float32Array(
+            bytes.buffer.slice(
+              bytes.byteOffset + 16,
+              bytes.byteOffset + bytes.length,
+            ),
+          ),
+        };
+      } else {
+        console.log(`Reading Copernicus GLO-30 cell ${name}...`);
+        window = await withRetries(`GLO-30 ${name}`, async () => {
+          const tiff = await fromUrl(`${DEM_BASE}/${name}/${name}.tif`);
+          const image = await tiff.getImage();
+          const [originLng, originLat] = image.getOrigin();
+          const [resLng, resLat] = image.getResolution();
+          // The window of our grid inside this cell, in the cell's pixels.
+          const toX = (lng: number) =>
+            Math.round((lng - originLng) / resLng - 0.5);
+          const toY = (lat: number) =>
+            Math.round((lat - originLat) / resLat - 0.5);
+          const left = Math.max(0, toX(lng0));
+          const top = Math.max(0, toY(lat0));
+          const right = Math.min(
+            image.getWidth(),
+            toX(lng0 + (width - 1) * step) + 1,
+          );
+          const bottom = Math.min(
+            image.getHeight(),
+            toY(lat0 - (height - 1) * step) + 1,
+          );
+          if (Math.abs(Math.abs(resLng) - step) > 1e-9) {
+            throw new Error(`GLO-30 cell ${name} is not laid out as expected`);
+          }
+          const raster = await image.readRasters({
+            window: [left, top, right, bottom],
+            samples: [0],
+            interleave: true,
+          });
+          // Where this window's first pixel centre is, in our grid.
+          const firstLng = originLng + (left + 0.5) * resLng;
+          const firstLat = originLat + (top + 0.5) * resLat;
+          return {
+            x: Math.round((firstLng - lng0) / step),
+            y: Math.round((lat0 - firstLat) / step),
+            w: right - left,
+            h: bottom - top,
+            px: Float32Array.from(raster as unknown as ArrayLike<number>),
+          };
+        });
+        mkdirSync(dirname(cacheFile), { recursive: true });
+        const header = new Int32Array([window.x, window.y, window.w, window.h]);
+        await writeFile(
+          cacheFile,
+          Buffer.concat([
+            Buffer.from(header.buffer),
+            Buffer.from(window.px.buffer),
+          ]),
+        );
+      }
+      for (let row = 0; row < window.h; row++) {
+        const y = window.y + row;
+        if (y < 0 || y >= height) continue;
+        for (let col = 0; col < window.w; col++) {
+          const x = window.x + col;
+          if (x < 0 || x >= width) continue;
+          data[y * width + x] = window.px[row * window.w + col];
+        }
+      }
+    }
+  }
+  return new DemGrid(lng0, lat0, step, width, height, data);
+}
+
+/** How far around a node to look for the street's own (lowest) height. */
+const ELEVATION_PROBE_M = 12;
+/** Smoothing passes along the streets, and how far each one reaches. */
+const ELEVATION_SMOOTH_PASSES = 12;
+const ELEVATION_SMOOTH_M = 80;
+
+/**
+ * A height in metres for every graph node.
+ *
+ * First the lowest of five bilinear samples (the node and four points
+ * ELEVATION_PROBE_M around it), which keeps most roofs and crowns out.
+ * Then a few passes of smoothing over the street graph: each node moves
+ * halfway to the length-weighted mean of the nodes within
+ * ELEVATION_SMOOTH_M along its streets. That removes the bumps a 30 m
+ * surface model still has, without flattening real hills, which are much
+ * longer than that.
+ */
+function nodeElevations(
+  coords: LngLat[],
+  edges: { a: number; b: number; length: number }[],
+  dem: DemGrid,
+): Float64Array {
+  const dLat = ELEVATION_PROBE_M / M_PER_DEG_LAT;
+  const dLng = ELEVATION_PROBE_M / M_PER_DEG_LNG;
+  const raw = new Float64Array(coords.length);
+  for (let i = 0; i < coords.length; i++) {
+    const [lng, lat] = coords[i];
+    let low = Infinity;
+    for (const [x, y] of [
+      [0, 0],
+      [dLng, 0],
+      [-dLng, 0],
+      [0, dLat],
+      [0, -dLat],
+    ]) {
+      const h = dem.at(lng + x, lat + y);
+      if (Number.isFinite(h) && h < low) low = h;
+    }
+    raw[i] = Number.isFinite(low) ? low : NaN;
+  }
+  // Fill any gap (no data) from neighbours, else sea level.
+  const adjacency: { to: number; length: number }[][] = coords.map(() => []);
+  for (const e of edges) {
+    adjacency[e.a].push({ to: e.b, length: e.length });
+    adjacency[e.b].push({ to: e.a, length: e.length });
+  }
+  for (let i = 0; i < raw.length; i++) {
+    if (Number.isNaN(raw[i])) {
+      const near = adjacency[i].map((n) => raw[n.to]).filter(Number.isFinite);
+      raw[i] = near.length ? near[0] : 0;
+    }
+  }
+
+  let height = raw;
+  for (let pass = 0; pass < ELEVATION_SMOOTH_PASSES; pass++) {
+    const next = new Float64Array(height.length);
+    for (let i = 0; i < height.length; i++) {
+      // A short walk along the streets from i, out to ELEVATION_SMOOTH_M.
+      let sum = height[i];
+      let weight = 1;
+      const seen = new Set([i]);
+      const queue: { node: number; dist: number }[] = [{ node: i, dist: 0 }];
+      while (queue.length) {
+        const { node, dist } = queue.pop()!;
+        for (const n of adjacency[node]) {
+          const d = dist + n.length;
+          if (d > ELEVATION_SMOOTH_M || seen.has(n.to)) continue;
+          seen.add(n.to);
+          const w = 1 - d / ELEVATION_SMOOTH_M;
+          sum += height[n.to] * w;
+          weight += w;
+          queue.push({ node: n.to, dist: d });
+        }
+      }
+      next[i] = (height[i] + sum / weight) / 2;
+    }
+    height = next;
+  }
+  return height;
+}
+
 // --- 4. Scoring -------------------------------------------------------------
 
 /** A grid of trees for quick "is this point under a crown?" lookups. */
@@ -742,7 +1011,7 @@ function shadeOf(
 // --- 5. Build and write ---------------------------------------------------------
 
 const SOURCES =
-  "© OpenStreetMap contributors (ODbL); יער עירוני דיגיטלי (ODbL); CHMv2 © Meta and WRI (CC BY 4.0)";
+  "© OpenStreetMap contributors (ODbL); יער עירוני דיגיטלי (ODbL); CHMv2 © Meta and WRI (CC BY 4.0); Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA";
 
 /** What server/data/cities.json holds for each city. */
 type CityIndexEntry = {
@@ -754,6 +1023,8 @@ type CityIndexEntry = {
   edges: number;
   km: number;
   shaded: number;
+  /** Lowest and highest street, metres above sea level. */
+  elevation: [number, number];
   graphBytes: number;
   treesBytes: number;
   graphGzipBytes: number;
@@ -772,6 +1043,7 @@ async function buildCity(
   const boundary = await fetchBoundary(city);
   const { ways, nodes } = await fetchOsm();
   const canopy = await loadCanopy();
+  const dem = await loadDem();
   const treeIndex = new TreeIndex(trees);
   console.log(`${ways.length} OSM ways, ${trees.length} trees in the area`);
 
@@ -844,10 +1116,21 @@ async function buildCity(
     }
   });
   const outEdges = edges.filter((e) => keep[e.a] && keep[e.b]);
+  const elevation = nodeElevations(
+    outCoords,
+    outEdges.map((e) => ({ ...e, a: remap.get(e.a)!, b: remap.get(e.b)! })),
+    dem,
+  );
+  // Decimetres, each node's as the change from the node before: neighbours
+  // in this list are mostly neighbours on a street, so the numbers are small.
+  const decimetres = Array.from(elevation, (m) => Math.round(m * 10));
+  const elevationDeltas = decimetres.map((d, i) =>
+    i === 0 ? d : d - decimetres[i - 1],
+  );
 
   const origin: LngLat = [AREA.minLng, AREA.minLat];
   const graph = {
-    version: 1,
+    version: 2,
     area: city.id,
     bbox: [AREA.minLng, AREA.minLat, AREA.maxLng, AREA.maxLat],
     city: [CITY.minLng, CITY.minLat, CITY.maxLng, CITY.maxLat],
@@ -866,6 +1149,9 @@ async function buildCity(
       Math.round(e.length * 10),
       Math.round(e.shade * 100),
     ]),
+    // Node heights above sea level in decimetres: elevation[0] is node 0's,
+    // then each is the change from the node before.
+    elevation: elevationDeltas,
   };
   const dataDir = join(ROOT, "server", "data");
   mkdirSync(dataDir, { recursive: true });
@@ -937,6 +1223,10 @@ async function buildCity(
     edges: outEdges.length,
     km: Math.round(total / 100) / 10,
     shaded: Math.round((shaded / total) * 100) / 100,
+    elevation: [
+      Math.round(Math.min(...elevation)),
+      Math.round(Math.max(...elevation)),
+    ],
     graphBytes: Buffer.byteLength(graphJson),
     treesBytes: Buffer.byteLength(treesJson),
     graphGzipBytes: gzipSync(graphJson).length,
@@ -945,7 +1235,8 @@ async function buildCity(
   };
   console.log(
     `Graph: ${entry.nodes} nodes, ${entry.edges} edges, ${entry.km} km, ` +
-      `${Math.round(entry.shaded * 100)}% shaded overall. ${entry.trees} trees written.\n` +
+      `${Math.round(entry.shaded * 100)}% shaded overall, streets ${entry.elevation[0]}-${entry.elevation[1]} m up. ` +
+      `${entry.trees} trees written.\n` +
       `Files: graph ${kb(entry.graphBytes)} (${kb(entry.graphGzipBytes)} gzipped), ` +
       `trees ${kb(entry.treesBytes)} (${kb(entry.treesGzipBytes)} gzipped). ` +
       `${entry.buildSeconds}s (not counting the pass over the CSV).`,

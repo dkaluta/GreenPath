@@ -15,6 +15,12 @@ export type RawGraph = {
   nodes: number[];
   /** Quads: a, b, length in decimetres, shade in percent. */
   edges: number[];
+  /**
+   * Node heights above sea level in decimetres: node 0's, then each node's
+   * change from the one before. Missing in graphs built before heights were
+   * added, which then count as flat.
+   */
+  elevation?: number[];
 };
 
 /** Metres per degree, close enough at Israel's latitude for short distances. */
@@ -28,6 +34,8 @@ export class Graph {
   readonly lat: Float64Array;
   /** Metres per degree of longitude at this graph's latitude. */
   readonly mPerDegLng: number;
+  /** Per node: metres above sea level (0 everywhere if the data has none). */
+  readonly elevation: Float32Array;
 
   /*
    * Adjacency in compressed form: the arcs leaving node i are
@@ -53,6 +61,13 @@ export class Graph {
     for (let i = 0; i < this.size; i++) {
       this.lng[i] = raw.origin[0] + raw.nodes[2 * i] / 1e6;
       this.lat[i] = raw.origin[1] + raw.nodes[2 * i + 1] / 1e6;
+    }
+    this.elevation = new Float32Array(this.size);
+    if (raw.elevation) {
+      for (let i = 0, dm = 0; i < this.size; i++) {
+        dm += raw.elevation[i];
+        this.elevation[i] = dm / 10;
+      }
     }
     this.mPerDegLng =
       M_PER_DEG_LAT *
