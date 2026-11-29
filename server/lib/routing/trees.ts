@@ -28,9 +28,12 @@ const NEAR_ROUTE_M = 15;
 export class TreeIndex {
   private readonly cells = new Map<string, RawTreeRow[]>();
   readonly count: number;
+  /** Every tree, as bundled. */
+  readonly rows: readonly RawTreeRow[];
 
   constructor(rows: RawTreeRow[]) {
     this.count = rows.length;
+    this.rows = rows;
     for (const row of rows) {
       const key = cellKey(
         Math.floor(row[1] / CELL_DEG),

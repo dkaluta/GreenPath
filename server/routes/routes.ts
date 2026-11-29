@@ -4,11 +4,13 @@ import {
   type RouteRequest,
   type RoutesResponse,
 } from "@shared/schemas/route";
+import { isLeafOff } from "@shared/deciduous";
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import {
   citiesAt,
+  cityBareGraph,
   cityGraph,
   cityRef,
   cityTrees,
@@ -30,7 +32,8 @@ import {
  *   { "kind": "free", "from": {lat, lng}, "target": {"unit": "minutes", "value": 30} }
  *
  * Either may add "preference": "sun" (winter mode) to rank by sun instead of
- * shade; the default is "shade".
+ * shade; the default is "shade". From December to March, winter mode also
+ * counts deciduous trees as bare (lib/routing/winter.ts).
  *
  * Answers { area, city, preference, routes } with up to four routes,
  * shadiest (or sunniest) first. The
@@ -43,14 +46,14 @@ import {
 const cache = new Map<string, RoutesResponse>();
 const CACHE_SIZE = 200;
 
-function cacheKey(request: RouteRequest) {
+function cacheKey(request: RouteRequest, bare: boolean) {
   const p = (point: { lat: number; lng: number }) =>
     `${point.lat.toFixed(4)},${point.lng.toFixed(4)}`;
   const key =
     request.kind === "destination"
       ? `d|${p(request.from)}|${p(request.to)}`
       : `f|${p(request.from)}|${request.target.unit}|${request.target.value}`;
-  return `${key}|${request.preference}`;
+  return `${key}|${request.preference}${bare ? "|bare" : ""}`;
 }
 
 /**
@@ -84,14 +87,16 @@ export const routes = new Hono<AppEnv>().post(
   async (c) => {
     const request = c.req.valid("json");
     const headers = { "X-Data-Sources": encodeURI(DATA_SOURCES) };
-    const key = cacheKey(request);
+    // Winter mode in the months the deciduous trees are bare.
+    const bare = request.preference === "sun" && isLeafOff();
+    const key = cacheKey(request, bare);
     const hit = cache.get(key);
     if (hit) return c.json(hit, 200, headers);
 
     let noRoute = false;
     for (const city of candidates(request)) {
       const [graph, trees] = await Promise.all([
-        cityGraph(city),
+        bare ? cityBareGraph(city) : cityGraph(city),
         cityTrees(city),
       ]);
       const countTrees = trees.countNear.bind(trees);

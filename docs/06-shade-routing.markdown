@@ -221,6 +221,48 @@ router to seek the sun instead.
   stretches stay warm amber (`--map-sun`) while the shaded ones turn a cold grey
   blue (`--map-cold`, line kind `"cold"`). The legend on home becomes a frosty
   pill with a snowflake and a sun line: "רחוב בשמש".
+- **Bare trees, December to March.** Plane (Platanus), chinaberry (Melia),
+  jacaranda, almond (Prunus), hackberry (Celtis) and other street trees drop
+  their leaves, but the graph's shade counts every crown all year. So in those
+  months (Israel time, `isLeafOff` in `shared/deciduous.ts`) winter mode routes
+  on a second shade per edge with the deciduous crowns taken off. The list of
+  genera and species is in `shared/deciduous.ts`: 1 for trees that stand bare,
+  0.5 for partly bare ones such as tipu, royal poinciana and the flame tree.
+  `server/lib/routing/winter.ts` works it out in the Worker from the trees it
+  already bundles. It samples each edge near a bare crown as the build does
+  (every 2 m, on the line and 4 m to each side), and takes the share under a
+  bare crown off that edge's shade. The cache key marks these answers `bare`.
+
+  **The trade-off.** The other way is a `winter_shade` per edge, written by
+  `scripts/pilot/build.ts`. It would be a little more exact: it knows which
+  edges are footpaths, and whether an evergreen or CHMv2 canopy also covers a
+  point. It would cost about 1 byte per edge (roughly 30 to 40 KB gzipped for
+  the four cities, against 2.43 MB of the free plan's 3 MB). It would also mean
+  rebuilding every graph, and it could do no better on the data we have. **Only
+  trees with a species can be told apart, and almost none have one**: of the
+  bundled trees, 31 of 9,911 in Givatayim are known deciduous, 52 of 27,204 in
+  Ramat Gan, 9 of 34,170 in Netanya and none of 38,891 in Akko. The rest come
+  from the canopy map or from surveys without a species. Measured 29 November
+  2026, the bare trees change 17 edges in Givatayim, 21 in Ramat Gan, 1 in
+  Netanya and none in Akko. That is under 0.05% of each city's shaded length.
+  Working it out in the Worker adds no data, picks up species as the tree data
+  (and the app's own verifications) gain them, and costs 4 to 15 ms of CPU once
+  per Worker instance per city, on top of the 30 to 80 ms load. Where a bare
+  crown overlaps an evergreen or canopy of another tree, the edge comes out a
+  little too sunny.
+
+  The data is the real limit. Genus-level species for the canopy-map trees, from
+  the municipal surveys or from the app's verifications, would make this matter.
+  So would a winter canopy layer (leaf-off imagery). Until then, winter mode
+  mostly ranks by the year-round shade.
+
+- **Building shadows are not modelled**, in summer or in winter. In winter they
+  matter more, because the low sun casts long shadows: at noon in late December
+  the sun is about 34° up in central Israel. So a narrow street of four-storey
+  buildings running east to west is in shadow on its north side much of the day.
+  Winter mode will call such a street sunny. Building shadow from OSM
+  `building:levels`, or ShadeMap, at the hour of the walk is a follow-up (see
+  "What stays out of the first version").
 
 ### Trees API
 
@@ -249,7 +291,8 @@ router to seek the sun instead.
 
 ### What stays out of the first version
 
-- Time-of-day and building shadows, and ShadeMap on the map.
+- Time-of-day and building shadows, and ShadeMap on the map. Winter mode needs
+  building shadows most, because the low sun makes them long.
 - Tel Aviv-Yafo and Jerusalem in the deployed app (see below).
 - Turn-by-turn instructions (the navigation screen is another piece of work).
 - Drawing routes on the real map. The route screen draws a simple SVG sketch

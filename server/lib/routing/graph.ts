@@ -107,6 +107,34 @@ export class Graph {
     return Math.sqrt(dx * dx + dy * dy);
   }
 
+  /**
+   * The same streets with another shade per edge (winter's bare trees, see
+   * winter.ts). Shares every other array with this graph.
+   */
+  withShade(shade: Float32Array): Graph {
+    if (shade.length !== this.edgeCount) throw new Error("One shade per edge");
+    const copy = Object.create(Graph.prototype) as Graph;
+    Object.assign(copy, this, { shade });
+    return copy;
+  }
+
+  /** Every node within `maxM` metres. */
+  nodesWithin(lng: number, lat: number, maxM: number) {
+    const reach = Math.ceil(maxM / (Graph.CELL_DEG * M_PER_DEG_LAT)) + 1;
+    const cx = Math.floor(lng / Graph.CELL_DEG);
+    const cy = Math.floor(lat / Graph.CELL_DEG);
+    const found: number[] = [];
+    for (let dx = -reach; dx <= reach; dx++) {
+      for (let dy = -reach; dy <= reach; dy++) {
+        for (const i of this.cells.get(`${cx + dx}:${cy + dy}`) ?? []) {
+          if (this.metres(lng, lat, this.lng[i], this.lat[i]) <= maxM)
+            found.push(i);
+        }
+      }
+    }
+    return found;
+  }
+
   /** The nearest node within `maxM` metres, or -1. */
   nearest(lng: number, lat: number, maxM = 300) {
     const reach = Math.ceil(maxM / (Graph.CELL_DEG * M_PER_DEG_LAT)) + 1;
