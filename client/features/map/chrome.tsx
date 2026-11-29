@@ -11,9 +11,11 @@ import {
   useThemeSetting,
   type ThemeSetting,
 } from "../../lib/theme";
+import { setWinter, useWinter } from "../../lib/winter";
 import {
   LeafIcon,
   LocateIcon,
+  SnowflakeIcon,
   MapIcon,
   MenuIcon,
   MinusIcon,
@@ -163,13 +165,15 @@ export function RailButton({
 /**
  * The menu behind the desktop rail's menu button and the phone's profile
  * button: who is signed in (by pseudonymous username, never the email),
- * the collection, the theme, the language and signing in or out. The map
+ * the collection, the theme and winter mode, the language and signing in
+ * or out. The map
  * screens have no header, so this is where those live.
  */
 export function AppMenu({ trigger }: { trigger: ReactElement }) {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useThemeSetting();
+  const winter = useWinter();
   const { user, profile, loading, needsPasskey, signOut } = useAuth();
 
   return (
@@ -218,6 +222,17 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
             </Menu.RadioItem>
           ))}
         </Menu.RadioGroup>
+        <Menu.CheckboxItem
+          checked={winter}
+          onCheckedChange={(on: boolean) => setWinter(on)}
+          closeOnClick={false}
+        >
+          <SnowflakeIcon size={18} />
+          <span className={styles.winterItem}>
+            {t.winter.label}
+            <span className={styles.winterDetail}>{t.winter.detail}</span>
+          </span>
+        </Menu.CheckboxItem>
       </Menu.Group>
 
       <Menu.Separator />

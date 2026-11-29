@@ -295,3 +295,63 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* === WINTER MODE ======================================================== */
+
+/* The legend in winter: frosty, with a warm sun line for sunny streets. */
+.legendWinter {
+  border: var(--border-width) solid color-mix(in oklab, var(--map-cold) 55%, transparent);
+  background-color: color-mix(in oklab, var(--map-cold) 18%, var(--color-surface));
+  color: var(--color-text);
+}
+
+.legendSnow {
+  flex: none;
+  color: var(--map-cold);
+}
+
+.legendSun {
+  inline-size: 1.5rem;
+  block-size: 0.4rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--map-sun);
+}
+
+.legendSunIcon {
+  flex: none;
+  margin-inline-start: calc(-1 * var(--space-1));
+  color: var(--map-sun);
+}
+
+/* The cold-month suggestion: a small card. */
+.winterHint {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid color-mix(in oklab, var(--map-cold) 55%, transparent);
+  border-radius: var(--radius-md);
+  background-color: color-mix(in oklab, var(--map-cold) 14%, var(--color-surface));
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.winterHintText {
+  margin: 0;
+}
+
+.winterHintActions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* On phones it floats above the location button and the legend. */
+.phoneWinterHint {
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-3));
+  inset-inline: 0;
+  box-shadow: var(--shadow-float);
+}

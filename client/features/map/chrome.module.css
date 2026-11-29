@@ -123,3 +123,14 @@
 .flipInRtl:dir(rtl) {
   transform: scaleX(-1);
 }
+
+/* Winter mode in the app menu: its name, and a line on what it does. */
+.winterItem {
+  display: flex;
+  flex-direction: column;
+}
+
+.winterDetail {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}

@@ -3,6 +3,7 @@ import {
   walkTargetSchema,
   type LatLng,
   type Route,
+  type RoutePreference,
   type RouteRequest,
   type WalkTarget,
 } from "@shared/schemas/route";
@@ -21,13 +22,16 @@ import { routeLines } from "../../features/routes/lines";
 import styles from "../../features/routes/screen.module.css";
 import { ApiRequestError } from "../../lib/api";
 import { t } from "../../lib/i18n";
+import { usePreference } from "../../lib/winter";
 
 /** Borochov junction to Givatayim park, for trying the screen out. */
 const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
 
 /**
  * Screen 3, choose a route (wireframe 100:112): two to four routes with
- * their time and share of shade, shadiest first.
+ * their time and share of shade, shadiest first. In winter mode
+ * (client/lib/winter.ts) they are ranked by sun instead, sunniest first,
+ * with their share of sun.
  *
  *   /route?to=lat,lng[&from=lat,lng]   to a destination
  *   /route?walk=minutes:30[&from=...]  a free walk (units: minutes, meters, steps)
@@ -36,7 +40,7 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * Givatayim when they are elsewhere.
  *
  * The routes are drawn on the map: the chosen one in shaded (green) and
- * sunny stretches, the others faded; tapping one chooses it. The list is a
+ * sunny stretches (in winter, warm sun and cold shade), the others faded; tapping one chooses it. The list is a
  * bottom sheet on phones and the floating panel on desktop.
  */
 export default function RouteChoicePage() {
@@ -48,19 +52,24 @@ export default function RouteChoicePage() {
   const wanted = Boolean(to || walk);
 
   const origin = useOrigin(from, wanted);
+  const preference = usePreference();
   const request = useMemo<RouteRequest | null>(() => {
     if (!origin) return null;
-    if (walk) return { kind: "free", from: origin.point, target: walk };
-    if (to) return { kind: "destination", from: origin.point, to };
+    if (walk)
+      return { kind: "free", from: origin.point, target: walk, preference };
+    if (to) return { kind: "destination", from: origin.point, to, preference };
     return null;
-  }, [origin, walk, to]);
+  }, [origin, walk, to, preference]);
 
   const query = useRoutes(request);
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const selected = routes.find((r) => r.id === chosenId) ?? routes[0];
 
-  const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
+  const lines = useMemo(
+    () => routeLines(routes, selected, preference),
+    [routes, selected, preference],
+  );
   const markers = useMemo<MapMarker[]>(() => {
     const end = selected?.geometry.coordinates.at(-1);
     return end ? [{ id: "end", position: end, kind: "destination" }] : [];
@@ -72,7 +81,13 @@ export default function RouteChoicePage() {
 
   return (
     <MapScreen
-      title={walk ? t.route.freeTitle : t.route.destinationTitle}
+      title={
+        walk
+          ? preference === "sun"
+            ? t.route.freeTitleSun
+            : t.route.freeTitle
+          : t.route.destinationTitle
+      }
       back={walk ? "/walk" : "/"}
       expanded
       lines={lines}
@@ -94,7 +109,8 @@ export default function RouteChoicePage() {
         </p>
       ) : query.isPending ? (
         <p className={styles.loading}>
-          <Spinner /> {t.route.loading}
+          <Spinner />{" "}
+          {preference === "sun" ? t.route.loadingSun : t.route.loading}
         </p>
       ) : query.isError ? (
         isOutside(query.error) ? (
@@ -126,6 +142,7 @@ export default function RouteChoicePage() {
                 key={route.id}
                 route={route}
                 index={i}
+                preference={preference}
                 checked={route === selected}
                 onChoose={() => setChosenId(route.id)}
               />
@@ -135,7 +152,9 @@ export default function RouteChoicePage() {
             size="lg"
             className={styles.primary}
             onClick={() =>
-              navigate("/navigate", { state: { route: selected } })
+              navigate("/navigate", {
+                state: { route: selected, preference },
+              })
             }
           >
             {t.route.go}
@@ -150,16 +169,19 @@ export default function RouteChoicePage() {
 function RouteOption({
   route,
   index,
+  preference,
   checked,
   onChoose,
 }: {
   route: Route;
   index: number;
+  preference: RoutePreference;
   checked: boolean;
   onChoose: () => void;
 }) {
-  // Loops are all "loops"; the first one is the shadiest of them.
-  const kind = route.kind === "loop" && index === 0 ? "shadiest" : route.kind;
+  // Loops are all "loops"; the first one is the shadiest (or sunniest).
+  const best = preference === "sun" ? "sunniest" : "shadiest";
+  const kind = route.kind === "loop" && index === 0 ? best : route.kind;
   return (
     <label className={styles.option}>
       <input
@@ -177,7 +199,9 @@ function RouteOption({
       </span>
       <span className={styles.optionNumbers}>
         <span className={styles.time}>{formatDuration(route.duration_s)}</span>
-        <span className={styles.shade}>{formatShade(route.shade)}</span>
+        <span className={styles.shade}>
+          {formatShade(route.shade, preference)}
+        </span>
       </span>
     </label>
   );

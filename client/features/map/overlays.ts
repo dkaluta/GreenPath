@@ -16,10 +16,11 @@ export type MapLine = {
   coordinates: LngLat[];
   /**
    * "shade" (the default) is a shaded stretch, thick and leaf green.
-   * "sun" is a stretch in the sun. "plain" is the brown text colour, for
-   * anything that is neither.
+   * "sun" is a stretch in the sun. "cold" is a shaded stretch in winter
+   * mode, a cool grey blue. "plain" is the brown text colour, for anything
+   * that is none of these.
    */
-  kind?: "shade" | "sun" | "plain";
+  kind?: "shade" | "sun" | "cold" | "plain";
   /** Faded, for a route that is not the selected one. */
   dimmed?: boolean;
   /** Overrides the colour of the kind. Prefer a kind, so dark mode works. */

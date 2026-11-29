@@ -4,6 +4,7 @@ import type { LatLng } from "@shared/schemas/route";
 import index from "../../data/cities.json";
 import { Graph, M_PER_DEG_LAT, type RawGraph } from "./graph";
 import { TreeIndex, type RawTreeRow } from "./trees";
+import { bareShade } from "./winter";
 
 /*
  * The supported cities and their data.
@@ -229,6 +230,27 @@ export function cityGraph(city: CityConfig): Promise<Graph> {
       .then((json) => new Graph(JSON.parse(json) as RawGraph));
     graph.catch(() => graphs.delete(city.id));
     graphs.set(city.id, graph);
+  }
+  return graph;
+}
+
+const bareGraphs = new Map<string, Promise<Graph>>();
+
+/**
+ * The city's graph with its deciduous trees bare (winter.ts), for winter
+ * mode from December to March. Worked out on first use and kept.
+ */
+export function cityBareGraph(city: CityConfig): Promise<Graph> {
+  let graph = bareGraphs.get(city.id);
+  if (!graph) {
+    graph = Promise.all([cityGraph(city), cityTrees(city)]).then(
+      ([full, found]) => {
+        const shade = bareShade(full, found.rows);
+        return shade ? full.withShade(shade) : full;
+      },
+    );
+    graph.catch(() => bareGraphs.delete(city.id));
+    bareGraphs.set(city.id, graph);
   }
   return graph;
 }

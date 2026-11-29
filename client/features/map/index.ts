@@ -11,7 +11,8 @@
  *
  *   - `lines`: MapLine[]. Each is { id, coordinates: [lng, lat][], kind }.
  *     kind "shade" is a thick leaf-green shaded stretch (the default), "sun"
- *     a stretch in the sun, "plain" anything else. `dimmed: true` fades a
+ *     a stretch in the sun, "cold" a shaded stretch in winter mode (cool
+ *     grey blue), "plain" anything else. `dimmed: true` fades a
  *     route that is not the chosen one. Split a route into one line per
  *     shaded or sunny stretch.
  *   - `markers`: MapMarker[]. Each is { id, position: [lng, lat], kind,

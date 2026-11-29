@@ -115,6 +115,44 @@ function RadioItem({
   );
 }
 
+/**
+ * One choice that is on or off, such as winter mode:
+ *
+ *     <Menu.CheckboxItem checked={on} onCheckedChange={setOn}>
+ *       Winter mode
+ *     </Menu.CheckboxItem>
+ *
+ * Shows a check at its start when on.
+ */
+function CheckboxItem({
+  className,
+  children,
+  ...props
+}: PlainClassName<ComponentProps<typeof BaseMenu.CheckboxItem>>) {
+  return (
+    <BaseMenu.CheckboxItem className={cx(styles.item, className)} {...props}>
+      <span className={styles.indicator}>
+        <BaseMenu.CheckboxItemIndicator>
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </BaseMenu.CheckboxItemIndicator>
+      </span>
+      {children}
+    </BaseMenu.CheckboxItem>
+  );
+}
+
 /** Items under a small heading. */
 function Group({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -132,3 +170,4 @@ Menu.Separator = MenuSeparator;
 Menu.Group = Group;
 Menu.RadioGroup = RadioGroup;
 Menu.RadioItem = RadioItem;
+Menu.CheckboxItem = CheckboxItem;

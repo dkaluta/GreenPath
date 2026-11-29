@@ -4,11 +4,13 @@ import {
   type RouteRequest,
   type RoutesResponse,
 } from "@shared/schemas/route";
+import { isLeafOff } from "@shared/deciduous";
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import {
   citiesAt,
+  cityBareGraph,
   cityGraph,
   cityRef,
   cityTrees,
@@ -29,7 +31,12 @@ import {
  *   { "kind": "destination", "from": {lat, lng}, "to": {lat, lng} }
  *   { "kind": "free", "from": {lat, lng}, "target": {"unit": "minutes", "value": 30} }
  *
- * Answers { area, city, routes } with up to four routes, shadiest first. The
+ * Either may add "preference": "sun" (winter mode) to rank by sun instead of
+ * shade; the default is "shade". From December to March, winter mode also
+ * counts deciduous trees as bare (lib/routing/winter.ts).
+ *
+ * Answers { area, city, preference, routes } with up to four routes,
+ * shadiest (or sunniest) first. The
  * city is picked from the starting point (see citiesAt). A point outside
  * every supported city gets a 422 `outside_pilot_area`. See
  * docs/06-shade-routing.markdown for how the routes are found.
@@ -39,12 +46,14 @@ import {
 const cache = new Map<string, RoutesResponse>();
 const CACHE_SIZE = 200;
 
-function cacheKey(request: RouteRequest) {
+function cacheKey(request: RouteRequest, bare: boolean) {
   const p = (point: { lat: number; lng: number }) =>
     `${point.lat.toFixed(4)},${point.lng.toFixed(4)}`;
-  return request.kind === "destination"
-    ? `d|${p(request.from)}|${p(request.to)}`
-    : `f|${p(request.from)}|${request.target.unit}|${request.target.value}`;
+  const key =
+    request.kind === "destination"
+      ? `d|${p(request.from)}|${p(request.to)}`
+      : `f|${p(request.from)}|${request.target.unit}|${request.target.value}`;
+  return `${key}|${request.preference}${bare ? "|bare" : ""}`;
 }
 
 /**
@@ -78,25 +87,40 @@ export const routes = new Hono<AppEnv>().post(
   async (c) => {
     const request = c.req.valid("json");
     const headers = { "X-Data-Sources": encodeURI(DATA_SOURCES) };
-    const key = cacheKey(request);
+    // Winter mode in the months the deciduous trees are bare.
+    const bare = request.preference === "sun" && isLeafOff();
+    const key = cacheKey(request, bare);
     const hit = cache.get(key);
     if (hit) return c.json(hit, 200, headers);
 
     let noRoute = false;
     for (const city of candidates(request)) {
       const [graph, trees] = await Promise.all([
-        cityGraph(city),
+        bare ? cityBareGraph(city) : cityGraph(city),
         cityTrees(city),
       ]);
       const countTrees = trees.countNear.bind(trees);
       try {
         const found =
           request.kind === "destination"
-            ? routeToDestination(graph, request.from, request.to, countTrees)
-            : freeWalk(graph, request.from, request.target, countTrees);
+            ? routeToDestination(
+                graph,
+                request.from,
+                request.to,
+                countTrees,
+                request.preference,
+              )
+            : freeWalk(
+                graph,
+                request.from,
+                request.target,
+                countTrees,
+                request.preference,
+              );
         const body: RoutesResponse = {
           area: city.id,
           city: cityRef(city),
+          preference: request.preference,
           routes: found,
         };
         if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);

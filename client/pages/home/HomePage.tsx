@@ -29,8 +29,10 @@ import {
   ModeToggle,
   Recents,
   SearchBox,
+  WinterSuggestion,
   type WalkMode,
 } from "./controls";
+import { useWinterSuggestion } from "../../lib/winter";
 import styles from "./HomePage.module.css";
 import { addRecent, readRecents } from "./recents";
 
@@ -60,6 +62,7 @@ export default function HomePage() {
   const [sheetExpanded, setSheetExpanded] = useState(false);
 
   const { position, locate } = useLocate(mapRef);
+  const suggestWinter = useWinterSuggestion();
 
   const search = (destination: string) => {
     setRecents(addRecent(destination));
@@ -142,6 +145,7 @@ export default function HomePage() {
           <aside className={styles.panel} aria-label={t.home.searchLabel}>
             {searchBox}
             <ModeToggle mode={mode} onChange={changeMode} />
+            {suggestWinter ? <WinterSuggestion /> : null}
             <div className={styles.panelBody}>
               {mode === "walk" ? walkContent : destinationContent}
             </div>
@@ -201,6 +205,9 @@ export default function HomePage() {
 
       {sheet ? null : (
         <div className={styles.phoneBottom}>
+          {suggestWinter ? (
+            <WinterSuggestion className={styles.phoneWinterHint} />
+          ) : null}
           <MapButton label={t.map.myLocation} onClick={locate}>
             <LocateIcon />
           </MapButton>
