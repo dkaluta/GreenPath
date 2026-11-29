@@ -25,7 +25,18 @@ export const pointSchema = z.object({
   lng: z.number().min(-180).max(180),
 });
 
-export const REPORT_KINDS = ["missing_from_map", "gone", "damaged"] as const;
+/**
+ * missing_from_map: a tree here that the map lacks. no_shade: the map says
+ * this stretch is shaded, but there is no tree or shade. damaged: goes to
+ * the city. gone (a tree on the map that is not there) is no longer offered
+ * since the 28.11 wireframes, but older clients may still send it.
+ */
+export const REPORT_KINDS = [
+  "missing_from_map",
+  "no_shade",
+  "gone",
+  "damaged",
+] as const;
 export const reportKindSchema = z.enum(REPORT_KINDS);
 
 /** What the browser sends to create a report. */

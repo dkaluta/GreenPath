@@ -23,6 +23,15 @@ describe("createReportSchema", () => {
     expect(result.error?.issues[0]?.path).toEqual(["location"]);
   });
 
+  it("takes 'no shade here' at a place", () => {
+    expect(
+      createReportSchema.safeParse({
+        kind: "no_shade",
+        location: { lat: 32.07, lng: 34.81 },
+      }).success,
+    ).toBe(true);
+  });
+
   it("needs a tree or a location", () => {
     expect(createReportSchema.safeParse({ kind: "gone" }).success).toBe(false);
   });
