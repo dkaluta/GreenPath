@@ -48,6 +48,19 @@ export function formatShade(share: number) {
   return t.route.shadeShare.replace("{percent}", percent.format(share));
 }
 
+/** Climbs under this many metres are not worth a number. */
+const FLAT_M = 3;
+
+/** "עלייה 24 מ׳ · ירידה 10 מ׳", or "כמעט בלי עליות". */
+export function formatClimb(ascentM: number, descentM: number) {
+  if (ascentM < FLAT_M && descentM < FLAT_M) return t.hills.flat;
+  const height = (m: number) => metres.format(Math.round(m));
+  const parts = [t.hills.climb.replace("{height}", height(ascentM))];
+  if (descentM >= FLAT_M)
+    parts.push(t.hills.descent.replace("{height}", height(descentM)));
+  return parts.join(" · ");
+}
+
 export function formatTrees(count: number) {
   return t.route.trees.replace("{count}", plain.format(count));
 }

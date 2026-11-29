@@ -62,6 +62,20 @@ from, and why it is built this way. Status: **approved and built**
 - Reading GeoTIFF needs a decoder, so this is done in the offline script, not on
   Workers.
 
+### Copernicus DEM GLO-30 (heights)
+
+- A global elevation model at 1 arc second (about 30 m), float32 metres above
+  sea level, from the TanDEM-X radar mission.
+- **Licence**: free to use, including commercially, with the credit "© DLR e.V.
+  2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
+  COPERNICUS by the European Union and ESA; all rights reserved".
+- One Cloud-Optimised GeoTIFF per 1° × 1° cell on AWS S3, no key needed
+  (https://registry.opendata.aws/copernicus-dem/). Givatayim, Ramat Gan and
+  Netanya are in `N32_00_E034_00`, Akko in `N32_00_E035_00`.
+- It is a **surface** model: in a city, its pixels mix streets with roofs and
+  tree crowns. The build works around that (see
+  [Height per street corner](#height-per-street-corner)).
+
 ### ShadeMap
 
 - https://shademap.app/about/. A **browser-side JavaScript library**
@@ -104,9 +118,10 @@ from, and why it is built this way. Status: **approved and built**
  │ Overpass (OSM ways) ───┐                                             │
  │ יע"ד trees.csv ────────┼─► every street piece ─► shade score 0 to 1  │
  │ CHMv2 (HTTP ranges) ───┘   between OSM nodes                         │
+ │ Copernicus GLO-30 (HTTP ranges) ─► a height for every OSM node       │
  │                                                                      │
  │ per city in shared/cities.ts:                                        │
- │   server/data/<city>-graph.json   nodes, edges, shade                │
+ │   server/data/<city>-graph.json   nodes, edges, shade, heights       │
  │   server/data/<city>-trees.json   trees for /api/trees               │
  │   server/data/cities.json         every city's boundary and sizes    │
  │   supabase/seed-trees/<city>.sql  the trees, for the table           │
@@ -166,6 +181,29 @@ only the window over the pilot area with HTTP range requests, checks each tile's
 origin against its quadkey so the pixels line up, and caches the window in
 `scripts/pilot/.cache/chm/`.
 
+### Height per street corner
+
+Every graph node gets a height above sea level, so routes can avoid (or seek)
+climbs. The build reads the GLO-30 window over the city like CHMv2's, caches it
+in `scripts/pilot/.cache/dem/`, and then, per node:
+
+1. takes the **lowest** of five bilinear samples: the node itself and four
+   points 12 m around it. Streets are the low ground between buildings, so this
+   keeps most roofs and crowns out;
+2. **smooths along the streets**: 12 passes in which each node moves halfway to
+   the weighted mean of the nodes within 80 m along its streets. That removes
+   the bumps a 30 m surface model still has; real hills are much longer and
+   stay.
+
+The settings were picked on Givatayim. With light smoothing (4 passes over 25
+m), the walk from Borochov junction to Givatayim park, 3 to 4 m higher, came out
+as 29 to 33 m climbed; with these settings, 21 to 22 m. Over all its streets,
+the height change per km fell from 17.8 m to 11.2 m. The streets come out at
+5-81 m in Givatayim, 2-80 m in Ramat Gan, 0-23 m in Akko and 0-51 m in Netanya
+(the coastal cliff). Heights are written to the graph as `elevation`, in
+decimetres, each node's as the change from the node before; that adds about 6%
+to a graph's gzipped size.
+
 ### The router
 
 - Each city's graph is bundled into the Worker as its own chunk, imported and
@@ -173,9 +211,21 @@ origin against its quadkey so the pixels line up, and caches the window in
   point belongs to the city it is in, or to a city whose streets reach it (300 m
   past the boundary). The sizes and timings per city are in
   [Cities and the Worker's limits](#cities-and-the-workers-limits).
-- Edge weight: `length × (1 + β × (1 − shade)) × penalty`. β = 0 is the shortest
-  route; higher β trades distance for shade. A*, guided by the straight-line
-  distance, is exact because no street costs less than its length.
+- Edge weight: `hillLength × (1 + β × (1 − shade)) × penalty`. β = 0 is the
+  shortest route; higher β trades distance for shade. `hillLength` is the length
+  as the legs feel it, and depends on which way the piece is walked. It follows
+  the request's `hills`:
+  - `avoid` (the default): every **metre climbed counts as 10 m** on the flat
+    (about Naismith's rule, a bit more for the heat), and a descent steeper than
+    8% costs 4 m per metre dropped beyond that grade (knees, steps). The hill
+    part is inside the shade factor, so a climb in the sun costs more than one
+    in the shade.
+  - `seek`, for a workout: a slope, up or down, counts for `1 − 8 × grade` of
+    its length, but never less than 40% of it.
+  - `ignore`: the city is flat (the old behaviour).
+- A*, guided by the straight-line distance, is exact because no street costs
+  less than its length; when seeking hills the guide is scaled by 0.4, the least
+  a street can cost per metre.
 - **To a destination**: run with β = 0, 1, 3 and 8, drop near-duplicates (over
   85% shared length). When that leaves one route, make its streets 1.6× dearer
   and look again. Routes are sorted by shade share, shadiest first, and labelled
@@ -186,8 +236,16 @@ origin against its quadkey so the pixels line up, and caches the window in
   different. A triangle off by more than 20% is resized once. Up to three loops
   are returned, shadiest first. **3 to 7 ms** a request.
 - Each route has a GeoJSON LineString, distance, time (at 1.33 m/s), shade share
-  (length-weighted), shade per piece of the line, and the number of trees within
-  15 m.
+  (length-weighted), shade per piece of the line, the number of trees within 15
+  m, and `ascent_m` / `descent_m`: the metres climbed and descended. Changes are
+  counted only once they add up to 0.5 m, so the model's leftover noise is not.
+- The route screen shows the climb on each option ("עלייה 24 מ׳ · ירידה 10 מ׳",
+  or "כמעט בלי עליות" under 3 m), and a switch above them for fewer climbs (the
+  default) or more (`/route?...&hills=seek`).
+- On Givatayim's hill, avoiding climbs changes few routes: most of the climbing
+  between two points on the hill cannot be avoided, because the streets go over
+  it. It does drop needless ups and downs. Seeking climbs roughly doubles them
+  (from the top of the hill east: 11 m avoiding, 23 m seeking).
 - Points snap to the nearest graph node of their city within 300 m. A point
   outside every bundled city is an `outside_pilot_area` error (422), which the
   screens show, naming the cities that work.
@@ -232,17 +290,20 @@ origin against its quadkey so the pixels line up, and caches the window in
 
 ## Cities and the Worker's limits
 
-Measured 26 November 2026, on a laptop with Node 24 (a Worker is slower; treat
+Measured 29 November 2026 (with street heights; Tel Aviv-Yafo and Jerusalem on
+26 November, without them), on a laptop with Node 24 (a Worker is slower; treat
 the times as a lower bound). "Load" is importing, parsing and indexing a city's
 files, which happens once per Worker instance per city. Route times are over 40
-random routes of 1 to 3 km, and free walks of 30 minutes.
+random routes of 1 to 3 km, and 20 free walks of 30 minutes. Next to the same
+measurement without heights, the bundled cities' load, memory and route times
+are within noise (memory at most 1 MB more).
 
 | City          | Nodes   | Trees   | Graph + trees, gzipped | Load     | Memory | Route, median / max | Free walk, median / max |
 | ------------- | ------- | ------- | ---------------------- | -------- | ------ | ------------------- | ----------------------- |
-| Givatayim     | 7,013   | 9,911   | 82 + 125 KB            | 30 ms    | 8 MB   | 1.1 / 2.8 ms        | 1.4 / 4.4 ms            |
-| Ramat Gan     | 23,182  | 27,204  | 277 + 352 KB           | 75 ms    | 23 MB  | 1.6 / 4.5 ms        | 2.3 / 5.3 ms            |
-| Akko          | 12,480  | 38,891  | 143 + 405 KB           | 82 ms    | 29 MB  | 2.6 / 4.9 ms        | 3.3 / 6.8 ms            |
-| Netanya       | 22,716  | 34,170  | 269 + 442 KB           | 82 ms    | 28 MB  | 1.2 / 4.0 ms        | 2.6 / 16.5 ms           |
+| Givatayim     | 7,013   | 9,911   | 88 + 125 KB            | 35 ms    | 8 MB   | 1.5 / 4.0 ms        | 1.9 / 3.9 ms            |
+| Ramat Gan     | 23,182  | 27,204  | 294 + 352 KB           | 101 ms   | 24 MB  | 2.0 / 5.1 ms        | 3.2 / 7.5 ms            |
+| Akko          | 12,480  | 38,891  | 150 + 405 KB           | 113 ms   | 28 MB  | 2.7 / 7.6 ms        | 3.8 / 6.1 ms            |
+| Netanya       | 22,716  | 34,170  | 286 + 442 KB           | 102 ms   | 28 MB  | 2.0 / 4.7 ms        | 3.0 / 7.9 ms            |
 | Tel Aviv-Yafo | 67,870  | 127,403 | 828 + 1,713 KB         | 353 ms   | 107 MB | 3.2 / 5.8 ms        | 4.6 / 10.0 ms           |
 | Jerusalem     | 158,109 | 361,834 | 1,877 + 4,761 KB       | 1,073 ms | 290 MB | 5.2 / 32.2 ms       | 13.0 / 42.0 ms          |
 
@@ -255,14 +316,19 @@ one), gets **128 MB of memory**, and **10 ms of CPU** a request on the free
 plan. So:
 
 - **Four cities are bundled**: Givatayim, Ramat Gan, Akko and Netanya. The whole
-  Worker is 2.43 MB gzipped, which leaves room for about one more small city.
+  Worker is 2,402 KiB (2.46 MB) gzipped, by `wrangler deploy --dry-run`; it was
+  2,354 KiB before street heights. That leaves room for about one more small
+  city.
 - **Tel Aviv-Yafo and Jerusalem are built but not bundled.** With them the
   Worker is 11.9 MB gzipped, over both plans' limits, and their parsed data
   needs 107 MB and 290 MB of memory. They stay in `shared/cities.ts` (so
   `npm run pilot:build` makes them) with `bundled: false`, which keeps them out
   of the app's location check and the server's city list; their files are left
   out of `FILES` in `server/lib/routing/cities.ts` and are git-ignored.
-- **The first request for a city pays for loading it**: 30 to 80 ms of CPU for
+- Rebuilt with heights, Tel Aviv-Yafo and Jerusalem would grow by about 6%
+  gzipped as well. Jerusalem is the city where hills matter most, which is one
+  more reason for the steps below.
+- **The first request for a city pays for loading it**: 35 to 115 ms of CPU for
   the bundled cities, over the free plan's 10 ms. Cloudflare lets an occasional
   request go over; if the first requests start failing, the paid plan (30 s) is
   the easy way out.
@@ -308,6 +374,9 @@ step 3 as well.
 - Digital Urban Forest on דרך צל:
   https://tzel.org.il/knowledge/יער-עירוני-דיגיטלי/
 - CHMv2 on AWS: https://registry.opendata.aws/dataforgood-fb-forestsv2/
+- Copernicus DEM on AWS: https://registry.opendata.aws/copernicus-dem/
+- Copernicus DEM licence and credit:
+  https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model
 - CHMv2 announcement:
   https://ai.meta.com/blog/world-resources-institute-dino-canopy-height-maps-v2/
 - ShadeMap: https://shademap.app/about/

@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button, Spinner } from "../../components";
 import {
+  formatClimb,
   formatDuration,
   formatShade,
   formatWalkValue,
@@ -19,6 +20,8 @@ import {
 } from "../../features/routes/names";
 import { fill } from "../../features/walks/format";
 import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
+import { HillsChoice } from "../../features/routes/HillsChoice";
+import { useHills } from "../../features/routes/hills";
 import { useOrigin, useRoutes } from "../../features/routes/hooks";
 import { routeLines } from "../../features/routes/lines";
 import styles from "../../features/routes/screen.module.css";
@@ -34,6 +37,8 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * named "המסלול הכי מוצל", "המסלול הירוק" and "המסלול המהיר" (or "מסלול
  * הגילוי" on a free walk; see features/routes/names.ts). Where even the
  * shadiest has little shade, it says so in a tag rather than a paragraph.
+ * Each also shows its climb, and a switch above them asks for fewer
+ * climbs (the default) or more (`&hills=seek`).
  *
  *   /route?to=lat,lng[&from=lat,lng]   to a destination
  *   /route?walk=minutes:30[&from=...]  a free walk (units: minutes, meters, steps)
@@ -54,12 +59,13 @@ export default function RouteChoicePage() {
   const wanted = Boolean(to || walk);
 
   const origin = useOrigin(from, wanted);
+  const hills = useHills();
   const request = useMemo<RouteRequest | null>(() => {
     if (!origin) return null;
-    if (walk) return { kind: "free", from: origin.point, target: walk };
-    if (to) return { kind: "destination", from: origin.point, to };
+    if (walk) return { kind: "free", from: origin.point, target: walk, hills };
+    if (to) return { kind: "destination", from: origin.point, to, hills };
     return null;
-  }, [origin, walk, to]);
+  }, [origin, walk, to, hills]);
 
   const query = useRoutes(request);
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
@@ -94,6 +100,7 @@ export default function RouteChoicePage() {
         if (route) setChosenId(route.id);
       }}
     >
+      {wanted ? <HillsChoice /> : null}
       {!wanted ? (
         <>
           <p className={styles.subtitle}>{t.route.noDestination}</p>
@@ -184,6 +191,9 @@ function RouteOption({
           ) : null}
         </span>
         <span className={styles.detail}>{option.detail}</span>
+        <span className={styles.detail}>
+          {formatClimb(route.ascent_m, route.descent_m)}
+        </span>
       </span>
       <span className={styles.optionNumbers}>
         <span className={styles.time}>{formatDuration(route.duration_s)}</span>

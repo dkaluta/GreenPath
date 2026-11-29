@@ -11,6 +11,8 @@ const route = (over: Partial<Route>): Route => ({
   shade: 0.7,
   segment_shade: [],
   trees: 40,
+  ascent_m: 0,
+  descent_m: 0,
   ...over,
 });
 

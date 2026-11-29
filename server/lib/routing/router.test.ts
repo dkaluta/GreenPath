@@ -4,12 +4,16 @@ import { Graph, type RawGraph } from "./graph";
 import { findCityConfig } from "@shared/cities";
 import { cityGraph, cityTrees } from "./cities";
 import {
+  climb,
+  CLIMB_COST_M,
   edgeCost,
   findPath,
   freeWalk,
+  hillLength,
   measure,
   OutsideAreaError,
   routeToDestination,
+  SEEK_FLOOR,
 } from "./router";
 
 /*
@@ -22,7 +26,7 @@ import {
  * The bottom row is 100 m in full sun. Going up and over the top row is
  * 300 m, all of it in full shade.
  */
-function grid(): Graph {
+function grid(topHeightM = 0): Graph {
   const origin = [34.8, 32.06];
   const mPerDegLng =
     111_320 * Math.cos(((32.06 + 32.0609) / 2) * (Math.PI / 180));
@@ -58,6 +62,9 @@ function grid(): Graph {
       edge(5, 2, 100, 100),
       edge(1, 4, 100, 0),
     ].flat(),
+    // Decimetres, each the change from the node before: the top row (3, 4,
+    // 5) is `topHeightM` above the bottom row.
+    elevation: [0, 0, 0, topHeightM * 10, 0, 0],
   };
   return new Graph(raw);
 }
@@ -72,6 +79,29 @@ describe("edgeCost", () => {
     expect(edgeCost(100, 0, 1)).toBe(200);
     expect(edgeCost(100, 0.5, 2)).toBe(200);
     expect(edgeCost(100, 0, 1, 2)).toBe(400);
+  });
+});
+
+describe("hillLength", () => {
+  it("is the length on the flat, or when hills are ignored", () => {
+    expect(hillLength(100, 0, "avoid")).toBe(100);
+    expect(hillLength(100, 0, "seek")).toBe(100);
+    expect(hillLength(100, 30, "ignore")).toBe(100);
+  });
+
+  it("charges every metre climbed when avoiding hills", () => {
+    expect(hillLength(100, 5, "avoid")).toBe(100 + 5 * CLIMB_COST_M);
+  });
+
+  it("charges only for descents steeper than 8%", () => {
+    expect(hillLength(100, -8, "avoid")).toBe(100);
+    expect(hillLength(100, -10, "avoid")).toBeCloseTo(108);
+  });
+
+  it("shortens slopes, up or down, when seeking hills, but not below the floor", () => {
+    expect(hillLength(100, 5, "seek")).toBeCloseTo(60);
+    expect(hillLength(100, -5, "seek")).toBeCloseTo(60);
+    expect(hillLength(100, 50, "seek")).toBeCloseTo(100 * SEEK_FLOOR);
   });
 });
 
@@ -90,8 +120,47 @@ describe("findPath", () => {
     expect(measure(g, path)).toEqual({ length: 300, shade: 1 });
   });
 
+  it("goes round a hill when avoiding hills, even out of the shade", () => {
+    // The shady top row is 20 m up.
+    const g = grid(20);
+    expect(findPath(g, 0, 2, 3, undefined, "ignore")!.nodes).toEqual([
+      0, 3, 4, 5, 2,
+    ]);
+    expect(findPath(g, 0, 2, 3, undefined, "avoid")!.nodes).toEqual([0, 1, 2]);
+  });
+
+  it("goes over the hill when seeking hills", () => {
+    const g = grid(20);
+    expect(findPath(g, 0, 2, 1, undefined, "ignore")!.nodes).toEqual([0, 1, 2]);
+    expect(findPath(g, 0, 2, 1, undefined, "seek")!.nodes).toEqual([
+      0, 3, 4, 5, 2,
+    ]);
+  });
+
   it("is empty from a node to itself", () => {
     expect(findPath(grid(), 4, 4, 1)).toEqual({ nodes: [4], edges: [] });
+  });
+});
+
+describe("climb", () => {
+  it("adds up the metres climbed and descended, in walking order", () => {
+    const g = grid(20);
+    expect(climb(g, findPath(g, 0, 2, 3, undefined, "ignore")!)).toEqual({
+      ascent: 20,
+      descent: 20,
+    });
+    expect(climb(g, { nodes: [0, 1, 2], edges: [0, 1] })).toEqual({
+      ascent: 0,
+      descent: 0,
+    });
+  });
+
+  it("leaves out ups and downs smaller than the elevation model's noise", () => {
+    const g = grid(0.3);
+    expect(climb(g, findPath(g, 0, 2, 3, undefined, "ignore")!)).toEqual({
+      ascent: 0,
+      descent: 0,
+    });
   });
 });
 
@@ -113,6 +182,24 @@ describe("routeToDestination", () => {
       expect(route.segment_shade).toHaveLength(
         route.geometry.coordinates.length - 1,
       );
+    }
+  });
+
+  it("gives each route its climb, and keeps the shade order with hills", () => {
+    const g = grid(20);
+    const from = { lng: g.lng[0], lat: g.lat[0] };
+    const to = { lng: g.lng[2], lat: g.lat[2] };
+    for (const hills of ["avoid", "seek", "ignore"] as const) {
+      const routes = routeToDestination(g, from, to, undefined, hills);
+      expect(routes[0].kind).toBe("shadiest");
+      for (let i = 1; i < routes.length; i++) {
+        expect(routes[i].shade).toBeLessThanOrEqual(routes[i - 1].shade);
+      }
+      for (const route of routes) {
+        const over = route.shade === 1;
+        expect(route.ascent_m).toBe(over ? 20 : 0);
+        expect(route.descent_m).toBe(over ? 20 : 0);
+      }
     }
   });
 
@@ -143,6 +230,35 @@ describe("the Givatayim pilot graph", () => {
     let shaded = 0;
     for (let e = 0; e < graph.edgeCount; e++) if (graph.shade[e] > 0) shaded++;
     expect(shaded / graph.edgeCount).toBeGreaterThan(0.1);
+  });
+
+  it("has street heights from the elevation model", () => {
+    let low = Infinity;
+    let high = -Infinity;
+    for (const h of graph.elevation) {
+      low = Math.min(low, h);
+      high = Math.max(high, h);
+    }
+    // Givatayim's hill: from about 5 m by the Ayalon to about 80 m on top.
+    expect(low).toBeGreaterThanOrEqual(0);
+    expect(low).toBeLessThan(20);
+    expect(high).toBeGreaterThan(60);
+    expect(high).toBeLessThan(100);
+  });
+
+  it("climbs more when seeking hills than when avoiding them", () => {
+    // From the top of the hill down its eastern side.
+    const trip = [
+      { lat: 32.069, lng: 34.811 },
+      { lat: 32.065, lng: 34.82 },
+    ] as const;
+    const most = (hills: "avoid" | "seek") =>
+      Math.max(
+        ...routeToDestination(graph, ...trip, countTrees, hills).map(
+          (r) => r.ascent_m,
+        ),
+      );
+    expect(most("seek")).toBeGreaterThan(most("avoid"));
   });
 
   it("finds 2 to 4 shade-ranked routes across the city", () => {

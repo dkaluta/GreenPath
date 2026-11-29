@@ -1,6 +1,7 @@
 import {
   targetToMeters,
   WALK_SPEED_MPS,
+  type Hills,
   type LatLng,
   type Route,
   type RouteKind,
@@ -13,16 +14,39 @@ import type { Graph } from "./graph";
  *
  * The cost of walking a street piece is
  *
- *     length × (1 + β × (1 − shade)) × penalty
+ *     hillLength × (1 + β × (1 − shade)) × penalty
  *
  * β = 0 is the plain shortest route; a bigger β walks further to stay in the
  * shade. `penalty` makes already-used streets dearer, so alternatives and
- * loops find other streets. A* with straight-line distance as the guide is
- * exact, because no street costs less than its length.
+ * loops find other streets.
+ *
+ * `hillLength` is the length as the legs feel it, and depends on which way
+ * the piece is walked (see hillLength). Avoiding hills, every metre climbed
+ * counts as CLIMB_COST_M metres on the flat, and steep descents cost a
+ * little too. Seeking hills, slopes count for less than their length. The
+ * hill part is inside the shade factor, so a climb in the sun costs more
+ * than one in the shade.
+ *
+ * A* with straight-line distance as the guide is exact when no street costs
+ * less than its length, which holds except when seeking hills; then the
+ * guide is scaled down by SEEK_FLOOR so it stays exact.
  */
 
 /** The β values tried for a route to a destination, sun-tolerant to shade-loving. */
 export const DESTINATION_BETAS = [0, 1, 3, 8];
+/** Avoiding hills, one metre climbed costs as much as this many on the flat. */
+export const CLIMB_COST_M = 10;
+/** Avoiding hills, descents steeper than this grade cost extra... */
+export const STEEP_DESCENT_GRADE = 0.08;
+/** ...this many metres per metre dropped beyond that grade. */
+export const STEEP_DESCENT_COST_M = 4;
+/** Seeking hills, a slope's length shrinks by this × its grade... */
+export const SEEK_GAIN = 8;
+/** ...down to at most this share of it. */
+export const SEEK_FLOOR = 0.4;
+/** Rises below this along a route are DEM noise and are not counted. */
+const CLIMB_NOISE_M = 0.5;
+
 /** Two routes sharing more than this share of their length are the same. */
 const SAME_ROUTE_OVERLAP = 0.85;
 /** How much a used street costs on the next try. */
@@ -63,6 +87,23 @@ export function edgeCost(
 }
 
 /**
+ * A street piece's length as the legs feel it, walking it so the height
+ * changes by `rise` metres (negative going down). Never below
+ * SEEK_FLOOR × length, and never below length unless seeking hills.
+ */
+export function hillLength(length: number, rise: number, hills: Hills) {
+  if (hills === "ignore" || length <= 0) return length;
+  if (hills === "seek") {
+    return (
+      length * Math.max(SEEK_FLOOR, 1 - (SEEK_GAIN * Math.abs(rise)) / length)
+    );
+  }
+  const climb = Math.max(0, rise);
+  const steepDrop = Math.max(0, -rise - STEEP_DESCENT_GRADE * length);
+  return length + CLIMB_COST_M * climb + STEEP_DESCENT_COST_M * steepDrop;
+}
+
+/**
  * The cheapest path from `start` to `goal`, or null if they are not
  * connected. `penalty` (per edge, default 1) multiplies the cost.
  */
@@ -72,6 +113,7 @@ export function findPath(
   goal: number,
   beta: number,
   penalty?: Float32Array,
+  hills: Hills = "avoid",
 ): Path | null {
   if (start === goal) return { nodes: [start], edges: [] };
   const n = graph.size;
@@ -80,9 +122,11 @@ export function findPath(
   const viaNode = new Int32Array(n).fill(-1);
   const done = new Uint8Array(n);
   const heap = new MinHeap(n);
+  const guide = hills === "seek" ? SEEK_FLOOR : 1;
+  const height = graph.elevation;
 
   cost[start] = 0;
-  heap.push(start, graph.distance(start, goal));
+  heap.push(start, guide * graph.distance(start, goal));
   while (heap.size > 0) {
     const node = heap.pop();
     if (done[node]) continue;
@@ -95,7 +139,7 @@ export function findPath(
       const c =
         cost[node] +
         edgeCost(
-          graph.length[e],
+          hillLength(graph.length[e], height[next] - height[node], hills),
           graph.shade[e],
           beta,
           penalty ? penalty[e] : 1,
@@ -104,7 +148,7 @@ export function findPath(
         cost[next] = c;
         viaEdge[next] = e;
         viaNode[next] = node;
-        heap.push(next, c + graph.distance(next, goal));
+        heap.push(next, c + guide * graph.distance(next, goal));
       }
     }
   }
@@ -128,6 +172,25 @@ export function measure(graph: Graph, path: Path) {
     shaded += graph.length[e] * graph.shade[e];
   }
   return { length, shade: length > 0 ? shaded / length : 0 };
+}
+
+/**
+ * Metres climbed and descended along a path, in walking order. Small ups and
+ * downs (under CLIMB_NOISE_M) are the elevation model's noise and are left
+ * out: a change is only counted once it adds up to that much.
+ */
+export function climb(graph: Graph, path: Path) {
+  let ascent = 0;
+  let descent = 0;
+  let base = graph.elevation[path.nodes[0]];
+  for (const n of path.nodes) {
+    const change = graph.elevation[n] - base;
+    if (change >= CLIMB_NOISE_M) ascent += change;
+    else if (change <= -CLIMB_NOISE_M) descent -= change;
+    else continue;
+    base = graph.elevation[n];
+  }
+  return { ascent, descent };
 }
 
 /** The share of the shorter path's length that the two paths share. */
@@ -159,13 +222,14 @@ export function routeToDestination(
   from: LatLng,
   to: LatLng,
   countTrees: (route: Route) => number = () => 0,
+  hills: Hills = "avoid",
 ): Route[] {
   const start = snap(graph, from);
   const goal = snap(graph, to);
   const found: Path[] = [];
 
   for (const beta of DESTINATION_BETAS) {
-    const path = findPath(graph, start, goal, beta);
+    const path = findPath(graph, start, goal, beta, undefined, hills);
     if (
       path &&
       path.edges.length > 0 &&
@@ -181,7 +245,7 @@ export function routeToDestination(
   const penalty = new Float32Array(graph.edgeCount).fill(1);
   for (let tries = 0; found.length < 2 && tries < 3; tries++) {
     for (const path of found) addPenalty(penalty, path, ALTERNATIVE_PENALTY);
-    const path = findPath(graph, start, goal, 2, penalty);
+    const path = findPath(graph, start, goal, 2, penalty, hills);
     if (path && isNew(graph, found, path, SAME_ROUTE_OVERLAP)) found.push(path);
   }
 
@@ -209,6 +273,7 @@ export function freeWalk(
   from: LatLng,
   target: WalkTarget,
   countTrees: (route: Route) => number = () => 0,
+  hills: Hills = "avoid",
 ): Route[] {
   const start = snap(graph, from);
   const wanted = targetToMeters(target);
@@ -219,7 +284,7 @@ export function freeWalk(
     // Streets are not straight lines: about 1.2 × the straight distance.
     let side = wanted / 3.6;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const loop = triangle(graph, start, bearing, side);
+      const loop = triangle(graph, start, bearing, side, hills);
       if (!loop) break;
       const m = measure(graph, loop);
       const ratio = wanted / m.length;
@@ -248,7 +313,13 @@ export function freeWalk(
   );
 }
 
-function triangle(graph: Graph, start: number, bearing: number, side: number) {
+function triangle(
+  graph: Graph,
+  start: number,
+  bearing: number,
+  side: number,
+  hills: Hills,
+) {
   const corner = (angle: number) => {
     const lng = graph.lng[start] + (Math.sin(angle) * side) / graph.mPerDegLng;
     const lat = graph.lat[start] + (Math.cos(angle) * side) / 111_320;
@@ -265,7 +336,7 @@ function triangle(graph: Graph, start: number, bearing: number, side: number) {
     [a, b],
     [b, start],
   ]) {
-    const leg = findPath(graph, p, q, LOOP_BETA, penalty);
+    const leg = findPath(graph, p, q, LOOP_BETA, penalty, hills);
     if (!leg) return null;
     addPenalty(penalty, leg, LOOP_PENALTY);
     legs.push(leg);
@@ -284,6 +355,7 @@ function toRoute(
   countTrees: (route: Route) => number,
 ): Route {
   const { length, shade } = measure(graph, path);
+  const { ascent, descent } = climb(graph, path);
   const route: Route = {
     id,
     kind,
@@ -299,6 +371,8 @@ function toRoute(
     shade: Math.round(shade * 100) / 100,
     segment_shade: path.edges.map((e) => graph.shade[e]),
     trees: 0,
+    ascent_m: Math.round(ascent),
+    descent_m: Math.round(descent),
   };
   route.trees = countTrees(route);
   return route;
