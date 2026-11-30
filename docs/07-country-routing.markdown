@@ -1,10 +1,10 @@
 # 7. Shade routing for the whole country
 
 How GreenPath goes from four bundled pilot cities to shaded walking routes
-across all of Israel proper and all of Jerusalem. Status: **proposed** (30
-November 2026). The host and the routing engine are waiting for a decision (see
-[Decisions needed](#decisions-needed)); nothing has been bought or signed up
-for.
+across all of Israel proper, all of Jerusalem and the Golan Heights. Status:
+**approved** (30 November 2026; see [Decisions](#decisions)). Nothing has been
+bought or signed up for yet: the Workers Paid plan and the first deploy of the
+container are separate steps, each confirmed before it is done.
 
 Read [6. Shade routing](06-shade-routing.markdown) first: this builds on its
 data sources, shade score, hill model and router.
@@ -97,9 +97,9 @@ times (5 ms median for a route, 13 ms for a free walk) everywhere.
   download, read in a minute or two with a streaming PBF reader (a dev
   dependency, like `geotiff`). It also has every boundary we need, and the
   addresses and places for search.
-- **Coverage area**: Israel proper plus the whole Jerusalem municipality
-  (relation 1381350, East Jerusalem included). Clip the walkable ways to that
-  polygon, plus 300 m so routes can use the streets at its edge.
+- **Coverage area**: Israel proper, the whole Jerusalem municipality (relation
+  1381350, East Jerusalem included) and the Golan Heights. Clip the walkable
+  ways to that polygon, plus 300 m so routes can use the streets at its edge.
 - **Shade**: the same samples every 2 m as today, about 80 million samples for
   the country. Done in tiles of 0.1° (about 10 km): for each tile, read the
   trees in it from the CSV (one pass, bucketed by tile into the cache), read its
@@ -268,17 +268,19 @@ Each is small, green on its own, and leaves the app working:
 
 PRs 2 and 3 need no host and no money.
 
-## Decisions needed
+## Decisions
 
-1. **Host**: Cloudflare Containers (recommended), Fly.io or a Hetzner VPS.
-   Containers need the **Workers Paid plan, $5 a month**, plus about $7 a month
-   for one `basic` instance kept running.
-2. **Engine**: our router (recommended) or GraphHopper.
-3. **Search**: our own index in the routing service (recommended) or Photon.
-4. **Coverage**: Israel proper plus all of Jerusalem. Is the Golan Heights in or
-   out? (OSM's Israel boundary and the CBS statistics treat it differently.)
-5. **R2**: a bucket for the builds, `greenpath-routing`. Free up to 10 GB; a
-   build is under 300 MB.
+Approved 30 November 2026:
+
+1. **Host**: Cloudflare Containers, one `basic` instance behind the Worker. This
+   needs the **Workers Paid plan, $5 a month**, plus about $7 a month for the
+   instance. Upgrading the plan and the first deploy are confirmed separately,
+   when the routing service PR is ready.
+2. **Engine**: our own router, with a packed graph and a reusable search state.
+3. **Search**: our own index in the routing service. Photon is the upgrade path.
+4. **Coverage**: Israel proper, all of Jerusalem, and the Golan Heights.
+5. **R2**: a bucket for the builds, `greenpath-routing`. It is free up to 10 GB;
+   a build is under 300 MB. Created when the first build is uploaded.
 
 ## Sources
 
