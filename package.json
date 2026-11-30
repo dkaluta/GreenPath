@@ -20,7 +20,8 @@
     "test:watch": "vitest",
     "cf-typegen": "wrangler types",
     "pilot:build": "node scripts/pilot/build.ts",
-    "pilot:places": "node scripts/pilot/places.ts"
+    "pilot:places": "node scripts/pilot/places.ts",
+    "country:build": "node scripts/country/build.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.8.0",

@@ -43,6 +43,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { fromUrl } from "geotiff";
 import { CITIES, cityArea, type CityConfig } from "../../shared/cities.ts";
+import { FOOTPATHS, isWalkable } from "./walkable.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
@@ -156,38 +157,6 @@ async function sleep(ms: number) {
 
 type OsmWay = { id: number; nodes: number[]; tags: Record<string, string> };
 type OsmNode = { id: number; lat: number; lon: number };
-
-const WALKABLE = new Set([
-  "footway",
-  "path",
-  "pedestrian",
-  "living_street",
-  "residential",
-  "service",
-  "unclassified",
-  "tertiary",
-  "tertiary_link",
-  "secondary",
-  "secondary_link",
-  "primary",
-  "primary_link",
-  "steps",
-  "track",
-  "cycleway",
-  "corridor",
-  "road",
-]);
-
-/** Ways that are footpaths themselves, so the pavement is the centre line. */
-const FOOTPATHS = new Set([
-  "footway",
-  "path",
-  "pedestrian",
-  "steps",
-  "corridor",
-  "cycleway",
-  "track",
-]);
 
 /** Size of one OSM download tile, in degrees (about 2 km). */
 const OSM_TILE_DEG = 0.02;
@@ -359,18 +328,6 @@ function metresFromBoundary(lng: number, lat: number, boundary: Boundary) {
     }
   }
   return best;
-}
-
-function isWalkable(tags: Record<string, string>) {
-  const highway = tags.highway;
-  if (!highway) return false;
-  if (tags.foot === "no" || tags.foot === "use_sidepath") return false;
-  if (tags.area === "yes") return false;
-  const footYes = tags.foot === "yes" || tags.foot === "designated";
-  if ((tags.access === "private" || tags.access === "no") && !footYes)
-    return false;
-  if (highway === "cycleway" && !footYes) return false;
-  return WALKABLE.has(highway) || footYes;
 }
 
 // --- 2. Trees from יער עירוני דיגיטלי ----------------------------------------
