@@ -68,7 +68,7 @@ the same again, or a bit more:
 
 ### Measured on the country
 
-`npm run country:build` (PR #24) read the extract of 29 November 2026 on 30
+`npm run country:build` (PR #25) read the extract of 29 November 2026 on 30
 November. The estimates above held:
 
 | Quantity                       | Measured                                                           |
