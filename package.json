@@ -22,6 +22,7 @@
     "pilot:build": "node scripts/pilot/build.ts",
     "pilot:places": "node scripts/pilot/places.ts",
     "country:build": "node scripts/country/build.ts",
+    "country:places": "node scripts/country/places.ts",
     "router:build": "vite build -c services/router/vite.config.ts",
     "router:start": "node services/router/dist/server.js"
   },

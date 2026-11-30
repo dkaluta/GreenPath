@@ -26,7 +26,9 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
+import { placesQuerySchema } from "@shared/schemas/places";
 import { routeRequestSchema, type RouteRequest } from "@shared/schemas/route";
+import { PlaceIndex, type PlacesFile } from "../../server/lib/places/search";
 import { Graph } from "../../server/lib/routing/graph";
 import { decodeGraph } from "../../server/lib/routing/packed";
 import {
@@ -43,8 +45,10 @@ const MAX_BODY_BYTES = 16 * 1024;
 export type RouterService = {
   graph: Graph;
   built: string;
-  /** If set, /route needs `Authorization: Bearer <token>`. */
+  /** If set, /route and /search need `Authorization: Bearer <token>`. */
   token?: string;
+  /** The places for /search, when places.json is next to the graph. */
+  places?: PlaceIndex;
 };
 
 /**
@@ -56,11 +60,15 @@ export function loadService(path: string): RouterService {
   const built = existsSync(manifest)
     ? String(JSON.parse(readFileSync(manifest, "utf8")).built)
     : "unknown";
+  const placesPath = join(dirname(path), "places.json");
+  const places = existsSync(placesPath)
+    ? new PlaceIndex(JSON.parse(readFileSync(placesPath, "utf8")) as PlacesFile)
+    : undefined;
   const bytes = readFileSync(path);
   const graph = new Graph(
     decodeGraph(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length)),
   );
-  return { graph, built };
+  return { graph, built, places };
 }
 
 function cacheKey(request: RouteRequest) {
@@ -102,14 +110,38 @@ export function createRouterServer(service: RouterService): Server {
           nodes: service.graph.size,
         });
       }
-      if (req.method === "POST" && path === "/route") {
-        if (
-          service.token &&
-          req.headers.authorization !== `Bearer ${service.token}`
-        )
-          return send(res, 401, {
-            error: { code: "unauthorized", message: "Not allowed." },
+      if (
+        service.token &&
+        (path === "/route" || path === "/search") &&
+        req.headers.authorization !== `Bearer ${service.token}`
+      )
+        return send(res, 401, {
+          error: { code: "unauthorized", message: "Not allowed." },
+        });
+      if (req.method === "GET" && path === "/search") {
+        if (!service.places)
+          return send(res, 404, {
+            error: { code: "search_unavailable", message: "No places." },
           });
+        const params = new URL(req.url ?? "/", "http://router").searchParams;
+        const query = placesQuerySchema.safeParse({
+          q: params.get("q") ?? "",
+          near: params.get("near") ?? undefined,
+        });
+        if (!query.success)
+          return send(
+            res,
+            400,
+            failure(400, "invalid_input", "Bad query.").body,
+          );
+        const [lat, lng] = query.data.near?.split(",").map(Number) ?? [];
+        const places = service.places.search(
+          query.data.q,
+          query.data.near ? { lat, lng } : undefined,
+        );
+        return send(res, 200, { places });
+      }
+      if (req.method === "POST" && path === "/route") {
         const text = await readBody(req);
         if (text === null)
           return send(res, 413, {

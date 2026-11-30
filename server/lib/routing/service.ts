@@ -16,6 +16,8 @@ import {
  *     422  { error: { code: "outside_pilot_area", message } }
  *     404  { error: { code: "no_route", message } }
  *     400  { error: { code: "invalid_input", message } }
+ *   GET /search?q=&near=lat,lng   { places: PlaceHit[] }
+ *     (shared/schemas/places.ts; 404 search_unavailable without places.json)
  *   GET /health   { ok: true, area, built, nodes }
  *
  * The routes are the same Route objects as the Worker's own. The Worker

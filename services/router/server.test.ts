@@ -6,6 +6,7 @@ import type {
   ServiceError,
   ServiceRoutes,
 } from "../../server/lib/routing/service";
+import { PlaceIndex } from "../../server/lib/places/search";
 import { createRouterServer } from "./server";
 
 const server = createRouterServer({
@@ -112,5 +113,36 @@ describe("with a token", () => {
     });
     expect(ok.status).toBe(200);
     await new Promise<void>((resolve) => locked.close(() => resolve()));
+  });
+});
+
+describe("search", () => {
+  it("is unavailable without places", async () => {
+    const res = await fetch(`${base}/search?q=x`);
+    expect(res.status).toBe(404);
+  });
+
+  it("answers from the place index", async () => {
+    const searching = createRouterServer({
+      graph: new Graph(JSON.parse(givatayim) as RawGraph),
+      built: "2026-11-30",
+      places: new PlaceIndex({
+        version: 1,
+        built: "2026-11-30",
+        kinds: ["street", "address", "place"],
+        towns: [["גבעתיים", "Givatayim", "جفعاتايم"]],
+        rows: [[0, 0, 32.0705, 34.8052, "כצנלסון", "Katznelson", "", ""]],
+      }),
+    });
+    await new Promise<void>((resolve) => searching.listen(0, resolve));
+    const at = `http://127.0.0.1:${(searching.address() as AddressInfo).port}`;
+    const res = await fetch(
+      `${at}/search?q=${encodeURIComponent("כצנ")}&near=32.07,34.81`,
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { places: { name: { en: string } }[] };
+    expect(body.places.map((p) => p.name.en)).toEqual(["Katznelson"]);
+    expect((await fetch(`${at}/search?q=`)).status).toBe(400);
+    await new Promise<void>((resolve) => searching.close(() => resolve()));
   });
 });

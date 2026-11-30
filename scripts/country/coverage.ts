@@ -204,6 +204,21 @@ export class Coverage {
     return parity.includes(1);
   }
 
+  /** The index of the first polygon the point is inside, or -1. */
+  which(lng: number, lat: number) {
+    const parity = this.parity;
+    parity.fill(0);
+    for (const s of this.strips.get(bucket(lat)) ?? []) {
+      const [xi, yi, xj, yj] = this.segment(s);
+      if (
+        yi > lat !== yj > lat &&
+        lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi
+      )
+        parity[this.polygonOf[s]] ^= 1;
+    }
+    return parity.indexOf(1);
+  }
+
   /** Metres to the nearest boundary, if within the margin; else Infinity. */
   metresToEdge(lng: number, lat: number) {
     let best = Infinity;
