@@ -15,6 +15,7 @@ import { AppMenu, BackChevron, MapButton, MapControls, Rail } from "./chrome";
 import { useBack, useLocate } from "./hooks";
 import { ProfileIcon } from "./icons";
 import { MapView, type MapHandle } from "./MapView";
+import { useOpenNearby } from "./startView";
 import type { LngLat, MapLine, MapMarker } from "./overlays";
 import styles from "./MapScreen.module.css";
 
@@ -97,6 +98,7 @@ export function MapScreen({
   const titleId = useId();
   const goBack = useBack(back || "/");
   const { position, locate } = useLocate(mapRef);
+  useOpenNearby(mapRef);
   const [expanded, setExpanded] = useState(startExpanded);
   useImperativeHandle(
     outerMapRef,

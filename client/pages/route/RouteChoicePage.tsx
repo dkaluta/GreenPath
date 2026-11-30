@@ -275,7 +275,11 @@ export default function RouteChoicePage() {
           city data; keep this screen visual until it lands). */}
           {origin.fallback ? (
             <p className={styles.note}>
-              {country ? t.route.pilotStartCountry : t.route.pilotStart}
+              {origin.rough
+                ? t.route.roughStart
+                : country
+                  ? t.route.pilotStartCountry
+                  : t.route.pilotStart}
             </p>
           ) : null}
           <fieldset className={styles.options}>
@@ -329,9 +333,11 @@ export default function RouteChoicePage() {
                   title={title}
                   start={
                     start?.name ??
-                    (origin.fallback
-                      ? t.route.startCenter
-                      : t.walk.yourLocation)
+                    (origin.rough
+                      ? t.route.roughStartName
+                      : origin.fallback
+                        ? t.route.startCenter
+                        : t.walk.yourLocation)
                   }
                   option={chosen}
                   mapImage={mapImage}

@@ -13,6 +13,7 @@ import type { TreesResponse } from "@shared/schemas/tree";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
+import { useRoughLocation } from "../map/startView";
 
 /*
  * Talking to /api/routes and /api/trees. See docs/06-shade-routing.markdown.
@@ -81,25 +82,38 @@ export type Origin = {
   point: LatLng;
   /** True when we could not use the person's own location. */
   fallback: boolean;
+  /**
+   * With `fallback`: the walk starts roughly where the person is, from
+   * their IP address (GET /api/where), rather than in Givatayim.
+   */
+  rough?: boolean;
 };
 
 /**
  * Where a walk starts: the given point, else the person's location if
  * routes can start there (a bundled city, or anywhere in the country when
- * the routing service is on), else the middle of Givatayim. `null` while the browser is still finding the location, or when
- * `enabled` is false.
+ * the routing service is on), else roughly where they are by their IP
+ * address if routes start there, else the middle of Givatayim. `null`
+ * while the browser is still finding the location, or when `enabled` is
+ * false.
  */
 export function useOrigin(given: LatLng | null, enabled = true): Origin | null {
   const [located, setLocated] = useState<Origin | null>(null);
   // Wait for the coverage (or its failure) before judging the location.
   const coverage = useCoverage();
-  const ready = coverage.isFetched;
+  const rough = useRoughLocation();
+  const ready = coverage.isFetched && rough.isFetched;
   const covered = coverage.data;
+  const roughPoint = rough.data?.point ?? null;
 
   useEffect(() => {
     if (given || !enabled || !ready) return;
     const fallback = () =>
-      setLocated({ point: PILOT_AREA.center, fallback: true });
+      setLocated(
+        roughPoint && canStartAt(roughPoint, covered)
+          ? { point: roughPoint, fallback: true, rough: true }
+          : { point: PILOT_AREA.center, fallback: true },
+      );
     if (!("geolocation" in navigator)) {
       fallback();
       return;
@@ -113,7 +127,7 @@ export function useOrigin(given: LatLng | null, enabled = true): Origin | null {
       fallback,
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
     );
-  }, [given, enabled, ready, covered]);
+  }, [given, enabled, ready, covered, roughPoint]);
 
   if (!enabled) return null;
   return given ? { point: given, fallback: false } : located;
