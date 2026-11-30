@@ -7,6 +7,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@shared": fileURLToPath(new URL("./shared", import.meta.url)),
+      // The phone app (mobile/) imports a few plain files from client/.
+      "@client": fileURLToPath(new URL("./client", import.meta.url)),
     },
   },
   test: {

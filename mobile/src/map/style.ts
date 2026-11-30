@@ -1,0 +1,81 @@
+import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
+import {
+  FALLBACK_MAP_COLORS,
+  type MapColors,
+} from "@client/features/map/colors";
+import { buildMapStyle, OVERLAY } from "@client/features/map/style";
+import type { Lang } from "@client/lib/i18n/languages";
+
+/*
+ * The phone map uses the web map's own style, built by
+ * client/features/map/style.ts: the same OpenFreeMap tiles, the same calm
+ * look in our palette, labels in the app's language.
+ *
+ * The web style carries empty sources for the routes, markers and location
+ * dot, which the web fills by hand. On the phone those are React
+ * components (<GeoJSONSource> with <Layer>s), so splitStyle takes them out
+ * of the base style and hands their layers back, paint and all, for the
+ * components to draw.
+ */
+
+/**
+ * The --map-* colours. Light is the web's fallback (the light tokens); dark
+ * is the `:root[data-theme="dark"]` block of client/styles/tokens.css.
+ * Keep them in step with that file.
+ */
+export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
+  light: FALLBACK_MAP_COLORS,
+  dark: {
+    ...FALLBACK_MAP_COLORS,
+    land: "#2e3a3a",
+    park: "#2f5a45",
+    water: "#24406b",
+    building: "#354443",
+    street: "#4a5a5e",
+    "street-casing": "#263030",
+    label: "#f5f5f5",
+    "label-park": "#a9d3a9",
+    location: "#f1f58d",
+    poi: "#a9d3a9",
+  },
+};
+
+const OVERLAY_SOURCES: readonly string[] = [
+  OVERLAY.linesSource,
+  OVERLAY.markersSource,
+  OVERLAY.userSource,
+];
+
+export type OverlayLayers = {
+  lines: LayerSpecification[];
+  markers: LayerSpecification[];
+};
+
+export function splitStyle(
+  scheme: "light" | "dark",
+  lang: Lang,
+): { base: StyleSpecification; overlay: OverlayLayers } {
+  const style = buildMapStyle({ colors: MAP_COLORS[scheme], lang });
+  const sourceOf = (layer: LayerSpecification) =>
+    "source" in layer ? layer.source : undefined;
+
+  const sources = Object.fromEntries(
+    Object.entries(style.sources).filter(
+      ([id]) => !OVERLAY_SOURCES.includes(id),
+    ),
+  );
+  const layers = style.layers.filter(
+    (layer) => !OVERLAY_SOURCES.includes(sourceOf(layer) ?? ""),
+  );
+  return {
+    base: { ...style, sources, layers },
+    overlay: {
+      lines: style.layers.filter(
+        (layer) => sourceOf(layer) === OVERLAY.linesSource,
+      ),
+      markers: style.layers.filter(
+        (layer) => sourceOf(layer) === OVERLAY.markersSource,
+      ),
+    },
+  };
+}

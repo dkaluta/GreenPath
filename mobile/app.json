@@ -11,7 +11,8 @@
       "bundleIdentifier": "app.greenpath.mobile",
       "supportsTablet": false,
       "infoPlist": {
-        "CFBundleDevelopmentRegion": "he"
+        "CFBundleDevelopmentRegion": "he",
+        "NSLocationWhenInUseUsageDescription": "To find a shaded route from where you are, and guide you along it."
       }
     },
     "android": {
@@ -26,6 +27,13 @@
           "supportsRTL": true,
           "supportedLocales": ["he", "ar", "en"]
         }
+      ],
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "To find a shaded route from where you are, and guide you along it."
+        }
       ]
     ],
     "experiments": {
@@ -33,6 +41,11 @@
     },
     "extra": {
       "apiUrl": "https://app.greenpath.workers.dev"
+    },
+    "locales": {
+      "he": "./locales/he.json",
+      "ar": "./locales/ar.json",
+      "en": "./locales/en.json"
     }
   }
 }

@@ -1,64 +1,56 @@
-import { useQuery } from "@tanstack/react-query";
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { getCities } from "@/lib/api";
-import { LANG, t } from "@/lib/i18n";
-import { colors } from "@/theme/colors";
+import { router } from "expo-router";
+import { useRef } from "react";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GlassButton } from "@/components/GlassButton";
+import { t } from "@/lib/i18n";
+import { useLocation } from "@/map/location";
+import { MapView, type MapHandle } from "@/map/MapView";
+
+/** Borochov junction to Givatayim park, as on the web's route screen. */
+const EXAMPLE = { from: "32.0647,34.8074", to: "32.0776,34.8142" };
 
 /**
- * A first screen: the cities with shade routes, straight from the API. The
- * map and the real home screen replace it.
+ * Home: the map of shaded streets around you, full screen. The search and
+ * the sheets come in the next step; for now a button opens an example
+ * route.
  */
 export default function Home() {
-  const cities = useQuery({
-    queryKey: ["cities"],
-    queryFn: ({ signal }) => getCities(signal),
-  });
+  const insets = useSafeAreaInsets();
+  const map = useRef<MapHandle>(null);
+  const location = useLocation();
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-    >
-      <Text style={styles.lead}>{t.partners}</Text>
-      {cities.isPending ? (
-        <ActivityIndicator />
-      ) : cities.isError ? (
-        <Text style={styles.error}>{t.route.error}</Text>
-      ) : (
-        <View style={styles.group}>
-          {cities.data.cities.map((city, i) => (
-            <View key={city.id} style={[styles.row, i > 0 && styles.rowBorder]}>
-              <Text style={styles.rowTitle}>{city.name[LANG]}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-    </ScrollView>
+    <View style={styles.screen}>
+      <MapView ref={map} showsUser={location.status === "found"} />
+      <View
+        style={[styles.controls, { top: insets.top + 8 }]}
+        pointerEvents="box-none"
+      >
+        <GlassButton
+          icon="location.fill"
+          accessibilityLabel={t.map.myLocation}
+          onPress={() => {
+            if (location.status === "found")
+              map.current?.flyTo([location.point.lng, location.point.lat]);
+          }}
+        />
+      </View>
+      <View
+        style={[styles.bottom, { bottom: insets.bottom + 16 }]}
+        pointerEvents="box-none"
+      >
+        <GlassButton
+          label={t.route.example}
+          onPress={() => router.push({ pathname: "/route", params: EXAMPLE })}
+        />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: colors.groupedBackground },
-  content: { padding: 16, gap: 16 },
-  lead: { color: colors.secondaryLabel, fontSize: 15, textAlign: "left" },
-  error: { color: colors.danger, fontSize: 15, textAlign: "left" },
-  group: {
-    backgroundColor: colors.cell,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    overflow: "hidden",
-  },
-  row: { paddingHorizontal: 16, paddingVertical: 12 },
-  rowBorder: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.separator,
-  },
-  rowTitle: { color: colors.label, fontSize: 17, textAlign: "left" },
+  screen: { flex: 1 },
+  controls: { position: "absolute", right: 16, gap: 12 },
+  bottom: { position: "absolute", left: 16, right: 16, alignItems: "center" },
 });

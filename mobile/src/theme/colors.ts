@@ -14,6 +14,12 @@ import {
  * brand shows: shaded route stretches, the tint, the location dot.
  */
 
+/** The brand colours as plain strings, for APIs that cannot take a dynamic colour. */
+export const brand = {
+  light: { tint: "#584533", leaf: "#80af80", sun: "#d9a441" },
+  dark: { tint: "#80af80", leaf: "#80af80", sun: "#f1f58d" },
+} as const;
+
 function dynamic(light: string, dark: string): ColorValue {
   return Platform.OS === "ios" ? DynamicColorIOS({ light, dark }) : light;
 }
@@ -34,9 +40,9 @@ export const colors = {
   danger: system("systemRed", "#c0362c"),
 
   /** The app's tint: the brand brown, and the leaf green in the dark. */
-  tint: dynamic("#584533", "#80af80"),
-  leaf: dynamic("#80af80", "#80af80"),
-  sun: dynamic("#d9a441", "#f1f58d"),
+  tint: dynamic(brand.light.tint, brand.dark.tint),
+  leaf: dynamic(brand.light.leaf, brand.dark.leaf),
+  sun: dynamic(brand.light.sun, brand.dark.sun),
   /** Text on a tinted button. */
   onTint: dynamic("#ffffff", "#1a2120"),
 } as const;

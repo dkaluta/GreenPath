@@ -21,6 +21,26 @@ Metro follows them because this folder is an npm workspace of the root:
 Every API call is in `src/lib/api.ts`, so when the API changes there is one file
 to follow.
 
+## The map
+
+The map is **MapLibre Native** (`@maplibre/maplibre-react-native`), not
+`react-native-maps`:
+
+- It draws the web map's own style (`client/features/map/style.ts`), so the
+  phone and the browser show the same OpenFreeMap tiles in our palette, light
+  and dark, with labels in the app's language. The product rules ask for that
+  look ("Maps look like Apple Maps, in our colours"); Apple Maps through
+  `react-native-maps` cannot be recoloured, and on Android it would be Google
+  Maps, which needs a billed API key.
+- The route overlays reuse the web's layers too: `src/map/style.ts` lifts the
+  route and marker layers out of the web style and `src/map/MapView.tsx` draws
+  them over `<GeoJSONSource>`s, with the web's `MapLine` and `MapMarker` data.
+- The location dot is the native one; `src/map/location.ts` asks for permission
+  with `expo-location` (the reason is in `locales/*.json`, in each language).
+
+Hermes's own `Intl.NumberFormat` on iOS gets units wrong, so `src/lib/intl.ts`
+loads FormatJS's, with Hebrew, Arabic and English data.
+
 ## Language and direction
 
 The app speaks the language iOS or Android gives it: the phone's, or the one
