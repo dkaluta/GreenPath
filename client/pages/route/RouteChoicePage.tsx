@@ -2,16 +2,21 @@ import {
   latLngSchema,
   walkTargetSchema,
   type LatLng,
+  type Route,
   type RouteRequest,
   type WalkTarget,
 } from "@shared/schemas/route";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Button, Spinner } from "../../components";
+import { Button, Spinner, useToast } from "../../components";
+import { directions } from "../../features/routes/directions";
 import {
   formatClimb,
+  formatDistance,
   formatDuration,
   formatShade,
+  formatStep,
   formatWalkValue,
 } from "../../features/routes/format";
 import {
@@ -19,15 +24,23 @@ import {
   type DescribedRoute,
 } from "../../features/routes/names";
 import { fill } from "../../features/walks/format";
-import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
+import {
+  MapScreen,
+  type LngLat,
+  type MapHandle,
+  type MapMarker,
+} from "../../features/map";
 import { StartPicker, type Start } from "../../features/places/StartPicker";
 import { HillsChoice } from "../../features/routes/HillsChoice";
 import { useHills } from "../../features/routes/hills";
 import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
+import type { NavigationState } from "../../features/routes/navigation";
 import { routeLines } from "../../features/routes/lines";
+import { mayNavigate, shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
 import styles from "../../features/routes/screen.module.css";
 import { ApiRequestError } from "../../lib/api";
+import { canNavigateHere } from "../../lib/device";
 import { t } from "../../lib/i18n";
 
 /** Borochov junction to Givatayim park, for trying the screen out. */
@@ -51,6 +64,12 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * The routes are drawn on the map: the chosen one in shaded (green) and
  * sunny stretches, the others faded; tapping one chooses it. The list is a
  * bottom sheet on phones and the floating panel on desktop.
+ *
+ * "יוצאים" (turn-by-turn) shows only on a phone walking from where it is
+ * (features/routes/share.ts). Otherwise the screen offers sharing a link
+ * to the same walk (`&route=d1` selects the route) and printing it: the
+ * print sheet below is the map, the heading, the start and the chosen
+ * route on one page.
  */
 export default function RouteChoicePage() {
   const [params, setParams] = useSearchParams();
@@ -58,7 +77,13 @@ export default function RouteChoicePage() {
   const from = useMemo(() => parsePoint(params.get("from")), [params]);
   const to = useMemo(() => parsePoint(params.get("to")), [params]);
   const walk = useMemo(() => parseWalk(params.get("walk")), [params]);
-  const start = useMemo(() => readStart(params), [params]);
+  const start = useMemo(() => {
+    const given = readStart(params);
+    // A shared link carries the sender's location without a name.
+    return given && !params.get("fromName")?.trim()
+      ? { ...given, name: t.route.sharedStart }
+      : given;
+  }, [params]);
   const changeStart = (next: Start | null) =>
     setParams(
       (current) => {
@@ -91,15 +116,101 @@ export default function RouteChoicePage() {
 
   const query = useRoutes(request);
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
-  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [chosenId, setChosenId] = useState(() => params.get("route"));
   const selected = routes.find((r) => r.id === chosenId) ?? routes[0];
   const described = useMemo(() => describeRoutes(routes), [routes]);
+  const chosen = described.find((option) => option.route === selected);
+
+  const [phone] = useState(canNavigateHere);
+  const canGo =
+    origin !== null && mayNavigate({ phone, start, fallback: origin.fallback });
+
+  const title = walk
+    ? fill(t.route.freeHeading, { length: walkLength(walk) })
+    : name
+      ? fill(t.route.toPlace, { name })
+      : t.route.destinationHeading;
+
+  const toast = useToast();
+  const share = async () => {
+    if (!origin) return;
+    const url = shareUrl(window.location.href, {
+      to,
+      name,
+      walk,
+      // A start without a name (from a shared link) stays without one.
+      start: params.get("fromName")?.trim() ? start : null,
+      origin: origin.point,
+      hills,
+      routeId: selected?.id,
+    });
+    if (navigator.share) {
+      // Closing the share sheet rejects; there is nothing to say then.
+      await navigator.share({ title, url }).catch(() => undefined);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.add({ title: t.route.copied });
+    } catch {
+      toast.add({ title: t.route.copyFailed, type: "error" });
+    }
+  };
+
+  // The WebGL map does not print, so a picture of it goes on the sheet,
+  // in the light map style whatever the app's theme: paper is light.
+  const mapRef = useRef<Pick<MapHandle, "snapshot" | "printSnapshot">>(null);
+  const [mapImage, setMapImage] = useState<string | null>(null);
+  const printing = useRef(false);
+  const print = useCallback(async () => {
+    if (printing.current) return;
+    printing.current = true;
+    try {
+      const image =
+        selected &&
+        ((await mapRef.current?.printSnapshot({
+          ...PRINT_MAP_PX,
+          fit: selected.geometry.coordinates,
+          lines: routeLines([selected], selected),
+          markers: markersFor(selected),
+          dot: selected.geometry.coordinates[0],
+        })) ??
+          null);
+      flushSync(() => setMapImage(image));
+      await document
+        .querySelector<HTMLImageElement>("img[data-print-map]")
+        ?.decode()
+        .catch(() => undefined);
+      window.print();
+    } finally {
+      printing.current = false;
+    }
+  }, [selected]);
+  useEffect(() => {
+    // ⌘P / Ctrl+P prints the same way as the button.
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "p") {
+        event.preventDefault();
+        void print();
+      }
+    };
+    // The browser's own Print menu cannot wait for the light map: it gets
+    // the map as it is on screen.
+    const before = () => {
+      if (printing.current) return;
+      const image = mapRef.current?.snapshot() ?? null;
+      flushSync(() => setMapImage(image));
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("beforeprint", before);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("beforeprint", before);
+    };
+  }, [print]);
 
   const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
-  const markers = useMemo<MapMarker[]>(() => {
-    const end = selected?.geometry.coordinates.at(-1);
-    return end ? [{ id: "end", position: end, kind: "destination" }] : [];
-  }, [selected]);
+  const markers = useMemo(() => markersFor(selected), [selected]);
   const fit = useMemo<LngLat[]>(
     () => routes.flatMap((route) => route.geometry.coordinates),
     [routes],
@@ -107,13 +218,8 @@ export default function RouteChoicePage() {
 
   return (
     <MapScreen
-      title={
-        walk
-          ? fill(t.route.freeHeading, { length: walkLength(walk) })
-          : name
-            ? fill(t.route.toPlace, { name })
-            : t.route.destinationHeading
-      }
+      title={title}
+      mapRef={mapRef}
       back={walk ? "/walk" : "/"}
       expanded
       lines={lines}
@@ -183,16 +289,56 @@ export default function RouteChoicePage() {
               />
             ))}
           </fieldset>
-          <Button
-            size="lg"
-            className={styles.primary}
-            onClick={() =>
-              navigate("/navigate", { state: { route: selected } })
-            }
-          >
-            {walk ? t.route.goLoop : t.route.go}
-          </Button>
+          {canGo ? (
+            <>
+              <Button
+                size="lg"
+                className={styles.primary}
+                onClick={() =>
+                  navigate("/navigate", {
+                    state: {
+                      route: selected,
+                      request: request ?? undefined,
+                    } satisfies NavigationState,
+                  })
+                }
+              >
+                {walk ? t.route.goLoop : t.route.go}
+              </Button>
+              <Button variant="secondary" onClick={() => void share()}>
+                {t.route.share}
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className={styles.actions}>
+                <Button variant="secondary" onClick={() => void share()}>
+                  {t.route.share}
+                </Button>
+                <Button variant="secondary" onClick={() => void print()}>
+                  {t.route.print}
+                </Button>
+              </div>
+              <p className={styles.subtitle}>{t.route.navigateHint}</p>
+            </>
+          )}
           <p className={styles.credits}>{t.route.credits}</p>
+          {chosen
+            ? createPortal(
+                <PrintSheet
+                  title={title}
+                  start={
+                    start?.name ??
+                    (origin.fallback
+                      ? t.route.startCenter
+                      : t.walk.yourLocation)
+                  }
+                  option={chosen}
+                  mapImage={mapImage}
+                />,
+                document.body,
+              )
+            : null}
         </>
       )}
     </MapScreen>
@@ -237,6 +383,90 @@ function RouteOption({
     </label>
   );
 }
+
+/**
+ * What a printed route is: hidden on screen, the only thing on the page in
+ * print (screen.module.css hides every other child of <body>).
+ */
+function PrintSheet({
+  title,
+  start,
+  option,
+  mapImage,
+}: {
+  title: string;
+  start: string;
+  option: DescribedRoute;
+  mapImage: string | null;
+}) {
+  const { route } = option;
+  const steps = useMemo(() => directions(route), [route]);
+  return (
+    <article className={styles.printSheet}>
+      <header className={styles.printHeader}>
+        <h1 className={styles.printTitle}>{title}</h1>
+        <p className={styles.printStart}>
+          {fill(t.route.startLine, { name: start })}
+        </p>
+      </header>
+      {mapImage ? (
+        <img
+          className={styles.printMap}
+          src={mapImage}
+          alt={t.route.map}
+          data-print-map
+        />
+      ) : null}
+      <div className={styles.printRoute}>
+        <span className={styles.optionName}>
+          <span className={styles.kind}>{t.route.names[option.name]}</span>
+          <span className={styles.detail}>{option.detail}</span>
+          <span className={styles.detail}>
+            {formatClimb(route.ascent_m, route.descent_m)}
+          </span>
+        </span>
+        <span className={styles.optionNumbers}>
+          <span className={styles.time}>
+            {formatDuration(route.duration_s)}
+          </span>
+          <span className={styles.shade}>{formatShade(route.shade)}</span>
+        </span>
+      </div>
+      <section className={styles.printDirections}>
+        <h2 className={styles.printSubtitle}>{t.directions.title}</h2>
+        <ol className={styles.printSteps}>
+          {steps.map((step) => (
+            <li key={step.at} className={styles.printStep}>
+              <span className={styles.printStepRow}>
+                <span>{formatStep(step)}</span>
+                {step.kind === "arrive" ? null : (
+                  <span className={styles.detail}>
+                    {formatDistance(step.distance_m)} ·{" "}
+                    {formatShade(step.shade)}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <p className={styles.credits}>{t.route.credits}</p>
+    </article>
+  );
+}
+
+/** The destination marker at the end of the chosen route. */
+function markersFor(route: Route | undefined): MapMarker[] {
+  const end = route?.geometry.coordinates.at(-1);
+  return end ? [{ id: "end", position: end, kind: "destination" }] : [];
+}
+
+/**
+ * The printed map's size in CSS pixels: 174 × 100 mm, the width of A4
+ * inside 18 mm margins. screen.module.css gives .printMap the same size.
+ */
+const MM = 96 / 25.4;
+const PRINT_MAP_PX = { width: 174 * MM, height: 100 * MM };
 
 /** "30 דק׳", "2 ק״מ": the length asked for, for the screen's heading. */
 function walkLength(walk: WalkTarget) {

@@ -127,6 +127,14 @@ as Hebrew.
 - Text from users, such as reports, can be in any script: use `dir="auto"`.
   Usernames are English words, so show them with `dir="ltr"`.
 - **Noto Sans Hebrew** and **Noto Sans Arabic** are both loaded.
+- Hebrew and Arabic address the reader in the plural by default ("חפשו",
+  "ابحثوا"). In the app menu they can pick feminine or masculine instead; the
+  choice is kept on the device and, when signed in, with the profile. Write each
+  such string once with gender markers, which `client/lib/i18n/address.ts`
+  resolves: Ivrita's notation in Hebrew (`חפש/י/ו`, `שלך(ם)`, `[אתה|את|אתם]`),
+  and the same idea in Arabic (`ابحث/ي/وا`, `موقعك(م)`, `[اختر|اختاري|اختاروا]`,
+  see `client/lib/i18n/arabic.ts`). The tests fail if a marker is left in any
+  form.
 - Check every screen in all three languages. The starter kit's own pages
   (sign-in, events, demos) are still in English only.
 

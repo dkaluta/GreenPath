@@ -45,8 +45,30 @@ export type MapHandle = {
   flyTo(center: LngLat, zoom?: number): void;
   /** Moves the map so every point is in view, clear of `insets`. */
   fitTo(points: LngLat[]): void;
+  /**
+   * The map as a PNG data URL, without the parts the floating panels
+   * cover, for printing. Null before the map exists.
+   */
+  snapshot(): string | null;
+  /**
+   * A picture for paper: drawn on a hidden map `width` × `height` CSS
+   * pixels at print resolution, always in the light style (paper is
+   * light), fitted to `fit`. Lines and markers default to the map's own.
+   * Null if it cannot be drawn.
+   */
+  printSnapshot(options: PrintSnapshotOptions): Promise<string | null>;
   /** The MapLibre map itself, for anything this API does not cover. */
   getMap(): maplibregl.Map | null;
+};
+
+export type PrintSnapshotOptions = {
+  width: number;
+  height: number;
+  fit: LngLat[];
+  lines?: readonly MapLine[];
+  markers?: readonly MapMarker[];
+  /** A dot, for example where the walk starts. */
+  dot?: LngLat | null;
 };
 
 export type MapViewProps = {
@@ -256,6 +278,17 @@ export function MapView({
           maxZoom: 17,
         });
       },
+      snapshot: () => {
+        const map = mapRef.current;
+        return map ? snapshot(map, toPadding(latest.current.insets)) : null;
+      },
+      printSnapshot: (options) =>
+        printSnapshot(options, {
+          lines: options.lines ?? latest.current.lines,
+          markers: options.markers ?? latest.current.markers,
+          userLocation: options.dot ?? null,
+          filters: latest.current.filters,
+        }),
       getMap: () => mapRef.current,
     }),
     [],
@@ -305,6 +338,102 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
 function physicalCorner(side: "start" | "end") {
   const left = (side === "start") === (DIRECTION === "ltr");
   return left ? "bottom-left" : "bottom-right";
+}
+
+/**
+ * Draws the map once more and copies it out at once, before the browser
+ * clears the WebGL buffer, so it needs no preserveDrawingBuffer.
+ */
+function snapshot(
+  map: maplibregl.Map,
+  padding: ReturnType<typeof toPadding>,
+): string | null {
+  map.redraw();
+  const canvas = map.getCanvas();
+  const ratio = canvas.width / (canvas.clientWidth || canvas.width);
+  let x = padding.left * ratio;
+  let y = padding.top * ratio;
+  let width = canvas.width - (padding.left + padding.right) * ratio;
+  let height = canvas.height - (padding.top + padding.bottom) * ratio;
+  if (width < canvas.width / 4 || height < canvas.height / 4) {
+    [x, y, width, height] = [0, 0, canvas.width, canvas.height];
+  }
+  const out = document.createElement("canvas");
+  out.width = Math.round(width);
+  out.height = Math.round(height);
+  const context = out.getContext("2d");
+  if (!context) return null;
+  context.drawImage(canvas, x, y, width, height, 0, 0, out.width, out.height);
+  return out.toDataURL("image/png");
+}
+
+/** Dots per CSS pixel on paper: about 290 dpi, sharp on a laser printer. */
+const PRINT_PIXEL_RATIO = 3;
+
+/** Draws a hidden light map for printing, then takes its snapshot. */
+async function printSnapshot(
+  { width, height, fit }: PrintSnapshotOptions,
+  overlays: OverlayState,
+): Promise<string | null> {
+  if (fit.length === 0) return null;
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    position: "fixed",
+    insetInlineStart: "-10000px",
+    insetBlockStart: "0",
+    width: `${Math.round(width)}px`,
+    height: `${Math.round(height)}px`,
+    visibility: "hidden",
+    pointerEvents: "none",
+  });
+  document.body.append(container);
+  const bounds = new maplibregl.LngLatBounds(fit[0], fit[0]);
+  for (const point of fit) bounds.extend(point);
+  const map = new maplibregl.Map({
+    container,
+    style: buildMapStyle({ colors: readLightMapColors(), lang: LANG }),
+    bounds,
+    fitBoundsOptions: { padding: 32, maxZoom: 17 },
+    attributionControl: false,
+    interactive: false,
+    fadeDuration: 0,
+    pixelRatio: PRINT_PIXEL_RATIO,
+    locale: mapLocale(),
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("timeout")), 15_000);
+      map.once("load", () => {
+        syncOverlays(map, overlays);
+        map.once("idle", () => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    });
+    return snapshot(map, { top: 0, bottom: 0, left: 0, right: 0 });
+  } catch {
+    return null;
+  } finally {
+    map.remove();
+    container.remove();
+  }
+}
+
+/**
+ * The --map-* tokens of the light theme, read while the page is dark: the
+ * page is switched to light for one style read, before anything paints.
+ */
+function readLightMapColors() {
+  const root = document.documentElement;
+  const theme = root.dataset.theme;
+  root.dataset.theme = "light";
+  try {
+    return readMapColors(root);
+  } finally {
+    if (theme === undefined) delete root.dataset.theme;
+    else root.dataset.theme = theme;
+  }
 }
 
 function toPadding(insets: MapInsets = {}) {

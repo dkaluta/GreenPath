@@ -35,6 +35,7 @@
     "@supabase/supabase-js": "2.116.0",
     "@tanstack/react-query": "5.103.2",
     "hono": "4.13.8",
+    "ivrita": "1.0.1",
     "jose": "6.2.12",
     "maplibre-gl": "6.19.0",
     "react": "19.3.0",
@@ -82,5 +83,6 @@
     "esbuild@0.28.1": true,
     "workerd@1.20260921.1": true,
     "fsevents@2.3.3": true
-  }
+  },
+  "license": "AGPL-3.0-or-later"
 }

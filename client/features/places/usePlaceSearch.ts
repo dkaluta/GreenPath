@@ -3,14 +3,14 @@ import type { LatLng } from "@shared/schemas/route";
 import {
   readPlaces,
   searchPlaces,
-  type Place,
+  type PlaceIndex,
   type PlacesFile,
 } from "./search";
 import { mergePlaces, useServerPlaces } from "./useServerPlaces";
 
-let loading: Promise<Place[]> | null = null;
+let loading: Promise<PlaceIndex> | null = null;
 
-/** The list of streets, fetched once, the first time it is needed. */
+/** The streets, house numbers and landmarks, fetched once, when first needed. */
 export function loadPlaces() {
   loading ??= import("./places.json").then((module) =>
     readPlaces(module.default as unknown as PlacesFile),
@@ -25,7 +25,7 @@ export function loadPlaces() {
  * not empty; until then, and while it loads, `ready` is false.
  */
 export function usePlaceSearch(query: string, near?: LatLng | null) {
-  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [places, setPlaces] = useState<PlaceIndex | null>(null);
   const wanted = query.trim() !== "";
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export function usePlaceSearch(query: string, near?: LatLng | null) {
       (loaded) => {
         if (current) setPlaces(loaded);
       },
-      (error: unknown) => console.warn("Could not load the street list", error),
+      (error: unknown) => console.warn("Could not load the places", error),
     );
     return () => {
       current = false;
