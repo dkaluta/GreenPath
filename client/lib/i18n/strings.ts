@@ -426,6 +426,14 @@ const he = {
     map: "מפת המסלולים",
     credits:
       "נתונים: © תורמי OpenStreetMap ‏(ODbL), יער עירוני דיגיטלי (ODbL), CHMv2 © Meta ו-WRI ‏(CC BY 4.0), Copernicus DEM ‏© DLR ו-Airbus ‏(ESA ו-EU)",
+    share: "שיתוף",
+    print: "הדפסה",
+    copied: "הקישור הועתק",
+    copyFailed: "לא הצלחנו להעתיק את הקישור.",
+    navigateHint: "הניווט מתחיל מהמיקום שלכם, בטלפון.",
+    sharedStart: "נקודת היציאה",
+    startCenter: "מרכז גבעתיים",
+    startLine: "יציאה: {name}",
   },
   hills: {
     label: "עליות",
@@ -876,6 +884,14 @@ const ar: Strings = {
     map: "خريطة المسارات",
     credits:
       "البيانات: © مساهمو OpenStreetMap ‏(ODbL)، الغابة الحضرية الرقمية (ODbL)، CHMv2 © Meta وWRI ‏(CC BY 4.0)، Copernicus DEM ‏© DLR وAirbus ‏(ESA والاتحاد الأوروبي)",
+    share: "مشاركة",
+    print: "طباعة",
+    copied: "تم نسخ الرابط",
+    copyFailed: "لم نتمكن من نسخ الرابط.",
+    navigateHint: "يبدأ التوجيه من موقعكم، على الهاتف.",
+    sharedStart: "نقطة الانطلاق",
+    startCenter: "مركز جفعاتايم",
+    startLine: "الانطلاق: {name}",
   },
   hills: {
     label: "الصعود",
@@ -1329,6 +1345,14 @@ const en: Strings = {
     map: "Route map",
     credits:
       "Data: © OpenStreetMap contributors (ODbL), Digital Urban Forest (ODbL), CHMv2 © Meta and WRI (CC BY 4.0), Copernicus DEM © DLR and Airbus (ESA and EU)",
+    share: "Share",
+    print: "Print",
+    copied: "Link copied",
+    copyFailed: "We couldn't copy the link.",
+    navigateHint: "Navigation starts from where you are, on your phone.",
+    sharedStart: "Starting point",
+    startCenter: "Central Givatayim",
+    startLine: "Start: {name}",
   },
   hills: {
     label: "Climbs",

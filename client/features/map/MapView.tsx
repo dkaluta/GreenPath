@@ -45,6 +45,11 @@ export type MapHandle = {
   flyTo(center: LngLat, zoom?: number): void;
   /** Moves the map so every point is in view, clear of `insets`. */
   fitTo(points: LngLat[]): void;
+  /**
+   * The map as a PNG data URL, without the parts the floating panels
+   * cover, for printing. Null before the map exists.
+   */
+  snapshot(): string | null;
   /** The MapLibre map itself, for anything this API does not cover. */
   getMap(): maplibregl.Map | null;
 };
@@ -256,6 +261,10 @@ export function MapView({
           maxZoom: 17,
         });
       },
+      snapshot: () => {
+        const map = mapRef.current;
+        return map ? snapshot(map, toPadding(latest.current.insets)) : null;
+      },
       getMap: () => mapRef.current,
     }),
     [],
@@ -305,6 +314,33 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
 function physicalCorner(side: "start" | "end") {
   const left = (side === "start") === (DIRECTION === "ltr");
   return left ? "bottom-left" : "bottom-right";
+}
+
+/**
+ * Draws the map once more and copies it out at once, before the browser
+ * clears the WebGL buffer, so it needs no preserveDrawingBuffer.
+ */
+function snapshot(
+  map: maplibregl.Map,
+  padding: ReturnType<typeof toPadding>,
+): string | null {
+  map.redraw();
+  const canvas = map.getCanvas();
+  const ratio = canvas.width / (canvas.clientWidth || canvas.width);
+  let x = padding.left * ratio;
+  let y = padding.top * ratio;
+  let width = canvas.width - (padding.left + padding.right) * ratio;
+  let height = canvas.height - (padding.top + padding.bottom) * ratio;
+  if (width < canvas.width / 4 || height < canvas.height / 4) {
+    [x, y, width, height] = [0, 0, canvas.width, canvas.height];
+  }
+  const out = document.createElement("canvas");
+  out.width = Math.round(width);
+  out.height = Math.round(height);
+  const context = out.getContext("2d");
+  if (!context) return null;
+  context.drawImage(canvas, x, y, width, height, 0, 0, out.width, out.height);
+  return out.toDataURL("image/png");
 }
 
 function toPadding(insets: MapInsets = {}) {

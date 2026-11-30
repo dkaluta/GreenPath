@@ -247,3 +247,71 @@
   font-size: var(--text-xl);
   font-weight: 700;
 }
+
+/* --- Route choice: share and print, and the printed page ------------------ */
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+/* Shown only in print (RouteChoicePage's PrintSheet, a child of <body>). */
+.printSheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  /* Only the sheet: no rail, panel, sheet, buttons or toasts. */
+  :global(body) > :not(.printSheet) {
+    display: none !important;
+  }
+
+  .printSheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    color: #000;
+    background: #fff;
+    break-inside: avoid;
+  }
+
+  .printTitle {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 700;
+  }
+
+  .printStart {
+    margin: 0;
+  }
+
+  .printMap {
+    display: block;
+    inline-size: 100%;
+    max-block-size: 150mm;
+    object-fit: contain;
+    border: 1px solid #ccc;
+  }
+
+  .printRoute {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid #ccc;
+    border-radius: var(--radius-card);
+  }
+
+  .printSheet .detail,
+  .printSheet .shade,
+  .printSheet .credits {
+    color: #444;
+  }
+}
