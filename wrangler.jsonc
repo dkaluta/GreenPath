@@ -33,6 +33,14 @@
 
   "observability": { "enabled": true },
 
+  // The app's own domain, besides the workers.dev address. Cloudflare makes
+  // the DNS records and the certificate on deploy; the zone must be on this
+  // account and Active (see docs/07-country-routing.markdown).
+  "routes": [
+    { "pattern": "greenpath.org.il", "custom_domain": true },
+    { "pattern": "www.greenpath.org.il", "custom_domain": true },
+  ],
+
   // The routing service for the whole country (services/router/), as a
   // Cloudflare Container behind the ROUTER binding. One "basic" instance
   // (1 GiB). The image is built and pushed by hand, because it carries the
