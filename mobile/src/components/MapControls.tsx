@@ -1,23 +1,33 @@
+import { Button, Divider, Host, Image, Menu, VStack } from "@expo/ui/swift-ui";
+import {
+  accessibilityLabel,
+  buttonStyle,
+  frame,
+  padding,
+} from "@expo/ui/swift-ui/modifiers";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { SymbolView, type SFSymbol } from "expo-symbols";
+import { useState } from "react";
 import {
   Alert,
   Linking,
   Pressable,
   StyleSheet,
-  View,
+  useColorScheme,
   type ViewStyle,
 } from "react-native";
 import { t } from "@/lib/i18n";
-import { colors } from "@/theme/colors";
+import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
+import { brand, colors } from "@/theme/colors";
 
 /*
- * The map's own buttons, as Apple Maps has them: one vertical glass
- * capsule at the end side of the map, just above whatever sits at the
- * bottom. "My location" when the screen can move the map, and the map's
- * credits, which the OpenStreetMap and OpenMapTiles licences require to be
- * one tap away (MapLibre's own floating "i" is switched off in MapView).
+ * The map's own buttons, as Apple Maps has them: one glass capsule with
+ * the map's look (here: system, light or dark, the web menu's choice) over
+ * "my location", at the end side of the screen (mirrored in Hebrew and
+ * Arabic, as Apple Maps is). Screens without the search sheet add the map
+ * credits that the OpenStreetMap and OpenMapTiles licences require
+ * (MapLibre's own floating "i" is switched off in MapView).
  */
 
 const glass = isLiquidGlassAvailable();
@@ -36,60 +46,168 @@ export function showMapCredits() {
   ]);
 }
 
+const THEMES: { value: ThemeSetting; label: string }[] = [
+  { value: "system", label: t.theme.system },
+  { value: "light", label: t.theme.light },
+  { value: "dark", label: t.theme.dark },
+];
+
+/** One button's slot in the capsule, in points. */
+const SLOT = { width: 52, height: 48 };
+
 export function MapControls({
   onLocate,
+  credits = false,
   style,
 }: {
   onLocate?: () => void;
+  /** Put the credits in the capsule, for screens without the search sheet. */
+  credits?: boolean;
   style?: ViewStyle;
 }) {
-  const buttons: { icon: SFSymbol; label: string; onPress: () => void }[] = [];
-  if (onLocate) {
-    buttons.push({
-      icon: "location",
-      label: t.map.myLocation,
-      onPress: () => {
-        void Haptics.selectionAsync();
-        onLocate();
-      },
-    });
-  }
-  buttons.push({
-    icon: "info.circle",
-    label: t.map.attribution,
-    onPress: showMapCredits,
-  });
+  const [theme, setThemeState] = useState(readTheme);
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  const slot = frame(SLOT);
+  const rows = 1 + (onLocate ? 1 : 0) + (credits ? 1 : 0);
+  const height = rows * SLOT.height;
 
   return (
     <GlassView
       isInteractive
-      style={[styles.capsule, !glass && styles.fallback, style]}
+      style={[
+        styles.capsule,
+        { height: height + 8 },
+        !glass && styles.fallback,
+        style,
+      ]}
     >
-      {buttons.map((button, i) => (
-        <View key={button.icon}>
-          {i > 0 ? <View style={styles.divider} /> : null}
-          <Pressable
-            onPress={button.onPress}
-            accessibilityRole="button"
-            accessibilityLabel={button.label}
-            style={styles.button}
-            hitSlop={2}
+      {/* One SwiftUI column, so every button sits in the same slot. */}
+      <Host style={{ width: SLOT.width, height }}>
+        <VStack spacing={0}>
+          <Menu
+            label={
+              <Image
+                systemName="map.fill"
+                size={20}
+                color="primary"
+                modifiers={[slot]}
+              />
+            }
+            modifiers={[accessibilityLabel(t.theme.label)]}
           >
-            <SymbolView
-              name={button.icon}
-              size={21}
-              tintColor={colors.label}
-              weight="medium"
-            />
-          </Pressable>
-        </View>
-      ))}
+            {THEMES.map((option) => (
+              <Button
+                key={option.value}
+                label={option.label}
+                systemImage={option.value === theme ? "checkmark" : undefined}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setTheme(option.value);
+                  setThemeState(option.value);
+                }}
+              />
+            ))}
+          </Menu>
+          {onLocate ? (
+            <Divider modifiers={[padding({ horizontal: 12 })]} />
+          ) : null}
+          {onLocate ? (
+            <Button
+              onPress={() => {
+                void Haptics.selectionAsync();
+                onLocate();
+              }}
+              modifiers={[
+                buttonStyle("plain"),
+                accessibilityLabel(t.map.myLocation),
+              ]}
+            >
+              <Image
+                systemName="location"
+                size={20}
+                color={brand[scheme].tint}
+                modifiers={[slot]}
+              />
+            </Button>
+          ) : null}
+          {credits ? (
+            <Divider modifiers={[padding({ horizontal: 12 })]} />
+          ) : null}
+          {credits ? (
+            <Button
+              onPress={showMapCredits}
+              modifiers={[
+                buttonStyle("plain"),
+                accessibilityLabel(t.map.attribution),
+              ]}
+            >
+              <Image
+                systemName="info.circle"
+                size={20}
+                color="primary"
+                modifiers={[slot]}
+              />
+            </Button>
+          ) : null}
+        </VStack>
+      </Host>
+    </GlassView>
+  );
+}
+
+/** A round glass button over the map. */
+export function RoundMapButton({
+  icon,
+  label,
+  onPress,
+  size = 48,
+  style,
+}: {
+  icon: SFSymbol;
+  label: string;
+  onPress: () => void;
+  size?: number;
+  style?: ViewStyle;
+}) {
+  return (
+    <GlassView
+      isInteractive
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          overflow: "hidden",
+        },
+        !glass && styles.fallback,
+        style,
+      ]}
+    >
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={styles.fill}
+        hitSlop={4}
+      >
+        <SymbolView
+          name={icon}
+          size={size * 0.44}
+          tintColor={colors.label}
+          weight="medium"
+        />
+      </Pressable>
     </GlassView>
   );
 }
 
 const styles = StyleSheet.create({
-  capsule: { width: 48, borderRadius: 24, overflow: "hidden" },
+  capsule: {
+    width: SLOT.width,
+    borderRadius: SLOT.width / 2,
+    overflow: "hidden",
+    paddingVertical: 4,
+  },
   fallback: {
     backgroundColor: colors.background,
     shadowColor: "#000",
@@ -97,15 +215,5 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
   },
-  button: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginHorizontal: 10,
-    backgroundColor: colors.separator,
-  },
+  fill: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

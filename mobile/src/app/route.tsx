@@ -7,30 +7,27 @@ import { useQuery } from "@tanstack/react-query";
 import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { routeLines } from "@client/features/routes/lines";
-import { ApiRequestError, getRoutes } from "@/lib/api";
+import { API_URL, ApiRequestError, getRoutes } from "@/lib/api";
 import { fill, t } from "@/lib/i18n";
-import { parsePoint, parseWalk } from "@/lib/params";
+import { parsePoint, parseWalk, pointParam } from "@/lib/params";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
 import {
   MapView,
   type LngLat,
+  type MapCallout,
   type MapHandle,
   type MapMarker,
 } from "@/map/MapView";
 import { MapControls } from "@/components/MapControls";
-import { physicalRight } from "@/lib/insets";
+import { sideInsets } from "@/lib/insets";
 import { handOff } from "@/navigation/handoff";
-import {
-  RouteSheet,
-  SHEET_LOW,
-  SheetButton,
-  type SheetState,
-} from "@/routes/RouteSheet";
+import { calloutPoints } from "@/routes/callouts";
+import { RouteSheet, SHEET_LOW, type SheetState } from "@/routes/RouteSheet";
 
 /**
  * Screen 3, choose a route. Params as on the web: `to` (and `name`) for a
@@ -81,8 +78,30 @@ export default function RouteScreen() {
 
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
   const [chosenId, setChosenId] = useState<string | null>(null);
-  const selected = routes.find((r) => r.id === chosenId) ?? routes[0];
-  const described = useMemo(() => words.describeRoutes(routes), [routes]);
+  // המסלול הירוק first, as Apple Maps leads with its suggested route; the
+  // names still come from the server's order (shadiest first).
+  const described = useMemo(() => {
+    const all = words.describeRoutes(routes);
+    return [
+      ...all.filter((o) => o.name === "green"),
+      ...all.filter((o) => o.name !== "green"),
+    ];
+  }, [routes]);
+  // המסלול הירוק unless the person picks another, as Apple Maps starts on
+  // its suggested route.
+  const green = described.find((o) => o.name === "green")?.route;
+  const selected = routes.find((r) => r.id === chosenId) ?? green ?? routes[0];
+  const callouts = useMemo<MapCallout[]>(() => {
+    if (routes.length < 2) return [];
+    const points = calloutPoints(routes);
+    return described.map((o) => ({
+      id: o.route.id,
+      position: points.get(o.route.id)!,
+      title: words.formatDuration(o.route.duration_s),
+      subtitle: t.route.names[o.name],
+      chosen: o.route === selected,
+    }));
+  }, [routes, described, selected]);
   const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
   const markers = useMemo<MapMarker[]>(() => {
     const end = selected?.geometry.coordinates.at(-1);
@@ -143,6 +162,11 @@ export default function RouteScreen() {
         markers={markers}
         fit={fit}
         padding={{ top: insets.top, bottom: sheetHeight }}
+        callouts={callouts}
+        onCalloutPress={(id) => {
+          void Haptics.selectionAsync();
+          setChosenId(id);
+        }}
         showsUser={location.status === "found"}
         onLinePress={(id) => {
           const route = routes.find((r) => id.startsWith(`${r.id}:`));
@@ -153,18 +177,22 @@ export default function RouteScreen() {
         }}
       />
       <StatusBarBlur />
-      <MapControls
-        style={{
-          position: "absolute",
-          bottom: sheetHeight + 12,
-          ...physicalRight(insets, 16),
-        }}
-        onLocate={
-          location.status === "found"
-            ? () => map.current?.flyTo([location.point.lng, location.point.lat])
-            : undefined
-        }
-      />
+      {sheetHeight < height * 0.6 ? (
+        <MapControls
+          credits
+          style={{
+            position: "absolute",
+            bottom: sheetHeight + 12,
+            right: 16 + sideInsets(insets).right,
+          }}
+          onLocate={
+            location.status === "found"
+              ? () =>
+                  map.current?.flyTo([location.point.lng, location.point.lat])
+              : undefined
+          }
+        />
+      ) : null}
       <RouteSheet
         title={
           walk
@@ -182,24 +210,31 @@ export default function RouteScreen() {
             router.push("/navigate");
           }
         }}
-        action={
-          selected ? (
-            <SheetButton
-              label={walk ? t.route.goLoop : t.route.go}
-              icon="figure.walk"
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                setLeaving("navigate");
-              }}
-            />
-          ) : undefined
+        ends={{
+          from: from ? t.route.sharedStart : t.walk.yourLocation,
+          to: walk ? null : (name ?? t.route.destinationHeading),
+        }}
+        free={Boolean(walk)}
+        onGo={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          setLeaving("navigate");
+        }}
+        onShare={
+          to
+            ? () =>
+                void Share.share({
+                  url: `${API_URL}/route?to=${pointParam(to)}${name ? `&name=${encodeURIComponent(name)}` : ""}`,
+                })
+            : undefined
         }
         state={state}
         onDetentChange={(detent) =>
           setSheetHeight(
             typeof detent === "object" && "height" in detent
               ? detent.height
-              : height / 2,
+              : detent === "large"
+                ? height * 0.9
+                : height / 2,
           )
         }
       />

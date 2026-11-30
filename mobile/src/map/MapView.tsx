@@ -6,6 +6,7 @@ import {
   NativeUserLocation,
   type CameraRef,
   type LayerProps,
+  ViewAnnotation,
 } from "@maplibre/maplibre-react-native";
 import {
   forwardRef,
@@ -15,7 +16,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { StyleSheet, useColorScheme, View } from "react-native";
+import { StyleSheet, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from "@client/features/map/defaults";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@client/features/map/overlays";
 import { OVERLAY } from "@client/features/map/style";
 import { LANG } from "@/lib/i18n";
+import { colors } from "@/theme/colors";
 import { splitStyle } from "./style";
 
 /*
@@ -51,6 +53,16 @@ export type MapPadding = {
   right?: number;
 };
 
+/** A time bubble on a route, as Apple Maps shows for each choice. */
+export type MapCallout = {
+  id: string;
+  position: LngLat;
+  title: string;
+  subtitle: string;
+  /** The chosen route's bubble is filled. */
+  chosen: boolean;
+};
+
 export type MapHandle = {
   /** Moves to a point at street level. */
   flyTo: (center: LngLat, zoom?: number) => void;
@@ -67,6 +79,8 @@ export type MapViewProps = {
   /** Follow the person, turning the map with their heading. */
   follow?: boolean;
   onLinePress?: (id: string) => void;
+  callouts?: MapCallout[];
+  onCalloutPress?: (id: string) => void;
   children?: ReactNode;
 };
 
@@ -82,6 +96,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     showsUser = false,
     follow = false,
     onLinePress,
+    callouts,
+    onCalloutPress,
     children,
   },
   ref,
@@ -165,6 +181,17 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             <Layer key={layer.id} {...(layer as LayerProps)} />
           ))}
         </GeoJSONSource>
+        {callouts?.map((callout) => (
+          <ViewAnnotation
+            key={callout.id}
+            id={`callout-${callout.id}`}
+            lngLat={callout.position}
+            anchor="bottom"
+            onPress={() => onCalloutPress?.(callout.id)}
+          >
+            <Callout callout={callout} />
+          </ViewAnnotation>
+        ))}
         {showsUser ? (
           <NativeUserLocation mode={follow ? "course" : "default"} />
         ) : null}
@@ -187,3 +214,58 @@ function boundsOf(points: LngLat[]): [number, number, number, number] | null {
   }
   return [west, south, east, north];
 }
+
+function Callout({ callout }: { callout: MapCallout }) {
+  return (
+    <View
+      style={[calloutStyles.bubble, callout.chosen && calloutStyles.chosen]}
+      accessibilityRole="button"
+      accessibilityLabel={`${callout.subtitle}, ${callout.title}`}
+      accessibilityState={{ selected: callout.chosen }}
+    >
+      <Text
+        style={[calloutStyles.title, callout.chosen && calloutStyles.onChosen]}
+      >
+        {callout.title}
+      </Text>
+      <Text
+        style={[
+          calloutStyles.subtitle,
+          callout.chosen && calloutStyles.onChosen,
+        ]}
+        numberOfLines={1}
+      >
+        {callout.subtitle}
+      </Text>
+    </View>
+  );
+}
+
+const calloutStyles = StyleSheet.create({
+  bubble: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderCurve: "continuous",
+    backgroundColor: colors.background,
+    marginBottom: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  chosen: { backgroundColor: colors.leaf },
+  title: {
+    color: colors.label,
+    fontSize: 15,
+    fontWeight: "700",
+    textAlign: "left",
+  },
+  subtitle: {
+    color: colors.leaf,
+    fontSize: 13,
+    fontWeight: "600",
+    textAlign: "left",
+  },
+  onChosen: { color: "#ffffff" },
+});

@@ -1,9 +1,11 @@
 import type { Route } from "@shared/schemas/route";
+import { directions } from "@client/features/routes/directions";
 import type { DescribedRoute } from "@client/features/routes/words";
 import {
   BottomSheet,
   Button,
   ContentUnavailableView,
+  Divider,
   Group,
   Host,
   HStack,
@@ -12,11 +14,14 @@ import {
   ProgressView,
   Section,
   Spacer,
+  TabView,
   Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
+  background,
+  buttonBorderShape,
   buttonStyle,
   controlSize,
   font,
@@ -24,34 +29,39 @@ import {
   frame,
   interactiveDismissDisabled,
   lineLimit,
+  onTapGesture,
   padding,
-  buttonBorderShape,
   presentationBackgroundInteraction,
   presentationDetents,
   presentationDragIndicator,
+  shapes,
+  tabViewStyle,
+  indexViewStyle,
   tint,
   type PresentationDetent,
 } from "@expo/ui/swift-ui/modifiers";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet } from "react-native";
-import { t } from "@/lib/i18n";
+import { fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
+import { turnSymbol } from "@/navigation/symbols";
 import { brand } from "@/theme/colors";
 
 /*
- * The route choice, in a system sheet over the map (wireframes 644:28141
- * and on): a short sheet with the routes, which can be pulled up, and the
- * map stays usable above it. SwiftUI through @expo/ui.
+ * Choosing a route, in a system sheet over the map, laid out like Apple
+ * Maps' directions: a header with share and close, where the walk starts
+ * and ends, then one card per route to swipe through (the map follows),
+ * each with its own Go button. Tapping a card turns the sheet into the
+ * route's details: the climb and shade, and every turn on the way.
+ * SwiftUI through @expo/ui.
  */
 
 /** The sheet's lowest height, in points. The map keeps this much clear. */
-export const SHEET_LOW = 300;
+export const SHEET_LOW = 430;
 
-const DETENTS: PresentationDetent[] = [
-  { height: SHEET_LOW },
-  "medium",
-  "large",
-];
+const LOW: PresentationDetent = { height: SHEET_LOW };
+const DETENTS: PresentationDetent[] = [LOW, "medium", "large"];
+const GREEN = brand.light.leaf;
 
 export type SheetState =
   | { kind: "loading"; text: string }
@@ -63,26 +73,50 @@ export type SheetState =
       onChoose: (route: Route) => void;
     };
 
+export type Ends = {
+  /** "המיקום שלך", or the start someone shared. */
+  from: string;
+  /** The destination's name, or null on a loop. */
+  to: string | null;
+};
+
 export function RouteSheet({
   title,
+  ends,
   presented,
   state,
+  free,
   onClose,
   onDismiss,
+  onGo,
+  onShare,
   onDetentChange,
-  action,
 }: {
   title: string;
+  ends: Ends;
   presented: boolean;
   state: SheetState;
+  /** A free walk: "יוצאים לסיבוב" instead of "יוצאים". */
+  free: boolean;
   /** The close button. Set `presented` false; `onDismiss` follows. */
   onClose: () => void;
   onDismiss?: () => void;
+  onGo: () => void;
+  onShare?: () => void;
   onDetentChange?: (detent: PresentationDetent) => void;
-  /** A button in the sheet's header, before the close button. */
-  action?: ReactNode;
 }) {
-  const [detent, setDetent] = useState<PresentationDetent>(DETENTS[0]);
+  const [detent, setDetent] = useState<PresentationDetent>(LOW);
+  const [details, setDetails] = useState(false);
+  const changeDetent = (next: PresentationDetent) => {
+    setDetent(next);
+    onDetentChange?.(next);
+  };
+  const selected = state.kind === "routes" ? state.selected : undefined;
+  const option =
+    state.kind === "routes"
+      ? state.options.find((o) => o.route === state.selected)
+      : undefined;
+
   return (
     <Host style={styles.anchor} pointerEvents="none">
       <BottomSheet
@@ -94,10 +128,7 @@ export function RouteSheet({
           modifiers={[
             presentationDetents(DETENTS, {
               selection: detent,
-              onSelectionChange: (next) => {
-                setDetent(next);
-                onDetentChange?.(next);
-              },
+              onSelectionChange: changeDetent,
             }),
             presentationBackgroundInteraction({
               type: "enabledUpThrough",
@@ -105,154 +136,229 @@ export function RouteSheet({
             }),
             presentationDragIndicator("visible"),
             interactiveDismissDisabled(),
+            tint(GREEN),
           ]}
         >
-          <VStack spacing={0}>
-            <HStack
-              modifiers={[padding({ horizontal: 20, top: 16, bottom: 4 })]}
+          {details && selected && option ? (
+            <Details
+              option={option}
+              ends={ends}
+              onBack={() => {
+                setDetails(false);
+                changeDetent(LOW);
+              }}
+              onClose={onClose}
+            />
+          ) : (
+            <VStack
+              spacing={14}
+              modifiers={[padding({ horizontal: 16, top: 18 })]}
             >
-              <Text
-                modifiers={[
-                  font({ textStyle: "title3", weight: "bold" }),
-                  lineLimit(2),
-                ]}
-              >
-                {title}
-              </Text>
-              <Spacer />
-              {action}
-              <Button
-                onPress={onClose}
-                modifiers={[
-                  buttonStyle("glass"),
-                  buttonBorderShape("circle"),
-                  accessibilityLabel(t.map.sheetClose),
-                ]}
-              >
-                <Image systemName="xmark" size={15} />
-              </Button>
-            </HStack>
-            {state.kind === "loading" ? (
-              <VStack
-                spacing={12}
-                modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}
-              >
-                <ProgressView />
-                <Text
-                  modifiers={[
-                    foregroundStyle({
-                      type: "hierarchical",
-                      style: "secondary",
-                    }),
-                  ]}
-                >
-                  {state.text}
-                </Text>
-              </VStack>
-            ) : state.kind === "error" ? (
-              <ContentUnavailableView
-                title={state.text}
-                systemImage="sun.max"
-                actions={
-                  state.onRetry ? (
-                    <Button label={t.route.retry} onPress={state.onRetry} />
+              <Header
+                title={title}
+                start={
+                  onShare ? (
+                    <RoundButton
+                      icon="square.and.arrow.up"
+                      label={t.route.share}
+                      onPress={onShare}
+                    />
                   ) : undefined
                 }
+                onClose={onClose}
               />
-            ) : (
-              <List>
-                <Section footer={<Text>{t.route.credits}</Text>}>
-                  {state.options.map((option) => (
-                    <RouteRow
-                      key={option.route.id}
-                      option={option}
-                      chosen={option.route === state.selected}
-                      onPress={() => state.onChoose(option.route)}
-                    />
+              <EndsCard ends={ends} />
+              {state.kind === "loading" ? (
+                <VStack
+                  spacing={10}
+                  modifiers={[frame({ maxWidth: Infinity, minHeight: 150 })]}
+                >
+                  <ProgressView />
+                  <Text
+                    modifiers={[
+                      foregroundStyle({
+                        type: "hierarchical",
+                        style: "secondary",
+                      }),
+                    ]}
+                  >
+                    {state.text}
+                  </Text>
+                </VStack>
+              ) : state.kind === "error" ? (
+                <ContentUnavailableView
+                  title={state.text}
+                  systemImage="sun.max"
+                  actions={
+                    state.onRetry ? (
+                      <Button label={t.route.retry} onPress={state.onRetry} />
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <TabView
+                  selection={state.selected?.id}
+                  onSelectionChange={(id) => {
+                    const next = state.options.find((o) => o.route.id === id);
+                    if (next) state.onChoose(next.route);
+                  }}
+                  modifiers={[
+                    tabViewStyle({ type: "page", indexDisplayMode: "always" }),
+                    indexViewStyle({ backgroundDisplayMode: "always" }),
+                    frame({ height: 196 }),
+                  ]}
+                >
+                  {state.options.map((o) => (
+                    <TabView.Tab key={o.route.id} value={o.route.id}>
+                      <RouteCard
+                        option={o}
+                        free={free}
+                        onGo={onGo}
+                        onOpen={() => {
+                          setDetails(true);
+                          changeDetent("large");
+                        }}
+                      />
+                    </TabView.Tab>
                   ))}
-                </Section>
-              </List>
-            )}
-          </VStack>
+                </TabView>
+              )}
+              <Spacer />
+            </VStack>
+          )}
         </Group>
       </BottomSheet>
     </Host>
   );
 }
 
-function RouteRow({
-  option,
-  chosen,
+function Header({
+  title,
+  start,
+  onClose,
+}: {
+  title: string;
+  start?: ReactNode;
+  onClose: () => void;
+}) {
+  return (
+    <HStack>
+      {start ?? <Spacer minLength={44} />}
+      <Spacer />
+      <Text
+        modifiers={[
+          font({ textStyle: "headline", weight: "bold" }),
+          lineLimit(1),
+        ]}
+      >
+        {title}
+      </Text>
+      <Spacer />
+      <RoundButton icon="xmark" label={t.map.sheetClose} onPress={onClose} />
+    </HStack>
+  );
+}
+
+function RoundButton({
+  icon,
+  label,
   onPress,
 }: {
-  option: DescribedRoute;
-  chosen: boolean;
+  icon: "xmark" | "square.and.arrow.up" | "chevron.backward";
+  label: string;
   onPress: () => void;
 }) {
-  const { route } = option;
-  const name = t.route.names[option.name];
   return (
     <Button
       onPress={onPress}
       modifiers={[
-        buttonStyle("plain"),
+        buttonStyle("glass"),
+        buttonBorderShape("circle"),
+        controlSize("large"),
+        accessibilityLabel(label),
+      ]}
+    >
+      <Image systemName={icon} size={15} color="primary" />
+    </Button>
+  );
+}
+
+const card = background(
+  { type: "hierarchical", style: "quinary" },
+  shapes.roundedRectangle({
+    cornerRadius: 22,
+    roundedCornerStyle: "continuous",
+  }),
+);
+
+/** Where the walk starts and where it ends, as Apple Maps' from/to card. */
+function EndsCard({ ends }: { ends: Ends }) {
+  return (
+    <VStack
+      alignment="leading"
+      spacing={10}
+      modifiers={[padding({ all: 14 }), card]}
+    >
+      <HStack spacing={10}>
+        <Image systemName="location.circle.fill" size={26} color="#0A84FF" />
+        <Text>{ends.from}</Text>
+        <Spacer />
+      </HStack>
+      <Divider />
+      <HStack spacing={10}>
+        {ends.to ? (
+          <Image systemName="mappin.circle.fill" size={26} color="#FF375F" />
+        ) : (
+          <Image
+            systemName="arrow.counterclockwise.circle.fill"
+            size={26}
+            color={GREEN}
+          />
+        )}
+        <Text modifiers={[lineLimit(1)]}>
+          {ends.to ?? t.directions.arriveLoop}
+        </Text>
+        <Spacer />
+      </HStack>
+    </VStack>
+  );
+}
+
+/** One route: its time, length, climb and shade, and a Go button. */
+function RouteCard({
+  option,
+  free,
+  onGo,
+  onOpen,
+}: {
+  option: DescribedRoute;
+  free: boolean;
+  onGo: () => void;
+  onOpen: () => void;
+}) {
+  const { route } = option;
+  return (
+    <VStack
+      alignment="leading"
+      spacing={6}
+      modifiers={[
+        padding({ all: 16 }),
+        frame({
+          maxWidth: Infinity,
+          maxHeight: Infinity,
+          alignment: "topLeading",
+        }),
+        card,
+        padding({ bottom: 28 }),
+        onTapGesture(onOpen),
         accessibilityLabel(
-          `${name}, ${words.formatDuration(route.duration_s)}, ${words.formatShade(route.shade)}`,
+          `${t.route.names[option.name]}, ${words.formatDuration(route.duration_s)}, ${words.formatShade(route.shade)}`,
         ),
       ]}
     >
-      <HStack spacing={12}>
-        <Image
-          systemName={chosen ? "checkmark.circle.fill" : "circle"}
-          size={22}
-          color={chosen ? brand.light.leaf : "#9a9088"}
-        />
+      <HStack alignment="top">
         <VStack alignment="leading" spacing={3}>
-          <HStack spacing={6}>
-            <Text
-              modifiers={[
-                font({ weight: "semibold" }),
-                foregroundStyle({ type: "hierarchical", style: "primary" }),
-              ]}
-            >
-              {name}
-            </Text>
-            {option.lowShade ? (
-              <Text
-                modifiers={[
-                  font({ textStyle: "caption" }),
-                  foregroundStyle({ type: "hierarchical", style: "secondary" }),
-                ]}
-              >
-                {t.route.lowShade}
-              </Text>
-            ) : null}
-          </HStack>
-          <Text
-            modifiers={[
-              font({ textStyle: "subheadline" }),
-              foregroundStyle({ type: "hierarchical", style: "secondary" }),
-            ]}
-          >
-            {option.detail}
-          </Text>
-          <Text
-            modifiers={[
-              font({ textStyle: "footnote" }),
-              foregroundStyle({ type: "hierarchical", style: "tertiary" }),
-            ]}
-          >
-            {words.formatClimb(route.ascent_m, route.descent_m)}
-          </Text>
-        </VStack>
-        <Spacer />
-        <VStack alignment="trailing" spacing={3}>
-          <Text
-            modifiers={[
-              font({ weight: "semibold" }),
-              foregroundStyle({ type: "hierarchical", style: "primary" }),
-            ]}
-          >
+          <Text modifiers={[font({ size: 30, weight: "bold" })]}>
             {words.formatDuration(route.duration_s)}
           </Text>
           <Text
@@ -261,35 +367,184 @@ function RouteRow({
               foregroundStyle({ type: "hierarchical", style: "secondary" }),
             ]}
           >
-            {words.formatShade(route.shade)}
+            {fill(t.route.details.joined, {
+              a: words.formatDistance(route.distance_m),
+              b: words.formatClimb(route.ascent_m, route.descent_m),
+            })}
           </Text>
+          <HStack spacing={6}>
+            <Image systemName="leaf.fill" size={13} color={GREEN} />
+            <Text
+              modifiers={[
+                font({ textStyle: "subheadline", weight: "semibold" }),
+                foregroundStyle(GREEN),
+              ]}
+            >
+              {fill(t.route.details.joined, {
+                a: t.route.names[option.name],
+                b: words.formatShade(route.shade),
+              })}
+            </Text>
+          </HStack>
         </VStack>
+        <Spacer />
+        <Button
+          label={free ? t.route.goLoop : t.route.go}
+          onPress={onGo}
+          modifiers={[
+            buttonStyle("borderedProminent"),
+            buttonBorderShape("roundedRectangle", 16),
+            controlSize("extraLarge"),
+            tint(GREEN),
+          ]}
+        />
       </HStack>
-    </Button>
+      <Spacer />
+      {option.lowShade ? (
+        <HStack spacing={6}>
+          <Image
+            systemName="exclamationmark.circle.fill"
+            size={15}
+            color="#FFB300"
+          />
+          <Text
+            modifiers={[
+              font({ textStyle: "footnote" }),
+              foregroundStyle({ type: "hierarchical", style: "secondary" }),
+            ]}
+          >
+            {t.route.lowShade}
+          </Text>
+        </HStack>
+      ) : (
+        <Text
+          modifiers={[
+            font({ textStyle: "footnote" }),
+            foregroundStyle({ type: "hierarchical", style: "secondary" }),
+            lineLimit(1),
+          ]}
+        >
+          {option.detail}
+        </Text>
+      )}
+    </VStack>
   );
 }
 
-/** The big button at the bottom of the sheet. */
-export function SheetButton({
-  label,
-  icon,
-  onPress,
+/** The route's details: climb and shade, then every turn, as Apple Maps lists them. */
+function Details({
+  option,
+  ends,
+  onBack,
+  onClose,
 }: {
-  label: string;
-  icon: "figure.walk";
-  onPress: () => void;
+  option: DescribedRoute;
+  ends: Ends;
+  onBack: () => void;
+  onClose: () => void;
 }) {
+  const { route } = option;
+  const steps = useMemo(() => directions(route), [route]);
+  const secondary = foregroundStyle({
+    type: "hierarchical",
+    style: "secondary",
+  });
   return (
-    <Button
-      label={label}
-      systemImage={icon}
-      onPress={onPress}
-      modifiers={[
-        buttonStyle("glassProminent"),
-        controlSize("large"),
-        tint(brand.light.leaf),
-      ]}
-    />
+    <VStack spacing={0}>
+      <HStack modifiers={[padding({ horizontal: 16, top: 18, bottom: 8 })]}>
+        <RoundButton
+          icon="chevron.backward"
+          label={t.nav.back}
+          onPress={onBack}
+        />
+        <Spacer />
+        <Text modifiers={[font({ textStyle: "title2", weight: "bold" })]}>
+          {t.directions.title}
+        </Text>
+        <Spacer />
+        <RoundButton icon="xmark" label={t.map.sheetClose} onPress={onClose} />
+      </HStack>
+      <List>
+        <Section>
+          <VStack alignment="leading" spacing={4}>
+            <Text modifiers={[font({ textStyle: "title3", weight: "bold" })]}>
+              {fill(t.route.details.joined, {
+                a: words.formatDuration(route.duration_s),
+                b: words.formatDistance(route.distance_m),
+              })}
+            </Text>
+            <Text modifiers={[secondary]}>
+              {words.formatClimb(route.ascent_m, route.descent_m)}
+            </Text>
+            <HStack spacing={6}>
+              <Image systemName="leaf.fill" size={13} color={GREEN} />
+              <Text modifiers={[foregroundStyle(GREEN)]}>
+                {fill(t.route.details.joined, {
+                  a: t.route.names[option.name],
+                  b: words.formatShade(route.shade),
+                })}
+              </Text>
+            </HStack>
+          </VStack>
+        </Section>
+        <Section>
+          <HStack spacing={14}>
+            <Image
+              systemName="location.circle.fill"
+              size={28}
+              color="#0A84FF"
+            />
+            <Text modifiers={[font({ weight: "semibold" })]}>{ends.from}</Text>
+          </HStack>
+          {steps.map((step, i) => {
+            // Each row says how far to walk before its turn, as Apple Maps does.
+            const before = i > 0 ? steps[i - 1] : null;
+            return (
+              <HStack key={i} spacing={14}>
+                <Image
+                  systemName={
+                    step.kind === "arrive" && !step.loop
+                      ? "mappin.circle.fill"
+                      : turnSymbol(step)
+                  }
+                  size={step.kind === "arrive" ? 28 : 24}
+                  color={
+                    step.kind === "arrive" && !step.loop ? "#FF375F" : "primary"
+                  }
+                  modifiers={[frame({ width: 30 })]}
+                />
+                <VStack alignment="leading" spacing={2}>
+                  {before ? (
+                    <Text modifiers={[font({ weight: "semibold" })]}>
+                      {words.formatDistance(before.distance_m)}
+                    </Text>
+                  ) : null}
+                  <Text
+                    modifiers={
+                      before ? [secondary] : [font({ weight: "semibold" })]
+                    }
+                  >
+                    {step.kind === "arrive" && ends.to
+                      ? `${words.formatStep(step)} · ${ends.to}`
+                      : words.formatStep(step)}
+                  </Text>
+                  {before && before.distance_m > 0 ? (
+                    <Text
+                      modifiers={[
+                        font({ textStyle: "footnote" }),
+                        foregroundStyle(GREEN),
+                      ]}
+                    >
+                      {words.formatShade(before.shade)}
+                    </Text>
+                  ) : null}
+                </VStack>
+              </HStack>
+            );
+          })}
+        </Section>
+      </List>
+    </VStack>
   );
 }
 

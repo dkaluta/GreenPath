@@ -116,8 +116,16 @@ export default function WalkSetup() {
                 frame({ maxWidth: Infinity }),
               ]}
             >
-              <VStack spacing={4} modifiers={[frame({ maxWidth: Infinity })]}>
-                <Image systemName={icon} size={20} />
+              <VStack
+                spacing={4}
+                modifiers={[frame({ maxWidth: Infinity, minHeight: 52 })]}
+              >
+                {/* Symbols differ in height; a fixed slot keeps the buttons even. */}
+                <Image
+                  systemName={icon}
+                  size={20}
+                  modifiers={[frame({ width: 28, height: 24 })]}
+                />
                 <Text
                   modifiers={[
                     font({ textStyle: "subheadline", weight: "semibold" }),

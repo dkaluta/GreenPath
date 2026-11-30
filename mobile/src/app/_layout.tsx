@@ -10,11 +10,15 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import { AuthProvider } from "@/lib/auth";
+import { applyTheme, readTheme } from "@/lib/theme";
 import { directionReady, fixDirection } from "@/lib/direction";
 // Supabase Auth, and the token on every API call.
 import "@/lib/supabase";
 import { t } from "@/lib/i18n";
 import { brand } from "@/theme/colors";
+
+// The light or dark choice from the map menu, before anything draws.
+applyTheme(readTheme());
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1 } },
@@ -37,7 +41,15 @@ export default function RootLayout() {
               headerBackButtonDisplayMode: "minimal",
             }}
           >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="search"
+              options={{ title: t.home.searchLabel, presentation: "modal" }}
+            />
+            <Stack.Screen
+              name="collection"
+              options={{ title: t.collection.title, presentation: "modal" }}
+            />
             <Stack.Screen name="route" options={{ title: "" }} />
             <Stack.Screen
               name="navigate"

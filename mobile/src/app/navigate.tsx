@@ -23,7 +23,7 @@ import { GlassView } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { router, Stack } from "expo-router";
-import { SymbolView, type SFSymbol } from "expo-symbols";
+import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,7 +32,7 @@ import { MapControls } from "@/components/MapControls";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { getRoutes } from "@/lib/api";
 import { DIRECTION, fill, t } from "@/lib/i18n";
-import { physicalRight, sideInsets } from "@/lib/insets";
+import { sideInsets } from "@/lib/insets";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import {
@@ -42,6 +42,7 @@ import {
   type MapMarker,
 } from "@/map/MapView";
 import { takeHandOff } from "@/navigation/handoff";
+import { turnSymbol } from "@/navigation/symbols";
 import { useWalkActivity } from "@/navigation/useWalkActivity";
 import { colors } from "@/theme/colors";
 
@@ -232,10 +233,11 @@ function Navigation({
 
       <StatusBarBlur />
       <MapControls
+        credits
         style={{
           position: "absolute",
           bottom: insets.bottom + 8 + panelHeight + 12,
-          ...physicalRight(insets, 12),
+          right: 12 + sideInsets(insets).right,
         }}
       />
       <GlassView
@@ -342,31 +344,6 @@ function Navigation({
       </GlassView>
     </View>
   );
-}
-
-/**
- * The SF Symbol for a step. Turn arrows show a real-world direction, so
- * they never flip in right to left (see "Three languages" in
- * docs/00-product.markdown).
- */
-function turnSymbol(step: Step): SFSymbol {
-  switch (step.kind) {
-    case "depart":
-      return "figure.walk";
-    case "arrive":
-      return step.loop
-        ? "arrow.trianglehead.counterclockwise"
-        : "mappin.and.ellipse";
-    case "turn":
-      return {
-        left: "arrow.turn.up.left",
-        right: "arrow.turn.up.right",
-        slightLeft: "arrow.up.left",
-        slightRight: "arrow.up.right",
-        sharpLeft: "arrow.down.left",
-        sharpRight: "arrow.down.right",
-      }[step.turn] as SFSymbol;
-  }
 }
 
 /** A tap as the person nears each turn, and a success tap at the end. */

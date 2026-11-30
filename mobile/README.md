@@ -115,15 +115,23 @@ Signing uses the Apple team in `app.json` (`ios.appleTeamId`). Passkeys and the
 email link only work once the Worker with the association file is deployed,
 since Apple fetches it from the site.
 
-## Map controls
+## Home and the map controls
 
-As in Apple Maps, the map's own buttons are one glass capsule on the right
-(`src/components/MapControls.tsx`): my location, and the map credits that the
-OpenStreetMap and OpenMapTiles licences require, instead of MapLibre's floating
-"i". They stay on the physical right in Hebrew and Arabic too, since they belong
-to the map, which does not mirror (`physicalRight()` in `src/lib/insets.ts`),
-and sit above whatever is at the bottom: the free-walk button, the route sheet
-or the navigation panel.
+Home is laid out like Apple Maps' home (`src/app/index.tsx`): the map full
+screen, a search sheet at the bottom (`src/components/HomeSheet.tsx`: the search
+bar and the person's button; pulled up, shortcuts, recent destinations and, at
+the very bottom, the map credits the OpenStreetMap and OpenMapTiles licences
+require), a round walker for a free walk where Apple Maps has Look Around, and
+the map capsule (`src/components/MapControls.tsx`: light, dark or system, the
+web menu's choice, over my location). The walker is at the start side and the
+capsule at the end side, so both mirror in Hebrew and Arabic as Apple Maps does.
+Screens without the search sheet put the credits in the capsule.
+
+Choosing a route follows Apple Maps' directions (`src/routes/RouteSheet.tsx`):
+time bubbles on each route (`src/routes/callouts.ts` places them where the
+routes are furthest apart), where the walk starts and ends, and one card per
+route to swipe through, המסלול הירוק first and chosen. Tapping a card shows the
+climb, the shade and every turn, from `client/features/routes/directions.ts`.
 
 ## iPhone Duo and other window sizes
 

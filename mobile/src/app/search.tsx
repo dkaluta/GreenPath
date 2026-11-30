@@ -47,6 +47,8 @@ export default function SearchScreen() {
   const choose = (place: Place) => {
     void Haptics.selectionAsync();
     add(place);
+    // Close the search sheet, then show the routes over the map.
+    router.dismiss();
     router.push({
       pathname: "/route",
       params: {
@@ -98,6 +100,7 @@ export default function SearchScreen() {
             onChangeText: (event) => setQuery(event.nativeEvent.text),
             onCancelButtonPress: () => setQuery(""),
             hideWhenScrolling: false,
+            autoFocus: true,
             obscureBackground: false,
           },
         }}

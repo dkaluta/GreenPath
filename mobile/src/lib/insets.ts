@@ -12,13 +12,3 @@ export function sideInsets(insets: EdgeInsets) {
     ? { left: insets.right, right: insets.left }
     : { left: insets.left, right: insets.right };
 }
-
-/**
- * A style that pins something to the physical right edge, past the safe
- * area, in either direction. The map's own controls stay on the right as
- * in Apple Maps: they belong to the map, which does not mirror.
- */
-export function physicalRight(insets: EdgeInsets, margin: number) {
-  const value = margin + insets.right;
-  return I18nManager.isRTL ? { left: value } : { right: value };
-}
