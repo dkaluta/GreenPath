@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components";
 import { t } from "../../lib/i18n";
+import { StartPicker, type Start } from "../places/StartPicker";
+import { startParams } from "./startParams";
 import { formatWalkValue } from "./format";
 import styles from "./screen.module.css";
 
@@ -17,6 +19,7 @@ const UNITS: WalkUnit[] = ["minutes", "meters"];
  */
 export function WalkSetup({ heading = true }: { heading?: boolean }) {
   const navigate = useNavigate();
+  const [start, setStart] = useState<Start | null>(null);
   const [unit, setUnit] = useState<WalkUnit>("minutes");
   const [values, setValues] = useState<Record<WalkUnit, number>>({
     minutes: WALK_LIMITS.minutes.initial,
@@ -37,10 +40,7 @@ export function WalkSetup({ heading = true }: { heading?: boolean }) {
     <div className={styles.walkSetup}>
       {heading ? <h2 className={styles.question}>{t.walk.question}</h2> : null}
 
-      <p className={styles.start}>
-        <span className={styles.startLabel}>{t.walk.startFrom}</span>
-        <span className={styles.startPlace}>{t.walk.yourLocation}</span>
-      </p>
+      <StartPicker value={start} onChange={setStart} />
 
       <fieldset className={styles.segmented}>
         <legend className={styles.visuallyHidden}>{t.walk.unitGroup}</legend>
@@ -86,7 +86,9 @@ export function WalkSetup({ heading = true }: { heading?: boolean }) {
       <Button
         size="lg"
         className={styles.primary}
-        onClick={() => navigate(`/route?walk=${unit}:${value}`)}
+        onClick={() =>
+          navigate(`/route?walk=${unit}:${value}${startParams(start)}`)
+        }
       >
         {t.walk.findRoute}
       </Button>

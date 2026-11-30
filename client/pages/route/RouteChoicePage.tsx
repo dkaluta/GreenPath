@@ -20,10 +20,12 @@ import {
 } from "../../features/routes/names";
 import { fill } from "../../features/walks/format";
 import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
+import { StartPicker, type Start } from "../../features/places/StartPicker";
 import { HillsChoice } from "../../features/routes/HillsChoice";
 import { useHills } from "../../features/routes/hills";
 import { useOrigin, useRoutes } from "../../features/routes/hooks";
 import { routeLines } from "../../features/routes/lines";
+import { readStart } from "../../features/routes/startParams";
 import styles from "../../features/routes/screen.module.css";
 import { ApiRequestError } from "../../lib/api";
 import { t } from "../../lib/i18n";
@@ -40,7 +42,7 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * Each also shows its climb, and a switch above them asks for fewer
  * climbs (the default) or more (`&hills=seek`).
  *
- *   /route?to=lat,lng[&from=lat,lng]   to a destination
+ *   /route?to=lat,lng[&name=...][&from=lat,lng[&fromName=...]]   to a destination
  *   /route?walk=minutes:30[&from=...]  a free walk (units: minutes, meters, steps)
  *
  * Without `from`, the walk starts where the person is, or in the middle of
@@ -51,11 +53,29 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * bottom sheet on phones and the floating panel on desktop.
  */
 export default function RouteChoicePage() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const from = useMemo(() => parsePoint(params.get("from")), [params]);
   const to = useMemo(() => parsePoint(params.get("to")), [params]);
   const walk = useMemo(() => parseWalk(params.get("walk")), [params]);
+  const start = useMemo(() => readStart(params), [params]);
+  const changeStart = (next: Start | null) =>
+    setParams(
+      (current) => {
+        const updated = new URLSearchParams(current);
+        if (next) {
+          updated.set("from", `${next.lat},${next.lng}`);
+          updated.set("fromName", next.name);
+        } else {
+          updated.delete("from");
+          updated.delete("fromName");
+        }
+        return updated;
+      },
+      { replace: true },
+    );
+  /** The destination's name, from the search, for the heading. */
+  const name = to ? params.get("name")?.trim() : undefined;
   const wanted = Boolean(to || walk);
 
   const origin = useOrigin(from, wanted);
@@ -88,7 +108,9 @@ export default function RouteChoicePage() {
       title={
         walk
           ? fill(t.route.freeHeading, { length: walkLength(walk) })
-          : t.route.destinationHeading
+          : name
+            ? fill(t.route.toPlace, { name })
+            : t.route.destinationHeading
       }
       back={walk ? "/walk" : "/"}
       expanded
@@ -100,7 +122,12 @@ export default function RouteChoicePage() {
         if (route) setChosenId(route.id);
       }}
     >
-      {wanted ? <HillsChoice /> : null}
+      {wanted ? (
+        <>
+          <StartPicker value={start} onChange={changeStart} />
+          <HillsChoice />
+        </>
+      ) : null}
       {!wanted ? (
         <>
           <p className={styles.subtitle}>{t.route.noDestination}</p>

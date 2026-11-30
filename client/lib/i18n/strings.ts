@@ -83,7 +83,10 @@ const he = {
     menu: "תפריט",
     recents: "אחרונים",
     recentsEmpty: "עוד לא חיפשתם יעדים.",
-    destinationHint: "חפשו כתובת או מקום, ונמצא את הדרך המוצלת ביותר.",
+    destinationHint: "חפשו רחוב, ונמצא את הדרך המוצלת ביותר אליו.",
+    results: "תוצאות החיפוש",
+    searching: "מחפשים…",
+    noResults: "לא מצאנו רחוב כזה בערים שבהן יש לנו נתוני צל.",
     freeWalkPill: "או סתם לצאת לסיבוב בצל",
     freeWalkActive: "סיבוב חופשי בצל",
     closeFreeWalk: "סגירת הסיבוב החופשי",
@@ -381,6 +384,11 @@ const he = {
     startFrom: "מתחילים מ",
     yourLocation: "המיקום שלך",
   },
+  places: {
+    change: "שינוי",
+    startPlaceholder: "רחוב שממנו מתחילים",
+    cancel: "ביטול",
+  },
   route: {
     names: {
       shadiest: "המסלול הכי מוצל",
@@ -399,6 +407,7 @@ const he = {
     },
     lowShade: "מעט צל באזור",
     destinationHeading: "ליעד",
+    toPlace: "אל {name}",
     freeHeading: "הליכה חופשית · סיבוב של {length}",
     goLoop: "יוצאים לסיבוב",
     shadeShare: "{percent} צל",
@@ -505,7 +514,10 @@ const ar: Strings = {
     menu: "القائمة",
     recents: "الأخيرة",
     recentsEmpty: "لم تبحثوا عن وجهات بعد.",
-    destinationHint: "ابحثوا عن عنوان أو مكان، وسنجد الطريق الأكثر ظلًا.",
+    destinationHint: "ابحثوا عن شارع، وسنجد الطريق الأكثر ظلًا إليه.",
+    results: "نتائج البحث",
+    searching: "نبحث…",
+    noResults: "لم نجد شارعًا كهذا في المدن التي لدينا بيانات ظل لها.",
     freeWalkPill: "أو فقط جولة في الظل",
     freeWalkActive: "جولة حرة في الظل",
     closeFreeWalk: "إغلاق الجولة الحرة",
@@ -824,6 +836,11 @@ const ar: Strings = {
     startFrom: "نبدأ من",
     yourLocation: "موقعك",
   },
+  places: {
+    change: "تغيير",
+    startPlaceholder: "الشارع الذي نبدأ منه",
+    cancel: "إلغاء",
+  },
   route: {
     names: {
       shadiest: "المسار الأكثر ظلًا",
@@ -842,6 +859,7 @@ const ar: Strings = {
     },
     lowShade: "ظل قليل في المنطقة",
     destinationHeading: "إلى الوجهة",
+    toPlace: "إلى {name}",
     freeHeading: "مشي حر · جولة {length}",
     goLoop: "ننطلق في الجولة",
     shadeShare: "{percent} ظل",
@@ -947,7 +965,10 @@ const en: Strings = {
     recents: "Recents",
     recentsEmpty: "You have not searched for anywhere yet.",
     destinationHint:
-      "Search for an address or a place, and we will find the shadiest way there.",
+      "Search for a street, and we will find the shadiest way there.",
+    results: "Search results",
+    searching: "Searching…",
+    noResults: "No street by that name in the cities we have shade data for.",
     freeWalkPill: "Or just go for a shady loop",
     freeWalkActive: "Free walk in the shade",
     closeFreeWalk: "Close the free walk",
@@ -1270,6 +1291,11 @@ const en: Strings = {
     startFrom: "Starting from",
     yourLocation: "Your location",
   },
+  places: {
+    change: "Change",
+    startPlaceholder: "A street to start from",
+    cancel: "Cancel",
+  },
   route: {
     names: {
       shadiest: "The shadiest route",
@@ -1288,6 +1314,7 @@ const en: Strings = {
     },
     lowShade: "Little shade around here",
     destinationHeading: "To your destination",
+    toPlace: "To {name}",
     freeHeading: "Free walk · a {length} loop",
     goLoop: "Start the loop",
     shadeShare: "{percent} shade",

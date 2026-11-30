@@ -234,7 +234,7 @@
   white-space: nowrap;
 }
 
-/* --- Free walk setup: the question and where it starts ------------------- */
+/* --- Free walk setup: the question ------------------------------------------ */
 
 .walkSetup {
   display: flex;
@@ -246,23 +246,4 @@
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 700;
-}
-
-.start {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-surface-hover);
-}
-
-.startLabel {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
-
-.startPlace {
-  font-weight: 600;
 }
