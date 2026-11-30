@@ -19,8 +19,7 @@ const DEMOS = [
     title: "HTML elements",
     path: "/demos/elements",
     file: "client/pages/demos/ElementsDemoPage.tsx",
-    description:
-      "Common HTML elements, to see how your CSS styles them.",
+    description: "Common HTML elements, to see how your CSS styles them.",
   },
   {
     title: "Component library",
@@ -33,8 +32,7 @@ const DEMOS = [
     title: "Data visualization",
     path: "/demos/viz",
     file: "client/pages/demos/VizDemoPage.tsx",
-    description:
-      "Reads data from a public API and draws it as a chart.",
+    description: "Reads data from a public API and draws it as a chart.",
   },
 ];
 
