@@ -128,3 +128,9 @@ before launch with `VITE_SHOW_DEMOS=false`; see
   https://www.figma.com/design/0o5WXuCJZgpvKmoM8FypEF
 
 Built on the Product Jam starter kit.
+
+## Licence
+
+GNU Affero General Public License v3.0 or later: see [LICENSE](LICENSE). The app
+uses [Ivrita](https://github.com/AlefAlefAlef/ivrita) for gender-inclusive
+Hebrew, which has the same licence.

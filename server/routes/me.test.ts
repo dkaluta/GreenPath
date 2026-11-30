@@ -1,7 +1,11 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { describe, expect, it } from "vitest";
-import { usernameSchema, type Profile } from "@shared/schemas/profile";
+import {
+  usernameSchema,
+  type Address,
+  type Profile,
+} from "@shared/schemas/profile";
 import type { AppEnv } from "../env";
 import {
   getOrCreateProfile,
@@ -18,14 +22,21 @@ const BOB = "22222222-2222-4222-8222-222222222222";
 /** A profiles table in memory, with the same unique-username rule. */
 function memoryStore(initial: Profile[] = []) {
   const rows = new Map(initial.map((p) => [p.id, p.username]));
+  const addresses = new Map<string, Address>();
   const taken = (username: string, except?: string) =>
     [...rows].some(([id, name]) => name === username && id !== except);
 
-  const store: ProfileStore & { rows: typeof rows } = {
+  const store: ProfileStore & {
+    rows: typeof rows;
+    addresses: typeof addresses;
+  } = {
     rows,
+    addresses,
     async find(id) {
       const username = rows.get(id);
-      return username ? { id, username } : null;
+      return username
+        ? { id, username, address: addresses.get(id) ?? null }
+        : null;
     },
     async insert(id, username) {
       if (rows.has(id) || taken(username)) return "taken";
@@ -36,6 +47,9 @@ function memoryStore(initial: Profile[] = []) {
       if (taken(username, id)) return "taken";
       rows.set(id, username);
       return "saved";
+    },
+    async updateAddress(id, address) {
+      addresses.set(id, address);
     },
   };
   return store;
@@ -53,7 +67,11 @@ describe("getOrCreateProfile", () => {
     const profile = await getOrCreateProfile(store, ALICE, () => {
       throw new Error("should not generate");
     });
-    expect(profile).toEqual({ id: ALICE, username: "calm shady olive" });
+    expect(profile).toEqual({
+      id: ALICE,
+      username: "calm shady olive",
+      address: null,
+    });
   });
 
   it("creates a profile with a generated, valid username", async () => {
@@ -147,12 +165,13 @@ describe("/api/me routes", () => {
     );
   }
 
-  it("GET returns only id and username, creating the profile", async () => {
+  it("GET returns only id, username and address, creating the profile", async () => {
     const store = memoryStore();
     const response = await makeApp(store).request("/api/me");
     expect(response.status).toBe(200);
     const body = (await response.json()) as Record<string, unknown>;
-    expect(Object.keys(body).sort()).toEqual(["id", "username"]);
+    expect(Object.keys(body).sort()).toEqual(["address", "id", "username"]);
+    expect(body.address).toBeNull();
     expect(body.id).toBe(ALICE);
     expect(store.rows.get(ALICE)).toBe(body.username);
   });
@@ -171,7 +190,7 @@ describe("/api/me routes", () => {
     });
     expect(response.status).toBe(200);
     const body = (await response.json()) as Profile;
-    expect(Object.keys(body).sort()).toEqual(["id", "username"]);
+    expect(Object.keys(body).sort()).toEqual(["address", "id", "username"]);
     expect(body.username).not.toBe("calm shady olive");
     expect(usernameSchema.safeParse(body.username).success).toBe(true);
     expect(store.rows.get(ALICE)).toBe(body.username);
@@ -187,6 +206,39 @@ describe("/api/me routes", () => {
     });
     expect(store.rows.get(ALICE)).toBe("calm shady olive");
     expect(store.rows.get(BOB)).not.toBe("kind leafy fig");
+  });
+
+  it("PATCH saves the address for the signed-in person only", async () => {
+    const store = memoryStore([
+      { id: ALICE, username: "calm shady olive" },
+      { id: BOB, username: "kind leafy fig" },
+    ]);
+    const response = await makeApp(store).request("/api/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address: "feminine" }),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      id: ALICE,
+      username: "calm shady olive",
+      address: "feminine",
+    });
+    expect(store.addresses.get(ALICE)).toBe("feminine");
+    expect(store.addresses.has(BOB)).toBe(false);
+  });
+
+  it("PATCH refuses anything but the three forms", async () => {
+    const store = memoryStore([{ id: ALICE, username: "calm shady olive" }]);
+    for (const body of ['{"address":"neutral"}', "{}", "not json"]) {
+      const response = await makeApp(store).request("/api/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      expect(response.status).toBe(400);
+    }
+    expect(store.addresses.size).toBe(0);
   });
 
   it("GET with reroll is not allowed", async () => {

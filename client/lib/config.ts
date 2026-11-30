@@ -14,6 +14,12 @@
  */
 
 import {
+  ADDRESS_STORAGE_KEY,
+  DEFAULT_ADDRESS,
+  isAddress,
+  type Address,
+} from "./i18n/address";
+import {
   LANG_STORAGE_KEY,
   LANGUAGES,
   pickLanguage,
@@ -42,9 +48,25 @@ if (typeof document !== "undefined") {
   document.documentElement.dir = DIRECTION;
 }
 
+/**
+ * How the Hebrew and Arabic text addresses the person: plural (the default),
+ * feminine or masculine (client/lib/i18n/address.ts). Like the language,
+ * changing it saves and reloads (setAddress in client/lib/i18n).
+ */
+export const ADDRESS: Address = readSavedAddress();
+
 function readSavedLanguage(): string | null {
+  return readStorage(LANG_STORAGE_KEY);
+}
+
+function readSavedAddress(): Address {
+  const saved = readStorage(ADDRESS_STORAGE_KEY);
+  return isAddress(saved) ? saved : DEFAULT_ADDRESS;
+}
+
+function readStorage(key: string): string | null {
   try {
-    return localStorage.getItem(LANG_STORAGE_KEY);
+    return localStorage.getItem(key);
   } catch {
     // Some private-browsing modes refuse localStorage. Fall back quietly.
     return null;
@@ -74,4 +96,11 @@ export const APP_NAME = "GreenPath"; // What people see is t.appName, per langua
 
 /** The links and credits in the header and footer. Change them to your own. */
 export const COURSE_GITHUB = "https://github.com/product-jam-2027";
+
+/**
+ * The app's source code. The app is AGPL-3.0-or-later (it ships Ivrita), so
+ * people who use it over the network must be offered the source: the app
+ * menu links here. If you deploy a changed copy, point this at your code.
+ */
+export const SOURCE_URL = "https://github.com/dkaluta/GreenPath";
 export const COURSE_CREDITS = "Product Jam 2027";
