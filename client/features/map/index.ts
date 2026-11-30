@@ -49,6 +49,11 @@ export {
   type MapFilters,
   type MapInsets,
 } from "./defaults";
-export { MapView, type MapHandle, type MapViewProps } from "./MapView";
+export {
+  MapView,
+  type MapHandle,
+  type MapViewProps,
+  type PrintSnapshotOptions,
+} from "./MapView";
 export type { LngLat, MapLine, MapMarker } from "./overlays";
 export { useUserLocation, type UserLocation } from "./useUserLocation";

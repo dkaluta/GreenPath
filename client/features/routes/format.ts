@@ -1,6 +1,7 @@
 import type { WalkUnit } from "@shared/schemas/route";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
+import type { Step } from "./directions";
 
 /*
  * Numbers on the route screens, always through Intl in the current language,
@@ -85,4 +86,13 @@ export function formatWalkValue(unit: WalkUnit, value: number) {
       .join(""),
     unit: parts.find((p) => p.type === "unit")?.value ?? "",
   };
+}
+
+/** "פנו ימינה", "צאו צפונה", "הגעתם": what a step of directions() says. */
+export function formatStep(step: Step) {
+  const words = t.directions;
+  if (step.kind === "depart")
+    return words.depart.replace("{heading}", words.headings[step.heading]);
+  if (step.kind === "turn") return words.turns[step.turn];
+  return step.loop ? words.arriveLoop : words.arrive;
 }

@@ -1,10 +1,12 @@
 import {
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
+  type Ref,
 } from "react";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
@@ -40,6 +42,8 @@ export type MapScreenProps = {
   fit?: readonly LngLat[];
   /** Says which line was tapped, by its id. */
   onLineClick?: (id: string) => void;
+  /** The map, for what the props do not cover (for example a snapshot). */
+  mapRef?: Ref<Pick<MapHandle, "snapshot" | "printSnapshot">>;
   children: ReactNode;
 };
 
@@ -69,6 +73,7 @@ export function MapScreen({
   markers,
   fit,
   onLineClick,
+  mapRef: outerMapRef,
   children,
 }: MapScreenProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -77,6 +82,15 @@ export function MapScreen({
   const goBack = useBack(back || "/");
   const { position, locate } = useLocate(mapRef);
   const [expanded, setExpanded] = useState(startExpanded);
+  useImperativeHandle(
+    outerMapRef,
+    () => ({
+      snapshot: () => mapRef.current?.snapshot() ?? null,
+      printSnapshot: async (options) =>
+        (await mapRef.current?.printSnapshot(options)) ?? null,
+    }),
+    [],
+  );
 
   // Show the whole of `fit` whenever its points change (by value).
   const fitKey = fit?.map((point) => point.join(",")).join(";") ?? "";
