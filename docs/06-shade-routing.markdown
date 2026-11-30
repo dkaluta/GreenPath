@@ -355,6 +355,10 @@ plan. So:
 
 ### What to do for the big cities
 
+The plan that replaced this list, for the whole country, is in
+[7. Shade routing for the whole country](07-country-routing.markdown). The
+original list:
+
 In order, each step needed only when the one before stops being enough:
 
 1. **Smaller files.** The JSON is the bulk of the size, the load time and the
