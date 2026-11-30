@@ -23,7 +23,7 @@ import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
 import { StartPicker, type Start } from "../../features/places/StartPicker";
 import { HillsChoice } from "../../features/routes/HillsChoice";
 import { useHills } from "../../features/routes/hills";
-import { useOrigin, useRoutes } from "../../features/routes/hooks";
+import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
 import { routeLines } from "../../features/routes/lines";
 import { readStart } from "../../features/routes/startParams";
 import styles from "../../features/routes/screen.module.css";
@@ -79,6 +79,8 @@ export default function RouteChoicePage() {
   const wanted = Boolean(to || walk);
 
   const origin = useOrigin(from, wanted);
+  // The whole country when the routing service is on, else the cities.
+  const country = useCoverage().data?.country ?? false;
   const hills = useHills();
   const request = useMemo<RouteRequest | null>(() => {
     if (!origin) return null;
@@ -144,7 +146,7 @@ export default function RouteChoicePage() {
       ) : query.isError ? (
         isOutside(query.error) ? (
           <p className={styles.error} role="alert">
-            {t.route.outsideArea}
+            {country ? t.route.outsideCountry : t.route.outsideArea}
           </p>
         ) : (
           <>
@@ -162,7 +164,9 @@ export default function RouteChoicePage() {
           say here which city the walk is in (the other branch owns the
           city data; keep this screen visual until it lands). */}
           {origin.fallback ? (
-            <p className={styles.note}>{t.route.pilotStart}</p>
+            <p className={styles.note}>
+              {country ? t.route.pilotStartCountry : t.route.pilotStart}
+            </p>
           ) : null}
           <fieldset className={styles.options}>
             <legend className={styles.visuallyHidden}>{t.route.options}</legend>

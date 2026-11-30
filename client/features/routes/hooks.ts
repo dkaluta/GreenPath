@@ -5,6 +5,10 @@ import {
   type RouteRequest,
   type RoutesResponse,
 } from "@shared/schemas/route";
+import {
+  insideCoverage,
+  type CoverageResponse,
+} from "@shared/schemas/coverage";
 import type { TreesResponse } from "@shared/schemas/tree";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -17,7 +21,28 @@ import { api } from "../../lib/api";
 export const routeKeys = {
   routes: (request: RouteRequest | null) => ["routes", request] as const,
   trees: (bbox: string) => ["trees", bbox] as const,
+  coverage: ["coverage"] as const,
 };
+
+/**
+ * Where routes can be found: the whole country when the routing service is
+ * on, else the bundled cities (GET /api/coverage).
+ */
+export function useCoverage() {
+  return useQuery({
+    queryKey: routeKeys.coverage,
+    queryFn: ({ signal }) => api<CoverageResponse>("/api/coverage", { signal }),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** Whether a walk can start at the point, by the coverage if it has loaded. */
+export function canStartAt(point: LatLng, coverage?: CoverageResponse) {
+  return (
+    isInSupportedArea(point) ||
+    (coverage !== undefined && insideCoverage(point, coverage))
+  );
+}
 
 /**
  * Shaded routes for a request, shadiest first. Pass `null` while the request
@@ -59,16 +84,20 @@ export type Origin = {
 };
 
 /**
- * Where a walk starts: the given point, else the person's location if it is
- * in or near a supported city (shared/cities.ts), else the middle of
- * Givatayim. `null` while the browser is still finding the location, or when
+ * Where a walk starts: the given point, else the person's location if
+ * routes can start there (a bundled city, or anywhere in the country when
+ * the routing service is on), else the middle of Givatayim. `null` while the browser is still finding the location, or when
  * `enabled` is false.
  */
 export function useOrigin(given: LatLng | null, enabled = true): Origin | null {
   const [located, setLocated] = useState<Origin | null>(null);
+  // Wait for the coverage (or its failure) before judging the location.
+  const coverage = useCoverage();
+  const ready = coverage.isFetched;
+  const covered = coverage.data;
 
   useEffect(() => {
-    if (given || !enabled) return;
+    if (given || !enabled || !ready) return;
     const fallback = () =>
       setLocated({ point: PILOT_AREA.center, fallback: true });
     if (!("geolocation" in navigator)) {
@@ -78,13 +107,13 @@ export function useOrigin(given: LatLng | null, enabled = true): Origin | null {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         const point = { lat: coords.latitude, lng: coords.longitude };
-        if (isInSupportedArea(point)) setLocated({ point, fallback: false });
+        if (canStartAt(point, covered)) setLocated({ point, fallback: false });
         else fallback();
       },
       fallback,
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
     );
-  }, [given, enabled]);
+  }, [given, enabled, ready, covered]);
 
   if (!enabled) return null;
   return given ? { point: given, fallback: false } : located;

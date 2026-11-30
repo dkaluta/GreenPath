@@ -417,10 +417,13 @@ const he = {
     loading: "מחפשים את הצל…",
     outsideArea:
       "מסלולים מוצלים זמינים בינתיים בגבעתיים, ברמת גן, בעכו ובנתניה.",
+    outsideCountry: "מסלולים מוצלים זמינים בישראל ובירושלים.",
     error: "לא הצלחנו למצוא מסלול. נסו שוב.",
     retry: "נסו שוב",
     pilotStart:
       "אתם מחוץ לערים שיש לנו בהן נתוני צל, אז ההליכה מתחילה במרכז גבעתיים.",
+    pilotStartCountry:
+      "אתם מחוץ לאזור שיש לנו בו נתוני צל, אז ההליכה מתחילה במרכז גבעתיים.",
     noDestination: "בחרו יעד במפה כדי לראות מסלולים.",
     example: "נסו מסלול לדוגמה בגבעתיים",
     map: "מפת המסלולים",
@@ -867,10 +870,13 @@ const ar: Strings = {
     loading: "نبحث عن الظل…",
     outsideArea:
       "المسارات المظللة متاحة حاليًا في جفعاتايم ورمات غان وعكا ونتانيا.",
+    outsideCountry: "المسارات المظللة متاحة في إسرائيل والقدس.",
     error: "لم نتمكن من إيجاد مسار. حاولوا مرة أخرى.",
     retry: "حاولوا مرة أخرى",
     pilotStart:
       "أنتم خارج المدن التي لدينا فيها بيانات الظل، لذا يبدأ المشي من مركز جفعاتايم.",
+    pilotStartCountry:
+      "أنتم خارج المنطقة التي لدينا فيها بيانات الظل، لذا يبدأ المشي من مركز جفعاتايم.",
     noDestination: "اختاروا وجهة على الخريطة لرؤية المسارات.",
     example: "جرّبوا مسارًا نموذجيًا في جفعاتايم",
     map: "خريطة المسارات",
@@ -1320,10 +1326,13 @@ const en: Strings = {
     loading: "Looking for shade…",
     outsideArea:
       "Shaded routes are available in Givatayim, Ramat Gan, Akko and Netanya for now.",
+    outsideCountry: "Shaded routes are available in Israel and Jerusalem.",
     error: "We couldn't find a route. Try again.",
     retry: "Try again",
     pilotStart:
       "You're outside the cities we have shade data for, so the walk starts in central Givatayim.",
+    pilotStartCountry:
+      "You're outside the area we have shade data for, so the walk starts in central Givatayim.",
     noDestination: "Pick a destination on the map to see routes.",
     example: "Try an example route in Givatayim",
     map: "Route map",

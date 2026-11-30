@@ -5,6 +5,7 @@ import { fail } from "./lib/errors";
 import { requireAuth } from "./middleware/auth";
 import { cities } from "./routes/cities";
 import { collection } from "./routes/collection";
+import { coverage } from "./routes/coverage";
 import { events } from "./routes/events";
 import { health } from "./routes/health";
 import { me } from "./routes/me";
@@ -33,6 +34,7 @@ app.route("/api/health", health);
 app.route("/api/routes", routes);
 app.route("/api/trees", trees);
 app.route("/api/cities", cities);
+app.route("/api/coverage", coverage);
 
 // ---------------------------------------------------------------------------
 // Everything registered BELOW this line requires a logged-in user.
