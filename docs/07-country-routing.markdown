@@ -66,8 +66,25 @@ the same again, or a bit more:
 | Trees, packed binary (position + size) | 37 MB                 | 12 B a tree                                           |
 | Router memory, whole country           | **250 to 350 MB**     | Packed graph + trees + a reusable search state + Node |
 
-The first step of the pipeline PR replaces these estimates with counts from the
-PBF.
+### Measured on the country
+
+`npm run country:build` (PR #24) read the extract of 29 November 2026 on 30
+November. The estimates above held:
+
+| Quantity                       | Measured                                                           |
+| ------------------------------ | ------------------------------------------------------------------ |
+| Walkable ways in the extract   | 513,472 (5.0 million node references)                              |
+| Graph nodes                    | **3,031,899** (51,284 more in small islands, dropped)              |
+| Graph edges                    | **3,249,643**                                                      |
+| Street km                      | **89,190**                                                         |
+| `graph.bin`, no shade yet      | 76 MB, 36 MB gzipped                                               |
+| Coverage outline               | 29 KB                                                              |
+| Build time and memory          | 10 s on a laptop, 1.1 GB at its peak                               |
+| Loading `graph.bin` and router | 0.18 s; about 250 MB with the search state                         |
+| Routes, 1 to 3 km              | 0.4 to 9.5 ms, in Tel Aviv, Jerusalem, Haifa, Be'er Sheva, Katzrin |
+
+Points in Ramallah, Ariel, Gaza and Amman are outside the area, as they should
+be.
 
 **Packed format.** Per node: longitude and latitude as 32-bit integers in
 microdegrees (8 B), height as a 16-bit integer in decimetres (2 B), the
@@ -94,12 +111,15 @@ times (5 ms median for a route, 13 ms for a free walk) everywhere.
 ### Building it
 
 - **Streets**: one Geofabrik PBF instead of Overpass per city: one 122 MB
-  download, read in a minute or two with a streaming PBF reader (a dev
-  dependency, like `geotiff`). It also has every boundary we need, and the
-  addresses and places for search.
+  download, read in a few seconds per pass by a small PBF reader of our own
+  (`scripts/country/pbf.ts`, no dependency). It also has every boundary we need,
+  and the addresses and places for search.
 - **Coverage area**: Israel proper, the whole Jerusalem municipality (relation
-  1381350, East Jerusalem included) and the Golan Heights. Clip the walkable
-  ways to that polygon, plus 300 m so routes can use the streets at its edge.
+  1381350, East Jerusalem included) and the Golan Heights. OpenStreetMap's
+  Israel boundary (relation 1473946) is exactly that: it includes East Jerusalem
+  and the Golan Heights and leaves out the West Bank and Gaza. The build uses it
+  together with the Jerusalem municipality. Clip the walkable ways to that
+  polygon, plus 300 m so routes can use the streets at its edge.
 - **Shade**: the same samples every 2 m as today, about 80 million samples for
   the country. Done in tiles of 0.1° (about 10 km): for each tile, read the
   trees in it from the CSV (one pass, bucketed by tile into the cache), read its
