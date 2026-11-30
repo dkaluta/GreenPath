@@ -389,10 +389,12 @@ function PrintSheet({
   const steps = useMemo(() => directions(route), [route]);
   return (
     <article className={styles.printSheet}>
-      <h1 className={styles.printTitle}>{title}</h1>
-      <p className={styles.printStart}>
-        {fill(t.route.startLine, { name: start })}
-      </p>
+      <header className={styles.printHeader}>
+        <h1 className={styles.printTitle}>{title}</h1>
+        <p className={styles.printStart}>
+          {fill(t.route.startLine, { name: start })}
+        </p>
+      </header>
       {mapImage ? (
         <img
           className={styles.printMap}
@@ -416,21 +418,24 @@ function PrintSheet({
           <span className={styles.shade}>{formatShade(route.shade)}</span>
         </span>
       </div>
-      <h2 className={styles.printSubtitle}>{t.directions.title}</h2>
-      <ol className={styles.printSteps}>
-        {steps.map((step) => (
-          <li key={step.at} className={styles.printStep}>
-            <span className={styles.printStepRow}>
-              <span>{formatStep(step)}</span>
-              {step.kind === "arrive" ? null : (
-                <span className={styles.detail}>
-                  {formatDistance(step.distance_m)} · {formatShade(step.shade)}
-                </span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <section className={styles.printDirections}>
+        <h2 className={styles.printSubtitle}>{t.directions.title}</h2>
+        <ol className={styles.printSteps}>
+          {steps.map((step) => (
+            <li key={step.at} className={styles.printStep}>
+              <span className={styles.printStepRow}>
+                <span>{formatStep(step)}</span>
+                {step.kind === "arrive" ? null : (
+                  <span className={styles.detail}>
+                    {formatDistance(step.distance_m)} ·{" "}
+                    {formatShade(step.shade)}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
       <p className={styles.credits}>{t.route.credits}</p>
     </article>
   );
@@ -443,11 +448,11 @@ function markersFor(route: Route | undefined): MapMarker[] {
 }
 
 /**
- * The printed map's size in CSS pixels: 186 × 120 mm, the width of A4
- * inside 12 mm margins. screen.module.css gives .printMap the same size.
+ * The printed map's size in CSS pixels: 174 × 100 mm, the width of A4
+ * inside 18 mm margins. screen.module.css gives .printMap the same size.
  */
 const MM = 96 / 25.4;
-const PRINT_MAP_PX = { width: 186 * MM, height: 120 * MM };
+const PRINT_MAP_PX = { width: 174 * MM, height: 100 * MM };
 
 /** "30 דק׳", "2 ק״מ": the length asked for, for the screen's heading. */
 function walkLength(walk: WalkTarget) {
