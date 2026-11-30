@@ -12,6 +12,11 @@ export default tseslint.config(
       "worker-configuration.d.ts",
       // Other sessions' git worktrees live here.
       ".claude/**",
+      // The phone app's generated native projects and Expo's own files.
+      "mobile/ios/**",
+      "mobile/android/**",
+      "mobile/.expo/**",
+      "mobile/expo-env.d.ts",
     ],
   },
 
@@ -38,6 +43,15 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": "warn",
     },
+  },
+
+  // ---------------------------------------------------------------------
+  // The phone app (React Native with Expo). See mobile/README.md.
+  // ---------------------------------------------------------------------
+  {
+    files: ["mobile/**/*.{ts,tsx}"],
+    plugins: { "react-hooks": reactHooks },
+    rules: reactHooks.configs.recommended.rules,
   },
 
   // ---------------------------------------------------------------------

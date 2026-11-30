@@ -1,0 +1,58 @@
+import {
+  citiesResponseSchema,
+  type CitiesResponse,
+} from "@shared/schemas/city";
+import {
+  routesResponseSchema,
+  type RouteRequest,
+  type RoutesResponse,
+} from "@shared/schemas/route";
+import Constants from "expo-constants";
+import { createClient } from "./client";
+
+export { ApiRequestError } from "./client";
+
+/*
+ * Every call the phone app makes to the GreenPath API is in this file, so
+ * when the API changes (Israel-wide routing is on its way) there is one
+ * place to follow it. The shapes are the zod schemas in shared/, the same
+ * ones the Worker validates with; answers are checked against them, so a
+ * change on the server shows up as a clear error here instead of a crash
+ * deep in a screen.
+ *
+ * The API is at app.json's `extra.apiUrl`; set EXPO_PUBLIC_API_URL to use
+ * another one (for example `npm run dev` on this computer:
+ * EXPO_PUBLIC_API_URL=http://localhost:3000).
+ */
+
+export const API_URL: string =
+  process.env.EXPO_PUBLIC_API_URL ??
+  (Constants.expoConfig?.extra?.apiUrl as string | undefined) ??
+  "https://app.greenpath.workers.dev";
+
+let tokenSource: () => Promise<string | null> = async () => null;
+
+/** Called by the sign-in code so requests carry the person's token. */
+export function setTokenSource(source: () => Promise<string | null>) {
+  tokenSource = source;
+}
+
+const request = createClient({
+  baseUrl: API_URL,
+  getToken: () => tokenSource(),
+});
+
+/** GET /api/cities: the cities with shade data. */
+export async function getCities(signal?: AbortSignal): Promise<CitiesResponse> {
+  return citiesResponseSchema.parse(await request("/api/cities", { signal }));
+}
+
+/** POST /api/routes: two to four shaded routes, shadiest first. */
+export async function getRoutes(
+  body: RouteRequest,
+  signal?: AbortSignal,
+): Promise<RoutesResponse> {
+  return routesResponseSchema.parse(
+    await request("/api/routes", { method: "POST", body, signal }),
+  );
+}

@@ -25,6 +25,9 @@ Workers, and Supabase for the database and login.
   - `routes/` - the API, registered in `server/index.ts`
   - `middleware/`, `lib/`
 - `shared/` - TypeScript imported by both the client and the server.
+- `mobile/` - the phone app, in React Native with Expo. An npm workspace; it
+  imports `shared/` and the words in `client/lib/i18n/` by path. See
+  [mobile/README.md](mobile/README.md).
 - `supabase/` - database migrations and seed data.
 - `docs/` - the guides, numbered in reading order.
 

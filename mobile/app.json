@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "GreenPath",
+    "slug": "greenpath",
+    "scheme": "greenpath",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "app.greenpath.mobile",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "he"
+      }
+    },
+    "android": {
+      "package": "app.greenpath.mobile"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "supportedLocales": ["he", "ar", "en"]
+        }
+      ]
+    ],
+    "experiments": {
+      "tsconfigPaths": true
+    },
+    "extra": {
+      "apiUrl": "https://app.greenpath.workers.dev"
+    }
+  }
+}
