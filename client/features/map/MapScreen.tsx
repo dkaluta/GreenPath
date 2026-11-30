@@ -43,7 +43,7 @@ export type MapScreenProps = {
   /** Says which line was tapped, by its id. */
   onLineClick?: (id: string) => void;
   /** The map, for what the props do not cover (for example a snapshot). */
-  mapRef?: Ref<Pick<MapHandle, "snapshot">>;
+  mapRef?: Ref<Pick<MapHandle, "snapshot" | "lightSnapshot">>;
   children: ReactNode;
 };
 
@@ -84,7 +84,11 @@ export function MapScreen({
   const [expanded, setExpanded] = useState(startExpanded);
   useImperativeHandle(
     outerMapRef,
-    () => ({ snapshot: () => mapRef.current?.snapshot() ?? null }),
+    () => ({
+      snapshot: () => mapRef.current?.snapshot() ?? null,
+      lightSnapshot: async () =>
+        (await mapRef.current?.lightSnapshot()) ?? null,
+    }),
     [],
   );
 

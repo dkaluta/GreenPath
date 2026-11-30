@@ -50,6 +50,11 @@ export type MapHandle = {
    * cover, for printing. Null before the map exists.
    */
   snapshot(): string | null;
+  /**
+   * The same, always in the light map style (paper is light), drawn on a
+   * hidden second map when the app is dark. Null if it cannot be drawn.
+   */
+  lightSnapshot(): Promise<string | null>;
   /** The MapLibre map itself, for anything this API does not cover. */
   getMap(): maplibregl.Map | null;
 };
@@ -265,6 +270,13 @@ export function MapView({
         const map = mapRef.current;
         return map ? snapshot(map, toPadding(latest.current.insets)) : null;
       },
+      lightSnapshot: async () => {
+        const map = mapRef.current;
+        if (!map) return null;
+        const padding = toPadding(latest.current.insets);
+        if (currentTheme() === "light") return snapshot(map, padding);
+        return lightSnapshot(map, latest.current, padding);
+      },
       getMap: () => mapRef.current,
     }),
     [],
@@ -341,6 +353,74 @@ function snapshot(
   if (!context) return null;
   context.drawImage(canvas, x, y, width, height, 0, 0, out.width, out.height);
   return out.toDataURL("image/png");
+}
+
+/**
+ * Draws `map`'s view again in the light style on a hidden map of the same
+ * size, with the same lines and markers, and takes its snapshot.
+ */
+async function lightSnapshot(
+  map: maplibregl.Map,
+  overlays: OverlayState,
+  padding: ReturnType<typeof toPadding>,
+): Promise<string | null> {
+  const source = map.getContainer();
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    position: "fixed",
+    insetInlineStart: "-10000px",
+    insetBlockStart: "0",
+    width: `${source.clientWidth}px`,
+    height: `${source.clientHeight}px`,
+    visibility: "hidden",
+    pointerEvents: "none",
+  });
+  document.body.append(container);
+  const light = new maplibregl.Map({
+    container,
+    style: buildMapStyle({ colors: readLightMapColors(), lang: LANG }),
+    center: map.getCenter(),
+    zoom: map.getZoom(),
+    attributionControl: false,
+    interactive: false,
+    fadeDuration: 0,
+    pixelRatio: window.devicePixelRatio,
+    locale: mapLocale(),
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("timeout")), 10_000);
+      light.once("load", () => {
+        syncOverlays(light, overlays);
+        light.once("idle", () => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    });
+    return snapshot(light, padding);
+  } catch {
+    return null;
+  } finally {
+    light.remove();
+    container.remove();
+  }
+}
+
+/**
+ * The --map-* tokens of the light theme, read while the page is dark: the
+ * page is switched to light for one style read, before anything paints.
+ */
+function readLightMapColors() {
+  const root = document.documentElement;
+  const theme = root.dataset.theme;
+  root.dataset.theme = "light";
+  try {
+    return readMapColors(root);
+  } finally {
+    if (theme === undefined) delete root.dataset.theme;
+    else root.dataset.theme = theme;
+  }
 }
 
 function toPadding(insets: MapInsets = {}) {

@@ -150,26 +150,48 @@ export default function RouteChoicePage() {
     }
   };
 
-  // The WebGL map does not print, so a picture of it goes on the sheet.
-  const mapRef = useRef<Pick<MapHandle, "snapshot">>(null);
+  // The WebGL map does not print, so a picture of it goes on the sheet,
+  // in the light map style whatever the app's theme: paper is light.
+  const mapRef = useRef<Pick<MapHandle, "snapshot" | "lightSnapshot">>(null);
   const [mapImage, setMapImage] = useState<string | null>(null);
-  const takeSnapshot = useCallback(() => {
-    const image = mapRef.current?.snapshot() ?? null;
-    flushSync(() => setMapImage(image));
+  const printing = useRef(false);
+  const print = useCallback(async () => {
+    if (printing.current) return;
+    printing.current = true;
+    try {
+      const image = (await mapRef.current?.lightSnapshot()) ?? null;
+      flushSync(() => setMapImage(image));
+      await document
+        .querySelector<HTMLImageElement>("img[data-print-map]")
+        ?.decode()
+        .catch(() => undefined);
+      window.print();
+    } finally {
+      printing.current = false;
+    }
   }, []);
-  const print = async () => {
-    takeSnapshot();
-    await document
-      .querySelector<HTMLImageElement>("img[data-print-map]")
-      ?.decode()
-      .catch(() => undefined);
-    window.print();
-  };
-  // Ctrl+P / ⌘P too, as well as the button.
   useEffect(() => {
-    window.addEventListener("beforeprint", takeSnapshot);
-    return () => window.removeEventListener("beforeprint", takeSnapshot);
-  }, [takeSnapshot]);
+    // ⌘P / Ctrl+P prints the same way as the button.
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "p") {
+        event.preventDefault();
+        void print();
+      }
+    };
+    // The browser's own Print menu cannot wait for the light map: it gets
+    // the map as it is on screen.
+    const before = () => {
+      if (printing.current) return;
+      const image = mapRef.current?.snapshot() ?? null;
+      flushSync(() => setMapImage(image));
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("beforeprint", before);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("beforeprint", before);
+    };
+  }, [print]);
 
   const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
   const markers = useMemo<MapMarker[]>(() => {
