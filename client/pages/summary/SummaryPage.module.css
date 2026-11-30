@@ -49,23 +49,16 @@
 }
 
 .trees {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  display: grid;
+  gap: var(--space-1);
   inline-size: 100%;
   padding: var(--space-4);
   border-radius: var(--radius-card);
   background-color: var(--color-bg);
 }
 
-.treeIcon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  border-radius: var(--radius-full);
-  background-color: var(--color-surface);
+.trees > p {
+  margin: 0;
 }
 
 .species {

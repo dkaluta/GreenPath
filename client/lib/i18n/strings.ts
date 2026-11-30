@@ -148,7 +148,7 @@ const he = {
   },
   verify: {
     stop: {
-      title: "עץ בדרך · צריך את העין שלך",
+      title: "עץ בדרך",
       body: "כל עץ שמאמתים מדייק את המסלולים המוצלים, גם שלך.",
       newSpecies: "והסוג הזה עוד לא במגדיר שלך.",
       photograph: "לצלם",
@@ -187,7 +187,6 @@ const he = {
       example: "דוגמה · {view}",
       views: { whole: "כל העץ", leaf: "עלה", trunk: "גזע", fruit: "פרי" },
       examples: "דוגמאות להשוואה",
-      compare: "השוו לדוגמאות של {species} למעלה",
       title: "זה אותו עץ?",
       yourPhoto: "הצילום שלך",
       usually: "ככה הוא נראה בדרך כלל",
@@ -339,7 +338,7 @@ const he = {
     },
     navigate: {
       title: "ניווט",
-      purpose: "ניווט צעד אחר צעד דרך הצל: הפנייה הבאה, הזמן שנשאר ואחוז הצל.",
+      noRoute: "עוד לא נבחר מסלול. בחרו יעד במפה.",
     },
     report: {
       title: "מה רואים כאן?",
@@ -574,7 +573,7 @@ const ar: Strings = {
   },
   verify: {
     stop: {
-      title: "شجرة على الطريق · نحتاج عينك",
+      title: "شجرة على الطريق",
       body: "كل شجرة نتحقق منها تجعل المسارات المظللة أدق، ومساراتك أيضًا.",
       newSpecies: "وهذا النوع ليس في دليلك بعد.",
       photograph: "صوّروا",
@@ -619,7 +618,6 @@ const ar: Strings = {
         fruit: "ثمرة",
       },
       examples: "أمثلة للمقارنة",
-      compare: "قارنوا بأمثلة {species} في الأعلى",
       title: "هل هي الشجرة نفسها؟",
       yourPhoto: "صورتكم",
       usually: "هكذا تبدو عادةً",
@@ -777,8 +775,7 @@ const ar: Strings = {
     },
     navigate: {
       title: "الملاحة",
-      purpose:
-        "ملاحة خطوة بخطوة عبر الظل: المنعطف التالي والوقت المتبقي ونسبة الظل.",
+      noRoute: "لم تختاروا مسارًا بعد. اختاروا وجهة على الخريطة.",
     },
     report: {
       title: "ماذا ترون هنا؟",
@@ -1019,7 +1016,7 @@ const en: Strings = {
   },
   verify: {
     stop: {
-      title: "A tree on the way · we need your eye",
+      title: "A tree on the way",
       body: "Every tree you check makes the shaded routes more accurate, yours too.",
       newSpecies: "And this kind is not in your guide yet.",
       photograph: "Photograph",
@@ -1065,7 +1062,6 @@ const en: Strings = {
         fruit: "Fruit",
       },
       examples: "Examples to compare",
-      compare: "Compare with the {species} examples above",
       title: "Is it the same tree?",
       yourPhoto: "Your photo",
       usually: "How it usually looks",
@@ -1221,8 +1217,7 @@ const en: Strings = {
     },
     navigate: {
       title: "Navigation",
-      purpose:
-        "Turn-by-turn through the shade: the next turn, the time left and the share of shade.",
+      noRoute: "No route chosen yet. Pick a destination on the map.",
     },
     report: {
       title: "What do you see here?",

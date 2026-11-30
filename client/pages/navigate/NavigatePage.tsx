@@ -48,7 +48,7 @@ export default function NavigatePage() {
           </span>
         </p>
       ) : (
-        <p className={styles.detail}>{t.screens.navigate.purpose}</p>
+        <p className={styles.detail}>{t.screens.navigate.noRoute}</p>
       )}
       <nav className={styles.actions} aria-label={t.stub.next}>
         <Link to="/navigate/stop" className={actions.secondary}>

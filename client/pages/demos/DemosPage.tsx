@@ -16,25 +16,25 @@ const DEMOS = [
     description: "A minimal blank slate.",
   },
   {
-    title: "HTML Elements",
+    title: "HTML elements",
     path: "/demos/elements",
     file: "client/pages/demos/ElementsDemoPage.tsx",
     description:
-      "This page provides an overview of common HTML elements. Use this page to see how your CSS changes the styling of these elements.",
+      "Common HTML elements, to see how your CSS styles them.",
   },
   {
-    title: "Component Library",
+    title: "Component library",
     path: "/components",
     file: "client/pages/components/ComponentsPage.tsx",
     description:
       "Every component in client/components/, in all its states. Reach for these before building something new.",
   },
   {
-    title: "Basic Data Visualization",
+    title: "Data visualization",
     path: "/demos/viz",
     file: "client/pages/demos/VizDemoPage.tsx",
     description:
-      "A simple example of reading data from a public API and displaying it in a chart.",
+      "Reads data from a public API and draws it as a chart.",
   },
 ];
 
@@ -50,7 +50,7 @@ export default function DemosPage() {
               <p className={styles.description}>{demo.description}</p>
               <p className={styles.footer}>
                 <code>{demo.file}</code>
-                <Link to={demo.path}>See it →</Link>
+                <Link to={demo.path}>Open {demo.path}</Link>
               </p>
             </Card>
           </li>
