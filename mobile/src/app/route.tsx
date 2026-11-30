@@ -23,6 +23,7 @@ import {
   type MapHandle,
   type MapMarker,
 } from "@/map/MapView";
+import { AboveSheet, useSheetTop } from "@/components/AboveSheet";
 import { MapControls } from "@/components/MapControls";
 import { sideInsets } from "@/lib/insets";
 import { handOff } from "@/navigation/handoff";
@@ -113,14 +114,15 @@ export default function RouteScreen() {
   );
 
   // Present the sheet once this screen is in place: iOS will not present
-  // it while another sheet (walk setup) is still closing.
+  // it while another sheet (walk setup) is still closing, and that one
+  // can take longer than the push to slide away.
   const focused = useIsFocused();
   const [settled, setSettled] = useState(false);
   /** What to do once the sheet is down: iOS moves no screen under a sheet. */
   const [leaving, setLeaving] = useState<"back" | "navigate" | null>(null);
   useEffect(() => {
     if (!focused) return;
-    const timer = setTimeout(() => setSettled(true), 450);
+    const timer = setTimeout(() => setSettled(true), 800);
     return () => {
       clearTimeout(timer);
       setSettled(false);
@@ -129,6 +131,7 @@ export default function RouteScreen() {
   }, [focused]);
   const [sheetHeight, setSheetHeight] = useState(SHEET_LOW);
   const { height } = useWindowDimensions();
+  const sheetTop = useSheetTop(SHEET_LOW);
 
   const state: SheetState =
     !request || query.isPending
@@ -177,12 +180,12 @@ export default function RouteScreen() {
         }}
       />
       <StatusBarBlur />
-      {sheetHeight < height * 0.6 ? (
+      <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>
         <MapControls
           credits
           style={{
             position: "absolute",
-            bottom: sheetHeight + 12,
+            bottom: 12,
             right: 16 + sideInsets(insets).right,
           }}
           onLocate={
@@ -192,7 +195,7 @@ export default function RouteScreen() {
               : undefined
           }
         />
-      ) : null}
+      </AboveSheet>
       <RouteSheet
         title={
           walk
@@ -228,6 +231,7 @@ export default function RouteScreen() {
             : undefined
         }
         state={state}
+        onTopChange={sheetTop.onTopChange}
         onDetentChange={(detent) =>
           setSheetHeight(
             typeof detent === "object" && "height" in detent

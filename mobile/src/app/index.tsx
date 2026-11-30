@@ -12,6 +12,7 @@ import {
   HomeSheet,
   type HomeExit,
 } from "@/components/HomeSheet";
+import { AboveSheet, useSheetTop } from "@/components/AboveSheet";
 import { MapControls, RoundMapButton } from "@/components/MapControls";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { getCollection } from "@/lib/api";
@@ -57,7 +58,7 @@ export default function Home() {
     };
   }, [focused]);
   const [sheetHeight, setSheetHeight] = useState(HOME_SHEET_LOW);
-  const above = sheetHeight + 14;
+  const sheetTop = useSheetTop(HOME_SHEET_LOW);
   // Recents change on the search screen; read them each time home shows.
   const recents = focused && settled ? readRecents() : [];
 
@@ -93,38 +94,29 @@ export default function Home() {
       />
       <StatusBarBlur />
 
-      {sheetHeight < height * 0.6 ? (
-        <>
-          <RoundMapButton
-            icon="figure.walk"
-            label={t.home.freeWalkPill}
-            size={56}
-            onPress={() => leave({ to: "walk" })}
-            style={{
-              position: "absolute",
-              bottom: above,
-              left: 16 + sides.left,
-            }}
-          />
-          <MapControls
-            style={{
-              position: "absolute",
-              bottom: above,
-              right: 16 + sides.right,
-            }}
-            onLocate={() => {
-              if (location.status === "found")
-                map.current?.flyTo([location.point.lng, location.point.lat]);
-            }}
-          />
-        </>
-      ) : null}
+      <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>
+        <RoundMapButton
+          icon="figure.walk"
+          label={t.home.freeWalkPill}
+          size={56}
+          onPress={() => leave({ to: "walk" })}
+          style={{ position: "absolute", bottom: 14, left: 16 + sides.left }}
+        />
+        <MapControls
+          style={{ position: "absolute", bottom: 14, right: 16 + sides.right }}
+          onLocate={() => {
+            if (location.status === "found")
+              map.current?.flyTo([location.point.lng, location.point.lat]);
+          }}
+        />
+      </AboveSheet>
 
       <HomeSheet
         presented={focused && settled && !leaving}
         rank={collection.data ? rankFor(collection.data.trees_verified) : null}
         recents={recents}
         onLeave={leave}
+        onTopChange={sheetTop.onTopChange}
         onDismiss={() => {
           if (leaving) go(leaving);
         }}

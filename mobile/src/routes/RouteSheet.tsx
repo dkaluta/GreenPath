@@ -31,6 +31,7 @@ import {
   lineLimit,
   onTapGesture,
   padding,
+  onGeometryChange,
   presentationBackgroundInteraction,
   presentationDetents,
   presentationDragIndicator,
@@ -91,6 +92,7 @@ export function RouteSheet({
   onGo,
   onShare,
   onDetentChange,
+  onTopChange,
 }: {
   title: string;
   ends: Ends;
@@ -104,6 +106,8 @@ export function RouteSheet({
   onGo: () => void;
   onShare?: () => void;
   onDetentChange?: (detent: PresentationDetent) => void;
+  /** The sheet's top edge on screen, on every frame of a drag. */
+  onTopChange?: (y: number) => void;
 }) {
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   const [details, setDetails] = useState(false);
@@ -134,6 +138,7 @@ export function RouteSheet({
               type: "enabledUpThrough",
               detent: "medium",
             }),
+            onGeometryChange((frame) => onTopChange?.(frame.y)),
             presentationDragIndicator("visible"),
             interactiveDismissDisabled(),
             tint(GREEN),
@@ -205,7 +210,7 @@ export function RouteSheet({
                   modifiers={[
                     tabViewStyle({ type: "page", indexDisplayMode: "always" }),
                     indexViewStyle({ backgroundDisplayMode: "always" }),
-                    frame({ height: 196 }),
+                    frame({ height: 214 }),
                   ]}
                 >
                   {state.options.map((o) => (
@@ -349,7 +354,8 @@ function RouteCard({
           alignment: "topLeading",
         }),
         card,
-        padding({ bottom: 28 }),
+        // Room for the page dots, below the card as in Apple Maps.
+        padding({ bottom: 46 }),
         onTapGesture(onOpen),
         accessibilityLabel(
           `${t.route.names[option.name]}, ${words.formatDuration(route.duration_s)}, ${words.formatShade(route.shade)}`,
@@ -389,15 +395,26 @@ function RouteCard({
         </VStack>
         <Spacer />
         <Button
-          label={free ? t.route.goLoop : t.route.go}
           onPress={onGo}
           modifiers={[
             buttonStyle("borderedProminent"),
-            buttonBorderShape("roundedRectangle", 16),
-            controlSize("extraLarge"),
+            buttonBorderShape("roundedRectangle", 18),
+            controlSize("large"),
             tint(GREEN),
+            accessibilityLabel(free ? t.route.goLoop : t.route.go),
           ]}
-        />
+        >
+          {/* Tall, with the walker over the word, as Apple Maps' Go. */}
+          <VStack
+            spacing={4}
+            modifiers={[frame({ minWidth: 76, minHeight: 64 })]}
+          >
+            <Image systemName="figure.walk" size={22} color="white" />
+            <Text modifiers={[font({ textStyle: "headline" })]}>
+              {free ? t.route.goLoop : t.route.go}
+            </Text>
+          </VStack>
+        </Button>
       </HStack>
       <Spacer />
       {option.lowShade ? (

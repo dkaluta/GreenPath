@@ -25,6 +25,7 @@ import {
   glassEffect,
   interactiveDismissDisabled,
   lineLimit,
+  onGeometryChange,
   onTapGesture,
   padding,
   presentationBackgroundInteraction,
@@ -81,6 +82,7 @@ export function HomeSheet({
   onLeave,
   onDismiss,
   onDetentChange,
+  onTopChange,
 }: {
   presented: boolean;
   /** The signed-in person's rank, or null when signed out. */
@@ -90,6 +92,8 @@ export function HomeSheet({
   /** After the sheet is down, so the next screen can open. */
   onDismiss: () => void;
   onDetentChange?: (detent: PresentationDetent) => void;
+  /** The sheet's top edge on screen, on every frame of a drag. */
+  onTopChange?: (y: number) => void;
 }) {
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   const secondary = foregroundStyle({
@@ -113,10 +117,13 @@ export function HomeSheet({
                 onDetentChange?.(next);
               },
             }),
+            // As Apple Maps: the map stays bright and usable up to half
+            // height, and dims only behind the full sheet.
             presentationBackgroundInteraction({
               type: "enabledUpThrough",
-              detent: LOW,
+              detent: "medium",
             }),
+            onGeometryChange((frame) => onTopChange?.(frame.y)),
             presentationDragIndicator("visible"),
             interactiveDismissDisabled(),
             tint(GREEN),
