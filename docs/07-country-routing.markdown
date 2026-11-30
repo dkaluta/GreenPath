@@ -1,0 +1,297 @@
+# 7. Shade routing for the whole country
+
+How GreenPath goes from four bundled pilot cities to shaded walking routes
+across all of Israel proper and all of Jerusalem. Status: **proposed** (30
+November 2026). The host and the routing engine are waiting for a decision (see
+[Decisions needed](#decisions-needed)); nothing has been bought or signed up
+for.
+
+Read [6. Shade routing](06-shade-routing.markdown) first: this builds on its
+data sources, shade score, hill model and router.
+
+## Where we are
+
+- `npm run pilot:build -- <city>` builds one city at a time from Overpass (OSM
+  streets), the national יע"ד `trees.csv` (1.6 GB, 3.07 million rows), CHMv2
+  canopy heights and Copernicus GLO-30 heights.
+- Four cities are bundled into the Worker (`bundled: true` in
+  `shared/cities.ts`), each a JSON graph and a JSON tree list, routed in memory
+  by A\* (`server/lib/routing/`). The Worker is 2.46 MB gzipped, near the 3 MB
+  free-plan limit.
+- Tel Aviv-Yafo and Jerusalem are built but not bundled: too big for the
+  Worker's size limit and its 128 MB of memory.
+- Overpass is the bottleneck of the build: Jerusalem took 2.7 hours of retries.
+
+## How big the whole country is
+
+### Measured on the cities we have
+
+Measured 30 November 2026 from the built files (no street heights in these
+copies; heights add about 6%).
+
+| City          | Nodes   | Edges   | Street km | Trees   | Graph JSON | Trees JSON |
+| ------------- | ------- | ------- | --------- | ------- | ---------- | ---------- |
+| Givatayim     | 7,013   | 8,049   | 173       | 9,911   | 0.2 MB     | 0.7 MB     |
+| Ramat Gan     | 23,182  | 26,255  | 596       | 27,204  | 0.7 MB     | 1.9 MB     |
+| Akko          | 12,480  | 13,727  | 246       | 38,891  | 0.4 MB     | 2.8 MB     |
+| Netanya       | 22,716  | 25,691  | 688       | 34,170  | 0.7 MB     | 2.4 MB     |
+| Tel Aviv-Yafo | 67,870  | 78,829  | 1,634     | 127,403 | 2.2 MB     | 9.9 MB     |
+| Jerusalem     | 158,109 | 170,529 | 2,659     | 361,834 | 5.2 MB     | 27.2 MB    |
+
+The finding that changes the plan: **the graph is small; the trees are not.**
+Loaded into the router's typed arrays, Jerusalem's graph takes **20 MB** (8 MB
+of typed arrays, 12 MB of heap, most of it the string-keyed cell index) and 25
+ms to parse. Tel Aviv-Yafo's takes 9 MB. The 290 MB in
+[doc 6](06-shade-routing.markdown#cities-and-the-workers-limits) was almost all
+the 362,000 trees parsed as JSON objects. The router needs the trees only to
+count those near a route; the shade is already baked into each edge.
+
+### Extrapolated to the country
+
+The graph has about 0.14 nodes per resident in the cities above (0.10 in
+Netanya, 0.25 in Akko). For about 10 million people that is **1.4 million
+nodes** in towns. Outside towns, the walkable set (`WALKABLE` in
+`scripts/pilot/build.ts` includes `track` and `path`) adds farm tracks and
+trails, which are sparser in nodes per km but cover most of the land. Allowing
+the same again, or a bit more:
+
+| Quantity                               | Estimate              | Basis                                                 |
+| -------------------------------------- | --------------------- | ----------------------------------------------------- |
+| OSM extract (Geofabrik, Israel + Pal.) | **122 MB** PBF        | Measured: `israel-and-palestine-261129.osm.pbf`       |
+| Graph nodes                            | 2.5 to 3.5 million    | 0.14 per resident in towns, the same again outside    |
+| Graph edges                            | 3 to 4 million        | 1.1 to 1.15 edges per node in every city above        |
+| Street km                              | 60,000 to 90,000      | 17 to 45 nodes per km in the cities, fewer on tracks  |
+| Trees                                  | 3.07 million          | Rows in `trees.csv`                                   |
+| Graph, packed binary                   | 120 to 160 MB, ~60 gz | 18 B a node, 21 B an edge (see below)                 |
+| Trees, packed binary (position + size) | 37 MB                 | 12 B a tree                                           |
+| Router memory, whole country           | **250 to 350 MB**     | Packed graph + trees + a reusable search state + Node |
+
+The first step of the pipeline PR replaces these estimates with counts from the
+PBF.
+
+**Packed format.** Per node: longitude and latitude as 32-bit integers in
+microdegrees (8 B), height as a 16-bit integer in decimetres (2 B), the
+adjacency offset (4 B) and a grid-index slot (4 B). Per edge: two arcs of a
+target and an edge id (16 B), the length as a 32-bit float (4 B) and the shade
+as a byte (1 B). Read straight into typed arrays: no JSON parse, so loading is a
+file read.
+
+**Two changes the router needs at this size**, whichever host it runs on:
+
+1. `findPath` (`server/lib/routing/router.ts`) allocates four arrays the size of
+   the graph for every search. On 3 million nodes that is 51 MB and a few
+   milliseconds of `fill()` per search, and a destination request runs four or
+   more searches, a free walk up to eighteen. It has to reuse one search state
+   and reset only the nodes it touched. The same holds for the per-edge
+   `penalty` arrays.
+2. The cell index is a `Map` of string keys to JavaScript arrays. At country
+   scale it should be a sorted grid in two typed arrays.
+
+With those, the time of a search depends on how far the walk goes, not on the
+size of the graph: A\* only opens the nodes around the route. Expect Jerusalem's
+times (5 ms median for a route, 13 ms for a free walk) everywhere.
+
+### Building it
+
+- **Streets**: one Geofabrik PBF instead of Overpass per city: one 122 MB
+  download, read in a minute or two with a streaming PBF reader (a dev
+  dependency, like `geotiff`). It also has every boundary we need, and the
+  addresses and places for search.
+- **Coverage area**: Israel proper plus the whole Jerusalem municipality
+  (relation 1381350, East Jerusalem included). Clip the walkable ways to that
+  polygon, plus 300 m so routes can use the streets at its edge.
+- **Shade**: the same samples every 2 m as today, about 80 million samples for
+  the country. Done in tiles of 0.1° (about 10 km): for each tile, read the
+  trees in it from the CSV (one pass, bucketed by tile into the cache), read its
+  CHMv2 window, score its edges, and drop it. Peak memory stays near one tile's
+  data. Israel is about 20 CHMv2 zoom-10 tiles; reading windows only over tiles
+  with streets keeps the download to a few GB, cached like today.
+- **Heights**: GLO-30 cells cover Israel in about 12 1° cells, a few hundred MB,
+  cached once.
+- **Output**: `graph.bin`, `trees.bin`, `coverage.json` (the outline), and
+  `places.bin` (for search), with a manifest that names the build date and
+  sources. Written to an R2 bucket, versioned by date, so the service can load a
+  new build and the old one stays for a rollback.
+- **Runs** on a laptop or once a month in CI. Expected under an hour once the
+  caches are warm.
+
+## Where it runs
+
+The Worker stays the only front door: the browser and the new phone app call
+`/api/routes` as now. For a point outside the bundled cities, or eventually for
+every point, the Worker forwards the request to the routing service and returns
+its answer. The bundled cities stay as the fallback when the service is down.
+
+```
+ browser / phone app
+        │  POST /api/routes (unchanged)
+        ▼
+ Worker (Hono) ─── bundled city? ──► in-memory router (today's path, fallback)
+        │
+        └── otherwise ──► routing service: whole-country graph from R2
+                          POST /route   (same request and response schema)
+                          GET  /search  (addresses and places)
+```
+
+### The hosts
+
+Prices checked 30 November 2026; check again before buying.
+
+|                         | **Cloudflare Containers**                                                                                                                                   | **Fly.io**                                          | **Hetzner VPS**                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Size that fits          | `basic`: 1 GiB, 1/4 vCPU, 4 GB disk (router + own search). `standard-1`: 4 GiB, 1/2 vCPU, if Photon runs beside it                                          | shared-cpu-1x with 1 to 2 GB                        | CAX11 / CX22 class: 2 vCPU, 4 GB                                                            |
+| Monthly cost            | Workers Paid $5, plus about $7 for `basic` running all month (memory $0.0000025 per GiB-second, disk, CPU only while busy); about $27 more for `standard-1` | about $6 (1 GB) to $13 (2 GB), plus a volume        | roughly €5 to €10 after the June 2026 price rise; the cheap lines show limited availability |
+| Accounts                | **None new**: the Cloudflare account, Wrangler and R2 we already use                                                                                        | A new account and a card                            | A new account, a card, and running a server                                                 |
+| How the Worker calls it | A Durable Object binding (`@cloudflare/containers`), not public, no auth to build                                                                           | Public HTTPS, needs a shared secret                 | Public HTTPS, needs a shared secret, TLS and a firewall                                     |
+| Cold start              | Seconds when an instance starts (pulling the image, reading the graph from R2 or the image); avoid with a long `sleepAfter` or by keeping one instance warm | Seconds if machines auto-stop; none if one stays on | None: always on                                                                             |
+| Data                    | Graph baked into the image or read from R2 at start. Disk is not kept between starts                                                                        | Volume or image                                     | Local disk                                                                                  |
+| Ops                     | Deployed by `wrangler deploy` with the Worker; logs in the same dashboard                                                                                   | `fly deploy`, a second dashboard                    | OS updates, backups and monitoring are ours                                                 |
+| Room for Nominatim      | No (needs PostgreSQL on a kept disk)                                                                                                                        | Yes, with a volume                                  | Yes                                                                                         |
+
+**Recommendation: Cloudflare Containers**, `basic` instance. The country router
+fits in 1 GiB with room to spare, the project already deploys with Wrangler, R2
+is in the same account, and the Worker reaches the container through a binding,
+so there is no public endpoint or secret to look after. It needs the Workers
+Paid plan ($5 a month), which also lifts the Worker's own 10 ms CPU and 3 MB
+size limits. Cold starts are the risk: the routing PR will measure them, and if
+they are too slow, keep one instance running (the cost above already assumes
+that).
+
+A Hetzner VPS is the cheapest per GB and the only good home for Nominatim, but
+it is a server to run. Fly.io sits in between and brings nothing the Cloudflare
+option lacks for this.
+
+### The routing engine
+
+|                         | **Our router (today's code)**                                 | **GraphHopper**                                                                                 | **Valhalla**                             | **OSRM**                                       |
+| ----------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------- |
+| Shade cost              | Yes, already                                                  | Yes: a custom encoded value per edge, used by a custom model (done for shade in Nantes)         | Needs a new costing in C++               | Baked into a Lua profile; a rebuild per change |
+| Hills avoid / seek      | Yes, already, including the knee penalty and the seek mode    | Partly: average slope per edge, no per-direction climb cost in the same form                    | Has hill costing for walking, not "seek" | Only through the profile                       |
+| Free walks (loops)      | Yes, already                                                  | Round trip exists, but not our triangles with "go back a different way" penalties               | No                                       | No                                             |
+| Alternatives            | Ours: β = 0, 1, 3, 8 with dedupe                              | Built in, but costed on one model, so we would call it several times                            | Built in                                 | Built in, poor on foot                         |
+| Memory for the country  | 250 to 350 MB                                                 | 1 to 2 GB (JVM)                                                                                 | 1 to 2 GB                                | 1 to 2 GB                                      |
+| Work to get there       | Packed format, reusable search state, a Node server around it | A Java import step for shade and heights, a new response mapper, two code paths to keep in step | C++ fork                                 | Rigid                                          |
+| Same answers as bundled | Yes: the bundled fallback and the service run the same code   | No: routes would differ between the pilot cities and the rest                                   | No                                       | No                                             |
+
+**Recommendation: keep our router.** Walks are short (under about 10 km), so A\*
+without contraction is fast enough on any size of graph once the search state is
+reused. Shade, the hill modes and free walks are already written and tested, and
+running the same code in the Worker and in the container keeps the answers
+identical. GraphHopper is the fallback if we later want long routes,
+turn-by-turn instructions or contraction speed-ups; it could read the same shade
+values.
+
+## Search for the whole country
+
+The main session is adding on-device search over the bundled cities' streets
+(`client/features/places/`, `scripts/pilot/places.ts`, one point per street
+name). That cannot scale to the country: house numbers and landmarks for 10
+million people are far too much to send to every phone. Search moves to the
+server, as `GET /api/places?q=&near=` on the Worker, forwarded to the same
+service.
+
+|                 | **Our own index** (from the same PBF)                                                  | **Photon**                                              | **Nominatim**                                      |
+| --------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| What it finds   | Streets, house numbers (`addr:*`), named places, in he, ar, en                         | The same, with typo tolerance and ranking               | The same; best at full addresses, weak at prefixes |
+| Type-ahead      | Yes, prefix search                                                                     | Yes, made for it                                        | No                                                 |
+| Runs            | Inside the routing container, about 100 to 200 MB                                      | Java + OpenSearch, 2 to 4 GB, starts in tens of seconds | PostgreSQL, 2 to 4 GB RAM, 10 to 15 GB kept disk   |
+| Fits Containers | Yes                                                                                    | Only on `standard-1` or larger, slow cold start         | No                                                 |
+| Work            | Hebrew and Arabic normalising (niqqud, geresh, "רחוב", ה־ prefix), ranking by distance | Configure languages he, ar, en; import                  | Import and run a database                          |
+
+**Recommendation: our own index first**, in the routing container, built from
+the same PBF in the same pipeline, with the same row shape as `places.json` so
+the screens change little. If its matching is not good enough, move to Photon
+(which means a `standard-1` container or a VPS). OSM house numbers are patchy
+outside the big cities; the government address list (data.gov.il, "כתובות") is
+far more complete, but its licence has to be checked first.
+
+**How search moves to the server**, without touching the main session's files
+now:
+
+1. The service gets `/search` and the Worker `GET /api/places`.
+2. A client hook with the same result type as `usePlaceSearch` calls it, and the
+   destination picker uses on-device search inside the bundled cities and the
+   server elsewhere (or everywhere, once it is fast).
+3. Typing is then sent to our server, unlike today. The privacy note in the app
+   has to say so; nothing is logged with the query.
+
+## The app, country-wide
+
+Today the client and server think in a list of cities (`CITIES`, `citiesNear`,
+`isInSupportedArea`, `PILOT_AREA`, the `outside_pilot_area` error). The plan
+keeps every current field, so older web clients and the new phone app keep
+working:
+
+- **Routes**: request and response schemas in `shared/schemas/route.ts` stay as
+  they are. `city` becomes the municipality the start is in (from the municipal
+  boundaries in the PBF), so the "routes in …" label still works. `area` keeps
+  its meaning. A point outside the coverage still gets `outside_pilot_area`
+  (renaming the code would break clients); its message says "Israel and
+  Jerusalem" instead of a list of cities.
+- **Coverage**: a new `GET /api/coverage` returns the simplified outline (a few
+  KB) and the build date. `isInSupportedArea` checks the outline once it has
+  loaded, and the city boxes until then.
+- **Cities**: `GET /api/cities` stays as the list of featured cities, with
+  statistics, for the summary screens. The bundled flag keeps meaning "the
+  Worker can route here without the service".
+- **Trees on the map**: `GET /api/trees?bbox=` reads from the service's packed
+  trees outside the bundled cities, same response.
+- **Starting point without location**: stays the first city's centre.
+- **Versioning**: no breaking change is planned. If one is ever needed, it goes
+  under `/api/v2/` and the phone app moves on its own schedule.
+
+## The pull requests
+
+Each is small, green on its own, and leaves the app working:
+
+1. **This design doc.**
+2. **Packed graph and router at scale** (no host needed): the binary graph and
+   tree format, a reader into typed arrays, a reusable search state in
+   `findPath`, a typed-array cell grid. The Worker's bundled cities move to the
+   packed files too, which shrinks the bundle and its memory. Tests compare
+   routes before and after.
+3. **Country pipeline**: `npm run country:build` reads the Geofabrik PBF, cuts
+   the coverage area, scores shade tile by tile, adds heights, writes the packed
+   files and a manifest. Uploading to R2 is a separate command, run by hand.
+4. **Routing service**: `services/router/`, a small Node HTTP server around
+   `server/lib/routing/`, with a Dockerfile; container config in
+   `wrangler.jsonc` and a `/route` endpoint with the same schemas. Deploying it
+   is a separate, approved step.
+5. **The Worker forwards to the service** outside the bundled cities, with a
+   timeout and the bundled path as the fallback; `/api/coverage`; the trees API
+   reads from the service outside the bundled cities.
+6. **The app country-wide**: coverage outline in the client, messages and
+   labels, the municipality as `city`.
+7. **Server-side search**: the place index in the pipeline, `/search` in the
+   service, `GET /api/places` in the Worker. The switch in the destination
+   picker follows once the main session's on-device search has landed.
+
+PRs 2 and 3 need no host and no money.
+
+## Decisions needed
+
+1. **Host**: Cloudflare Containers (recommended), Fly.io or a Hetzner VPS.
+   Containers need the **Workers Paid plan, $5 a month**, plus about $7 a month
+   for one `basic` instance kept running.
+2. **Engine**: our router (recommended) or GraphHopper.
+3. **Search**: our own index in the routing service (recommended) or Photon.
+4. **Coverage**: Israel proper plus all of Jerusalem. Is the Golan Heights in or
+   out? (OSM's Israel boundary and the CBS statistics treat it differently.)
+5. **R2**: a bucket for the builds, `greenpath-routing`. Free up to 10 GB; a
+   build is under 300 MB.
+
+## Sources
+
+- Geofabrik Israel and Palestine extract:
+  https://download.geofabrik.de/asia/israel-and-palestine.html
+- Cloudflare Containers pricing:
+  https://developers.cloudflare.com/containers/platform/pricing/
+- Cloudflare Containers limits and instance types:
+  https://developers.cloudflare.com/containers/platform/limits/
+- Fly.io pricing: https://fly.io/docs/about/pricing/
+- Hetzner price adjustment (June 2026):
+  https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/
+- GraphHopper custom models:
+  https://docs.graphhopper.com/openapi/custom-profiles
+- Photon: https://github.com/komoot/photon
+- Nominatim: https://nominatim.org/
