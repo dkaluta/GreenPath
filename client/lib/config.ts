@@ -96,4 +96,11 @@ export const APP_NAME = "GreenPath"; // What people see is t.appName, per langua
 
 /** The links and credits in the header and footer. Change them to your own. */
 export const COURSE_GITHUB = "https://github.com/product-jam-2027";
+
+/**
+ * The app's source code. The app is AGPL-3.0-or-later (it ships Ivrita), so
+ * people who use it over the network must be offered the source: the app
+ * menu links here. If you deploy a changed copy, point this at your code.
+ */
+export const SOURCE_URL = "https://github.com/dkaluta/GreenPath";
 export const COURSE_CREDITS = "Product Jam 2027";

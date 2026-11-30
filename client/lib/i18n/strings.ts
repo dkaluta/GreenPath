@@ -31,6 +31,7 @@ const he = {
     collection: "המגדיר שלי",
     signIn: "כניסה",
     signOut: "יציאה",
+    source: "קוד המקור",
     back: "חזרה",
   },
   stub: {
@@ -475,6 +476,7 @@ const ar: Strings = {
     collection: "دليلي",
     signIn: "تسجيل الدخول",
     signOut: "تسجيل الخروج",
+    source: "الشيفرة المصدرية",
     back: "رجوع",
   },
   stub: {
@@ -934,6 +936,7 @@ const en: Strings = {
     collection: "My guide",
     signIn: "Sign in",
     signOut: "Sign out",
+    source: "Source code",
     back: "Back",
   },
   stub: {

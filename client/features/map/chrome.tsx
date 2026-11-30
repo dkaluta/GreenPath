@@ -2,7 +2,7 @@ import type { ComponentProps, ReactElement, ReactNode, RefObject } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { Menu } from "../../components";
 import { useAuth } from "../../lib/auth";
-import { ADDRESS, LANG } from "../../lib/config";
+import { ADDRESS, LANG, SOURCE_URL } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import {
   ADDRESSES,
@@ -172,7 +172,8 @@ export function RailButton({
  * The menu behind the desktop rail's menu button and the phone's profile
  * button: who is signed in (by pseudonymous username, never the email),
  * the collection, the theme, the language, how to address the person (in
- * Hebrew and Arabic) and signing in or out. The map
+ * Hebrew and Arabic), signing in or out, and a link to the source code
+ * (the AGPL licence asks for one). The map
  * screens have no header, so this is where those live.
  */
 export function AppMenu({ trigger }: { trigger: ReactElement }) {
@@ -280,6 +281,13 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
           </Menu.Group>
         </>
       )}
+
+      <Menu.Separator />
+      <Menu.Item
+        render={<a href={SOURCE_URL} target="_blank" rel="noreferrer" />}
+      >
+        {t.nav.source}
+      </Menu.Item>
 
       {loading ? null : (
         <>
