@@ -6,7 +6,8 @@ import type { ServiceError, ServiceRoutes } from "./service";
  * The Worker's side of the routing service (services/router/): shaded routes
  * on the whole country's graph, for points outside the bundled cities.
  *
- * The service is optional. Without ROUTER_URL the Worker routes in its
+ * The service is optional: the ROUTER container binding, else ROUTER_URL.
+ * Without either, the Worker routes in its
  * bundled cities only, as before; when the service is slow or down, the
  * Worker answers as if it were not there. See docs/07-country-routing.markdown.
  */
@@ -20,11 +21,28 @@ export type RouterFetch = (
   init: RequestInit,
 ) => Promise<Response>;
 
+/**
+ * The part of a Durable Object namespace this file uses. Written out so the
+ * routing service's Node build (tsconfig.service.json) needs no Workers types.
+ */
+type ContainerNamespace = {
+  idFromName(name: string): object;
+  get(id: object): { fetch(request: Request): Promise<Response> };
+};
+
 /** The service, from the Worker's settings, or null when there is none. */
 export function routerFetch(env: {
   ROUTER_URL?: string;
   ROUTER_TOKEN?: string;
+  ROUTER?: ContainerNamespace;
 }): RouterFetch | null {
+  // The container binding: one instance, named as getContainer() names it.
+  const container = env.ROUTER;
+  if (container) {
+    const stub = container.get(container.idFromName("cf-singleton-container"));
+    return (path, init) =>
+      stub.fetch(new Request(`http://router${path}`, init));
+  }
   const base = env.ROUTER_URL?.replace(/\/+$/, "");
   if (!base) return null;
   return (path, init) =>

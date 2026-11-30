@@ -24,10 +24,12 @@
     "country:build": "node scripts/country/build.ts",
     "country:places": "node scripts/country/places.ts",
     "router:build": "vite build -c services/router/vite.config.ts",
-    "router:start": "node services/router/dist/server.js"
+    "router:start": "node services/router/dist/server.js",
+    "router:image": "node services/router/image.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.8.0",
+    "@cloudflare/containers": "0.3.7",
     "@hono/zod-validator": "0.9.1",
     "@supabase/supabase-js": "2.116.0",
     "@tanstack/react-query": "5.103.2",

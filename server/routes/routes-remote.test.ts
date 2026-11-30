@@ -143,4 +143,29 @@ describe("routes outside the bundled cities", () => {
     expect(res.status).toBe(200);
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it("go to the container when the ROUTER binding is there", async () => {
+    const asked: Request[] = [];
+    const ROUTER = {
+      idFromName: (name: string) => ({ name }),
+      get: () => ({
+        fetch: async (request: Request) => {
+          asked.push(request);
+          return Response.json({
+            area: "israel",
+            built: "2026-11-30",
+            routes: [ROUTE],
+          });
+        },
+      }),
+    };
+    const res = await post(
+      { ...JERUSALEM, to: { lat: 31.7901, lng: 35.2001 } },
+      { ROUTER } as unknown as Partial<AppEnv["Bindings"]>,
+    );
+    expect(res.status).toBe(200);
+    expect(asked).toHaveLength(1);
+    expect(new URL(asked[0].url).pathname).toBe("/route");
+    expect(asked[0].method).toBe("POST");
+  });
 });

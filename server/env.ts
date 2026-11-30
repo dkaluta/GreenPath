@@ -22,6 +22,11 @@ export type Bindings = {
    * bundled cities only. See docs/07-country-routing.markdown.
    */
   ROUTER_URL?: string;
+  /**
+   * The routing service as a Cloudflare Container (server/container.ts,
+   * wrangler.jsonc). When set, it is used instead of ROUTER_URL.
+   */
+  ROUTER?: DurableObjectNamespace;
   /** Sent to the routing service as a bearer token, if it asks for one. */
   ROUTER_TOKEN?: string;
 };

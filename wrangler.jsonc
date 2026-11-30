@@ -32,4 +32,27 @@
   },
 
   "observability": { "enabled": true },
+
+  // The routing service for the whole country (services/router/), as a
+  // Cloudflare Container behind the ROUTER binding. One "basic" instance
+  // (1 GiB). The image is built and pushed by hand, because it carries the
+  // country's data, which is not in the repository: see
+  // services/router/Dockerfile and docs/07-country-routing.markdown. To ship
+  // new data, push a new tag and change "image" here.
+  "containers": [
+    {
+      "class_name": "RouterContainer",
+      "image": "registry.cloudflare.com/df306c5e062e6ce749cde37267448203/greenpath-router:2026-11-30",
+      "instance_type": "basic",
+      "max_instances": 1,
+    },
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "ROUTER", "class_name": "RouterContainer" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RouterContainer"] }],
+
+  // Local development does not run the container (it needs Docker and the
+  // country's data); routes outside the bundled cities then fall back.
+  "dev": { "enable_containers": false },
 }

@@ -3,6 +3,8 @@ node_modules/
 
 # Build output
 dist/
+# The routing service's image folder (npm run router:image)
+services/router/image/
 *.tsbuildinfo
 
 # Cloudflare local state

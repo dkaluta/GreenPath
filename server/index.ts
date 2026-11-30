@@ -66,4 +66,7 @@ app.onError((err, c) => {
 // Proves the @shared alias resolves in the Workers build as well as the browser.
 export type { ApiError };
 
+// The routing service's container class, for the ROUTER binding (wrangler.jsonc).
+export { RouterContainer } from "./container";
+
 export default app;
