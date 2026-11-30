@@ -28,9 +28,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassButton } from "@/components/GlassButton";
+import { MapControls } from "@/components/MapControls";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { getRoutes } from "@/lib/api";
 import { DIRECTION, fill, t } from "@/lib/i18n";
+import { physicalRight, sideInsets } from "@/lib/insets";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import {
@@ -94,6 +96,8 @@ function Navigation({
 }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
+  const sides = sideInsets(insets);
+  const [panelHeight, setPanelHeight] = useState(120);
   const { route } = state;
   const steps = useMemo(() => directions(route), [route]);
   const line = useMemo(() => measureLine(route.geometry.coordinates), [route]);
@@ -227,8 +231,22 @@ function Navigation({
       />
 
       <StatusBarBlur />
+      <MapControls
+        style={{
+          position: "absolute",
+          bottom: insets.bottom + 8 + panelHeight + 12,
+          ...physicalRight(insets, 12),
+        }}
+      />
       <GlassView
-        style={[styles.banner, { top: insets.top + 8 }]}
+        style={[
+          styles.banner,
+          {
+            top: insets.top + 8,
+            left: 12 + sides.left,
+            right: 12 + sides.right,
+          },
+        ]}
         accessibilityLiveRegion="polite"
       >
         <SymbolView
@@ -251,7 +269,17 @@ function Navigation({
         </View>
       </GlassView>
 
-      <GlassView style={[styles.panel, { bottom: insets.bottom + 8 }]}>
+      <GlassView
+        style={[
+          styles.panel,
+          {
+            bottom: insets.bottom + 8,
+            left: 12 + sides.left,
+            right: 12 + sides.right,
+          },
+        ]}
+        onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}
+      >
         {here.status === "denied" || here.status === "unavailable" ? (
           <Text style={styles.alert}>
             {here.status === "denied"

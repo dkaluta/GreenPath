@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { StyleSheet, useColorScheme, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from "@client/features/map/defaults";
 import {
   linesToGeoJSON,
@@ -88,14 +89,25 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const { base, overlay } = useMemo(() => splitStyle(scheme, LANG), [scheme]);
   const camera = useRef<CameraRef>(null);
+  // Screens pass the room their own bars and sheets take; the side safe
+  // areas are added here, since on the iPhone Duo the status bar can run
+  // down a side. Both are physical sides, as MapLibre wants them.
+  const safe = useSafeAreaInsets();
   const inset = useMemo(
     () => ({
       top: (padding?.top ?? 0) + 24,
       bottom: (padding?.bottom ?? 0) + 24,
-      left: (padding?.left ?? 0) + 24,
-      right: (padding?.right ?? 0) + 24,
+      left: (padding?.left ?? 0) + safe.left + 24,
+      right: (padding?.right ?? 0) + safe.right + 24,
     }),
-    [padding?.top, padding?.bottom, padding?.left, padding?.right],
+    [
+      padding?.top,
+      padding?.bottom,
+      padding?.left,
+      padding?.right,
+      safe.left,
+      safe.right,
+    ],
   );
 
   const fitTo = (points: LngLat[]) => {
@@ -123,10 +135,10 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         style={StyleSheet.absoluteFill}
         mapStyle={base as never}
         logo={false}
-        attribution
-        attributionPosition={{ bottom: inset.bottom - 16, left: 8 }}
+        // The credits are in MapControls, as Apple Maps keeps its own.
+        attribution={false}
         compass
-        compassPosition={{ top: inset.top, right: 12 }}
+        compassPosition={{ top: inset.top, right: safe.right + 12 }}
       >
         <Camera
           ref={camera}

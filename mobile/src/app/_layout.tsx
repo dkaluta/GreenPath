@@ -58,7 +58,7 @@ export default function RootLayout() {
               options={{
                 title: t.screens.walk.title,
                 presentation: "formSheet",
-                sheetAllowedDetents: [0.55, 1],
+                sheetAllowedDetents: [0.56],
                 sheetGrabberVisible: true,
                 headerShown: false,
               }}

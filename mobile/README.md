@@ -115,6 +115,30 @@ Signing uses the Apple team in `app.json` (`ios.appleTeamId`). Passkeys and the
 email link only work once the Worker with the association file is deployed,
 since Apple fetches it from the site.
 
+## Map controls
+
+As in Apple Maps, the map's own buttons are one glass capsule on the right
+(`src/components/MapControls.tsx`): my location, and the map credits that the
+OpenStreetMap and OpenMapTiles licences require, instead of MapLibre's floating
+"i". They stay on the physical right in Hebrew and Arabic too, since they belong
+to the map, which does not mirror (`physicalRight()` in `src/lib/insets.ts`),
+and sit above whatever is at the bottom: the free-walk button, the route sheet
+or the navigation panel.
+
+## iPhone Duo and other window sizes
+
+The app has no fixed screen size: it uses the scene lifecycle, never reads
+`UIScreen.main` or the interface orientation, and sizes from the window
+(`useWindowDimensions`, safe area insets). On the foldable iPhone Duo it fills
+the outer screen closed and the inner one half open or open, without
+letterboxing, even with `orientation: "portrait"`.
+
+The status bar there can run down a side, so the safe area is on the left or
+right, not the top. `StatusBarBlur` follows whichever edge has the largest
+inset, the map adds the side insets to its camera padding, and floating controls
+use `sideInsets()` (`src/lib/insets.ts`), which turns the physical insets into
+style `left`/`right` under right to left.
+
 ## Language and direction
 
 The app speaks the language iOS or Android gives it: the phone's, or the one

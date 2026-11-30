@@ -1,98 +1,235 @@
 import { WALK_LIMITS, type WalkUnit } from "@shared/schemas/route";
 import {
   Button,
-  Form,
   Host,
-  Picker,
-  Section,
-  Stepper,
+  HStack,
+  Image,
+  Spacer,
   Text,
+  VStack,
 } from "@expo/ui/swift-ui";
 import {
+  accessibilityLabel,
+  background,
+  buttonBorderShape,
   buttonStyle,
   controlSize,
+  disabled,
+  font,
+  foregroundStyle,
   frame,
-  pickerStyle,
-  tag,
+  padding,
+  shapes,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+import type { SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useColorScheme } from "react-native";
-import { t } from "@/lib/i18n";
+import { LANG, t } from "@/lib/i18n";
 import { walkParam } from "@/lib/params";
 import { words } from "@/lib/words";
 import { brand } from "@/theme/colors";
 
-const UNITS: WalkUnit[] = ["minutes", "meters", "steps"];
+const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
+  { unit: "minutes", icon: "clock" },
+  { unit: "meters", icon: "ruler" },
+  { unit: "steps", icon: "shoeprints.fill" },
+];
 
 /**
- * Walk setup (wireframe 100:74), a sheet over the map: how long to walk,
- * in time, distance or steps, then the routes. A native form: a segmented
- * picker and a stepper with the web's limits (WALK_LIMITS in shared/).
+ * Walk setup (wireframe 100:74), a sheet over the map laid out like an
+ * Apple Maps place card: the title and a round close button, a row of big
+ * buttons for time, distance or steps (the chosen one filled), the length
+ * large in the middle with − and +, and one button to find the routes.
+ * The limits are the web's (WALK_LIMITS in shared/).
  */
 export default function WalkSetup() {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  const green = brand[scheme].leaf;
   const [unit, setUnit] = useState<WalkUnit>("minutes");
   const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
   const limits = WALK_LIMITS[unit];
   const shown = words.formatWalkValue(unit, value);
 
+  const step = (direction: 1 | -1) => {
+    const next = value + direction * limits.step;
+    if (next < limits.min || next > limits.max) return;
+    void Haptics.selectionAsync();
+    setValue(next);
+  };
+
   return (
     <Host style={{ flex: 1 }}>
-      <Form modifiers={[tint(brand[scheme].tint)]}>
-        <Section title={t.walk.question}>
-          <Picker
-            label={t.walk.unitGroup}
-            selection={unit}
-            onSelectionChange={(next: WalkUnit) => {
-              void Haptics.selectionAsync();
-              setUnit(next);
-              setValue(WALK_LIMITS[next].initial);
-            }}
-            modifiers={[pickerStyle("segmented")]}
-          >
-            {UNITS.map((u) => (
-              <Text key={u} modifiers={[tag(u)]}>
-                {t.walk.units[u]}
-              </Text>
-            ))}
-          </Picker>
-          <Stepper
-            label={`${shown.number} ${shown.unit}`}
-            value={value}
-            step={limits.step}
-            min={limits.min}
-            max={limits.max}
-            onValueChange={(next) => {
-              void Haptics.selectionAsync();
-              setValue(next);
-            }}
-          />
-        </Section>
-        <Section title={t.walk.startFrom}>
-          <Text>{t.walk.yourLocation}</Text>
-        </Section>
-        <Section>
+      <VStack
+        spacing={20}
+        modifiers={[
+          padding({ horizontal: 20, top: 24, bottom: 16 }),
+          tint(green),
+        ]}
+      >
+        {/* The title, centred, with the close button at the end. */}
+        <HStack>
+          <Spacer minLength={44} />
+          <VStack spacing={2}>
+            <Text modifiers={[font({ textStyle: "title2", weight: "bold" })]}>
+              {t.screens.walk.title}
+            </Text>
+            <Text
+              modifiers={[
+                font({ textStyle: "subheadline" }),
+                foregroundStyle({ type: "hierarchical", style: "secondary" }),
+              ]}
+            >
+              {t.walk.question}
+            </Text>
+          </VStack>
+          <Spacer />
           <Button
-            label={t.walk.findRoute}
-            systemImage="figure.walk"
+            onPress={() => router.back()}
             modifiers={[
-              buttonStyle("borderedProminent"),
+              buttonStyle("glass"),
+              buttonBorderShape("circle"),
               controlSize("large"),
-              frame({ maxWidth: Infinity }),
+              accessibilityLabel(t.map.sheetClose),
             ]}
-            onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              router.replace({
-                pathname: "/route",
-                params: { walk: walkParam({ unit, value }) },
-              });
-            }}
-          />
-        </Section>
-      </Form>
+          >
+            <Image systemName="xmark" size={15} />
+          </Button>
+        </HStack>
+
+        {/* Time, distance or steps, as Apple Maps' row of action buttons. */}
+        <HStack spacing={10}>
+          {UNITS.map(({ unit: u, icon }) => (
+            <Button
+              key={u}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                setUnit(u);
+                setValue(WALK_LIMITS[u].initial);
+              }}
+              modifiers={[
+                buttonStyle(u === unit ? "borderedProminent" : "bordered"),
+                buttonBorderShape("roundedRectangle", 16),
+                controlSize("large"),
+                frame({ maxWidth: Infinity }),
+              ]}
+            >
+              <VStack spacing={4} modifiers={[frame({ maxWidth: Infinity })]}>
+                <Image systemName={icon} size={20} />
+                <Text
+                  modifiers={[
+                    font({ textStyle: "subheadline", weight: "semibold" }),
+                  ]}
+                >
+                  {t.walk.units[u]}
+                </Text>
+              </VStack>
+            </Button>
+          ))}
+        </HStack>
+
+        {/* The length, large, with − and +. */}
+        <HStack
+          modifiers={[
+            padding({ all: 16 }),
+            background(
+              { type: "hierarchical", style: "quinary" },
+              shapes.roundedRectangle({
+                cornerRadius: 20,
+                roundedCornerStyle: "continuous",
+              }),
+            ),
+          ]}
+        >
+          <Button
+            onPress={() => step(-1)}
+            modifiers={[
+              buttonStyle("bordered"),
+              buttonBorderShape("circle"),
+              controlSize("large"),
+              disabled(value - limits.step < limits.min),
+              accessibilityLabel(t.walk.decrease),
+            ]}
+          >
+            <Image systemName="minus" size={18} />
+          </Button>
+          <Spacer />
+          <HStack spacing={6} alignment="firstTextBaseline">
+            <Text
+              modifiers={[
+                font({ size: 44, weight: "bold", design: "rounded" }),
+              ]}
+            >
+              {shown.number}
+            </Text>
+            <Text
+              modifiers={[
+                font({ textStyle: "title3", weight: "semibold" }),
+                foregroundStyle({ type: "hierarchical", style: "secondary" }),
+              ]}
+            >
+              {shown.unit}
+            </Text>
+          </HStack>
+          <Spacer />
+          <Button
+            onPress={() => step(1)}
+            modifiers={[
+              buttonStyle("bordered"),
+              buttonBorderShape("circle"),
+              controlSize("large"),
+              disabled(value + limits.step > limits.max),
+              accessibilityLabel(t.walk.increase),
+            ]}
+          >
+            <Image systemName="plus" size={18} />
+          </Button>
+        </HStack>
+
+        {/* Where it starts: always the person's own location here. */}
+        <HStack spacing={8}>
+          <Image systemName="location.fill" size={15} color={green} />
+          {/* "מתחילים מ" joins the next word in Hebrew; the others need a space. */}
+          <HStack spacing={LANG === "he" ? 0 : 4}>
+            <Text
+              modifiers={[
+                font({ textStyle: "subheadline" }),
+                foregroundStyle({ type: "hierarchical", style: "secondary" }),
+              ]}
+            >
+              {t.walk.startFrom}
+            </Text>
+            <Text
+              modifiers={[
+                font({ textStyle: "subheadline", weight: "semibold" }),
+              ]}
+            >
+              {t.walk.yourLocation}
+            </Text>
+          </HStack>
+          <Spacer />
+        </HStack>
+
+        <Button
+          label={t.walk.findRoute}
+          systemImage="figure.walk"
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            router.replace({
+              pathname: "/route",
+              params: { walk: walkParam({ unit, value }) },
+            });
+          }}
+          modifiers={[
+            buttonStyle("glassProminent"),
+            controlSize("extraLarge"),
+            frame({ maxWidth: Infinity }),
+          ]}
+        />
+        <Spacer />
+      </VStack>
     </Host>
   );
 }

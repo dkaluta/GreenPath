@@ -5,7 +5,7 @@ import {
 } from "@shared/schemas/route";
 import { useQuery } from "@tanstack/react-query";
 import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,7 +16,14 @@ import { parsePoint, parseWalk } from "@/lib/params";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
-import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
+import {
+  MapView,
+  type LngLat,
+  type MapHandle,
+  type MapMarker,
+} from "@/map/MapView";
+import { MapControls } from "@/components/MapControls";
+import { physicalRight } from "@/lib/insets";
 import { handOff } from "@/navigation/handoff";
 import {
   RouteSheet,
@@ -46,6 +53,7 @@ export default function RouteScreen() {
   const walk = parseWalk(params.walk);
   const location = useLocation(!from);
   const insets = useSafeAreaInsets();
+  const map = useRef<MapHandle>(null);
 
   const origin =
     from ??
@@ -130,6 +138,7 @@ export default function RouteScreen() {
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
       <MapView
+        ref={map}
         lines={lines}
         markers={markers}
         fit={fit}
@@ -144,6 +153,18 @@ export default function RouteScreen() {
         }}
       />
       <StatusBarBlur />
+      <MapControls
+        style={{
+          position: "absolute",
+          bottom: sheetHeight + 12,
+          ...physicalRight(insets, 16),
+        }}
+        onLocate={
+          location.status === "found"
+            ? () => map.current?.flyTo([location.point.lng, location.point.lat])
+            : undefined
+        }
+      />
       <RouteSheet
         title={
           walk

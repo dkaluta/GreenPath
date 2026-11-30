@@ -4,10 +4,18 @@ import { useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassButton } from "@/components/GlassButton";
+import { MapControls } from "@/components/MapControls";
 import { t } from "@/lib/i18n";
+import { physicalRight, sideInsets } from "@/lib/insets";
 import { useLocation } from "@/map/location";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { MapView, type MapHandle } from "@/map/MapView";
+
+/**
+ * The floating tab bar's height above the safe area. The bar floats over
+ * this screen's content, so the buttons sit above it.
+ */
+const TAB_BAR = 62;
 
 /**
  * Home (wireframe 100:36): the map of shaded streets around you, full
@@ -16,6 +24,10 @@ import { MapView, type MapHandle } from "@/map/MapView";
  */
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const sides = sideInsets(insets);
+  // On the iPhone Duo the bars run down a side, and the tab bar with them.
+  const sideBars = Math.max(insets.left, insets.right) > insets.top;
+  const pillBottom = insets.bottom + (sideBars ? 0 : TAB_BAR) + 10;
   const map = useRef<MapHandle>(null);
   const location = useLocation();
 
@@ -23,21 +35,26 @@ export default function Home() {
     <View style={styles.screen}>
       <MapView ref={map} showsUser={location.status === "found"} />
       <StatusBarBlur />
+      <MapControls
+        style={{
+          position: "absolute",
+          bottom: pillBottom + 48 + 12,
+          ...physicalRight(insets, 16),
+        }}
+        onLocate={() => {
+          if (location.status === "found")
+            map.current?.flyTo([location.point.lng, location.point.lat]);
+        }}
+      />
       <View
-        style={[styles.controls, { top: insets.top + 8 }]}
-        pointerEvents="box-none"
-      >
-        <GlassButton
-          icon="location.fill"
-          accessibilityLabel={t.map.myLocation}
-          onPress={() => {
-            if (location.status === "found")
-              map.current?.flyTo([location.point.lng, location.point.lat]);
-          }}
-        />
-      </View>
-      <View
-        style={[styles.bottom, { bottom: insets.bottom + 72 }]}
+        style={[
+          styles.bottom,
+          {
+            bottom: pillBottom,
+            left: 16 + sides.left,
+            right: 16 + sides.right,
+          },
+        ]}
         pointerEvents="box-none"
       >
         <GlassButton
@@ -55,6 +72,5 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  controls: { position: "absolute", right: 16, gap: 12 },
   bottom: { position: "absolute", left: 16, right: 16, alignItems: "center" },
 });
