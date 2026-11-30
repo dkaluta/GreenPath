@@ -36,6 +36,13 @@ const TURN_DEG = 55;
 const SHARP_DEG = 135;
 /** Two turns closer than this are one corner. */
 const MERGE_M = 20;
+/**
+ * A turn and the opposite turn this close are a jog (across a road, round
+ * a corner of a square), not two turns, when they cancel out.
+ */
+const JOG_M = 35;
+/** Turns this close to either end are too small to mention. */
+const END_M = 25;
 
 /**
  * The steps of a route. `at` is the index into geometry.coordinates where
@@ -50,7 +57,7 @@ export function directions(route: Route): Step[] {
   // Candidate corners: the change of heading over WINDOW_M either side.
   const corners: { at: number; angle: number }[] = [];
   for (let i = 1; i < coords.length - 1; i++) {
-    if (along[i] < WINDOW_M / 2 || total - along[i] < WINDOW_M / 2) continue;
+    if (along[i] < END_M || total - along[i] < END_M) continue;
     const before = pointAt(coords, along, along[i] - WINDOW_M);
     const after = pointAt(coords, along, along[i] + WINDOW_M);
     const angle = turnAngle(
@@ -65,6 +72,18 @@ export function directions(route: Route): Step[] {
       continue;
     }
     corners.push({ at: i, angle });
+  }
+
+  // Drop jogs: a turn undone by the next one within JOG_M.
+  for (let n = 0; n < corners.length - 1; n++) {
+    const [a, b] = [corners[n], corners[n + 1]];
+    if (
+      along[b.at] - along[a.at] < JOG_M &&
+      Math.abs(a.angle + b.angle) < SLIGHT_DEG
+    ) {
+      corners.splice(n, 2);
+      n--;
+    }
   }
 
   const starts = [0, ...corners.map((c) => c.at)];

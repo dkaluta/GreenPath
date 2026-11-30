@@ -278,7 +278,6 @@
     gap: var(--space-3);
     color: #000;
     background: #fff;
-    break-inside: avoid;
   }
 
   .printTitle {
@@ -291,12 +290,40 @@
     margin: 0;
   }
 
+  /* PRINT_MAP_PX in RouteChoicePage: 186 × 120 mm. */
   .printMap {
     display: block;
-    inline-size: 100%;
-    max-block-size: 150mm;
-    object-fit: contain;
+    inline-size: 186mm;
+    max-inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 186 / 120;
     border: 1px solid #ccc;
+    break-inside: avoid;
+  }
+
+  .printSubtitle {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 700;
+  }
+
+  .printSteps {
+    margin: 0;
+    padding-inline-start: 1.5em;
+    columns: 2;
+    column-gap: 8mm;
+    font-size: 10pt;
+  }
+
+  .printStep {
+    padding-block: 1mm;
+    break-inside: avoid;
+  }
+
+  .printStepRow {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
   }
 
   .printRoute {
