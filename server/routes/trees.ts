@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { validate } from "../lib/errors";
 import { citiesInBox, cityRef, cityTrees } from "../lib/routing/cities";
+import { COUNTRY, routerFetch } from "../lib/routing/remote";
 
 /*
  * GET /api/trees?bbox=minLng,minLat,maxLng,maxLat - the street trees in a box
@@ -14,8 +15,9 @@ import { citiesInBox, cityRef, cityTrees } from "../lib/routing/cities";
  *
  * The trees are bundled with the Worker per city (from יער עירוני דיגיטלי,
  * ODbL), so this needs no database. A box on a city line gets the trees of
- * every city it touches, each tree once; a box outside every supported city
- * gets an empty list and no cities. The same trees are in the `trees` table
+ * every city it touches, each tree once. A box outside every bundled city
+ * asks the routing service, which has the whole country's trees, when there
+ * is one (lib/routing/remote.ts); without it, an empty list and no cities. The same trees are in the `trees` table
  * for joins with reports and verifications; see supabase/migrations/.
  */
 export const trees = new Hono<AppEnv>().get(
@@ -24,6 +26,13 @@ export const trees = new Hono<AppEnv>().get(
   async (c) => {
     const { bbox } = c.req.valid("query");
     const cities = citiesInBox(bbox);
+    if (cities.length === 0) {
+      const country = await countryTrees(c.env, bbox);
+      if (country) {
+        c.header("Cache-Control", "public, max-age=3600");
+        return c.json(country);
+      }
+    }
     const body: TreesResponse = { trees: [], truncated: false, cities: [] };
     const seen = new Set<string>();
     for (const city of cities) {
@@ -45,3 +54,23 @@ export const trees = new Hono<AppEnv>().get(
     return c.json(body);
   },
 );
+
+/** The trees in a box from the routing service, or null without it. */
+async function countryTrees(
+  env: AppEnv["Bindings"] | undefined,
+  bbox: [number, number, number, number],
+): Promise<TreesResponse | null> {
+  const service = routerFetch(env ?? {});
+  if (!service) return null;
+  try {
+    const response = await service(`/trees?bbox=${bbox.join(",")}`, {
+      method: "GET",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) return null;
+    const found = (await response.json()) as Omit<TreesResponse, "cities">;
+    return { ...found, cities: found.trees.length > 0 ? [COUNTRY] : [] };
+  } catch {
+    return null;
+  }
+}

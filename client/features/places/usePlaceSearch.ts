@@ -6,6 +6,7 @@ import {
   type PlaceIndex,
   type PlacesFile,
 } from "./search";
+import { mergePlaces, useServerPlaces } from "./useServerPlaces";
 
 let loading: Promise<PlaceIndex> | null = null;
 
@@ -18,8 +19,10 @@ export function loadPlaces() {
 }
 
 /**
- * The places matching `query`, best first. The list loads the first time
- * the query is not empty; until then, and while it loads, `ready` is false.
+ * The places matching `query`, best first: the bundled cities' streets from
+ * the device, then the server's search over the whole country
+ * (useServerPlaces.ts). The device's list loads the first time the query is
+ * not empty; until then, and while it loads, `ready` is false.
  */
 export function usePlaceSearch(query: string, near?: LatLng | null) {
   const [places, setPlaces] = useState<PlaceIndex | null>(null);
@@ -39,9 +42,11 @@ export function usePlaceSearch(query: string, near?: LatLng | null) {
     };
   }, [wanted, places]);
 
+  const server = useServerPlaces(query, near);
   const results = useMemo(
-    () => (places ? searchPlaces(places, query, { near }) : []),
-    [places, query, near],
+    () =>
+      mergePlaces(places ? searchPlaces(places, query, { near }) : [], server),
+    [places, query, near, server],
   );
   return { ready: places !== null, results };
 }

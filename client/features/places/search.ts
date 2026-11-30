@@ -31,11 +31,14 @@ export type LandmarkKind = (typeof LANDMARK_KINDS)[number];
 export type Place = {
   /** Stable across loads: the city and the Hebrew name (and number). */
   id: string;
-  /** The city's id, or "" for a point outside them. */
+  /** A bundled city's id, or "" for a place from the server search or a
+   * point outside the cities. */
   city: string;
   lat: number;
   lng: number;
   name: { he: string; en: string; ar: string };
+  /** The town, for a place from the server search (GET /api/places). */
+  town?: { he: string; en: string; ar: string } | null;
   /** A street when absent: older recents have none. */
   kind?: "street" | "address" | "landmark" | "point";
   landmark?: LandmarkKind;
@@ -110,6 +113,12 @@ function isLandmarkKind(kind: string): kind is LandmarkKind {
 /** The place's name in this language, or in Hebrew when it has none. */
 export function placeName(place: Pick<Place, "name">, lang: Lang) {
   return place.name[lang] || place.name.he;
+}
+
+/** Where the place is, for the line under its name: its town or city. */
+export function placeTown(place: Pick<Place, "city" | "town">, lang: Lang) {
+  if (place.town) return place.town[lang] || place.town.he;
+  return place.city ? cityName(place.city, lang) : "";
 }
 
 /** The city's name in this language. */

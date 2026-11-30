@@ -1,6 +1,6 @@
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
-import { cityName, formatPoint, placeName, type Place } from "./search";
+import { formatPoint, placeName, placeTown, type Place } from "./search";
 import styles from "./places.module.css";
 
 /** Places to choose from: the name, and under it what and where it is. */
@@ -31,9 +31,9 @@ export function PlaceList({
   );
 }
 
-/** "תחנה · רמת גן", "32.07120, 34.81050 · גבעתיים", or the city. */
+/** "תחנה · רמת גן", "32.07120, 34.81050 · גבעתיים", or the town. */
 function placeDetail(place: Place) {
-  const city = place.city ? cityName(place.city, LANG) : "";
+  const city = placeTown(place, LANG);
   const what =
     place.kind === "point"
       ? // Named by what is there, or by the point itself.

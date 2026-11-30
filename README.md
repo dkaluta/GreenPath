@@ -120,6 +120,8 @@ before launch with `VITE_SHOW_DEMOS=false`; see
 5. [Adding a feature](docs/05-adding-a-feature.markdown): the pattern to copy
 6. [Shade routing](docs/06-shade-routing.markdown): the tree and shade data, and
    how routes are found
+7. [Shade routing for the whole country](docs/07-country-routing.markdown): the
+   plan for routes and search across Israel and Jerusalem
 
 ## Design
 

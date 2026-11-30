@@ -458,10 +458,14 @@ const he = {
     loading: "מחפשים את הצל…",
     outsideArea:
       "מסלולים מוצלים זמינים בינתיים בגבעתיים, ברמת גן, בעכו ובנתניה.",
+    outsideCountry: "מסלולים מוצלים זמינים בישראל ובירושלים.",
+    tooFar: "היעד רחוק מדי להליכה מנקודת היציאה. בחר/י/ו מאיפה יוצאים.",
     error: "לא הצלחנו למצוא מסלול. נסה/י/ו שוב.",
     retry: "נסה/י/ו שוב",
     pilotStart:
       "[אתה|את|אתם] מחוץ לערים שיש לנו בהן נתוני צל, אז ההליכה מתחילה במרכז גבעתיים.",
+    pilotStartCountry:
+      "[אתה|את|אתם] מחוץ לאזור שיש לנו בו נתוני צל, אז ההליכה מתחילה במרכז גבעתיים.",
     noDestination: "בחר/י/ו יעד במפה כדי לראות מסלולים.",
     example: "נסה/י/ו מסלול לדוגמה בגבעתיים",
     map: "מפת המסלולים",
@@ -977,10 +981,15 @@ const ar: Strings = {
     loading: "نبحث عن الظل…",
     outsideArea:
       "المسارات المظللة متاحة حاليًا في جفعاتايم ورمات غان وعكا ونتانيا.",
+    outsideCountry: "المسارات المظللة متاحة في إسرائيل والقدس.",
+    tooFar:
+      "الوجهة بعيدة جدًا عن نقطة الانطلاق للمشي. [اختر|اختاري|اختاروا] من أين [تنطلق|تنطلقين|تنطلقون].",
     error: "لم نتمكن من إيجاد مسار. حاول/ي/وا مرة أخرى.",
     retry: "حاول/ي/وا مرة أخرى",
     pilotStart:
       "أنت(م) خارج المدن التي لدينا فيها بيانات الظل، لذا يبدأ المشي من مركز جفعاتايم.",
+    pilotStartCountry:
+      "أنت(م) خارج المنطقة التي لدينا فيها بيانات الظل، لذا يبدأ المشي من مركز جفعاتايم.",
     noDestination: "[اختر|اختاري|اختاروا] وجهة على الخريطة لرؤية المسارات.",
     example: "جرّب/ي/وا مسارًا نموذجيًا في جفعاتايم",
     map: "خريطة المسارات",
@@ -1493,10 +1502,15 @@ const en: Strings = {
     loading: "Looking for shade…",
     outsideArea:
       "Shaded routes are available in Givatayim, Ramat Gan, Akko and Netanya for now.",
+    outsideCountry: "Shaded routes are available in Israel and Jerusalem.",
+    tooFar:
+      "That's too far to walk from where the walk starts. Choose where you're starting from.",
     error: "We couldn't find a route. Try again.",
     retry: "Try again",
     pilotStart:
       "You're outside the cities we have shade data for, so the walk starts in central Givatayim.",
+    pilotStartCountry:
+      "You're outside the area we have shade data for, so the walk starts in central Givatayim.",
     noDestination: "Pick a destination on the map to see routes.",
     example: "Try an example route in Givatayim",
     map: "Route map",

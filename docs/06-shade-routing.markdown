@@ -277,6 +277,15 @@ to a graph's gzipped size.
 - Points snap to the nearest graph node of their city within 300 m. A point
   outside every bundled city is an `outside_pilot_area` error (422), which the
   screens show, naming the cities that work.
+- A search reuses one set of working arrays per graph and clears only the nodes
+  it reached (`server/lib/routing/search.ts`), so its cost depends on the walk,
+  not on the size of the graph. On a test graph of 3.2 million nodes
+  (Jerusalem's, 20 times over), a 1 to 3 km route took 3.4 ms and a free walk
+  3.1 ms (median), against 9.5 ms and 58.5 ms when every search allocated arrays
+  the size of the graph. `server/lib/routing/packed.ts` writes and reads the
+  graph as one binary file of 32-bit integers, read as typed-array views with no
+  parsing, for the country-wide graph in
+  [7. Shade routing for the whole country](07-country-routing.markdown).
 - Answers are kept in memory per Worker instance (200 of them, keyed by the
   request rounded to about 10 m). The CPU per request fits the free plan's 10
   ms; if it ever stops fitting, the ways out are the paid plan, fewer variants,
@@ -362,6 +371,10 @@ plan. So:
   the easy way out.
 
 ### What to do for the big cities
+
+The plan that replaced this list, for the whole country, is in
+[7. Shade routing for the whole country](07-country-routing.markdown). The
+original list:
 
 In order, each step needed only when the one before stops being enough:
 
