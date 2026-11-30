@@ -1,4 +1,9 @@
 import {
+  collectionSchema,
+  type Collection,
+} from "@shared/schemas/verification";
+import { profileSchema, type Profile } from "@shared/schemas/profile";
+import {
   citiesResponseSchema,
   type CitiesResponse,
 } from "@shared/schemas/city";
@@ -55,4 +60,21 @@ export async function getRoutes(
   return routesResponseSchema.parse(
     await request("/api/routes", { method: "POST", body, signal }),
   );
+}
+
+/** GET /api/me: the signed-in person's username, made on the first call. */
+export async function getMe(): Promise<Profile> {
+  return profileSchema.parse(await request("/api/me"));
+}
+
+/** POST /api/me/username/reroll: a new generated username. */
+export async function rerollUsername(): Promise<Profile> {
+  return profileSchema.parse(
+    await request("/api/me/username/reroll", { method: "POST" }),
+  );
+}
+
+/** GET /api/collection: the species collected and the streets helped. */
+export async function getCollection(signal?: AbortSignal): Promise<Collection> {
+  return collectionSchema.parse(await request("/api/collection", { signal }));
 }

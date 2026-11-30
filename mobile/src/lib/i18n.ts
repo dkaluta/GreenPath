@@ -18,7 +18,7 @@ import { getLocales } from "expo-localization";
  * Changing it in Settings restarts the app, so these stay constant.
  */
 
-export type { Lang } from "@client/lib/i18n/languages";
+export { LANGUAGES, type Lang } from "@client/lib/i18n/languages";
 
 export const LANG: Lang = pickLanguage(
   null,

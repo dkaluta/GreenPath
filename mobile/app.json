@@ -8,16 +8,21 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "bundleIdentifier": "app.greenpath.mobile",
+      "bundleIdentifier": "il.org.greenpath.app",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "he",
         "NSLocationWhenInUseUsageDescription": "To find a shaded route from where you are, and guide you along it.",
         "UIBackgroundModes": ["location"]
-      }
+      },
+      "appleTeamId": "3W55472NF6",
+      "associatedDomains": [
+        "webcredentials:app.greenpath.workers.dev",
+        "applinks:app.greenpath.workers.dev"
+      ]
     },
     "android": {
-      "package": "app.greenpath.mobile"
+      "package": "il.org.greenpath.app"
     },
     "plugins": [
       "expo-router",

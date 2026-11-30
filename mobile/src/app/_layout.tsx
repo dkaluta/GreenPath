@@ -9,7 +9,10 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
+import { AuthProvider } from "@/lib/auth";
 import { directionReady, fixDirection } from "@/lib/direction";
+// Supabase Auth, and the token on every API call.
+import "@/lib/supabase";
 import { t } from "@/lib/i18n";
 import { brand } from "@/theme/colors";
 
@@ -25,32 +28,44 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={scheme === "dark" ? DarkTheme : DefaultTheme}>
-        <StatusBar style="auto" />
-        <Stack
-          screenOptions={{
-            headerTintColor: brand[scheme].tint,
-            headerBackButtonDisplayMode: "minimal",
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="route" options={{ title: "" }} />
-          <Stack.Screen
-            name="navigate"
-            options={{ headerShown: false, gestureEnabled: false }}
-          />
-          <Stack.Screen
-            name="walk"
-            options={{
-              title: t.screens.walk.title,
-              presentation: "formSheet",
-              sheetAllowedDetents: [0.55, 1],
-              sheetGrabberVisible: true,
-              headerShown: false,
+      <AuthProvider>
+        <ThemeProvider value={scheme === "dark" ? DarkTheme : DefaultTheme}>
+          <StatusBar style="auto" />
+          <Stack
+            screenOptions={{
+              headerTintColor: brand[scheme].tint,
+              headerBackButtonDisplayMode: "minimal",
             }}
-          />
-        </Stack>
-      </ThemeProvider>
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="route" options={{ title: "" }} />
+            <Stack.Screen
+              name="navigate"
+              options={{ headerShown: false, gestureEnabled: false }}
+            />
+            <Stack.Screen
+              name="signin"
+              options={{
+                title: t.auth.title,
+                presentation: "formSheet",
+                sheetAllowedDetents: [0.8, 1],
+                sheetGrabberVisible: true,
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="walk"
+              options={{
+                title: t.screens.walk.title,
+                presentation: "formSheet",
+                sheetAllowedDetents: [0.55, 1],
+                sheetGrabberVisible: true,
+                headerShown: false,
+              }}
+            />
+          </Stack>
+        </ThemeProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

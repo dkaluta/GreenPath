@@ -3,6 +3,7 @@ import type { ApiError } from "@shared/index";
 import type { AppEnv } from "./env";
 import { fail } from "./lib/errors";
 import { requireAuth } from "./middleware/auth";
+import { appleAppSite } from "./routes/appleAppSite";
 import { cities } from "./routes/cities";
 import { collection } from "./routes/collection";
 import { events } from "./routes/events";
@@ -29,6 +30,8 @@ const app = new Hono<AppEnv>();
 // in the order you register them, and that order is what makes these public.
 // ---------------------------------------------------------------------------
 app.route("/api/health", health);
+// The phone app's link to this site: passkeys and the emailed sign-in link.
+app.route("/.well-known/apple-app-site-association", appleAppSite);
 // Shade routing and trees: public, so planning a walk needs no account.
 app.route("/api/routes", routes);
 app.route("/api/trees", trees);

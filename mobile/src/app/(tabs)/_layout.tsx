@@ -17,6 +17,12 @@ export default function TabsLayout() {
           sf={{ default: "map", selected: "map.fill" }}
         />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="collection">
+        <NativeTabs.Trigger.Label>{t.nav.collection}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: "leaf", selected: "leaf.fill" }}
+        />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="search" role="search">
         <NativeTabs.Trigger.Label>{t.home.search}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
