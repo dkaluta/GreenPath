@@ -34,6 +34,7 @@ import { StartPicker, type Start } from "../../features/places/StartPicker";
 import { HillsChoice } from "../../features/routes/HillsChoice";
 import { useHills } from "../../features/routes/hills";
 import { useOrigin, useRoutes } from "../../features/routes/hooks";
+import type { NavigationState } from "../../features/routes/navigation";
 import { routeLines } from "../../features/routes/lines";
 import { mayNavigate, shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
@@ -286,7 +287,12 @@ export default function RouteChoicePage() {
                 size="lg"
                 className={styles.primary}
                 onClick={() =>
-                  navigate("/navigate", { state: { route: selected } })
+                  navigate("/navigate", {
+                    state: {
+                      route: selected,
+                      request: request ?? undefined,
+                    } satisfies NavigationState,
+                  })
                 }
               >
                 {walk ? t.route.goLoop : t.route.go}
