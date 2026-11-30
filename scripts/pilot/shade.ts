@@ -424,6 +424,18 @@ export class DemGrid {
   }
 }
 
+/** Whether GLO-30 has a file for the cell (it has none for open sea). */
+async function demCellExists(name: string) {
+  return withRetries(`GLO-30 ${name}`, async () => {
+    const response = await fetch(`${DEM_BASE}/${name}/${name}.tif`, {
+      method: "HEAD",
+    });
+    if (response.status === 404 || response.status === 403) return false;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return true;
+  });
+}
+
 function demCellName(lng: number, lat: number) {
   const ns = lat >= 0 ? "N" : "S";
   const ew = lng >= 0 ? "E" : "W";
@@ -487,6 +499,8 @@ export async function loadDem(area: Box, cacheDir: string): Promise<DemGrid> {
           ),
         };
       } else {
+        // GLO-30 has no file for a cell that is all sea: leave it empty.
+        if (!(await demCellExists(name))) continue;
         console.log(`Reading Copernicus GLO-30 cell ${name}...`);
         window = await withRetries(`GLO-30 ${name}`, async () => {
           const tiff = await fromUrl(`${DEM_BASE}/${name}/${name}.tif`);
