@@ -164,7 +164,9 @@ export default function RouteScreen() {
         lines={lines}
         markers={markers}
         fit={fit}
-        padding={{ top: insets.top, bottom: sheetHeight }}
+        // The cards' height, whatever the sheet's: as in Apple Maps, the
+        // map stays still while the sheet moves.
+        padding={{ top: insets.top, bottom: SHEET_LOW }}
         callouts={callouts}
         onCalloutPress={(id) => {
           void Haptics.selectionAsync();

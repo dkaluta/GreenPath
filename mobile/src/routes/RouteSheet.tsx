@@ -57,11 +57,14 @@ import { brand } from "@/theme/colors";
  * SwiftUI through @expo/ui.
  */
 
-/** The sheet's lowest height, in points. The map keeps this much clear. */
+/** The sheet's height with the route cards, where it opens, in points. */
 export const SHEET_LOW = 430;
+/** Pulled down, only the title row shows, as in Apple Maps. */
+const SHEET_MIN = 104;
 
 const LOW: PresentationDetent = { height: SHEET_LOW };
-const DETENTS: PresentationDetent[] = [LOW, "medium", "large"];
+const MIN: PresentationDetent = { height: SHEET_MIN };
+const DETENTS: PresentationDetent[] = [MIN, LOW, "large"];
 const GREEN = brand.light.leaf;
 
 export type SheetState =
@@ -136,7 +139,7 @@ export function RouteSheet({
             }),
             presentationBackgroundInteraction({
               type: "enabledUpThrough",
-              detent: "medium",
+              detent: LOW,
             }),
             onGeometryChange((frame) => onTopChange?.(frame.y)),
             presentationDragIndicator("visible"),
@@ -157,10 +160,21 @@ export function RouteSheet({
           ) : (
             <VStack
               spacing={14}
-              modifiers={[padding({ horizontal: 16, top: 18 })]}
+              modifiers={[
+                padding({ horizontal: 16, top: 18 }),
+                // Pinned to the top: pulled down, the sheet shows the title
+                // row, and the buttons above follow the sheet's own edge.
+                frame({
+                  maxWidth: Infinity,
+                  minHeight: 0,
+                  maxHeight: Infinity,
+                  alignment: "top",
+                }),
+              ]}
             >
               <Header
                 title={title}
+                chip={option ? t.route.names[option.name] : undefined}
                 start={
                   onShare ? (
                     <RoundButton
@@ -239,10 +253,13 @@ export function RouteSheet({
 
 function Header({
   title,
+  chip,
   start,
   onClose,
 }: {
   title: string;
+  /** The chosen route's name, as Apple Maps shows "Avoid Tolls". */
+  chip?: string;
   start?: ReactNode;
   onClose: () => void;
 }) {
@@ -250,14 +267,28 @@ function Header({
     <HStack>
       {start ?? <Spacer minLength={44} />}
       <Spacer />
-      <Text
-        modifiers={[
-          font({ textStyle: "headline", weight: "bold" }),
-          lineLimit(1),
-        ]}
-      >
-        {title}
-      </Text>
+      <VStack spacing={4}>
+        <Text
+          modifiers={[
+            font({ textStyle: "headline", weight: "bold" }),
+            lineLimit(1),
+          ]}
+        >
+          {title}
+        </Text>
+        {chip ? (
+          <Text
+            modifiers={[
+              font({ textStyle: "subheadline", weight: "semibold" }),
+              foregroundStyle("white"),
+              padding({ horizontal: 10, vertical: 2 }),
+              background(GREEN, shapes.capsule()),
+            ]}
+          >
+            {chip}
+          </Text>
+        ) : null}
+      </VStack>
       <Spacer />
       <RoundButton icon="xmark" label={t.map.sheetClose} onPress={onClose} />
     </HStack>

@@ -5,6 +5,7 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   type SharedValue,
 } from "react-native-reanimated";
 
@@ -15,12 +16,21 @@ import Animated, {
  * frame of the drag; Reanimated draws it on the UI thread, with no render.
  */
 
+/** Further than a drag moves the sheet in one frame, in points. */
+const JUMP = 24;
+/** Close to the sheet's own settling animation. */
+const SHEET_SPRING = { duration: 450, dampingRatio: 1 };
+
 /** The sheet's top edge, in points from the top of the screen. */
 export function useSheetTop(lowHeight: number) {
   const { height } = useWindowDimensions();
   const top = useSharedValue(height - lowHeight);
   const onTopChange = (y: number) => {
-    top.value = y;
+    // A drag reports each frame, a few points apart: follow the finger.
+    // Once released, iOS reports only where the sheet will settle and
+    // animates it there; glide along with it rather than jump.
+    top.value =
+      Math.abs(y - top.value) > JUMP ? withSpring(y, SHEET_SPRING) : y;
   };
   return { top, onTopChange };
 }

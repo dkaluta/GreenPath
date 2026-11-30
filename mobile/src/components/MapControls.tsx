@@ -82,7 +82,9 @@ export function MapControls({
       ]}
     >
       {/* One SwiftUI column, so every button sits in the same slot. */}
-      <Host style={{ width: SLOT.width, height }}>
+      {/* No safe area: riding on a full-height sheet, the capsule passes
+          under the status bar, and SwiftUI would push its icons down. */}
+      <Host ignoreSafeArea="all" style={{ width: SLOT.width, height }}>
         <VStack spacing={0}>
           <Menu
             label={
