@@ -96,6 +96,10 @@ export function HomeSheet({
   onTopChange?: (y: number) => void;
 }) {
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
+  const low =
+    typeof detent === "object" &&
+    "height" in detent &&
+    detent.height === HOME_SHEET_LOW;
   const secondary = foregroundStyle({
     type: "hierarchical",
     style: "secondary",
@@ -131,7 +135,7 @@ export function HomeSheet({
         >
           {/* Back at the search bar, the list starts again from the top, as
               Apple Maps' does: a scroll from full height stays out. */}
-          <ScrollView key={detent === LOW ? "low" : "up"}>
+          <ScrollView key={low ? "low" : "up"}>
             <VStack
               alignment="leading"
               spacing={22}
@@ -173,84 +177,98 @@ export function HomeSheet({
                 </Button>
               </HStack>
 
-              {/* Shortcuts, as Apple Maps' row of places. */}
-              <HStack spacing={18}>
-                <Shortcut
-                  icon="figure.walk"
-                  label={t.actions.freeWalk}
-                  onPress={() => onLeave({ to: "walk" })}
-                />
-                <Shortcut
-                  icon="leaf.fill"
-                  label={t.actions.myCollection}
-                  onPress={() => onLeave({ to: "collection" })}
-                />
-                <Spacer />
-              </HStack>
+              {/* At the search bar alone, nothing else peeks out below it. */}
+              {low ? null : (
+                <>
+                  {/* Shortcuts, as Apple Maps' row of places. */}
+                  <HStack spacing={18}>
+                    <Shortcut
+                      icon="figure.walk"
+                      label={t.actions.freeWalk}
+                      onPress={() => onLeave({ to: "walk" })}
+                    />
+                    <Shortcut
+                      icon="leaf.fill"
+                      label={t.actions.myCollection}
+                      onPress={() => onLeave({ to: "collection" })}
+                    />
+                    <Spacer />
+                  </HStack>
 
-              <VStack alignment="leading" spacing={10}>
-                <Text
-                  modifiers={[font({ textStyle: "title2", weight: "bold" })]}
-                >
-                  {t.home.recents}
-                </Text>
-                {recents.length === 0 ? (
-                  <Text modifiers={[secondary]}>{t.home.recentsEmpty}</Text>
-                ) : (
-                  <VStack spacing={0} modifiers={[card]}>
-                    {recents.map((place) => (
-                      <HStack
-                        key={place.id}
-                        spacing={12}
-                        modifiers={[
-                          padding({ horizontal: 14, vertical: 12 }),
-                          frame({ maxWidth: Infinity, alignment: "leading" }),
-                          onTapGesture(() => onLeave({ to: "place", place })),
-                        ]}
-                      >
-                        <Image
-                          systemName="mappin.circle.fill"
-                          size={34}
-                          color="#FF375F"
-                        />
-                        <VStack alignment="leading" spacing={2}>
-                          <Text
+                  <VStack alignment="leading" spacing={10}>
+                    <Text
+                      modifiers={[
+                        font({ textStyle: "title2", weight: "bold" }),
+                      ]}
+                    >
+                      {t.home.recents}
+                    </Text>
+                    {recents.length === 0 ? (
+                      <Text modifiers={[secondary]}>{t.home.recentsEmpty}</Text>
+                    ) : (
+                      <VStack spacing={0} modifiers={[card]}>
+                        {recents.map((place) => (
+                          <HStack
+                            key={place.id}
+                            spacing={12}
                             modifiers={[
-                              font({ weight: "semibold" }),
-                              lineLimit(1),
+                              padding({ horizontal: 14, vertical: 12 }),
+                              frame({
+                                maxWidth: Infinity,
+                                alignment: "leading",
+                              }),
+                              onTapGesture(() =>
+                                onLeave({ to: "place", place }),
+                              ),
                             ]}
                           >
-                            {placeName(place, LANG)}
-                          </Text>
-                          <Text
-                            modifiers={[
-                              secondary,
-                              font({ textStyle: "subheadline" }),
-                            ]}
-                          >
-                            {cityName(place.city, LANG)}
-                          </Text>
-                        </VStack>
-                        <Spacer />
-                      </HStack>
-                    ))}
+                            <Image
+                              systemName="mappin.circle.fill"
+                              size={34}
+                              color="#FF375F"
+                            />
+                            <VStack alignment="leading" spacing={2}>
+                              <Text
+                                modifiers={[
+                                  font({ weight: "semibold" }),
+                                  lineLimit(1),
+                                ]}
+                              >
+                                {placeName(place, LANG)}
+                              </Text>
+                              <Text
+                                modifiers={[
+                                  secondary,
+                                  font({ textStyle: "subheadline" }),
+                                ]}
+                              >
+                                {cityName(place.city, LANG)}
+                              </Text>
+                            </VStack>
+                            <Spacer />
+                          </HStack>
+                        ))}
+                      </VStack>
+                    )}
                   </VStack>
-                )}
-              </VStack>
 
-              {/* The map's credits, at the very bottom, as in Apple Maps. */}
-              <HStack modifiers={[onTapGesture(showMapCredits)]}>
-                <Spacer />
-                <Text modifiers={[secondary, font({ textStyle: "footnote" })]}>
-                  {"© OpenStreetMap · OpenMapTiles · OpenFreeMap"}
-                </Text>
-                <Image
-                  systemName="chevron.forward"
-                  size={11}
-                  color="secondary"
-                />
-                <Spacer />
-              </HStack>
+                  {/* The map's credits, at the very bottom, as in Apple Maps. */}
+                  <HStack modifiers={[onTapGesture(showMapCredits)]}>
+                    <Spacer />
+                    <Text
+                      modifiers={[secondary, font({ textStyle: "footnote" })]}
+                    >
+                      {"© OpenStreetMap · OpenMapTiles · OpenFreeMap"}
+                    </Text>
+                    <Image
+                      systemName="chevron.forward"
+                      size={11}
+                      color="secondary"
+                    />
+                    <Spacer />
+                  </HStack>
+                </>
+              )}
             </VStack>
           </ScrollView>
         </Group>

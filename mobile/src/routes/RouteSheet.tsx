@@ -60,7 +60,7 @@ import { brand } from "@/theme/colors";
 /** The sheet's height with the route cards, where it opens, in points. */
 export const SHEET_LOW = 430;
 /** Pulled down, only the title row shows, as in Apple Maps. */
-const SHEET_MIN = 104;
+const SHEET_MIN = 90;
 
 const LOW: PresentationDetent = { height: SHEET_LOW };
 const MIN: PresentationDetent = { height: SHEET_MIN };
