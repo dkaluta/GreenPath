@@ -114,6 +114,10 @@ export function RouteSheet({
 }) {
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   const [details, setDetails] = useState(false);
+  const folded =
+    typeof detent === "object" &&
+    "height" in detent &&
+    detent.height === SHEET_MIN;
   const changeDetent = (next: PresentationDetent) => {
     setDetent(next);
     onDetentChange?.(next);
@@ -186,61 +190,76 @@ export function RouteSheet({
                 }
                 onClose={onClose}
               />
-              <EndsCard ends={ends} />
-              {state.kind === "loading" ? (
-                <VStack
-                  spacing={10}
-                  modifiers={[frame({ maxWidth: Infinity, minHeight: 150 })]}
-                >
-                  <ProgressView />
-                  <Text
-                    modifiers={[
-                      foregroundStyle({
-                        type: "hierarchical",
-                        style: "secondary",
-                      }),
-                    ]}
-                  >
-                    {state.text}
-                  </Text>
-                </VStack>
-              ) : state.kind === "error" ? (
-                <ContentUnavailableView
-                  title={state.text}
-                  systemImage="sun.max"
-                  actions={
-                    state.onRetry ? (
-                      <Button label={t.route.retry} onPress={state.onRetry} />
-                    ) : undefined
-                  }
-                />
-              ) : (
-                <TabView
-                  selection={state.selected?.id}
-                  onSelectionChange={(id) => {
-                    const next = state.options.find((o) => o.route.id === id);
-                    if (next) state.onChoose(next.route);
-                  }}
-                  modifiers={[
-                    tabViewStyle({ type: "page", indexDisplayMode: "always" }),
-                    indexViewStyle({ backgroundDisplayMode: "always" }),
-                    frame({ height: 214 }),
-                  ]}
-                >
-                  {state.options.map((o) => (
-                    <TabView.Tab key={o.route.id} value={o.route.id}>
-                      <RouteCard
-                        option={o}
-                        free={free}
-                        onGo={onGo}
-                        onOpen={() => {
-                          setDetails(true);
-                          changeDetent("large");
-                        }}
-                      />
-                    </TabView.Tab>
-                  ))}
-                </TabView>
+              {/* Folded, only the title row, as Apple Maps' directions. */}
+              {folded ? null : (
+                <>
+                  <EndsCard ends={ends} />
+                  {state.kind === "loading" ? (
+                    <VStack
+                      spacing={10}
+                      modifiers={[
+                        frame({ maxWidth: Infinity, minHeight: 150 }),
+                      ]}
+                    >
+                      <ProgressView />
+                      <Text
+                        modifiers={[
+                          foregroundStyle({
+                            type: "hierarchical",
+                            style: "secondary",
+                          }),
+                        ]}
+                      >
+                        {state.text}
+                      </Text>
+                    </VStack>
+                  ) : state.kind === "error" ? (
+                    <ContentUnavailableView
+                      title={state.text}
+                      systemImage="sun.max"
+                      actions={
+                        state.onRetry ? (
+                          <Button
+                            label={t.route.retry}
+                            onPress={state.onRetry}
+                          />
+                        ) : undefined
+                      }
+                    />
+                  ) : (
+                    <TabView
+                      selection={state.selected?.id}
+                      onSelectionChange={(id) => {
+                        const next = state.options.find(
+                          (o) => o.route.id === id,
+                        );
+                        if (next) state.onChoose(next.route);
+                      }}
+                      modifiers={[
+                        tabViewStyle({
+                          type: "page",
+                          indexDisplayMode: "always",
+                        }),
+                        indexViewStyle({ backgroundDisplayMode: "always" }),
+                        frame({ height: 214 }),
+                      ]}
+                    >
+                      {state.options.map((o) => (
+                        <TabView.Tab key={o.route.id} value={o.route.id}>
+                          <RouteCard
+                            option={o}
+                            free={free}
+                            onGo={onGo}
+                            onOpen={() => {
+                              setDetails(true);
+                              changeDetent("large");
+                            }}
+                          />
+                        </TabView.Tab>
+                      ))}
+                    </TabView>
+                  )}
+                </>
               )}
               <Spacer />
             </VStack>

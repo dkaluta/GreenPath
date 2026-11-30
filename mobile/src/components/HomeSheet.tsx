@@ -129,7 +129,9 @@ export function HomeSheet({
             tint(GREEN),
           ]}
         >
-          <ScrollView>
+          {/* Back at the search bar, the list starts again from the top, as
+              Apple Maps' does: a scroll from full height stays out. */}
+          <ScrollView key={detent === LOW ? "low" : "up"}>
             <VStack
               alignment="leading"
               spacing={22}
