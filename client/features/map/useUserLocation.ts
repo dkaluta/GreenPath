@@ -6,6 +6,8 @@ export type UserLocation = {
   position: LngLat | null;
   /** Accuracy in metres, when known. */
   accuracy: number | null;
+  /** When the browser took the position, in milliseconds since 1970. */
+  timestamp: number | null;
   /** "denied" when the person said no, "unavailable" for anything else. */
   error: "denied" | "unavailable" | null;
   /** Asks the browser for the location and keeps following it. */
@@ -22,6 +24,7 @@ export type UserLocation = {
 export function useUserLocation({ auto = true } = {}): UserLocation {
   const [position, setPosition] = useState<LngLat | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
+  const [timestamp, setTimestamp] = useState<number | null>(null);
   const [error, setError] = useState<UserLocation["error"]>(null);
   const watchId = useRef<number | null>(null);
 
@@ -36,6 +39,7 @@ export function useUserLocation({ auto = true } = {}): UserLocation {
       (pos) => {
         setPosition([pos.coords.longitude, pos.coords.latitude]);
         setAccuracy(pos.coords.accuracy);
+        setTimestamp(pos.timestamp);
         setError(null);
       },
       (err) => {
@@ -75,5 +79,5 @@ export function useUserLocation({ auto = true } = {}): UserLocation {
     [],
   );
 
-  return { position, accuracy, error, start };
+  return { position, accuracy, timestamp, error, start };
 }

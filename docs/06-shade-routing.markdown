@@ -164,10 +164,27 @@ The destination search's street list comes from the same OSM download:
 npm run pilot:places
 ```
 
-It writes `client/features/places/places.json`, with one point per street name
-in each bundled city, in Hebrew, English and Arabic where OSM has them. The
-browser loads it the first time someone types, and searches on the device, so
-nothing typed leaves it. Run it again after building or adding a city.
+It writes `client/features/places/places.json`, with, for each bundled city:
+
+- one point per street name, in Hebrew, English and Arabic where OSM has them;
+- every OSM house number (`addr:street` and `addr:housenumber`). A number the
+  map lacks is placed between its neighbours on the same side of the street,
+  when they are at most 20 apart;
+- landmarks: named stations, malls, the city hall, squares, parks, schools,
+  museums and the like, and the few in `scripts/pilot/landmarks.json` that OSM
+  lacks or keeps outside the city. Each of those is placed where two streets
+  meet.
+
+Addresses and landmarks come from Overpass on the first run and are cached as
+`places-osm.json` next to the city's `osm.json`. Coordinates typed into the
+search ("32.0712, 34.8105") go to that point, named by the house or landmark
+there.
+
+The browser loads the file the first time someone types (about 140 KB
+compressed), and searches on the device, so nothing typed leaves it. Run it
+again after building or adding a city. OSM's house numbers are sparse in places
+(Akko has few), so this is a stopgap until search moves to a server geocoder for
+the whole country.
 
 ### Shade score per street piece
 

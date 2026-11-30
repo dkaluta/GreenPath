@@ -1,10 +1,12 @@
 import {
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
+  type Ref,
 } from "react";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
@@ -40,6 +42,21 @@ export type MapScreenProps = {
   fit?: readonly LngLat[];
   /** Says which line was tapped, by its id. */
   onLineClick?: (id: string) => void;
+  /**
+   * The location dot. Leave out for the person's own location (shown once
+   * they press "my location"); a screen that follows them passes its own.
+   */
+  userLocation?: LngLat | null;
+  /** The map keeps this point in view, moving whenever it changes. */
+  follow?: LngLat | null;
+  /**
+   * Phones: a card across the top of the map in place of the back and menu
+   * buttons, such as the next turn while navigating. Desktop: above the
+   * panel's content.
+   */
+  banner?: ReactNode;
+  /** The map, for what the props do not cover (for example a snapshot). */
+  mapRef?: Ref<Pick<MapHandle, "snapshot" | "printSnapshot">>;
   children: ReactNode;
 };
 
@@ -69,6 +86,10 @@ export function MapScreen({
   markers,
   fit,
   onLineClick,
+  userLocation,
+  follow,
+  banner,
+  mapRef: outerMapRef,
   children,
 }: MapScreenProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -77,6 +98,15 @@ export function MapScreen({
   const goBack = useBack(back || "/");
   const { position, locate } = useLocate(mapRef);
   const [expanded, setExpanded] = useState(startExpanded);
+  useImperativeHandle(
+    outerMapRef,
+    () => ({
+      snapshot: () => mapRef.current?.snapshot() ?? null,
+      printSnapshot: async (options) =>
+        (await mapRef.current?.printSnapshot(options)) ?? null,
+    }),
+    [],
+  );
 
   // Show the whole of `fit` whenever its points change (by value).
   const fitKey = fit?.map((point) => point.join(",")).join(";") ?? "";
@@ -88,6 +118,12 @@ export function MapScreen({
     const points = latestFit.current;
     if (points && points.length > 0) mapRef.current?.fitTo([...points]);
   }, [fitKey, isDesktop]);
+
+  const [followLng, followLat] = follow ?? [];
+  useEffect(() => {
+    if (followLng === undefined || followLat === undefined) return;
+    mapRef.current?.flyTo([followLng, followLat]);
+  }, [followLng, followLat]);
 
   const backButton =
     back === false ? null : (
@@ -127,13 +163,13 @@ export function MapScreen({
       lines={lines}
       markers={markers}
       onLineClick={onLineClick}
-      userLocation={position}
+      userLocation={userLocation === undefined ? position : userLocation}
       attribution={isDesktop ? "end" : "start"}
       insets={
         isDesktop
           ? { start: PANEL_INSET, top: 16, bottom: 16 }
           : {
-              top: 80,
+              top: banner ? 160 : 80,
               bottom: Math.round(window.innerHeight * (expanded ? 0.6 : 0.45)),
             }
       }
@@ -163,7 +199,10 @@ export function MapScreen({
                 {title}
               </h1>
             </header>
-            <div className={styles.panelBody}>{children}</div>
+            <div className={styles.panelBody}>
+              {banner}
+              {children}
+            </div>
           </main>
           <MapControls mapRef={mapRef} onLocate={locate} />
         </div>
@@ -175,8 +214,12 @@ export function MapScreen({
     <main className={styles.phone}>
       {map}
       <div className={styles.phoneTop}>
-        {backButton ?? <span />}
-        {menuButton}
+        {banner ?? (
+          <>
+            {backButton ?? <span />}
+            {menuButton}
+          </>
+        )}
       </div>
       <BottomSheet
         title={title}

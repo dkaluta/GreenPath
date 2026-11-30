@@ -1,8 +1,9 @@
 import { LANG } from "../../lib/config";
-import { cityName, placeName, type Place } from "./search";
+import { t } from "../../lib/i18n";
+import { cityName, formatPoint, placeName, type Place } from "./search";
 import styles from "./places.module.css";
 
-/** Streets to choose from: the name, and the city under it. */
+/** Places to choose from: the name, and under it what and where it is. */
 export function PlaceList({
   places,
   onPick,
@@ -22,10 +23,26 @@ export function PlaceList({
             <span className={styles.name} dir="auto">
               {placeName(place, LANG)}
             </span>
-            <span className={styles.city}>{cityName(place.city, LANG)}</span>
+            <span className={styles.city}>{placeDetail(place)}</span>
           </button>
         </li>
       ))}
     </ul>
   );
+}
+
+/** "תחנה · רמת גן", "32.07120, 34.81050 · גבעתיים", or the city. */
+function placeDetail(place: Place) {
+  const city = place.city ? cityName(place.city, LANG) : "";
+  const what =
+    place.kind === "point"
+      ? // Named by what is there, or by the point itself.
+        place.name.he === formatPoint(place)
+        ? ""
+        : // Left to right, also among Hebrew or Arabic.
+          `\u2066${formatPoint(place)}\u2069`
+      : place.landmark
+        ? t.places.kinds[place.landmark]
+        : "";
+  return [what, city].filter(Boolean).join(" · ");
 }
