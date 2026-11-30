@@ -4,9 +4,10 @@ import {
   type Direction,
   type Lang,
 } from "@client/lib/i18n/languages";
-import { DEFAULT_ADDRESS, resolveStrings } from "@client/lib/i18n/address";
+import { resolveStrings } from "@client/lib/i18n/address";
 import { STRINGS } from "@client/lib/i18n/strings";
 import { getLocales } from "expo-localization";
+import { ADDRESS } from "./address";
 
 /*
  * The app's language and words. The words are the web app's
@@ -30,11 +31,10 @@ export const DIRECTION: Direction = LANGUAGES[LANG].dir;
 
 /**
  * The words in the current language: t.nav.map, t.route.go. The Hebrew and
- * Arabic strings are written with gender markers ("חפש/י/ו"); the phone
- * speaks in the plural, the web app's default, until it has the web's
- * choice of address.
+ * Arabic strings are written with gender markers ("חפש/י/ו"), resolved in
+ * the person's chosen form of address (./address.ts).
  */
-export const t = resolveStrings(STRINGS[LANG], LANG, DEFAULT_ADDRESS);
+export const t = resolveStrings(STRINGS[LANG], LANG, ADDRESS);
 
 /** Fills "{name}" placeholders: fill("{count} trees", { count: 3 }). */
 export function fill(

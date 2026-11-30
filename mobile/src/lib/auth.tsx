@@ -11,7 +11,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getMe, rerollUsername, API_URL } from "./api";
+import { ADDRESS, setAddress } from "./address";
+import { getMe, rerollUsername, saveAddress, API_URL } from "./api";
 import * as passkeys from "./passkeys";
 import { supabase, SUPABASE_ENABLED } from "./supabase";
 
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ([me, list]) => {
         if (!current) return;
         setProfile(me);
+        syncAddress(me);
         setPasskeyCount(list.data?.length ?? 0);
       },
       () => {},
@@ -173,5 +175,20 @@ async function takeSessionFromLink(url: string) {
   const refresh_token = params.get("refresh_token");
   if (access_token && refresh_token) {
     await supabase.auth.setSession({ access_token, refresh_token });
+  }
+}
+
+/**
+ * The form of address lives on this phone and, once signed in, with the
+ * profile, as on the web. A choice saved with the profile wins (the app
+ * restarts in that form); one made here before signing in is saved to it.
+ */
+function syncAddress(profile: Profile) {
+  if (profile.address) {
+    if (profile.address !== ADDRESS) setAddress(profile.address);
+  } else if (ADDRESS !== "plural") {
+    saveAddress(ADDRESS).catch((error: unknown) =>
+      console.error("Could not save the address:", error),
+    );
   }
 }

@@ -1,4 +1,12 @@
-import { Button, Divider, Host, Image, Menu, VStack } from "@expo/ui/swift-ui";
+import {
+  Button,
+  Divider,
+  Host,
+  Image,
+  Menu,
+  Section,
+  VStack,
+} from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
@@ -17,7 +25,10 @@ import {
   useColorScheme,
   type ViewStyle,
 } from "react-native";
-import { t } from "@/lib/i18n";
+import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
+import { saveAddress } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { LANG, t } from "@/lib/i18n";
 import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
 import { brand, colors } from "@/theme/colors";
 
@@ -66,6 +77,20 @@ export function MapControls({
   style?: ViewStyle;
 }) {
   const [theme, setThemeState] = useState(readTheme);
+  const { session } = useAuth();
+
+  // Saved with the profile first, as on the web: the app then restarts in
+  // the new form.
+  async function chooseAddress(address: Address) {
+    if (address === ADDRESS) return;
+    void Haptics.selectionAsync();
+    if (session) {
+      await saveAddress(address).catch((error: unknown) =>
+        console.error("Could not save the address:", error),
+      );
+    }
+    setAddress(address);
+  }
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const slot = frame(SLOT);
   const rows = 1 + (onLocate ? 1 : 0) + (credits ? 1 : 0);
@@ -97,18 +122,33 @@ export function MapControls({
             }
             modifiers={[accessibilityLabel(t.theme.label)]}
           >
-            {THEMES.map((option) => (
-              <Button
-                key={option.value}
-                label={option.label}
-                systemImage={option.value === theme ? "checkmark" : undefined}
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  setTheme(option.value);
-                  setThemeState(option.value);
-                }}
-              />
-            ))}
+            <Section title={t.theme.label}>
+              {THEMES.map((option) => (
+                <Button
+                  key={option.value}
+                  label={option.label}
+                  systemImage={option.value === theme ? "checkmark" : undefined}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    setTheme(option.value);
+                    setThemeState(option.value);
+                  }}
+                />
+              ))}
+            </Section>
+            {/* Hebrew and Arabic only: English has no such forms. */}
+            {LANG === "en" ? null : (
+              <Section title={t.address.label}>
+                {ADDRESSES.map((address) => (
+                  <Button
+                    key={address}
+                    label={t.address[address]}
+                    systemImage={address === ADDRESS ? "checkmark" : undefined}
+                    onPress={() => void chooseAddress(address)}
+                  />
+                ))}
+              </Section>
+            )}
           </Menu>
           {onLocate ? (
             <Divider modifiers={[padding({ horizontal: 12 })]} />

@@ -2,7 +2,11 @@ import {
   collectionSchema,
   type Collection,
 } from "@shared/schemas/verification";
-import { profileSchema, type Profile } from "@shared/schemas/profile";
+import {
+  profileSchema,
+  type Address,
+  type Profile,
+} from "@shared/schemas/profile";
 import {
   placesResponseSchema,
   type PlacesResponse,
@@ -79,6 +83,11 @@ export async function getPlaces(
 /** GET /api/me: the signed-in person's username, made on the first call. */
 export async function getMe(): Promise<Profile> {
   return profileSchema.parse(await request("/api/me"));
+}
+
+/** PATCH /api/me: how the app addresses the person, kept with the profile. */
+export async function saveAddress(address: Address): Promise<void> {
+  await request("/api/me", { method: "PATCH", body: { address } });
 }
 
 /** POST /api/me/username/reroll: a new generated username. */
