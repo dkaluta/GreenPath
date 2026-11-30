@@ -181,7 +181,10 @@ function Navigation({ state }: { state: NavigationState }) {
       <div className={styles.instruction}>
         {/* Only the instruction is announced, not every metre of the count. */}
         <p className={styles.turn} aria-live="polite">
-          {formatStep(step)}
+          {step.kind === "arrive" && !progress.arrived
+            ? // On the last stretch: where it ends, not "you have arrived".
+              t.screens.navigate.ahead[step.loop ? "start" : "destination"]
+            : formatStep(step)}
         </p>
         {progress.arrived || progress.toStep < 5 ? null : (
           <p className={styles.countdown}>
