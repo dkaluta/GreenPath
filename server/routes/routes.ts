@@ -1,5 +1,7 @@
 import {
+  MAX_WALK_KM,
   routeRequestSchema,
+  straightKm,
   type LatLng,
   type RouteRequest,
   type RoutesResponse,
@@ -83,6 +85,16 @@ export const routes = new Hono<AppEnv>().post(
   validate("json", routeRequestSchema),
   async (c) => {
     const request = c.req.valid("json");
+    if (
+      request.kind === "destination" &&
+      straightKm(request.from, request.to) > MAX_WALK_KM
+    )
+      return fail(
+        c,
+        422,
+        "too_far",
+        `The destination is more than ${MAX_WALK_KM} km from the start.`,
+      );
     const headers = { "X-Data-Sources": encodeURI(DATA_SOURCES) };
     const key = cacheKey(request);
     const hit = cache.get(key);

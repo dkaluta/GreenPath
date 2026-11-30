@@ -144,7 +144,11 @@ export default function RouteChoicePage() {
           <Spinner /> {t.route.loading}
         </p>
       ) : query.isError ? (
-        isOutside(query.error) ? (
+        isCode(query.error, "too_far") ? (
+          <p className={styles.error} role="alert">
+            {t.route.tooFar}
+          </p>
+        ) : isOutside(query.error) ? (
           <p className={styles.error} role="alert">
             {country ? t.route.outsideCountry : t.route.outsideArea}
           </p>
@@ -238,6 +242,10 @@ function RouteOption({
 function walkLength(walk: WalkTarget) {
   const { number, unit } = formatWalkValue(walk.unit, walk.value);
   return `${number} ${unit}`;
+}
+
+function isCode(error: Error, code: string) {
+  return error instanceof ApiRequestError && error.code === code;
 }
 
 function isOutside(error: Error) {

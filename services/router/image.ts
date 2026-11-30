@@ -17,7 +17,13 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const from = process.argv[2];
 if (!from)
   throw new Error("Give the build folder: npm run router:image -- <folder>");
-const files = ["graph.bin", "manifest.json", "places.json"];
+const files = [
+  "graph.bin",
+  "manifest.json",
+  "places.json",
+  "towns.json",
+  "trees.bin",
+];
 for (const file of files)
   if (!existsSync(join(from, file))) throw new Error(`No ${file} in ${from}`);
 

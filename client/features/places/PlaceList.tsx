@@ -1,5 +1,5 @@
 import { LANG } from "../../lib/config";
-import { cityName, placeName, type Place } from "./search";
+import { placeName, placeTown, type Place } from "./search";
 import styles from "./places.module.css";
 
 /** Streets to choose from: the name, and the city under it. */
@@ -22,7 +22,7 @@ export function PlaceList({
             <span className={styles.name} dir="auto">
               {placeName(place, LANG)}
             </span>
-            <span className={styles.city}>{cityName(place.city, LANG)}</span>
+            <span className={styles.city}>{placeTown(place, LANG)}</span>
           </button>
         </li>
       ))}

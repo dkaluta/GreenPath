@@ -29,6 +29,9 @@ import {
 import { placesQuerySchema } from "@shared/schemas/places";
 import { routeRequestSchema, type RouteRequest } from "@shared/schemas/route";
 import { PlaceIndex, type PlacesFile } from "../../server/lib/places/search";
+import { TownIndex, type TownsFile } from "../../server/lib/places/towns";
+import { PackedTrees } from "../../server/lib/routing/packed-trees";
+import { treesQuerySchema } from "@shared/schemas/tree";
 import { Graph } from "../../server/lib/routing/graph";
 import { decodeGraph } from "../../server/lib/routing/packed";
 import {
@@ -49,6 +52,10 @@ export type RouterService = {
   token?: string;
   /** The places for /search, when places.json is next to the graph. */
   places?: PlaceIndex;
+  /** The trees for /trees and route counts, from trees.bin. */
+  trees?: PackedTrees;
+  /** The towns, from towns.json, for naming where a walk starts. */
+  towns?: TownIndex;
 };
 
 /**
@@ -64,11 +71,19 @@ export function loadService(path: string): RouterService {
   const places = existsSync(placesPath)
     ? new PlaceIndex(JSON.parse(readFileSync(placesPath, "utf8")) as PlacesFile)
     : undefined;
+  const treesPath = join(dirname(path), "trees.bin");
+  const trees = existsSync(treesPath)
+    ? new PackedTrees(new Uint8Array(readFileSync(treesPath)))
+    : undefined;
+  const townsPath = join(dirname(path), "towns.json");
+  const towns = existsSync(townsPath)
+    ? new TownIndex(JSON.parse(readFileSync(townsPath, "utf8")) as TownsFile)
+    : undefined;
   const bytes = readFileSync(path);
   const graph = new Graph(
     decodeGraph(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length)),
   );
-  return { graph, built, places };
+  return { graph, built, places, trees, towns };
 }
 
 function cacheKey(request: RouteRequest) {
@@ -91,7 +106,14 @@ export function createRouterServer(service: RouterService): Server {
     const key = cacheKey(parsed.data);
     const hit = cache.get(key);
     if (hit) return hit;
-    const answer = answerRoute(service.graph, service.built, parsed.data);
+    const trees = service.trees;
+    const answer = answerRoute(
+      service.graph,
+      service.built,
+      parsed.data,
+      trees ? (route) => trees.countNear(route) : undefined,
+      service.towns?.at(parsed.data.from) ?? null,
+    );
     if (answer.status === 200) {
       if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
       cache.set(key, answer);
@@ -112,12 +134,25 @@ export function createRouterServer(service: RouterService): Server {
       }
       if (
         service.token &&
-        (path === "/route" || path === "/search") &&
+        (path === "/route" || path === "/search" || path === "/trees") &&
         req.headers.authorization !== `Bearer ${service.token}`
       )
         return send(res, 401, {
           error: { code: "unauthorized", message: "Not allowed." },
         });
+      if (req.method === "GET" && path === "/trees") {
+        if (!service.trees)
+          return send(res, 404, {
+            error: { code: "trees_unavailable", message: "No trees." },
+          });
+        const params = new URL(req.url ?? "/", "http://router").searchParams;
+        const query = treesQuerySchema.safeParse({
+          bbox: params.get("bbox") ?? "",
+        });
+        if (!query.success)
+          return send(res, 400, failure(400, "invalid_input", "Bad box.").body);
+        return send(res, 200, service.trees.inBox(query.data.bbox));
+      }
       if (req.method === "GET" && path === "/search") {
         if (!service.places)
           return send(res, 404, {

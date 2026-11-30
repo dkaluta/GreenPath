@@ -418,6 +418,7 @@ const he = {
     outsideArea:
       "מסלולים מוצלים זמינים בינתיים בגבעתיים, ברמת גן, בעכו ובנתניה.",
     outsideCountry: "מסלולים מוצלים זמינים בישראל ובירושלים.",
+    tooFar: "היעד רחוק מדי להליכה מנקודת היציאה. בחרו מאיפה יוצאים.",
     error: "לא הצלחנו למצוא מסלול. נסו שוב.",
     retry: "נסו שוב",
     pilotStart:
@@ -871,6 +872,7 @@ const ar: Strings = {
     outsideArea:
       "المسارات المظللة متاحة حاليًا في جفعاتايم ورمات غان وعكا ونتانيا.",
     outsideCountry: "المسارات المظللة متاحة في إسرائيل والقدس.",
+    tooFar: "الوجهة بعيدة جدًا عن نقطة الانطلاق للمشي. اختاروا من أين تنطلقون.",
     error: "لم نتمكن من إيجاد مسار. حاولوا مرة أخرى.",
     retry: "حاولوا مرة أخرى",
     pilotStart:
@@ -1327,6 +1329,8 @@ const en: Strings = {
     outsideArea:
       "Shaded routes are available in Givatayim, Ramat Gan, Akko and Netanya for now.",
     outsideCountry: "Shaded routes are available in Israel and Jerusalem.",
+    tooFar:
+      "That's too far to walk from where the walk starts. Choose where you're starting from.",
     error: "We couldn't find a route. Try again.",
     retry: "Try again",
     pilotStart:

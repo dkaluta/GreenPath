@@ -63,7 +63,7 @@ describe("the routing service", () => {
     const res = await post({
       kind: "destination",
       from: { lat: 31.902, lng: 35.205 },
-      to: { lat: 32.0655, lng: 34.8031 },
+      to: { lat: 31.905, lng: 35.21 },
     });
     expect(res.status).toBe(422);
     expect(((await res.json()) as ServiceError).error.code).toBe(

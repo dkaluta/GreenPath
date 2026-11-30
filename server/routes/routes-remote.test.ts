@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../env";
 import { COUNTRY } from "../lib/routing/remote";
 import { routes } from "./routes";
+import { trees } from "./trees";
 
 /*
  * Forwarding to the routing service (lib/routing/remote.ts) for points
@@ -167,5 +168,58 @@ describe("routes outside the bundled cities", () => {
     expect(asked).toHaveLength(1);
     expect(new URL(asked[0].url).pathname).toBe("/route");
     expect(asked[0].method).toBe("POST");
+  });
+
+  it("name the town the walk starts in", async () => {
+    service(200, {
+      area: "israel",
+      built: "2026-11-30",
+      town: {
+        id: "osm-1381350",
+        name: { he: "ירושלים", en: "Jerusalem", ar: "القدس" },
+      },
+      routes: [ROUTE],
+    });
+    const res = await post(
+      { ...JERUSALEM, to: { lat: 31.7811, lng: 35.2111 } },
+      ENV,
+    );
+    expect(routesResponseSchema.parse(await res.json()).city.name.en).toBe(
+      "Jerusalem",
+    );
+  });
+});
+
+describe("trees outside the bundled cities", () => {
+  it("come from the routing service", async () => {
+    const fetch = service(200, { trees: [], truncated: false });
+    const app = new Hono<AppEnv>().route("/api/trees", trees);
+    const res = await app.request(
+      "/api/trees?bbox=35.22,31.77,35.23,31.78",
+      {},
+      ENV,
+    );
+    expect(res.status).toBe(200);
+    const [url] = fetch.mock.calls[0] as unknown as [string];
+    expect(url).toBe("http://router.test/trees?bbox=35.22,31.77,35.23,31.78");
+  });
+});
+
+describe("a destination too far to walk", () => {
+  it("is refused before any routing", async () => {
+    const fetch = service(200, {});
+    const res = await post(
+      {
+        kind: "destination",
+        from: { lat: 32.0712, lng: 34.8105 },
+        to: { lat: 31.777, lng: 35.2344 },
+      },
+      ENV,
+    );
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "too_far",
+    );
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

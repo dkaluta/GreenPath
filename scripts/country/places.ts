@@ -28,6 +28,7 @@ import { fileURLToPath } from "node:url";
 import {
   assembleRings,
   Coverage,
+  simplifyRing,
   type Point,
   type Polygon,
 } from "./coverage.ts";
@@ -111,13 +112,17 @@ async function main() {
 
   // 1. The area's relations and every town's.
   const areaWays = new Map<number, number[]>();
-  const towns: { names: [string, string, string]; ways: number[] }[] = [];
+  const towns: {
+    id: number;
+    names: [string, string, string];
+    ways: number[];
+  }[] = [];
   await readPbf(pbf, {
     relation(id, members, tags) {
       const ways = members.filter((m) => m.type === "way").map((m) => m.id);
       if (AREA_RELATIONS.includes(id)) areaWays.set(id, ways);
       if (tags.boundary === "administrative" && tags.admin_level === "8")
-        towns.push({ names: names(tags), ways });
+        towns.push({ id, names: names(tags), ways });
     },
   });
 
@@ -269,6 +274,29 @@ async function main() {
     rows,
   });
   await writeFile(join(out, "places.json"), json);
+  // The towns' outlines, for naming the town a route starts in: about 20 m.
+  const townsJson = JSON.stringify({
+    version: 1,
+    built,
+    sources: "© OpenStreetMap contributors (ODbL)",
+    towns: towns.flatMap((town, t) => {
+      const rings = townPolygons[t];
+      if (rings.length === 0) return [];
+      return [
+        {
+          id: `osm-${town.id}`,
+          name: { he: town.names[0], en: town.names[1], ar: town.names[2] },
+          polygon: rings.map((ring) =>
+            simplifyRing(ring, 0.0002).map(([lng, lat]) => [
+              Math.round(lng * 1e5) / 1e5,
+              Math.round(lat * 1e5) / 1e5,
+            ]),
+          ),
+        },
+      ];
+    }),
+  });
+  await writeFile(join(out, "towns.json"), townsJson);
   const count = (kind: number) => rows.filter((r) => r[0] === kind).length;
   log(
     `Wrote ${join(out, "places.json")}: ${count(0)} streets, ${count(1)} addresses, ${count(2)} places, ${townRows.length} towns, ${Math.round(json.length / 1e6)} MB`,

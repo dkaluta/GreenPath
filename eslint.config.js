@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       "dist/**",
       "**/dist/**",
+      "services/router/image/**",
       ".wrangler/**",
       "worker-configuration.d.ts",
       // Other sessions' git worktrees live here.

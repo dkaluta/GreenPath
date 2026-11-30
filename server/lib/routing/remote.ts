@@ -57,10 +57,7 @@ export function routerFetch(env: {
     });
 }
 
-/**
- * The city named in answers from the country graph, until routes name the
- * town they start in.
- */
+/** The city named in answers from the country graph outside any town. */
 export const COUNTRY: CityRef = {
   id: "israel",
   name: { he: "ישראל", ar: "إسرائيل", en: "Israel" },
@@ -95,7 +92,11 @@ export async function routeRemotely(
     const body = (await response.json()) as ServiceRoutes;
     return {
       ok: true,
-      body: { area: body.area, city: COUNTRY, routes: body.routes },
+      body: {
+        area: body.area,
+        city: body.town ?? COUNTRY,
+        routes: body.routes,
+      },
     };
   }
   if (response.status === 404 || response.status === 422) {
