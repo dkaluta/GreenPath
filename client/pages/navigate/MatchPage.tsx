@@ -133,12 +133,7 @@ export default function MatchPage() {
 
       <div className={styles.yours}>
         <TreePicture src={flow.treePhoto.url} alt="" size="sm" />
-        <div>
-          <p className={styles.name}>{t.verify.match.yourPhoto}</p>
-          <p className={styles.usually}>
-            {fill(t.verify.match.compare, { species: name })}
-          </p>
-        </div>
+        <p className={styles.name}>{t.verify.match.yourPhoto}</p>
       </div>
 
       <div className={styles.answers}>

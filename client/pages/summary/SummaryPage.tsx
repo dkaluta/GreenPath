@@ -5,7 +5,7 @@ import { Spinner } from "../../components";
 import { speciesName } from "../../features/collection/species";
 import { MapScreen } from "../../features/map";
 import actions from "../../features/verifications/actions.module.css";
-import { CheckIcon, TreeIcon } from "../../features/verifications/icons";
+import { CheckIcon } from "../../features/verifications/icons";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import {
   formatNumber,
@@ -111,19 +111,14 @@ export default function SummaryPage() {
       </dl>
 
       <div className={styles.trees}>
-        <span className={styles.treeIcon}>
-          <TreeIcon size={20} />
-        </span>
-        <div>
-          <p>
-            {trees.length
-              ? plural(t.summary.trees, trees.length)
-              : t.summary.noTrees}
-          </p>
-          {species.length ? (
-            <p className={styles.species}>{species.join(" · ")}</p>
-          ) : null}
-        </div>
+        <p>
+          {trees.length
+            ? plural(t.summary.trees, trees.length)
+            : t.summary.noTrees}
+        </p>
+        {species.length ? (
+          <p className={styles.species}>{species.join(" · ")}</p>
+        ) : null}
       </div>
 
       <div className={styles.footer}>
