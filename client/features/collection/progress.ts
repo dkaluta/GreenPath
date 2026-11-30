@@ -1,4 +1,7 @@
+import { challengeOfMonth, type ChallengeKey } from "@shared/challenges";
 import type { Collection } from "@shared/schemas/verification";
+
+export { CHALLENGES, type ChallengeKey } from "@shared/challenges";
 
 /*
  * Progress in the guide: a rank that grows with every tree a person checks,
@@ -42,36 +45,6 @@ export function rankFor(treesVerified: number): Rank {
   };
 }
 
-export type ChallengeKey =
-  "almondBlossom" | "olive" | "jacaranda" | "ficus" | "carob";
-
-/**
- * One challenge a month: find trees of a species, ones already on the map
- * count too. Months are 0 (January) to 11.
- */
-export const CHALLENGES: {
-  key: ChallengeKey;
-  species: string;
-  goal: number;
-  months: number[];
-}[] = [
-  {
-    key: "almondBlossom",
-    species: "Prunus dulcis",
-    goal: 5,
-    months: [11, 0, 1],
-  },
-  { key: "olive", species: "Olea europaea", goal: 5, months: [2, 3] },
-  {
-    key: "jacaranda",
-    species: "Jacaranda mimosifolia",
-    goal: 5,
-    months: [4, 5],
-  },
-  { key: "ficus", species: "Ficus microcarpa", goal: 5, months: [6, 7] },
-  { key: "carob", species: "Ceratonia siliqua", goal: 5, months: [8, 9, 10] },
-];
-
 export type Challenge = {
   key: ChallengeKey;
   species: string;
@@ -85,8 +58,7 @@ export function challengeFor(
   now = new Date(),
 ): Challenge {
   const month = now.getMonth();
-  const challenge =
-    CHALLENGES.find((c) => c.months.includes(month)) ?? CHALLENGES[0];
+  const challenge = challengeOfMonth(month);
   const genus = challenge.species.split(" ")[0];
   const done = (collection?.species ?? [])
     .filter(

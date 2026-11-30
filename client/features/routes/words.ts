@@ -15,6 +15,8 @@ import type { Step } from "./directions";
  * to a destination, המסלול הכי מוצל, המסלול הירוק, המסלול המהיר; on a free
  * walk there is no point in fastest, so המסלול הכי מוצל, המסלול הירוק,
  * מסלול הגילוי. "המסלול הירוק" is the name the team cares most about.
+ * מסלול הגילוי is the last loop: the server puts the one that passes the
+ * most unchecked trees there (pickDiscovery in server/lib/routing/router.ts).
  */
 
 export type RouteName = "shadiest" | "green" | "fastest" | "discovery";
@@ -161,11 +163,23 @@ export function routeWords(lang: Lang, t: Strings) {
           : formatTrees(route.trees);
       case "fastest":
         return words.fastest;
-      case "discovery":
-        return fill(words.joined, {
-          a: words.discovery,
-          b: formatTrees(route.trees),
-        });
+      case "discovery": {
+        // The wireframe's line: the trees waiting to be checked, and
+        // whether checking them counts for this month's challenge.
+        const toVerify = route.treesToVerify ?? 0;
+        if (toVerify === 0)
+          return fill(words.joined, {
+            a: words.discovery,
+            b: formatTrees(route.trees),
+          });
+        const passes = fill(
+          toVerify === 1 ? words.toVerify.one : words.toVerify.other,
+          { count: plain.format(toVerify) },
+        );
+        return (route.treesForChallenge ?? 0) > 0
+          ? fill(words.joined, { a: passes, b: words.forChallenge })
+          : passes;
+      }
     }
   }
 
