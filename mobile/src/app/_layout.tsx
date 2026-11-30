@@ -34,6 +34,10 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="route" options={{ title: "" }} />
           <Stack.Screen
+            name="navigate"
+            options={{ headerShown: false, gestureEnabled: false }}
+          />
+          <Stack.Screen
             name="walk"
             options={{
               title: t.screens.walk.title,

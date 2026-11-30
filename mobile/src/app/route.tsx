@@ -16,7 +16,13 @@ import { parsePoint, parseWalk } from "@/lib/params";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
-import { RouteSheet, SHEET_LOW, type SheetState } from "@/routes/RouteSheet";
+import { handOff } from "@/navigation/handoff";
+import {
+  RouteSheet,
+  SHEET_LOW,
+  SheetButton,
+  type SheetState,
+} from "@/routes/RouteSheet";
 
 /**
  * Screen 3, choose a route. Params as on the web: `to` (and `name`) for a
@@ -82,13 +88,15 @@ export default function RouteScreen() {
   // it while another sheet (walk setup) is still closing.
   const focused = useIsFocused();
   const [settled, setSettled] = useState(false);
-  const [closing, setClosing] = useState(false);
+  /** What to do once the sheet is down: iOS moves no screen under a sheet. */
+  const [leaving, setLeaving] = useState<"back" | "navigate" | null>(null);
   useEffect(() => {
     if (!focused) return;
     const timer = setTimeout(() => setSettled(true), 450);
     return () => {
       clearTimeout(timer);
       setSettled(false);
+      setLeaving(null);
     };
   }, [focused]);
   const [sheetHeight, setSheetHeight] = useState(SHEET_LOW);
@@ -142,11 +150,27 @@ export default function RouteScreen() {
               ? fill(t.route.toPlace, { name })
               : t.route.destinationHeading
         }
-        presented={focused && settled && !closing}
-        onClose={() => setClosing(true)}
+        presented={focused && settled && !leaving}
+        onClose={() => setLeaving("back")}
         onDismiss={() => {
-          if (closing) router.back();
+          if (leaving === "back") router.back();
+          if (leaving === "navigate" && selected && request) {
+            handOff({ route: selected, request });
+            router.push("/navigate");
+          }
         }}
+        action={
+          selected ? (
+            <SheetButton
+              label={walk ? t.route.goLoop : t.route.go}
+              icon="figure.walk"
+              onPress={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                setLeaving("navigate");
+              }}
+            />
+          ) : undefined
+        }
         state={state}
         onDetentChange={(detent) =>
           setSheetHeight(

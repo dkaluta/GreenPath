@@ -29,6 +29,7 @@ import {
   presentationBackgroundInteraction,
   presentationDetents,
   presentationDragIndicator,
+  tint,
   type PresentationDetent,
 } from "@expo/ui/swift-ui/modifiers";
 import { useState, type ReactNode } from "react";
@@ -69,7 +70,7 @@ export function RouteSheet({
   onClose,
   onDismiss,
   onDetentChange,
-  footer,
+  action,
 }: {
   title: string;
   presented: boolean;
@@ -78,7 +79,8 @@ export function RouteSheet({
   onClose: () => void;
   onDismiss?: () => void;
   onDetentChange?: (detent: PresentationDetent) => void;
-  footer?: ReactNode;
+  /** A button in the sheet's header, before the close button. */
+  action?: ReactNode;
 }) {
   const [detent, setDetent] = useState<PresentationDetent>(DETENTS[0]);
   return (
@@ -118,6 +120,7 @@ export function RouteSheet({
                 {title}
               </Text>
               <Spacer />
+              {action}
               <Button
                 onPress={onClose}
                 modifiers={[
@@ -168,7 +171,6 @@ export function RouteSheet({
                     />
                   ))}
                 </Section>
-                {footer ? <Section>{footer}</Section> : null}
               </List>
             )}
           </VStack>
@@ -285,7 +287,7 @@ export function SheetButton({
       modifiers={[
         buttonStyle("glassProminent"),
         controlSize("large"),
-        frame({ maxWidth: Infinity }),
+        tint(brand.light.leaf),
       ]}
     />
   );

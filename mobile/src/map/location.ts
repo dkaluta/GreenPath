@@ -17,6 +17,8 @@ export type LocationState =
       point: LatLng;
       accuracy: number | null;
       heading: number | null;
+      /** When the fix was taken, in milliseconds. */
+      timestamp: number;
     };
 
 /** Watches the location while `enabled`. Accuracy in metres. */
@@ -41,8 +43,9 @@ export function useLocation(
       try {
         subscription = await Location.watchPositionAsync(
           { accuracy, distanceInterval: 3 },
-          ({ coords }) =>
+          ({ coords, timestamp }) =>
             setState({
+              timestamp,
               status: "found",
               point: { lat: coords.latitude, lng: coords.longitude },
               accuracy: coords.accuracy,

@@ -60,6 +60,22 @@ loads FormatJS's, with Hebrew, Arabic and English data.
   `client/pages/home/recents.ts` over the `localStorage` that `expo-sqlite`
   provides.
 
+## Turn-by-turn
+
+`src/app/navigate.tsx` guides along the chosen route with the web's own rules
+(`client/features/routes/`): `directions.ts` turns the route's shape into steps,
+`progress.ts` snaps each GPS fix to the line, counts down to the next turn and
+tells when the person has left the route, and `navigation.ts` asks for a new
+route from where they are. The map follows the person's heading, the phone taps
+at each turn (`expo-haptics`) and the screen stays on (`expo-keep-awake`).
+
+Navigation only starts from the person's own location: a route planned from
+somewhere else is swapped, on the first fix, for one from here to the same
+place, or a loop of the same length.
+
+To try it in the Simulator, make the simulated location walk the route's points:
+`xcrun simctl location booted start --speed=4 lat,lng lat,lng …`.
+
 ## Language and direction
 
 The app speaks the language iOS or Android gives it: the phone's, or the one
