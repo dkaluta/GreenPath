@@ -313,6 +313,26 @@ export function freeWalk(
   );
 }
 
+/**
+ * Puts the free-walk loop that passes the most unchecked trees last, where
+ * the choice screen calls it מסלול הגילוי (wireframe 644:28453). The first
+ * loop stays first: it is the shadiest. Only with three or more loops, and
+ * only when one of the others passes at least one such tree; otherwise the
+ * order is unchanged. Ties keep the later loop, so the order moves as
+ * little as possible.
+ */
+export function pickDiscovery(routes: Route[]): Route[] {
+  if (routes.length < 3) return routes;
+  let best = -1;
+  for (let i = 1; i < routes.length; i++) {
+    const count = routes[i].treesToVerify ?? 0;
+    if (count > 0 && (best < 0 || count >= (routes[best].treesToVerify ?? 0)))
+      best = i;
+  }
+  if (best < 0 || best === routes.length - 1) return routes;
+  return [...routes.slice(0, best), ...routes.slice(best + 1), routes[best]];
+}
+
 function triangle(
   graph: Graph,
   start: number,
