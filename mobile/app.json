@@ -1,0 +1,71 @@
+{
+  "expo": {
+    "name": "GreenPath",
+    "slug": "greenpath",
+    "scheme": "greenpath",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "il.org.greenpath.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "he",
+        "NSLocationWhenInUseUsageDescription": "To find a shaded route from where you are, and guide you along it.",
+        "UIBackgroundModes": ["location"]
+      },
+      "appleTeamId": "3W55472NF6",
+      "associatedDomains": [
+        "webcredentials:app.greenpath.workers.dev",
+        "applinks:app.greenpath.workers.dev"
+      ],
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "il.org.greenpath.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "supportedLocales": ["he", "ar", "en"]
+        }
+      ],
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "To find a shaded route from where you are, and guide you along it.",
+          "isIosBackgroundLocationEnabled": true
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-widgets",
+        {
+          "frequentUpdates": true,
+          "widgets": []
+        }
+      ]
+    ],
+    "experiments": {
+      "tsconfigPaths": true
+    },
+    "extra": {
+      "apiUrl": "https://app.greenpath.workers.dev"
+    },
+    "locales": {
+      "he": "./locales/he.json",
+      "ar": "./locales/ar.json",
+      "en": "./locales/en.json"
+    },
+    "icon": "./assets/icon.png"
+  }
+}

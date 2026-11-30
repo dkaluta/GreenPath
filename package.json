@@ -5,13 +5,16 @@
   "engines": {
     "node": ">=24"
   },
+  "workspaces": [
+    "mobile"
+  ],
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
     "preview": "npm run build && vite preview",
     "deploy": "vite build && wrangler deploy -c dist/server/wrangler.json",
     "secrets:push": "node scripts/secrets-push.ts",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && npm run typecheck -w mobile",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -21,6 +24,8 @@
     "cf-typegen": "wrangler types",
     "pilot:build": "node scripts/pilot/build.ts",
     "pilot:places": "node scripts/pilot/places.ts",
+    "mobile": "npm run start -w mobile",
+    "mobile:ios": "npm run ios -w mobile",
     "country:build": "node scripts/country/build.ts",
     "country:places": "node scripts/country/places.ts",
     "country:trees": "node scripts/country/trees.ts",

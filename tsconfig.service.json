@@ -20,5 +20,10 @@
       "@shared/*": ["./shared/*"]
     }
   },
-  "include": ["services", "server/lib/routing", "server/lib/places", "shared"]
+  "include": ["services", "server/lib/routing", "server/lib/places", "shared"],
+  // Worker-only: reads tree_verifications from Supabase.
+  "exclude": [
+    "server/lib/routing/verify.ts",
+    "server/lib/routing/verify.test.ts"
+  ]
 }

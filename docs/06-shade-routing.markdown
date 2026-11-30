@@ -263,6 +263,14 @@ to a graph's gzipped size.
   corner 60° on, and home, with walked streets made 4× dearer so the way back is
   different. A triangle off by more than 20% is resized once. Up to three loops
   are returned, shadiest first. **3 to 7 ms** a request.
+- **מסלול הגילוי**: each loop also gets `treesToVerify`, the trees within 15 m
+  whose species the data names and that nobody has settled yet (a check
+  answered same, different or no tree; "not sure" leaves a tree waiting), and
+  `treesForChallenge`, those of this month's challenge species. One query to
+  `tree_verifications` per free walk; if it fails, the counts are left out. The
+  loop after the first that passes the most such trees goes last, where the
+  choice screen names it מסלול הגילוי ("עובר ליד 5 עצים לאימות · נחשב לאתגר").
+  When none passes any, the order and the words are as before.
 - Each route has a GeoJSON LineString, distance, time (at 1.33 m/s), shade share
   (length-weighted), shade per piece of the line, the number of trees within 15
   m, and `ascent_m` / `descent_m`: the metres climbed and descended. Changes are

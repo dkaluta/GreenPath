@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "המסלול הירוק",
+    "NSLocationWhenInUseUsageDescription": "כדי למצוא מסלול מוצל מהמקום שבו אתם נמצאים, ולנווט בו."
+  }
+}

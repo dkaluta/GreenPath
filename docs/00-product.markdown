@@ -266,6 +266,11 @@ mechanism is still being designed.
   MapLibre's right-to-left text plugin, loaded from unpkg the first time one is
   drawn. The map component is `client/features/map/` (`<MapView />`); its
   overlay API for routes and markers is described in its `index.ts`.
+- **Phone app map** (November 2026): **MapLibre Native** through
+  `@maplibre/maplibre-react-native`, drawing the same style as the web map
+  (`client/features/map/style.ts`) rather than Apple Maps or Google Maps, so the
+  palette, the dark map and the labels match. See
+  [mobile/README.md](../mobile/README.md).
 - **Routing engine** (November 2026): our own small router on Workers over a
   precomputed street graph of the pilot city, scored for shade. See Technology
   above and [6. Shade routing](06-shade-routing.markdown).

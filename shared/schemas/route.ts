@@ -153,6 +153,14 @@ export const routeSchema = z.object({
   segment_shade: z.array(share),
   /** Street trees within about 15 m of the way. */
   trees: z.number().int().nonnegative(),
+  /**
+   * Free walks only: trees within about 15 m of the way that the app could
+   * ask about (the data names their species) and that nobody has checked
+   * yet. Missing when it is not known.
+   */
+  treesToVerify: z.number().int().nonnegative().optional(),
+  /** Of treesToVerify, the ones of this month's challenge species. */
+  treesForChallenge: z.number().int().nonnegative().optional(),
   /** Metres climbed and metres descended along the way, whole metres. */
   ascent_m: z.number().nonnegative(),
   descent_m: z.number().nonnegative(),

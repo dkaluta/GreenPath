@@ -3,10 +3,11 @@ import type { LatLng } from "@shared/schemas/route";
 import {
   readPlaces,
   searchPlaces,
+  type Place,
   type PlaceIndex,
   type PlacesFile,
 } from "./search";
-import { mergePlaces, useServerPlaces } from "./useServerPlaces";
+import { mergePlaces } from "./serverPlaces";
 
 let loading: Promise<PlaceIndex> | null = null;
 
@@ -19,12 +20,17 @@ export function loadPlaces() {
 }
 
 /**
- * The places matching `query`, best first: the bundled cities' streets from
- * the device, then the server's search over the whole country
- * (useServerPlaces.ts). The device's list loads the first time the query is
+ * The places matching `query`, best first: the bundled cities' streets,
+ * addresses and landmarks from the device, then `server`, the server's
+ * search over the whole country (serverPlaces.ts; each app asks with its
+ * own client, so this file imports none). The device's list loads the first time the query is
  * not empty; until then, and while it loads, `ready` is false.
  */
-export function usePlaceSearch(query: string, near?: LatLng | null) {
+export function usePlaceSearch(
+  query: string,
+  near: LatLng | null | undefined,
+  server: readonly Place[],
+) {
   const [places, setPlaces] = useState<PlaceIndex | null>(null);
   const wanted = query.trim() !== "";
 
@@ -42,7 +48,6 @@ export function usePlaceSearch(query: string, near?: LatLng | null) {
     };
   }, [wanted, places]);
 
-  const server = useServerPlaces(query, near);
   const results = useMemo(
     () =>
       mergePlaces(places ? searchPlaces(places, query, { near }) : [], server),

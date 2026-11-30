@@ -21,6 +21,7 @@ import {
 import { ClockIcon, LayersIcon, LocateIcon } from "../../features/map/icons";
 import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
+import { useServerPlaces } from "../../features/places/useServerPlaces";
 import { useOrigin } from "../../features/routes/hooks";
 import { WalkSetup } from "../../features/routes/WalkSetup";
 import { LANG } from "../../lib/config";
@@ -88,7 +89,11 @@ export default function HomePage() {
         : (origin?.point ?? null),
     [position, origin],
   );
-  const { ready, results } = usePlaceSearch(query, near);
+  const { ready, results } = usePlaceSearch(
+    query,
+    near,
+    useServerPlaces(query, near),
+  );
 
   const choose = (place: Place) => {
     setRecents(addRecent(place));

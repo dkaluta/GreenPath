@@ -22,8 +22,10 @@ import {
   freeWalk,
   NoRouteError,
   OutsideAreaError,
+  pickDiscovery,
   routeToDestination,
 } from "../lib/routing/router";
+import { addTreesToVerify, checkedTreesIn } from "../lib/routing/verify";
 import { routeRemotely, routerFetch } from "../lib/routing/remote";
 
 /*
@@ -33,6 +35,10 @@ import { routeRemotely, routerFetch } from "../lib/routing/remote";
  *   { "kind": "free", "from": {lat, lng}, "target": {"unit": "minutes", "value": 30} }
  *
  * Either may add "hills": "avoid" (the default), "seek" or "ignore".
+ *
+ * Free-walk loops also carry treesToVerify and treesForChallenge, read from
+ * tree_verifications (see lib/routing/verify.ts). The loop passing the most
+ * unchecked trees comes last, as מסלול הגילוי.
  *
  * Answers { area, city, routes } with up to four routes, shadiest first. The
  * city is picked from the starting point (see citiesAt). Outside the
@@ -124,10 +130,18 @@ export const routes = new Hono<AppEnv>().post(
                 countTrees,
                 request.hills,
               );
+        // A free walk's loops also count the unchecked trees they pass,
+        // and the one that passes the most becomes מסלול הגילוי.
+        const routes =
+          request.kind === "free"
+            ? pickDiscovery(
+                await addTreesToVerify(found, trees, checkedTreesIn(c.env)),
+              )
+            : found;
         const body: RoutesResponse = {
           area: city.id,
           city: cityRef(city),
-          routes: found,
+          routes,
         };
         if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
         cache.set(key, body);

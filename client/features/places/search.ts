@@ -1,6 +1,6 @@
 import { CITIES, citiesNear } from "@shared/cities";
 import type { LatLng } from "@shared/schemas/route";
-import type { Lang } from "../../lib/i18n";
+import type { Lang } from "../../lib/i18n/languages";
 
 /*
  * Destination search, on the device. The streets, house numbers and

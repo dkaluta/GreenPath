@@ -1,5 +1,5 @@
 import type { Route } from "@shared/schemas/route";
-import type { MapLine } from "../map";
+import type { MapLine } from "../map/overlays";
 
 /**
  * The routes as map lines: the others faded underneath, then the chosen one

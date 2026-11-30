@@ -1,0 +1,139 @@
+import { readRecents } from "@client/pages/home/recents";
+import { placeName } from "@client/features/places/search";
+import { rankFor } from "@client/features/collection/progress";
+import { useQuery } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
+import { router, useIsFocused } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  HOME_SHEET_LOW,
+  HomeSheet,
+  type HomeExit,
+} from "@/components/HomeSheet";
+import { AboveSheet, useSheetTop } from "@/components/AboveSheet";
+import { MapControls, RoundMapButton } from "@/components/MapControls";
+import { StatusBarBlur } from "@/components/StatusBarBlur";
+import { getCollection } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { LANG, t } from "@/lib/i18n";
+import { sideInsets } from "@/lib/insets";
+import { pointParam } from "@/lib/params";
+import { useLocation } from "@/map/location";
+import { MapView, type MapHandle } from "@/map/MapView";
+
+/**
+ * Home (wireframe 100:36), laid out like Apple Maps' home: the map full
+ * screen, the search sheet at the bottom (HomeSheet), the walker for a
+ * free walk where Apple Maps has Look Around (at the start side), and the
+ * map and location capsule at the end side; both mirror in Hebrew and
+ * Arabic, as Apple Maps does. The map's credits end the search sheet.
+ */
+export default function Home() {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const sides = sideInsets(insets);
+  const map = useRef<MapHandle>(null);
+  const location = useLocation();
+  const { session } = useAuth();
+  const collection = useQuery({
+    queryKey: ["collection", session?.user.id],
+    queryFn: ({ signal }) => getCollection(signal),
+    enabled: session !== null,
+  });
+
+  // The sheet is shown once this screen is in front, and taken down before
+  // any other screen opens (iOS opens none under a sheet).
+  const focused = useIsFocused();
+  const [settled, setSettled] = useState(false);
+  const [leaving, setLeaving] = useState<HomeExit | null>(null);
+  useEffect(() => {
+    if (!focused) return;
+    const timer = setTimeout(() => setSettled(true), 350);
+    return () => {
+      clearTimeout(timer);
+      setSettled(false);
+      setLeaving(null);
+    };
+  }, [focused]);
+  const [sheetHeight, setSheetHeight] = useState(HOME_SHEET_LOW);
+  const sheetTop = useSheetTop(HOME_SHEET_LOW);
+  // Recents change on the search screen; read them each time home shows.
+  const recents = focused && settled ? readRecents() : [];
+
+  const leave = (exit: HomeExit) => {
+    void Haptics.selectionAsync();
+    setLeaving(exit);
+  };
+  const go = (exit: HomeExit) => {
+    switch (exit.to) {
+      case "search":
+        return router.push("/search");
+      case "collection":
+        return router.push("/collection");
+      case "walk":
+        return router.push("/walk");
+      case "place":
+        return router.push({
+          pathname: "/route",
+          params: {
+            to: pointParam(exit.place),
+            name: placeName(exit.place, LANG),
+          },
+        });
+    }
+  };
+
+  return (
+    <View style={styles.screen}>
+      <MapView
+        ref={map}
+        showsUser={location.status === "found"}
+        padding={{ bottom: sheetHeight }}
+      />
+      <StatusBarBlur />
+
+      <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>
+        <RoundMapButton
+          icon="figure.walk"
+          label={t.home.freeWalkPill}
+          size={56}
+          onPress={() => leave({ to: "walk" })}
+          style={{ position: "absolute", bottom: 14, left: 16 + sides.left }}
+        />
+        <MapControls
+          style={{ position: "absolute", bottom: 14, right: 16 + sides.right }}
+          onLocate={() => {
+            if (location.status === "found")
+              map.current?.flyTo([location.point.lng, location.point.lat]);
+          }}
+        />
+      </AboveSheet>
+
+      <HomeSheet
+        presented={focused && settled && !leaving}
+        rank={collection.data ? rankFor(collection.data.trees_verified) : null}
+        recents={recents}
+        onLeave={leave}
+        onTopChange={sheetTop.onTopChange}
+        onDismiss={() => {
+          if (leaving) go(leaving);
+        }}
+        onDetentChange={(detent) =>
+          setSheetHeight(
+            typeof detent === "object" && "height" in detent
+              ? detent.height
+              : detent === "large"
+                ? height * 0.9
+                : height / 2,
+          )
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+});

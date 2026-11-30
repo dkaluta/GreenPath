@@ -10,3 +10,8 @@ supabase/seed-trees.sql
 
 # Other sessions' git worktrees
 .claude/
+
+# The phone app's generated native projects
+mobile/ios/
+mobile/android/
+mobile/.expo/

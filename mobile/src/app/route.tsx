@@ -1,0 +1,259 @@
+import {
+  PILOT_AREA,
+  type RouteRequest,
+  type WalkTarget,
+} from "@shared/schemas/route";
+import { useQuery } from "@tanstack/react-query";
+import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as Haptics from "expo-haptics";
+import { Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { routeLines } from "@client/features/routes/lines";
+import { API_URL, ApiRequestError, getRoutes } from "@/lib/api";
+import { fill, t } from "@/lib/i18n";
+import { parsePoint, parseWalk, pointParam } from "@/lib/params";
+import { words } from "@/lib/words";
+import { useLocation } from "@/map/location";
+import { StatusBarBlur } from "@/components/StatusBarBlur";
+import {
+  MapView,
+  type LngLat,
+  type MapCallout,
+  type MapHandle,
+  type MapMarker,
+} from "@/map/MapView";
+import { AboveSheet, useSheetTop } from "@/components/AboveSheet";
+import { MapControls } from "@/components/MapControls";
+import { sideInsets } from "@/lib/insets";
+import { handOff } from "@/navigation/handoff";
+import { calloutPoints } from "@/routes/callouts";
+import { RouteSheet, SHEET_LOW, type SheetState } from "@/routes/RouteSheet";
+
+/**
+ * Screen 3, choose a route. Params as on the web: `to` (and `name`) for a
+ * destination, or `walk` ("minutes:30") for a free walk; `from`, else the
+ * person's location, else the middle of Givatayim.
+ *
+ * The routes are drawn on the map, the chosen one in its shaded and sunny
+ * stretches and the others faded; tapping a line or a row chooses it.
+ */
+export default function RouteScreen() {
+  const params = useLocalSearchParams<{
+    from?: string;
+    to?: string;
+    walk?: string;
+    name?: string;
+  }>();
+  const name = params.name?.trim();
+  const from = parsePoint(params.from);
+  const to = parsePoint(params.to);
+  const walk = parseWalk(params.walk);
+  const location = useLocation(!from);
+  const insets = useSafeAreaInsets();
+  const map = useRef<MapHandle>(null);
+
+  const origin =
+    from ??
+    (location.status === "found"
+      ? location.point
+      : location.status === "asking"
+        ? null
+        : PILOT_AREA.center);
+
+  // A new object each render is fine: React Query compares keys by value.
+  const request: RouteRequest | null = !origin
+    ? null
+    : walk
+      ? { kind: "free", from: origin, target: walk }
+      : to
+        ? { kind: "destination", from: origin, to }
+        : null;
+
+  const query = useQuery({
+    queryKey: ["routes", request],
+    queryFn: ({ signal }) => getRoutes(request!, signal),
+    enabled: request !== null,
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  // המסלול הירוק first, as Apple Maps leads with its suggested route; the
+  // names still come from the server's order (shadiest first).
+  const described = useMemo(() => {
+    const all = words.describeRoutes(routes);
+    return [
+      ...all.filter((o) => o.name === "green"),
+      ...all.filter((o) => o.name !== "green"),
+    ];
+  }, [routes]);
+  // המסלול הירוק unless the person picks another, as Apple Maps starts on
+  // its suggested route.
+  const green = described.find((o) => o.name === "green")?.route;
+  const selected = routes.find((r) => r.id === chosenId) ?? green ?? routes[0];
+  const callouts = useMemo<MapCallout[]>(() => {
+    if (routes.length < 2) return [];
+    const points = calloutPoints(routes);
+    return described.map((o) => ({
+      id: o.route.id,
+      position: points.get(o.route.id)!,
+      title: words.formatDuration(o.route.duration_s),
+      subtitle: t.route.names[o.name],
+      chosen: o.route === selected,
+    }));
+  }, [routes, described, selected]);
+  const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
+  const markers = useMemo<MapMarker[]>(() => {
+    const end = selected?.geometry.coordinates.at(-1);
+    return end ? [{ id: "end", position: end, kind: "destination" }] : [];
+  }, [selected]);
+  const fit = useMemo<LngLat[]>(
+    () => routes.flatMap((route) => route.geometry.coordinates),
+    [routes],
+  );
+
+  // Present the sheet once this screen is in place: iOS will not present
+  // it while another sheet (walk setup) is still closing, and that one
+  // can take longer than the push to slide away.
+  const focused = useIsFocused();
+  const [settled, setSettled] = useState(false);
+  /** What to do once the sheet is down: iOS moves no screen under a sheet. */
+  const [leaving, setLeaving] = useState<"back" | "navigate" | null>(null);
+  useEffect(() => {
+    if (!focused) return;
+    const timer = setTimeout(() => setSettled(true), 800);
+    return () => {
+      clearTimeout(timer);
+      setSettled(false);
+      setLeaving(null);
+    };
+  }, [focused]);
+  const [sheetHeight, setSheetHeight] = useState(SHEET_LOW);
+  const { height } = useWindowDimensions();
+  const sheetTop = useSheetTop(SHEET_LOW);
+
+  const state: SheetState =
+    !request || query.isPending
+      ? { kind: "loading", text: !request ? t.route.locating : t.route.loading }
+      : query.isError
+        ? {
+            kind: "error",
+            text:
+              query.error instanceof ApiRequestError &&
+              query.error.code === "outside_pilot_area"
+                ? t.route.outsideArea
+                : t.route.error,
+            onRetry: () => void query.refetch(),
+          }
+        : {
+            kind: "routes",
+            options: described,
+            selected,
+            onChoose: (route) => {
+              void Haptics.selectionAsync();
+              setChosenId(route.id);
+            },
+          };
+
+  return (
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <MapView
+        ref={map}
+        lines={lines}
+        markers={markers}
+        fit={fit}
+        // The cards' height, whatever the sheet's: as in Apple Maps, the
+        // map stays still while the sheet moves.
+        padding={{ top: insets.top, bottom: SHEET_LOW }}
+        callouts={callouts}
+        onCalloutPress={(id) => {
+          void Haptics.selectionAsync();
+          setChosenId(id);
+        }}
+        showsUser={location.status === "found"}
+        onLinePress={(id) => {
+          const route = routes.find((r) => id.startsWith(`${r.id}:`));
+          if (route) {
+            void Haptics.selectionAsync();
+            setChosenId(route.id);
+          }
+        }}
+      />
+      <StatusBarBlur />
+      <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>
+        <MapControls
+          credits
+          style={{
+            position: "absolute",
+            bottom: 12,
+            right: 16 + sideInsets(insets).right,
+          }}
+          onLocate={
+            location.status === "found"
+              ? () =>
+                  map.current?.flyTo([location.point.lng, location.point.lat])
+              : undefined
+          }
+        />
+      </AboveSheet>
+      <RouteSheet
+        title={
+          walk
+            ? fill(t.route.freeHeading, { length: walkLength(walk) })
+            : name
+              ? fill(t.route.toPlace, { name })
+              : t.route.destinationHeading
+        }
+        presented={focused && settled && !leaving}
+        onClose={() => setLeaving("back")}
+        onDismiss={() => {
+          if (leaving === "back") router.back();
+          if (leaving === "navigate" && selected && request) {
+            handOff({ route: selected, request });
+            router.push("/navigate");
+          }
+        }}
+        ends={{
+          from: from ? t.route.sharedStart : t.walk.yourLocation,
+          to: walk ? null : (name ?? t.route.destinationHeading),
+        }}
+        free={Boolean(walk)}
+        onGo={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          setLeaving("navigate");
+        }}
+        onShare={
+          to
+            ? () =>
+                void Share.share({
+                  url: `${API_URL}/route?to=${pointParam(to)}${name ? `&name=${encodeURIComponent(name)}` : ""}`,
+                })
+            : undefined
+        }
+        state={state}
+        onTopChange={sheetTop.onTopChange}
+        onDetentChange={(detent) =>
+          setSheetHeight(
+            typeof detent === "object" && "height" in detent
+              ? detent.height
+              : detent === "large"
+                ? height * 0.9
+                : height / 2,
+          )
+        }
+      />
+    </View>
+  );
+}
+
+/** "30 דק׳", "2 ק״מ": the length asked for, for the heading. */
+function walkLength(walk: WalkTarget) {
+  const { number, unit } = words.formatWalkValue(walk.unit, walk.value);
+  return `${number} ${unit}`;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+});

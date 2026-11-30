@@ -77,9 +77,26 @@ export class TreeIndex {
 
   /** How many different trees stand within 15 m of the route's line. */
   countNear(route: Route) {
+    return this.near(route).length;
+  }
+
+  /**
+   * The trees within 15 m of the route that the app could ask someone to
+   * check: the data names their species, so there is something to compare.
+   */
+  checkableNear(route: Route) {
+    return this.near(route)
+      .map((row) => ({ id: row[0], species: row[4] ?? row[3] ?? row[5] }))
+      .filter((tree): tree is { id: string; species: string } =>
+        Boolean(tree.species),
+      );
+  }
+
+  /** The different trees within 15 m of the route's line. */
+  private near(route: Route) {
     const coords = route.geometry.coordinates;
     const mPerDegLng = M_PER_DEG_LAT * Math.cos((coords[0][1] * Math.PI) / 180);
-    const seen = new Set<string>();
+    const seen = new Map<string, RawTreeRow>();
     for (let i = 0; i + 1 < coords.length; i++) {
       const [ax, ay] = coords[i];
       const [bx, by] = coords[i + 1];
@@ -105,12 +122,12 @@ export class TreeIndex {
               by,
               mPerDegLng,
             );
-            if (d <= NEAR_ROUTE_M) seen.add(row[0]);
+            if (d <= NEAR_ROUTE_M) seen.set(row[0], row);
           }
         }
       }
     }
-    return seen.size;
+    return [...seen.values()];
   }
 }
 

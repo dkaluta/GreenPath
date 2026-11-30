@@ -1,0 +1,190 @@
+# GreenPath for iPhone and Android
+
+The phone app, in React Native with [Expo](https://docs.expo.dev) (SDK 58) and
+Expo Router. It talks to the same API as the web app
+(`https://app.greenpath.workers.dev`) and uses native UI wherever the platform
+has it: the navigation stack and large titles, the tab bar, search bars, sheets,
+SF Symbols, system colours and dark mode.
+
+## What it shares with the web app
+
+Nothing is copied. `tsconfig.json` maps two paths into the rest of the repo, and
+Metro follows them because this folder is an npm workspace of the root:
+
+- `@shared/*` is `shared/`: the zod schemas and the city list, the same ones the
+  Worker validates with.
+- `@client/*` is `client/`, for the few web files that have no browser code in
+  them: the words (`client/lib/i18n/strings.ts`) and the language rules
+  (`client/lib/i18n/languages.ts`). Only import a client file that has no DOM,
+  CSS or `import.meta.env` in it, or the phone build breaks.
+
+Every API call is in `src/lib/api.ts`, so when the API changes there is one file
+to follow.
+
+## The map
+
+The map is **MapLibre Native** (`@maplibre/maplibre-react-native`), not
+`react-native-maps`:
+
+- It draws the web map's own style (`client/features/map/style.ts`), so the
+  phone and the browser show the same OpenFreeMap tiles in our palette, light
+  and dark, with labels in the app's language. The product rules ask for that
+  look ("Maps look like Apple Maps, in our colours"); Apple Maps through
+  `react-native-maps` cannot be recoloured, and on Android it would be Google
+  Maps, which needs a billed API key.
+- The route overlays reuse the web's layers too: `src/map/style.ts` lifts the
+  route and marker layers out of the web style and `src/map/MapView.tsx` draws
+  them over `<GeoJSONSource>`s, with the web's `MapLine` and `MapMarker` data.
+- The location dot is the native one; `src/map/location.ts` asks for permission
+  with `expo-location` (the reason is in `locales/*.json`, in each language).
+
+Hermes's own `Intl.NumberFormat` on iOS gets units wrong, so `src/lib/intl.ts`
+loads FormatJS's, with Hebrew, Arabic and English data.
+
+## Screens and native UI
+
+- `src/app/(tabs)/`: native tabs (`expo-router/native-tabs`). The map, and
+  search as the system search tab (`role="search"`), whose stack has the system
+  search bar (`headerSearchBarOptions`).
+- `src/app/route.tsx`: the routes on the map, chosen in a system sheet
+  (`src/routes/RouteSheet.tsx`, SwiftUI through `@expo/ui`). The sheet has three
+  heights, leaves the map usable above it and has its own close button, since
+  iOS will not pop a screen under a presented sheet.
+- `src/app/walk.tsx`: walk setup, a form sheet with a SwiftUI `Form`: a
+  segmented picker and a stepper, with the limits in `shared/`.
+- System colours and dark mode (`src/theme/colors.ts`), SF Symbols
+  (`expo-symbols`, `@expo/ui`), Liquid Glass buttons over the map
+  (`expo-glass-effect`) and haptics (`expo-haptics`) on choices.
+- Destination search uses the web's street list and matching
+  (`client/features/places/`), on the phone; recent destinations use the web's
+  `client/pages/home/recents.ts` over the `localStorage` that `expo-sqlite`
+  provides.
+
+## Turn-by-turn
+
+`src/app/navigate.tsx` guides along the chosen route with the web's own rules
+(`client/features/routes/`): `directions.ts` turns the route's shape into steps,
+`progress.ts` snaps each GPS fix to the line, counts down to the next turn and
+tells when the person has left the route, and `navigation.ts` asks for a new
+route from where they are. The map follows the person's heading, the phone taps
+at each turn (`expo-haptics`) and the screen stays on (`expo-keep-awake`).
+
+Navigation only starts from the person's own location: a route planned from
+somewhere else is swapped, on the first fix, for one from here to the same
+place, or a loop of the same length.
+
+While navigating, location keeps coming when the phone is locked
+(`src/map/walkUpdates.ts`: the location background mode, with the blue
+indicator, started from the screen in the foreground, so "while using the app"
+permission is enough), and a **Live Activity** shows the next turn, the distance
+to it and the time left on the Lock Screen and in the Dynamic Island
+(`src/navigation/WalkActivity.tsx`, `expo-widgets`). Its layout runs in a widget
+extension that does not get the app's language, so the words come in its props
+and `rtl` orders the banner.
+
+The map screens put a soft blur behind the status bar, fading into the map, as
+Apple Maps does (`src/components/StatusBarBlur.tsx`).
+
+To try it in the Simulator, make the simulated location walk the route's points:
+`xcrun simctl location booted start --speed=4 lat,lng lat,lng …`.
+
+## Sign-in
+
+The same accounts and passkeys as the web (docs/03-passkeys.markdown), with the
+phone's own passkey sheet:
+
+- `src/lib/passkeys.ts` runs Supabase's two-step passkey API
+  (`supabase.auth.passkey.startAuthentication` / `verifyAuthentication`, and the
+  same for registration) around `react-native-passkeys`, because Supabase's
+  one-call `signInWithPasskey()` needs a browser.
+- iOS lets the app use the passkeys of `app.greenpath.workers.dev` through
+  Associated Domains (`webcredentials:` in `app.json`) and the Worker's
+  `/.well-known/apple-app-site-association` (`server/routes/appleAppSite.ts`,
+  with the team and bundle ID in `shared/app.ts`). A passkey made on the web
+  signs in on the phone, and the other way round.
+- The sign-up and recovery email links to `/auth/app` (an `applinks:` universal
+  link), which opens the app with the session; in a browser it finishes on the
+  web, like `/auth/callback`.
+- `src/lib/auth.tsx` follows the web's rules: the passkey must belong to the
+  email typed, the username is generated by the server, and the email is never
+  shown or kept.
+- Supabase's public URL and publishable key come from `mobile/.env` (copy
+  `.env.example`; they are the root `.env`'s `VITE_SUPABASE_*` values).
+
+Signing uses the Apple team in `app.json` (`ios.appleTeamId`). Passkeys and the
+email link only work once the Worker with the association file is deployed,
+since Apple fetches it from the site.
+
+## Home and the map controls
+
+Home is laid out like Apple Maps' home (`src/app/index.tsx`): the map full
+screen, a search sheet at the bottom (`src/components/HomeSheet.tsx`: the search
+bar and the person's button; pulled up, shortcuts, recent destinations and, at
+the very bottom, the map credits the OpenStreetMap and OpenMapTiles licences
+require), a round walker for a free walk where Apple Maps has Look Around, and
+the map capsule (`src/components/MapControls.tsx`: light, dark or system, the
+web menu's choice, over my location). The walker is at the start side and the
+capsule at the end side, so both mirror in Hebrew and Arabic as Apple Maps does.
+Screens without the search sheet put the credits in the capsule.
+
+Choosing a route follows Apple Maps' directions (`src/routes/RouteSheet.tsx`):
+time bubbles on each route (`src/routes/callouts.ts` places them where the
+routes are furthest apart), where the walk starts and ends, and one card per
+route to swipe through, המסלול הירוק first and chosen. Tapping a card shows the
+climb, the shade and every turn, from `client/features/routes/directions.ts`.
+
+## iPhone Duo and other window sizes
+
+The app has no fixed screen size: it uses the scene lifecycle, never reads
+`UIScreen.main` or the interface orientation, and sizes from the window
+(`useWindowDimensions`, safe area insets). On the foldable iPhone Duo it fills
+the outer screen closed and the inner one half open or open, without
+letterboxing, even with `orientation: "portrait"`.
+
+The status bar there can run down a side, so the safe area is on the left or
+right, not the top. `StatusBarBlur` follows whichever edge has the largest
+inset, the map adds the side insets to its camera padding, and floating controls
+use `sideInsets()` (`src/lib/insets.ts`), which turns the physical insets into
+style `left`/`right` under right to left.
+
+## Language and direction
+
+The app speaks the language iOS or Android gives it: the phone's, or the one
+picked for GreenPath alone (Settings › GreenPath › Language). Hebrew is the
+default. Hebrew and Arabic lay the app out right to left through `I18nManager`
+(`src/lib/direction.ts`); in styles, `left` and `right` mean start and end, as
+React Native swaps them in right to left.
+
+Titles are inline, not large: in right to left, react-native-screens 4.30 on iOS
+27 draws a large title with its letters mirrored.
+
+## Run it
+
+You need Xcode with an iOS Simulator, and CocoaPods. From the repo root:
+
+```bash
+npm install
+```
+
+```bash
+npm run mobile:ios
+```
+
+That builds the app (`expo run:ios`), installs it in the Simulator and starts
+Metro. After the first build, `npm run mobile` is enough. The `ios/` and
+`android/` folders are generated by `expo prebuild` from `app.json` and are not
+committed.
+
+To use the API on this computer instead: `npm run dev` in one terminal, and
+`EXPO_PUBLIC_API_URL=http://localhost:3000 npm run mobile` in another.
+
+## Checks
+
+The root scripts cover this folder: `npm run lint`, `npm run typecheck` (which
+runs `tsc` here too) and `npm test`. Tests for the app's plain TypeScript (no
+React Native imports) sit next to the code as `*.test.ts` and run in the root
+Vitest.
+
+Expo Router's typed routes are off: npm installs `expo-router` inside
+`mobile/node_modules`, where the Expo CLI's type generator (in the root
+`node_modules`) cannot find it.

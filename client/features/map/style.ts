@@ -3,7 +3,7 @@ import type {
   LayerSpecification,
   StyleSpecification,
 } from "maplibre-gl";
-import type { Lang } from "../../lib/i18n";
+import type { Lang } from "../../lib/i18n/languages";
 import type { MapColors } from "./colors";
 
 /**

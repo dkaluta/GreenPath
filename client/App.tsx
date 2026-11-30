@@ -79,6 +79,10 @@ export function App() {
                       path="/auth/callback"
                       element={<AuthCallbackPage />}
                     />
+                    {/* The phone app's emailed link (shared/app.ts). On a
+                    phone with the app it opens the app; anywhere else it
+                    finishes signing in here, as /auth/callback does. */}
+                    <Route path="/auth/app" element={<AuthCallbackPage />} />
 
                     {/* The GreenPath screens: the map fills the screen, and
                     each screen is a panel (desktop) or sheet (phone) over
