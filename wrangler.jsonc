@@ -36,6 +36,10 @@
   // The app's own domain, besides the workers.dev address. Cloudflare makes
   // the DNS records and the certificate on deploy; the zone must be on this
   // account and Active (see docs/07-country-routing.markdown).
+  // With routes set, Wrangler turns workers.dev off unless told otherwise;
+  // the phone app and old links still use it.
+  "workers_dev": true,
+  "preview_urls": true,
   "routes": [
     { "pattern": "greenpath.org.il", "custom_domain": true },
     { "pattern": "www.greenpath.org.il", "custom_domain": true },
