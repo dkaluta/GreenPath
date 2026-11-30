@@ -104,13 +104,13 @@ These are decisions, not suggestions. Code that breaks one is a bug.
 ### Where the map opens
 
 - Every map opens where the last one was left (kept on the device,
-  `client/features/map/startView.ts`), so moving between screens never pans
-  from somewhere else.
+  `client/features/map/startView.ts`), so moving between screens never pans from
+  somewhere else.
 - On a first visit, and for a walk when the browser gives no location, the app
-  uses a rough location from the person's IP address: Cloudflare's lookup,
-  which `GET /api/where` reads back and does not store. It is city-level at
-  best, so a walk that starts there says so and offers to pick a start, and it
-  never starts turn-by-turn navigation. Givatayim is the last resort.
+  uses a rough location from the person's IP address: Cloudflare's lookup, which
+  `GET /api/where` reads back and does not store. It is city-level at best, so a
+  walk that starts there says so and offers to pick a start, and it never starts
+  turn-by-turn navigation. Givatayim is the last resort.
 
 ### Three languages, right to left first
 
