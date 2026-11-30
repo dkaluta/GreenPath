@@ -4,6 +4,8 @@
  *
  *     npm run country:build                       # downloads the extract once
  *     npm run country:build -- --pbf <file.osm.pbf>
+ *     npm run country:build -- --only 34.79,32.05,34.83,32.09   # a box, to try
+ *     npm run country:build -- --no-shade         # streets only, in seconds
  *
  * The area is Israel as OpenStreetMap draws it (relation 1473946: Israel
  * proper, East Jerusalem and the Golan Heights) together with the Jerusalem
@@ -18,17 +20,23 @@
  *   3. nodes: the positions of the nodes those ways use.
  *
  * Then it keeps the street pieces near the area, keeps the largest connected
- * network, and writes, into <cache>/build/<date>/:
+ * network, scores each piece's shade and each corner's height tile by tile
+ * (scripts/country/shade.ts, the city build's model), and writes, into
+ * <cache>/build/<date>/:
  *
  *   graph.bin       the packed graph (server/lib/routing/packed.ts)
  *   coverage.json   the area's outline, simplified to about 50 m
  *   manifest.json   what was built from what, and its sizes
  *
- * Shade and heights are not in this graph yet (every street counts as sunny
- * and flat); they come next, tile by tile, from the same sources as the city
- * build. The cache is scripts/country/.cache/ (git-ignored), or COUNTRY_CACHE.
+ * The shade step needs the national tree CSV (1.6 GB, see
+ * docs/06-shade-routing.markdown): `--trees <file>`, TREES_CSV, or
+ * trees.csv in the cache. Its first run downloads CHMv2 windows for about
+ * 5,000 tiles and takes hours; they are cached, gzipped, so later runs are
+ * offline. The cache is scripts/country/.cache/ (git-ignored), or
+ * COUNTRY_CACHE.
  *
- * Data © OpenStreetMap contributors, ODbL. The outputs are a derived
+ * Data © OpenStreetMap contributors, יער עירוני דיגיטלי (ODbL), CHMv2 © Meta
+ * and WRI (CC BY 4.0), Copernicus DEM GLO-30. The outputs are a derived
  * database and are offered under ODbL.
  */
 
@@ -40,7 +48,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { encodeGraph } from "../../server/lib/routing/packed.ts";
-import { isWalkable } from "../pilot/walkable.ts";
+import { FOOTPATHS, isWalkable } from "../pilot/walkable.ts";
 import {
   assembleRings,
   Coverage,
@@ -49,6 +57,7 @@ import {
   type Polygon,
 } from "./coverage.ts";
 import { readPbf } from "./pbf.ts";
+import { scoreStreets } from "./shade.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CACHE = process.env.COUNTRY_CACHE ?? join(HERE, ".cache");
@@ -63,6 +72,18 @@ const MARGIN_M = 300;
 const OUTLINE_TOLERANCE_DEG = 0.0005;
 const M_PER_DEG_LAT = 111_320;
 
+const SOURCES =
+  "© OpenStreetMap contributors (ODbL); יער עירוני דיגיטלי (ODbL); CHMv2 © Meta and WRI (CC BY 4.0); Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA";
+
+function flag(name: string) {
+  const i = process.argv.indexOf(name);
+  return i >= 0 ? (process.argv[i + 1] ?? "") : undefined;
+}
+
+/** Only this box, [minLng, minLat, maxLng, maxLat], with --only. */
+const ONLY = flag("--only")?.split(",").map(Number);
+const SHADE = !process.argv.includes("--no-shade");
+
 const started = performance.now();
 const log = (message: string) =>
   console.log(
@@ -72,8 +93,8 @@ const log = (message: string) =>
 // --- The extract -----------------------------------------------------------------
 
 async function extractPath() {
-  const flag = process.argv.indexOf("--pbf");
-  if (flag >= 0) return process.argv[flag + 1];
+  const given = flag("--pbf");
+  if (given) return given;
   const path = join(CACHE, "israel-and-palestine-latest.osm.pbf");
   if (!existsSync(path)) {
     log(`Downloading ${EXTRACT_URL} (about 120 MB)`);
@@ -149,12 +170,16 @@ async function main() {
   const boundaryWayIds = new Set([...memberWays.values()].flat());
   const boundaryWays = new Map<number, number[]>();
   const streets: number[][] = [];
+  const footpaths: boolean[] = [];
   let refs = 0;
   await readPbf(pbf, {
     way(id, nodes, tags) {
       if (boundaryWayIds.has(id)) boundaryWays.set(id, nodes);
       if (isWalkable(tags)) {
         streets.push(nodes);
+        footpaths.push(
+          FOOTPATHS.has(tags.highway) || tags.footway !== undefined,
+        );
         refs += nodes.length;
       }
     },
@@ -203,15 +228,25 @@ async function main() {
   const NEAR_YES = 1;
   const NEAR_NO = 2;
   const near = new Uint8Array(table.ids.length);
+  const inOnly = (k: number) =>
+    !ONLY ||
+    (table.lng[k] >= ONLY[0] &&
+      table.lat[k] >= ONLY[1] &&
+      table.lng[k] <= ONLY[2] &&
+      table.lat[k] <= ONLY[3]);
   const isNear = (k: number) => {
     if (near[k] === NEAR_UNKNOWN)
-      near[k] = coverage.near(table.lng[k], table.lat[k]) ? NEAR_YES : NEAR_NO;
+      near[k] =
+        inOnly(k) && coverage.near(table.lng[k], table.lat[k])
+          ? NEAR_YES
+          : NEAR_NO;
     return near[k] === NEAR_YES;
   };
   const graphIndex = new Int32Array(table.ids.length).fill(-1);
   const order: number[] = [];
   const edgeA: number[] = [];
   const edgeB: number[] = [];
+  const edgeFootpath: number[] = [];
   const indexOfNode = (k: number) => {
     if (graphIndex[k] < 0) {
       graphIndex[k] = order.length;
@@ -219,7 +254,7 @@ async function main() {
     }
     return graphIndex[k];
   };
-  for (const way of streets) {
+  for (const [w, way] of streets.entries()) {
     for (let i = 0; i + 1 < way.length; i++) {
       const p = table.indexOf(way[i]);
       const q = table.indexOf(way[i + 1]);
@@ -228,6 +263,7 @@ async function main() {
       if (!isNear(p) && !isNear(q)) continue;
       edgeA.push(indexOfNode(p));
       edgeB.push(indexOfNode(q));
+      edgeFootpath.push(footpaths[w] ? 1 : 0);
     }
   }
   log(`${order.length} nodes and ${edgeA.length} street pieces in the area`);
@@ -272,16 +308,64 @@ async function main() {
     nodes[2 * remap[i]] = Math.round((table.lng[k] - origin[0]) * 1e6);
     nodes[2 * remap[i] + 1] = Math.round((table.lat[k] - origin[1]) * 1e6);
   }
-  const edges: number[] = [];
+  // The kept nodes' positions and the kept edges, for scoring and packing.
+  const lng = new Float64Array(kept);
+  const lat = new Float64Array(kept);
+  for (let i = 0; i < order.length; i++) {
+    if (remap[i] < 0) continue;
+    lng[remap[i]] = table.lng[order[i]];
+    lat[remap[i]] = table.lat[order[i]];
+  }
+  const keptEdges: number[] = [];
+  for (let e = 0; e < edgeA.length; e++)
+    if (remap[edgeA[e]] >= 0 && remap[edgeB[e]] >= 0) keptEdges.push(e);
+  const streetPieces = {
+    lng,
+    lat,
+    a: Int32Array.from(keptEdges, (e) => remap[edgeA[e]]),
+    b: Int32Array.from(keptEdges, (e) => remap[edgeB[e]]),
+    length: Float64Array.from(keptEdges, (e) =>
+      distanceM(order[edgeA[e]], order[edgeB[e]], table),
+    ),
+    footpath: Uint8Array.from(keptEdges, (e) => edgeFootpath[e]),
+  };
+
+  let shade = new Float32Array(keptEdges.length);
+  let heights: Float64Array | undefined;
+  let trees = 0;
+  if (SHADE) {
+    const scored = await scoreStreets(streetPieces, {
+      cacheDir: CACHE,
+      treesCsv: treesCsvPath(),
+      log,
+    });
+    shade = scored.shade;
+    heights = scored.heights;
+    trees = scored.trees;
+  }
+
+  const edges = new Int32Array(4 * keptEdges.length);
   let metres = 0;
-  for (let e = 0; e < edgeA.length; e++) {
-    const a = remap[edgeA[e]];
-    const b = remap[edgeB[e]];
-    if (a < 0 || b < 0) continue;
-    const length = distanceM(order[edgeA[e]], order[edgeB[e]], table);
+  let shadedMetres = 0;
+  for (let e = 0; e < keptEdges.length; e++) {
+    const length = streetPieces.length[e];
     metres += length;
-    // Shade 0 until the shade step exists.
-    edges.push(a, b, Math.round(length * 10), 0);
+    shadedMetres += length * shade[e];
+    edges[4 * e] = streetPieces.a[e];
+    edges[4 * e + 1] = streetPieces.b[e];
+    edges[4 * e + 2] = Math.round(length * 10);
+    edges[4 * e + 3] = Math.round(shade[e] * 100);
+  }
+  // Decimetres, each node's as the change from the node before.
+  let elevation: Int32Array | undefined;
+  if (heights) {
+    elevation = new Int32Array(kept);
+    let before = 0;
+    for (let i = 0; i < kept; i++) {
+      const dm = Math.round(heights[i] * 10);
+      elevation[i] = dm - before;
+      before = dm;
+    }
   }
   const bbox = [minLng, minLat, maxLng, maxLat].map(round4);
   const packed = encodeGraph({
@@ -289,7 +373,8 @@ async function main() {
     bbox,
     origin,
     nodes,
-    edges: Int32Array.from(edges),
+    edges,
+    elevation,
   });
 
   const outline = polygons.map((rings) =>
@@ -317,11 +402,21 @@ async function main() {
     relations: AREA_RELATIONS,
     margin_m: MARGIN_M,
     nodes: kept,
-    edges: edges.length / 4,
+    edges: keptEdges.length,
     street_km: Math.round(metres / 1000),
     dropped_nodes: order.length - kept,
-    shade: false,
-    elevation: false,
+    only: ONLY ?? null,
+    shade: SHADE,
+    /** The length-weighted share of the streets that is shaded. */
+    shaded: SHADE ? Math.round((shadedMetres / metres) * 1000) / 1000 : null,
+    trees,
+    /** Lowest and highest street, metres above sea level. */
+    elevation: heights
+      ? [
+          Math.round(heights.reduce((x, y) => Math.min(x, y))),
+          Math.round(heights.reduce((x, y) => Math.max(x, y))),
+        ]
+      : null,
     files: {
       "graph.bin": {
         bytes: packed.byteLength,
@@ -329,10 +424,10 @@ async function main() {
       },
       "coverage.json": { bytes: coverageJson.length },
     },
-    sources: "© OpenStreetMap contributors (ODbL)",
+    sources: SHADE ? SOURCES : "© OpenStreetMap contributors (ODbL)",
   };
 
-  const out = join(CACHE, "build", built);
+  const out = join(CACHE, "build", ONLY ? `${built}-only` : built);
   mkdirSync(out, { recursive: true });
   await writeFile(join(out, "graph.bin"), packed);
   await writeFile(join(out, "coverage.json"), coverageJson);
@@ -345,6 +440,21 @@ async function main() {
   console.log(
     `Peak memory: ${Math.round(process.resourceUsage().maxRSS / 1024)} MB`,
   );
+}
+
+function treesCsvPath() {
+  const path =
+    flag("--trees") ??
+    process.env.TREES_CSV ??
+    [
+      join(CACHE, "trees.csv"),
+      join(HERE, "..", "pilot", ".cache", "trees.csv"),
+    ].find(existsSync);
+  if (!path)
+    throw new Error(
+      "The shade step needs the national tree CSV: pass --trees <file> (see docs/06-shade-routing.markdown), or --no-shade.",
+    );
+  return path;
 }
 
 function distanceM(p: number, q: number, table: NodeTable) {
