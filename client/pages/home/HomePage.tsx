@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Popover } from "../../components";
 import { Avatar } from "../../features/collection/Avatar";
@@ -19,7 +19,11 @@ import {
   type MapHandle,
 } from "../../features/map";
 import { ClockIcon, LayersIcon, LocateIcon } from "../../features/map/icons";
+import { placeName, type Place } from "../../features/places/search";
+import { usePlaceSearch } from "../../features/places/usePlaceSearch";
+import { useOrigin } from "../../features/routes/hooks";
 import { WalkSetup } from "../../features/routes/WalkSetup";
+import { LANG } from "../../lib/config";
 import { useAuth } from "../../lib/auth";
 import { fill } from "../../features/walks/format";
 import { t } from "../../lib/i18n";
@@ -31,6 +35,7 @@ import {
   Legend,
   Recents,
   SearchBox,
+  SearchResults,
 } from "./controls";
 import styles from "./HomePage.module.css";
 import { addRecent, readRecents } from "./recents";
@@ -71,9 +76,27 @@ export default function HomePage() {
   const rank = rankFor(collection.data?.trees_verified ?? 0);
   const challenge = challengeFor(collection.data);
 
-  const search = (destination: string) => {
-    setRecents(addRecent(destination));
-    navigate(`/route?to=${encodeURIComponent(destination)}`);
+  // Search the streets as the person types, the ones near where the walk
+  // will start first: the person's location (or the middle of Givatayim
+  // when they are outside the cities we cover, as /route does).
+  const typing = query.trim() !== "";
+  const origin = useOrigin(null, typing && !position);
+  const near = useMemo(
+    () =>
+      position
+        ? { lat: position[1], lng: position[0] }
+        : (origin?.point ?? null),
+    [position, origin],
+  );
+  const { ready, results } = usePlaceSearch(query, near);
+
+  const choose = (place: Place) => {
+    setRecents(addRecent(place));
+    setQuery("");
+    setSearching(false);
+    const to = `${place.lat},${place.lng}`;
+    const name = encodeURIComponent(placeName(place, LANG));
+    navigate(`/route?to=${to}&name=${name}`);
   };
 
   const openWalk = () => {
@@ -91,7 +114,9 @@ export default function HomePage() {
       inputRef={searchRef}
       value={query}
       onChange={setQuery}
-      onSubmit={search}
+      onSubmit={() => {
+        if (results[0]) choose(results[0]);
+      }}
       onFocus={() => {
         if (isDesktop) return;
         if (walkOpen) closeWalk();
@@ -114,10 +139,12 @@ export default function HomePage() {
     />
   );
 
-  const destinationContent = (
+  const destinationContent = query.trim() ? (
+    <SearchResults results={results} ready={ready} onPick={choose} />
+  ) : (
     <>
       <p className={styles.hint}>{t.home.destinationHint}</p>
-      <Recents recents={recents} onPick={search} />
+      <Recents recents={recents} onPick={choose} />
     </>
   );
 

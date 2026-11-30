@@ -36,8 +36,11 @@ export const LANG: Lang = pickLanguage(
 export const DIRECTION: Direction = LANGUAGES[LANG].dir;
 
 // client/index.html starts as Hebrew; correct it before anything draws.
-document.documentElement.lang = LANG;
-document.documentElement.dir = DIRECTION;
+// (Unit tests run in Node, with no page.)
+if (typeof document !== "undefined") {
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = DIRECTION;
+}
 
 function readSavedLanguage(): string | null {
   try {

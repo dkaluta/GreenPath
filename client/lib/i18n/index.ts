@@ -14,7 +14,7 @@ export type { Strings } from "./strings";
 export const t = STRINGS[LANG];
 
 // client/index.html titles the tab in Hebrew; name it in the chosen language.
-document.title = t.appName;
+if (typeof document !== "undefined") document.title = t.appName;
 
 /**
  * Switches language. Saves the choice and reloads, so every part of the

@@ -158,6 +158,17 @@ trees within 150 m of it. `--bbox-only` keeps everything in the city's box
 instead, which is how Givatayim was first built (so the old file is
 reproducible); clipped, Givatayim has 9,911 trees instead of 15,335.
 
+The destination search's street list comes from the same OSM download:
+
+```bash
+npm run pilot:places
+```
+
+It writes `client/features/places/places.json`, with one point per street name
+in each bundled city, in Hebrew, English and Arabic where OSM has them. The
+browser loads it the first time someone types, and searches on the device, so
+nothing typed leaves it. Run it again after building or adding a city.
+
 ### Shade score per street piece
 
 Each piece of street between two OSM nodes is sampled every 2 m. On a road, the

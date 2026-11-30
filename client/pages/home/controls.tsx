@@ -2,6 +2,8 @@ import type { Ref } from "react";
 import type { MapFilter, MapFilters } from "../../features/map";
 import { CheckIcon, SearchIcon } from "../../features/map/icons";
 import type { Challenge } from "../../features/collection/progress";
+import { PlaceList } from "../../features/places/PlaceList";
+import type { Place } from "../../features/places/search";
 import { cx } from "../../lib/cx";
 import { fill } from "../../features/walks/format";
 import { t } from "../../lib/i18n";
@@ -193,8 +195,8 @@ export function Recents({
   recents,
   onPick,
 }: {
-  recents: string[];
-  onPick: (query: string) => void;
+  recents: readonly Place[];
+  onPick: (place: Place) => void;
 }) {
   return (
     <section className={styles.recents} aria-label={t.home.recents}>
@@ -202,20 +204,30 @@ export function Recents({
       {recents.length === 0 ? (
         <p className={styles.muted}>{t.home.recentsEmpty}</p>
       ) : (
-        <ul className={styles.recentList}>
-          {recents.map((query) => (
-            <li key={query}>
-              <button
-                type="button"
-                dir="auto"
-                className={styles.recent}
-                onClick={() => onPick(query)}
-              >
-                {query}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <PlaceList places={recents} onPick={onPick} />
+      )}
+    </section>
+  );
+}
+
+/** The streets matching the search, as the person types. */
+export function SearchResults({
+  results,
+  ready,
+  onPick,
+}: {
+  results: readonly Place[];
+  ready: boolean;
+  onPick: (place: Place) => void;
+}) {
+  return (
+    <section aria-label={t.home.results} aria-live="polite">
+      {!ready ? (
+        <p className={styles.muted}>{t.home.searching}</p>
+      ) : results.length === 0 ? (
+        <p className={styles.muted}>{t.home.noResults}</p>
+      ) : (
+        <PlaceList places={results} onPick={onPick} />
       )}
     </section>
   );

@@ -213,7 +213,7 @@
   background-color: var(--map-shade);
 }
 
-:where(.search, .searchButton, .chip, .recent):focus-visible {
+:where(.search, .searchButton, .chip):focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
 }
@@ -232,29 +232,6 @@
   margin-block-end: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 700;
-}
-
-.recentList {
-  display: flex;
-  flex-direction: column;
-  list-style: none;
-  padding: 0;
-}
-
-.recent {
-  inline-size: 100%;
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.recent:hover {
-  background-color: var(--color-surface-hover);
 }
 
 .visuallyHidden {
