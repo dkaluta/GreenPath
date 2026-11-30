@@ -342,6 +342,13 @@ const he = {
     navigate: {
       title: "ניווט",
       noRoute: "עוד לא נבחר מסלול. בחרו יעד במפה.",
+      inDistance: "בעוד {distance}",
+      then: "אחר כך: {step}",
+      locating: "מחפשים את המיקום שלכם",
+      offRoute: "יצאתם מהמסלול.",
+      reroute: "מסלול חדש מכאן",
+      rerouting: "מחפשים מסלול",
+      rerouteFailed: "לא מצאנו מסלול מכאן. נסו שוב בעוד רגע.",
     },
     report: {
       title: "מה רואים כאן?",
@@ -820,6 +827,13 @@ const ar: Strings = {
     navigate: {
       title: "الملاحة",
       noRoute: "لم تختاروا مسارًا بعد. اختاروا وجهة على الخريطة.",
+      inDistance: "بعد {distance}",
+      then: "بعدها: {step}",
+      locating: "نبحث عن موقعكم",
+      offRoute: "خرجتم عن المسار.",
+      reroute: "مسار جديد من هنا",
+      rerouting: "نبحث عن مسار",
+      rerouteFailed: "لم نجد مسارًا من هنا. حاولوا مرة أخرى بعد لحظة.",
     },
     report: {
       title: "ماذا ترون هنا؟",
@@ -1303,6 +1317,13 @@ const en: Strings = {
     navigate: {
       title: "Navigation",
       noRoute: "No route chosen yet. Pick a destination on the map.",
+      inDistance: "In {distance}",
+      then: "Then: {step}",
+      locating: "Finding your location",
+      offRoute: "You have left the route.",
+      reroute: "New route from here",
+      rerouting: "Finding a route",
+      rerouteFailed: "No route found from here. Try again in a moment.",
     },
     report: {
       title: "What do you see here?",
