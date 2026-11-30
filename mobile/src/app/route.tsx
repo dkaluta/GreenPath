@@ -1,23 +1,22 @@
-import { PILOT_AREA, type RouteRequest } from "@shared/schemas/route";
-import { useQuery } from "@tanstack/react-query";
-import { Stack, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+  PILOT_AREA,
+  type RouteRequest,
+  type WalkTarget,
+} from "@shared/schemas/route";
+import { useQuery } from "@tanstack/react-query";
+import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import * as Haptics from "expo-haptics";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { routeLines } from "@client/features/routes/lines";
 import { ApiRequestError, getRoutes } from "@/lib/api";
-import { t } from "@/lib/i18n";
+import { fill, t } from "@/lib/i18n";
 import { parsePoint, parseWalk } from "@/lib/params";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
-import { colors } from "@/theme/colors";
+import { RouteSheet, SHEET_LOW, type SheetState } from "@/routes/RouteSheet";
 
 /**
  * Screen 3, choose a route. Params as on the web: `to` (and `name`) for a
@@ -32,7 +31,9 @@ export default function RouteScreen() {
     from?: string;
     to?: string;
     walk?: string;
+    name?: string;
   }>();
+  const name = params.name?.trim();
   const from = parsePoint(params.from);
   const to = parsePoint(params.to);
   const walk = parseWalk(params.walk);
@@ -77,112 +78,94 @@ export default function RouteScreen() {
     [routes],
   );
 
-  const panelHeight = 96 * Math.max(routes.length, 1) + 32;
+  // Present the sheet once this screen is in place: iOS will not present
+  // it while another sheet (walk setup) is still closing.
+  const focused = useIsFocused();
+  const [settled, setSettled] = useState(false);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (!focused) return;
+    const timer = setTimeout(() => setSettled(true), 450);
+    return () => {
+      clearTimeout(timer);
+      setSettled(false);
+    };
+  }, [focused]);
+  const [sheetHeight, setSheetHeight] = useState(SHEET_LOW);
+  const { height } = useWindowDimensions();
+
+  const state: SheetState =
+    !request || query.isPending
+      ? { kind: "loading", text: !request ? t.route.locating : t.route.loading }
+      : query.isError
+        ? {
+            kind: "error",
+            text:
+              query.error instanceof ApiRequestError &&
+              query.error.code === "outside_pilot_area"
+                ? t.route.outsideArea
+                : t.route.error,
+            onRetry: () => void query.refetch(),
+          }
+        : {
+            kind: "routes",
+            options: described,
+            selected,
+            onChoose: (route) => {
+              void Haptics.selectionAsync();
+              setChosenId(route.id);
+            },
+          };
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen
-        options={{
-          title: walk ? t.actions.freeWalk : t.screens.route.title,
-          headerTransparent: true,
-        }}
-      />
+      <Stack.Screen options={{ headerShown: false }} />
       <MapView
         lines={lines}
         markers={markers}
         fit={fit}
-        padding={{ top: insets.top + 44, bottom: panelHeight }}
+        padding={{ top: insets.top, bottom: sheetHeight }}
         showsUser={location.status === "found"}
         onLinePress={(id) => {
           const route = routes.find((r) => id.startsWith(`${r.id}:`));
-          if (route) setChosenId(route.id);
+          if (route) {
+            void Haptics.selectionAsync();
+            setChosenId(route.id);
+          }
         }}
       />
-      <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
-        {!request || query.isPending ? (
-          <View style={styles.status}>
-            <ActivityIndicator />
-            <Text style={styles.muted}>
-              {!request ? t.route.locating : t.route.loading}
-            </Text>
-          </View>
-        ) : query.isError ? (
-          <Text style={styles.error}>
-            {query.error instanceof ApiRequestError &&
-            query.error.code === "outside_pilot_area"
-              ? t.route.outsideArea
-              : t.route.error}
-          </Text>
-        ) : (
-          described.map((option) => {
-            const route = option.route;
-            const chosen = route === selected;
-            return (
-              <Pressable
-                key={route.id}
-                onPress={() => setChosenId(route.id)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: chosen }}
-                style={[styles.option, chosen && styles.chosen]}
-              >
-                <View style={styles.optionText}>
-                  <Text style={styles.name}>{t.route.names[option.name]}</Text>
-                  <Text style={styles.muted}>{option.detail}</Text>
-                </View>
-                <View style={styles.numbers}>
-                  <Text style={styles.time}>
-                    {words.formatDuration(route.duration_s)}
-                  </Text>
-                  <Text style={styles.shade}>
-                    {words.formatShade(route.shade)}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })
-        )}
-      </View>
+      <RouteSheet
+        title={
+          walk
+            ? fill(t.route.freeHeading, { length: walkLength(walk) })
+            : name
+              ? fill(t.route.toPlace, { name })
+              : t.route.destinationHeading
+        }
+        presented={focused && settled && !closing}
+        onClose={() => setClosing(true)}
+        onDismiss={() => {
+          if (closing) router.back();
+        }}
+        state={state}
+        onDetentChange={(detent) =>
+          setSheetHeight(
+            typeof detent === "object" && "height" in detent
+              ? detent.height
+              : height / 2,
+          )
+        }
+      />
     </View>
   );
 }
 
+/** "30 דק׳", "2 ק״מ": the length asked for, for the heading. */
+function walkLength(walk: WalkTarget) {
+  const { number, unit } = words.formatWalkValue(walk.unit, walk.value);
+  return `${number} ${unit}`;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  panel: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingTop: 12,
-    paddingHorizontal: 12,
-    gap: 8,
-    backgroundColor: colors.groupedBackground,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderCurve: "continuous",
-  },
-  status: { flexDirection: "row", gap: 8, padding: 16, alignItems: "center" },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    backgroundColor: colors.cell,
-    borderWidth: 2,
-    borderColor: "transparent",
-  },
-  chosen: { borderColor: colors.leaf },
-  optionText: { flex: 1, gap: 2 },
-  name: {
-    color: colors.label,
-    fontSize: 17,
-    fontWeight: "600",
-    textAlign: "left",
-  },
-  muted: { color: colors.secondaryLabel, fontSize: 14, textAlign: "left" },
-  numbers: { alignItems: "flex-end", gap: 2 },
-  time: { color: colors.label, fontSize: 17, fontWeight: "600" },
-  shade: { color: colors.secondaryLabel, fontSize: 14 },
-  error: { color: colors.danger, fontSize: 15, padding: 16, textAlign: "left" },
 });

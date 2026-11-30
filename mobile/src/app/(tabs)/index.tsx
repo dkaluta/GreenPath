@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useRef } from "react";
 import { StyleSheet, View } from "react-native";
@@ -7,13 +8,10 @@ import { t } from "@/lib/i18n";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
 
-/** Borochov junction to Givatayim park, as on the web's route screen. */
-const EXAMPLE = { from: "32.0647,34.8074", to: "32.0776,34.8142" };
-
 /**
- * Home: the map of shaded streets around you, full screen. The search and
- * the sheets come in the next step; for now a button opens an example
- * route.
+ * Home (wireframe 100:36): the map of shaded streets around you, full
+ * screen, with your location. Search is the tab bar's search tab; the
+ * button at the bottom sets up a free walk.
  */
 export default function Home() {
   const insets = useSafeAreaInsets();
@@ -37,12 +35,16 @@ export default function Home() {
         />
       </View>
       <View
-        style={[styles.bottom, { bottom: insets.bottom + 16 }]}
+        style={[styles.bottom, { bottom: insets.bottom + 72 }]}
         pointerEvents="box-none"
       >
         <GlassButton
-          label={t.route.example}
-          onPress={() => router.push({ pathname: "/route", params: EXAMPLE })}
+          icon="figure.walk"
+          label={t.home.freeWalkPill}
+          onPress={() => {
+            void Haptics.selectionAsync();
+            router.push("/walk");
+          }}
         />
       </View>
     </View>

@@ -1,6 +1,9 @@
 import "@/lib/intl";
+// localStorage for the phone, kept in SQLite: recents, and later the
+// sign-in session, use it as the web does.
+import "expo-sqlite/localStorage/install";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
@@ -20,18 +23,28 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <StatusBar style="auto" />
-      <Stack
-        screenOptions={{
-          headerTintColor: brand[scheme].tint,
-          headerBackButtonDisplayMode: "minimal",
-        }}
-      >
-        <Stack.Screen
-          name="index"
-          options={{ title: t.appName, headerShown: false }}
-        />
-      </Stack>
+      <ThemeProvider value={scheme === "dark" ? DarkTheme : DefaultTheme}>
+        <StatusBar style="auto" />
+        <Stack
+          screenOptions={{
+            headerTintColor: brand[scheme].tint,
+            headerBackButtonDisplayMode: "minimal",
+          }}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="route" options={{ title: "" }} />
+          <Stack.Screen
+            name="walk"
+            options={{
+              title: t.screens.walk.title,
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.55, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+        </Stack>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

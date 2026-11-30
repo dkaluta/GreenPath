@@ -34,7 +34,8 @@
         {
           "locationWhenInUsePermission": "To find a shaded route from where you are, and guide you along it."
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "tsconfigPaths": true

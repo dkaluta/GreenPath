@@ -41,6 +41,25 @@ The map is **MapLibre Native** (`@maplibre/maplibre-react-native`), not
 Hermes's own `Intl.NumberFormat` on iOS gets units wrong, so `src/lib/intl.ts`
 loads FormatJS's, with Hebrew, Arabic and English data.
 
+## Screens and native UI
+
+- `src/app/(tabs)/`: native tabs (`expo-router/native-tabs`). The map, and
+  search as the system search tab (`role="search"`), whose stack has the system
+  search bar (`headerSearchBarOptions`).
+- `src/app/route.tsx`: the routes on the map, chosen in a system sheet
+  (`src/routes/RouteSheet.tsx`, SwiftUI through `@expo/ui`). The sheet has three
+  heights, leaves the map usable above it and has its own close button, since
+  iOS will not pop a screen under a presented sheet.
+- `src/app/walk.tsx`: walk setup, a form sheet with a SwiftUI `Form`: a
+  segmented picker and a stepper, with the limits in `shared/`.
+- System colours and dark mode (`src/theme/colors.ts`), SF Symbols
+  (`expo-symbols`, `@expo/ui`), Liquid Glass buttons over the map
+  (`expo-glass-effect`) and haptics (`expo-haptics`) on choices.
+- Destination search uses the web's street list and matching
+  (`client/features/places/`), on the phone; recent destinations use the web's
+  `client/pages/home/recents.ts` over the `localStorage` that `expo-sqlite`
+  provides.
+
 ## Language and direction
 
 The app speaks the language iOS or Android gives it: the phone's, or the one
