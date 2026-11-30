@@ -469,6 +469,9 @@ const he = {
     retry: "נסה/י/ו שוב",
     pilotStart:
       "[אתה|את|אתם] מחוץ לערים שיש לנו בהן נתוני צל, אז ההליכה מתחילה במרכז גבעתיים.",
+    roughStart:
+      "ההליכה מתחילה בערך במיקום שלך(ם), לפי החיבור לאינטרנט. כדי לדייק, בחר/י/ו נקודת יציאה.",
+    roughStartName: "בערך המיקום שלך(ם)",
     pilotStartCountry:
       "[אתה|את|אתם] מחוץ לאזור שיש לנו בו נתוני צל, אז ההליכה מתחילה במרכז גבעתיים.",
     noDestination: "בחר/י/ו יעד במפה כדי לראות מסלולים.",
@@ -998,6 +1001,9 @@ const ar: Strings = {
     retry: "حاول/ي/وا مرة أخرى",
     pilotStart:
       "أنت(م) خارج المدن التي لدينا فيها بيانات الظل، لذا يبدأ المشي من مركز جفعاتايم.",
+    roughStart:
+      "يبدأ المشي تقريبًا من موقعك(م)، حسب اتصال الإنترنت. لدقة أكبر، [اختر|اختاري|اختاروا] نقطة الانطلاق.",
+    roughStartName: "موقعك(م) تقريبًا",
     pilotStartCountry:
       "أنت(م) خارج المنطقة التي لدينا فيها بيانات الظل، لذا يبدأ المشي من مركز جفعاتايم.",
     noDestination: "[اختر|اختاري|اختاروا] وجهة على الخريطة لرؤية المسارات.",
@@ -1524,6 +1530,9 @@ const en: Strings = {
     retry: "Try again",
     pilotStart:
       "You're outside the cities we have shade data for, so the walk starts in central Givatayim.",
+    roughStart:
+      "The walk starts roughly where you are, going by your internet connection. To be exact, choose a starting point.",
+    roughStartName: "Roughly where you are",
     pilotStartCountry:
       "You're outside the area we have shade data for, so the walk starts in central Givatayim.",
     noDestination: "Pick a destination on the map to see routes.",

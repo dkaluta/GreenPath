@@ -23,6 +23,7 @@ import {
   type MapLine,
   type MapMarker,
 } from "./overlays";
+import { lastView, rememberView } from "./startView";
 import {
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
@@ -113,8 +114,8 @@ export type MapViewProps = {
  * labels are in the app's language.
  */
 export function MapView({
-  center = DEFAULT_CENTER,
-  zoom = DEFAULT_ZOOM,
+  center,
+  zoom,
   lines = NO_LINES,
   markers = NO_MARKERS,
   userLocation = null,
@@ -161,11 +162,13 @@ export function MapView({
     if (!container) return;
     enableRtlText();
 
+    // Where the last map was left (startView.ts), unless told otherwise.
+    const start = lastView();
     const map = new maplibregl.Map({
       container,
       style: buildMapStyle({ colors: readMapColors(), lang: LANG }),
-      center,
-      zoom,
+      center: center ?? start?.center ?? DEFAULT_CENTER,
+      zoom: zoom ?? start?.zoom ?? DEFAULT_ZOOM,
       attributionControl: false,
       // A calm, flat map: no tilting, no turning.
       maxPitch: 0,
@@ -211,6 +214,7 @@ export function MapView({
 
     map.on("moveend", () => {
       const c = map.getCenter();
+      rememberView({ center: [c.lng, c.lat], zoom: map.getZoom() });
       latest.current.onMoveEnd?.([c.lng, c.lat], map.getZoom());
     });
 
@@ -244,15 +248,15 @@ export function MapView({
   }, [lines, markers, userLocation, filters]);
 
   // Move when the centre or zoom props change (by value, not identity).
-  const [lng, lat] = center;
+  const [lng, lat] = center ?? [];
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || lng === undefined || lat === undefined) return;
     const here = map.getCenter();
     if (here.lng === lng && here.lat === lat && map.getZoom() === zoom) return;
     map.easeTo({
       center: [lng, lat],
-      zoom,
+      zoom: zoom ?? map.getZoom(),
       padding: toPadding(latest.current.insets),
     });
   }, [lng, lat, zoom]);

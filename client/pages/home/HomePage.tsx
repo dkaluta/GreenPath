@@ -19,6 +19,7 @@ import {
   type MapHandle,
 } from "../../features/map";
 import { ClockIcon, LayersIcon, LocateIcon } from "../../features/map/icons";
+import { useOpenNearby } from "../../features/map/startView";
 import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
 import { useServerPlaces } from "../../features/places/useServerPlaces";
@@ -72,6 +73,7 @@ export default function HomePage() {
   const sheet = walkOpen ? "walk" : searching ? "search" : null;
 
   const { position, locate } = useLocate(mapRef);
+  useOpenNearby(mapRef);
   const { user } = useAuth();
   const collection = useCollection({ enabled: Boolean(user) });
   const rank = rankFor(collection.data?.trees_verified ?? 0);

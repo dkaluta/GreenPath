@@ -16,7 +16,10 @@ export function mayNavigate({
   phone: boolean;
   /** A start chosen in the picker or given in the link (`from`). */
   start: Start | null;
-  /** True when the walk starts in the middle of Givatayim instead. */
+  /**
+   * True when the walk does not start at the person's real location (the
+   * middle of Givatayim, or a rough location from their IP address).
+   */
   fallback: boolean;
 }): boolean {
   return phone && start === null && !fallback;

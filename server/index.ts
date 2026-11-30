@@ -17,6 +17,7 @@ import { reports } from "./routes/reports";
 import { uploads } from "./routes/uploads";
 import { verifications } from "./routes/verifications";
 import { walks } from "./routes/walks";
+import { where } from "./routes/where";
 
 /**
  * This is the server. It runs on Cloudflare Workers, NOT in the browser.
@@ -40,6 +41,7 @@ app.route("/api/trees", trees);
 app.route("/api/cities", cities);
 app.route("/api/coverage", coverage);
 app.route("/api/places", places);
+app.route("/api/where", where);
 
 // ---------------------------------------------------------------------------
 // Everything registered BELOW this line requires a logged-in user.
