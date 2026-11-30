@@ -1,0 +1,161 @@
+/*
+ * The routing service: shaded walking routes on the whole country's graph.
+ *
+ * A small Node HTTP server with no framework, around the same router the
+ * Worker runs for the bundled cities (server/lib/routing/). The Worker
+ * forwards route requests here for points outside those cities; the app
+ * never calls it directly. The protocol is in server/lib/routing/service.ts.
+ *
+ *     npm run router:build     # bundles this file into services/router/dist/
+ *     GRAPH_PATH=<graph.bin> npm run router:start
+ *
+ * The graph is the packed file `npm run country:build` writes. It is read
+ * once at start (well under a second) and kept in memory: about 250 MB for
+ * the country. See docs/07-country-routing.markdown.
+ */
+
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from "node:http";
+import { routeRequestSchema, type RouteRequest } from "@shared/schemas/route";
+import { Graph } from "../../server/lib/routing/graph";
+import { decodeGraph } from "../../server/lib/routing/packed";
+import {
+  answerRoute,
+  failure,
+  type ServiceAnswer,
+} from "../../server/lib/routing/service";
+
+/** Recent answers, keyed by the request rounded to about 10 m. */
+const CACHE_SIZE = 2000;
+/** Bodies larger than this are refused. */
+const MAX_BODY_BYTES = 16 * 1024;
+
+export type RouterService = { graph: Graph; built: string };
+
+/**
+ * Loads the packed graph from a file, and its build date from the
+ * manifest.json the build writes next to it, if there is one.
+ */
+export function loadService(path: string): RouterService {
+  const manifest = join(dirname(path), "manifest.json");
+  const built = existsSync(manifest)
+    ? String(JSON.parse(readFileSync(manifest, "utf8")).built)
+    : "unknown";
+  const bytes = readFileSync(path);
+  const graph = new Graph(
+    decodeGraph(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length)),
+  );
+  return { graph, built };
+}
+
+function cacheKey(request: RouteRequest) {
+  const p = (point: { lat: number; lng: number }) =>
+    `${point.lat.toFixed(4)},${point.lng.toFixed(4)}`;
+  const hills = request.hills ?? "avoid";
+  return request.kind === "destination"
+    ? `d|${hills}|${p(request.from)}|${p(request.to)}`
+    : `f|${hills}|${p(request.from)}|${request.target.unit}|${request.target.value}`;
+}
+
+/** The HTTP server. Call `.listen(port)` on it. */
+export function createRouterServer(service: RouterService): Server {
+  const cache = new Map<string, ServiceAnswer>();
+
+  const route = (body: unknown): ServiceAnswer => {
+    const parsed = routeRequestSchema.safeParse(body);
+    if (!parsed.success)
+      return failure(400, "invalid_input", "Not a valid route request.");
+    const key = cacheKey(parsed.data);
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const answer = answerRoute(service.graph, service.built, parsed.data);
+    if (answer.status === 200) {
+      if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
+      cache.set(key, answer);
+    }
+    return answer;
+  };
+
+  return createServer(async (req, res) => {
+    try {
+      const path = new URL(req.url ?? "/", "http://router").pathname;
+      if (req.method === "GET" && path === "/health") {
+        return send(res, 200, {
+          ok: true,
+          area: service.graph.area,
+          built: service.built,
+          nodes: service.graph.size,
+        });
+      }
+      if (req.method === "POST" && path === "/route") {
+        const text = await readBody(req);
+        if (text === null)
+          return send(res, 413, {
+            error: { code: "too_large", message: "The request is too large." },
+          });
+        let json: unknown;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          json = undefined;
+        }
+        const answer = route(json);
+        return send(res, answer.status, answer.body);
+      }
+      send(res, 404, { error: { code: "not_found", message: "Not found." } });
+    } catch (error) {
+      console.error(error);
+      send(res, 500, {
+        error: { code: "internal", message: "Something went wrong." },
+      });
+    }
+  });
+}
+
+function readBody(req: IncomingMessage): Promise<string | null> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        resolve(null);
+        req.destroy();
+      } else chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+function send(res: ServerResponse, status: number, body: unknown) {
+  const text = JSON.stringify(body);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(text),
+  });
+  res.end(text);
+}
+
+/** Run directly (not imported by a test): load the graph and listen. */
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const path = process.env.GRAPH_PATH ?? "/data/graph.bin";
+  const started = performance.now();
+  const service = loadService(path);
+  const port = Number(process.env.PORT ?? 8080);
+  createRouterServer(service).listen(port, () =>
+    console.log(
+      `Routing on ${service.graph.size} nodes from ${path}, loaded in ${Math.round(performance.now() - started)} ms, port ${port}`,
+    ),
+  );
+}

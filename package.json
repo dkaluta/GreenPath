@@ -21,7 +21,9 @@
     "cf-typegen": "wrangler types",
     "pilot:build": "node scripts/pilot/build.ts",
     "pilot:places": "node scripts/pilot/places.ts",
-    "country:build": "node scripts/country/build.ts"
+    "country:build": "node scripts/country/build.ts",
+    "router:build": "vite build -c services/router/vite.config.ts",
+    "router:start": "node services/router/dist/server.js"
   },
   "dependencies": {
     "@base-ui/react": "1.8.0",
