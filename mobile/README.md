@@ -73,6 +73,18 @@ Navigation only starts from the person's own location: a route planned from
 somewhere else is swapped, on the first fix, for one from here to the same
 place, or a loop of the same length.
 
+While navigating, location keeps coming when the phone is locked
+(`src/map/walkUpdates.ts`: the location background mode, with the blue
+indicator, started from the screen in the foreground, so "while using the app"
+permission is enough), and a **Live Activity** shows the next turn, the distance
+to it and the time left on the Lock Screen and in the Dynamic Island
+(`src/navigation/WalkActivity.tsx`, `expo-widgets`). Its layout runs in a widget
+extension that does not get the app's language, so the words come in its props
+and `rtl` orders the banner.
+
+The map screens put a soft blur behind the status bar, fading into the map, as
+Apple Maps does (`src/components/StatusBarBlur.tsx`).
+
 To try it in the Simulator, make the simulated location walk the route's points:
 `xcrun simctl location booted start --speed=4 lat,lng lat,lng …`.
 

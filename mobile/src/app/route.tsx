@@ -15,6 +15,7 @@ import { fill, t } from "@/lib/i18n";
 import { parsePoint, parseWalk } from "@/lib/params";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
+import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
 import { handOff } from "@/navigation/handoff";
 import {
@@ -142,6 +143,7 @@ export default function RouteScreen() {
           }
         }}
       />
+      <StatusBarBlur />
       <RouteSheet
         title={
           walk

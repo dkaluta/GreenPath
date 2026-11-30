@@ -28,8 +28,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassButton } from "@/components/GlassButton";
+import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { getRoutes } from "@/lib/api";
-import { fill, t } from "@/lib/i18n";
+import { DIRECTION, fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import {
@@ -39,6 +40,7 @@ import {
   type MapMarker,
 } from "@/map/MapView";
 import { takeHandOff } from "@/navigation/handoff";
+import { useWalkActivity } from "@/navigation/useWalkActivity";
 import { colors } from "@/theme/colors";
 
 /**
@@ -95,7 +97,7 @@ function Navigation({
   const { route } = state;
   const steps = useMemo(() => directions(route), [route]);
   const line = useMemo(() => measureLine(route.geometry.coordinates), [route]);
-  const here = useLocation(true, Location.Accuracy.BestForNavigation);
+  const here = useLocation(true, Location.Accuracy.BestForNavigation, true);
 
   // Each fix moves the person along the line; kept with the fix it came
   // from and updated while rendering, as on the web.
@@ -188,6 +190,30 @@ function Navigation({
       ? t.screens.navigate.ahead[step.loop ? "start" : "destination"]
       : words.formatStep(step);
 
+  const countdown =
+    progress.arrived || progress.toStep < 5
+      ? ""
+      : fill(t.screens.navigate.inDistance, {
+          distance: words.formatDistance(progress.toStep),
+        });
+  const detail = `${words.formatDistance(remaining)} · ${words.formatShade(ahead?.shade ?? route.shade)}`;
+  useWalkActivity(
+    here.status === "found"
+      ? {
+          instruction,
+          countdown,
+          symbol: turnSymbol(step),
+          time: words.formatDuration(seconds),
+          detail,
+          distance: progress.arrived
+            ? ""
+            : words.formatDistance(progress.toStep),
+          rtl: DIRECTION === "rtl",
+        }
+      : null,
+    progress.arrived,
+  );
+
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
@@ -200,6 +226,7 @@ function Navigation({
         padding={{ top: insets.top + 130, bottom: insets.bottom + 150 }}
       />
 
+      <StatusBarBlur />
       <GlassView
         style={[styles.banner, { top: insets.top + 8 }]}
         accessibilityLiveRegion="polite"
@@ -212,13 +239,7 @@ function Navigation({
           style={styles.turnIcon}
         />
         <View style={styles.instruction}>
-          {progress.arrived || progress.toStep < 5 ? null : (
-            <Text style={styles.countdown}>
-              {fill(t.screens.navigate.inDistance, {
-                distance: words.formatDistance(progress.toStep),
-              })}
-            </Text>
-          )}
+          {countdown ? <Text style={styles.countdown}>{countdown}</Text> : null}
           <Text style={styles.turn} accessibilityRole="header">
             {instruction}
           </Text>
@@ -279,10 +300,7 @@ function Navigation({
           ) : (
             <View style={styles.numbers}>
               <Text style={styles.time}>{words.formatDuration(seconds)}</Text>
-              <Text style={styles.detail}>
-                {words.formatDistance(remaining)} ·{" "}
-                {words.formatShade(ahead?.shade ?? route.shade)}
-              </Text>
+              <Text style={styles.detail}>{detail}</Text>
             </View>
           )}
           <GlassButton

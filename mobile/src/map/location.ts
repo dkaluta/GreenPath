@@ -1,5 +1,6 @@
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
+import { startWalkUpdates } from "./walkUpdates";
 import type { LatLng } from "@shared/schemas/route";
 
 /*
@@ -25,12 +26,14 @@ export type LocationState =
 export function useLocation(
   enabled = true,
   accuracy: Location.LocationAccuracy = Location.Accuracy.Balanced,
+  /** Keep going when the phone is locked: for turn-by-turn only. */
+  background = false,
 ): LocationState {
   const [state, setState] = useState<LocationState>({ status: "asking" });
 
   useEffect(() => {
     if (!enabled) return;
-    let subscription: Location.LocationSubscription | null = null;
+    let stop: (() => unknown) | null = null;
     let cancelled = false;
 
     (async () => {
@@ -41,21 +44,27 @@ export function useLocation(
         return;
       }
       try {
-        subscription = await Location.watchPositionAsync(
-          { accuracy, distanceInterval: 3 },
-          ({ coords, timestamp }) =>
-            setState({
-              timestamp,
-              status: "found",
-              point: { lat: coords.latitude, lng: coords.longitude },
-              accuracy: coords.accuracy,
-              heading:
-                coords.heading !== null && coords.heading >= 0
-                  ? coords.heading
-                  : null,
-            }),
-        );
-        if (cancelled) subscription.remove();
+        const onFix = ({ coords, timestamp }: Location.LocationObject) =>
+          setState({
+            timestamp,
+            status: "found",
+            point: { lat: coords.latitude, lng: coords.longitude },
+            accuracy: coords.accuracy,
+            heading:
+              coords.heading !== null && coords.heading >= 0
+                ? coords.heading
+                : null,
+          });
+        if (background) {
+          stop = await startWalkUpdates(onFix);
+        } else {
+          const subscription = await Location.watchPositionAsync(
+            { accuracy, distanceInterval: 3 },
+            onFix,
+          );
+          stop = () => subscription.remove();
+        }
+        if (cancelled) stop();
       } catch {
         if (!cancelled) setState({ status: "unavailable" });
       }
@@ -63,9 +72,9 @@ export function useLocation(
 
     return () => {
       cancelled = true;
-      subscription?.remove();
+      stop?.();
     };
-  }, [enabled, accuracy]);
+  }, [enabled, accuracy, background]);
 
   return enabled ? state : { status: "asking" };
 }

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassButton } from "@/components/GlassButton";
 import { t } from "@/lib/i18n";
 import { useLocation } from "@/map/location";
+import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { MapView, type MapHandle } from "@/map/MapView";
 
 /**
@@ -21,6 +22,7 @@ export default function Home() {
   return (
     <View style={styles.screen}>
       <MapView ref={map} showsUser={location.status === "found"} />
+      <StatusBarBlur />
       <View
         style={[styles.controls, { top: insets.top + 8 }]}
         pointerEvents="box-none"

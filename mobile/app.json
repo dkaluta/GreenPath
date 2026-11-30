@@ -12,7 +12,8 @@
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "he",
-        "NSLocationWhenInUseUsageDescription": "To find a shaded route from where you are, and guide you along it."
+        "NSLocationWhenInUseUsageDescription": "To find a shaded route from where you are, and guide you along it.",
+        "UIBackgroundModes": ["location"]
       }
     },
     "android": {
@@ -32,10 +33,18 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "To find a shaded route from where you are, and guide you along it."
+          "locationWhenInUsePermission": "To find a shaded route from where you are, and guide you along it.",
+          "isIosBackgroundLocationEnabled": true
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-widgets",
+        {
+          "frequentUpdates": true,
+          "widgets": []
+        }
+      ]
     ],
     "experiments": {
       "tsconfigPaths": true

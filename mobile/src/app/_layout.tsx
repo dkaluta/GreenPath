@@ -2,6 +2,8 @@ import "@/lib/intl";
 // localStorage for the phone, kept in SQLite: recents, and later the
 // sign-in session, use it as the web does.
 import "expo-sqlite/localStorage/install";
+// The background task for walking navigation must exist from launch.
+import "@/map/walkUpdates";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
