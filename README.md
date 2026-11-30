@@ -120,6 +120,8 @@ before launch with `VITE_SHOW_DEMOS=false`; see
 5. [Adding a feature](docs/05-adding-a-feature.markdown): the pattern to copy
 6. [Shade routing](docs/06-shade-routing.markdown): the tree and shade data, and
    how routes are found
+7. [Shade routing for the whole country](docs/07-country-routing.markdown): the
+   plan for routes and search across Israel and Jerusalem
 
 ## Design
 
@@ -128,3 +130,9 @@ before launch with `VITE_SHOW_DEMOS=false`; see
   https://www.figma.com/design/0o5WXuCJZgpvKmoM8FypEF
 
 Built on the Product Jam starter kit.
+
+## Licence
+
+GNU Affero General Public License v3.0 or later: see [LICENSE](LICENSE). The app
+uses [Ivrita](https://github.com/AlefAlefAlef/ivrita) for gender-inclusive
+Hebrew, which has the same licence.

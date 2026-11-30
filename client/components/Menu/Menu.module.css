@@ -38,6 +38,8 @@
   text-align: start;
   cursor: pointer;
   user-select: none;
+  /* An item can be a link (render={<a href>}): no underline. */
+  text-decoration: none;
 }
 
 .item[data-highlighted] {

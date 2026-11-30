@@ -1,9 +1,11 @@
 /*
- * The pilot city's street graph, in memory.
+ * A street graph, in memory.
  *
  * The data is built offline by scripts/pilot/build.ts into
- * server/data/givatayim-graph.json and bundled with the Worker. It is parsed
+ * server/data/<city>-graph.json and bundled with the Worker. It is parsed
  * once per Worker instance, then kept in typed arrays so routing is fast.
+ * The same graph can also come from the packed binary form in packed.ts,
+ * which needs no parsing (see docs/07-country-routing.markdown).
  */
 
 /** The JSON the build script writes. */
@@ -21,6 +23,16 @@ export type RawGraph = {
    * added, which then count as flat.
    */
   elevation?: number[];
+};
+
+/**
+ * What a Graph is made from: the JSON above, or the same arrays as typed
+ * arrays (packed.ts).
+ */
+export type GraphSource = Omit<RawGraph, "nodes" | "edges" | "elevation"> & {
+  nodes: ArrayLike<number>;
+  edges: ArrayLike<number>;
+  elevation?: ArrayLike<number>;
 };
 
 /** Metres per degree, close enough at Israel's latitude for short distances. */
@@ -49,10 +61,22 @@ export class Graph {
   readonly length: Float32Array;
   readonly shade: Float32Array;
 
-  private readonly cells = new Map<string, number[]>();
+  /*
+   * A grid of cells CELL_DEG on a side (about 200 m) for finding the nodes
+   * near a point: the nodes of cell c are cellNodes[cellStart[c] ..
+   * cellStart[c + 1] - 1]. Two typed arrays instead of a map of lists, so a
+   * country-wide graph's index stays a few megabytes.
+   */
   private static readonly CELL_DEG = 0.002;
+  /** The grid's first column and row, in whole cells from 0°. */
+  private readonly cellX0: number;
+  private readonly cellY0: number;
+  private readonly cols: number;
+  private readonly rows: number;
+  private readonly cellStart: Int32Array;
+  private readonly cellNodes: Int32Array;
 
-  constructor(raw: RawGraph) {
+  constructor(raw: GraphSource) {
     this.area = raw.area;
     this.bbox = raw.bbox as [number, number, number, number];
     this.size = raw.nodes.length / 2;
@@ -99,12 +123,35 @@ export class Graph {
       this.edge[fill[b]++] = e;
     }
 
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
     for (let i = 0; i < this.size; i++) {
-      const key = this.cellKey(this.lng[i], this.lat[i]);
-      const list = this.cells.get(key);
-      if (list) list.push(i);
-      else this.cells.set(key, [i]);
+      x0 = Math.min(x0, Graph.cellOf(this.lng[i]));
+      y0 = Math.min(y0, Graph.cellOf(this.lat[i]));
+      x1 = Math.max(x1, Graph.cellOf(this.lng[i]));
+      y1 = Math.max(y1, Graph.cellOf(this.lat[i]));
     }
+    this.cellX0 = this.size > 0 ? x0 : 0;
+    this.cellY0 = this.size > 0 ? y0 : 0;
+    this.cols = this.size > 0 ? x1 - x0 + 1 : 0;
+    this.rows = this.size > 0 ? y1 - y0 + 1 : 0;
+    const cells = this.cols * this.rows;
+    const cellOfNode = new Int32Array(this.size);
+    this.cellStart = new Int32Array(cells + 1);
+    for (let i = 0; i < this.size; i++) {
+      const c =
+        (Graph.cellOf(this.lat[i]) - this.cellY0) * this.cols +
+        (Graph.cellOf(this.lng[i]) - this.cellX0);
+      cellOfNode[i] = c;
+      this.cellStart[c + 1]++;
+    }
+    for (let c = 0; c < cells; c++) this.cellStart[c + 1] += this.cellStart[c];
+    this.cellNodes = new Int32Array(this.size);
+    const next = this.cellStart.slice(0, cells);
+    for (let i = 0; i < this.size; i++)
+      this.cellNodes[next[cellOfNode[i]]++] = i;
   }
 
   get edgeCount() {
@@ -124,26 +171,45 @@ export class Graph {
 
   /** The nearest node within `maxM` metres, or -1. */
   nearest(lng: number, lat: number, maxM = 300) {
-    const reach = Math.ceil(maxM / (Graph.CELL_DEG * M_PER_DEG_LAT)) + 1;
-    const cx = Math.floor(lng / Graph.CELL_DEG);
-    const cy = Math.floor(lat / Graph.CELL_DEG);
     let best = -1;
     let bestM = maxM;
-    for (let dx = -reach; dx <= reach; dx++) {
-      for (let dy = -reach; dy <= reach; dy++) {
-        for (const i of this.cells.get(`${cx + dx}:${cy + dy}`) ?? []) {
-          const m = this.metres(lng, lat, this.lng[i], this.lat[i]);
-          if (m < bestM) {
-            bestM = m;
-            best = i;
-          }
-        }
+    this.forEachNear(lng, lat, maxM, (i) => {
+      const m = this.metres(lng, lat, this.lng[i], this.lat[i]);
+      if (m < bestM) {
+        bestM = m;
+        best = i;
       }
-    }
+    });
     return best;
   }
 
-  private cellKey(lng: number, lat: number) {
-    return `${Math.floor(lng / Graph.CELL_DEG)}:${Math.floor(lat / Graph.CELL_DEG)}`;
+  /**
+   * Calls `visit` with every node in the grid cells within about `maxM`
+   * metres of the point (a superset: check the distance yourself).
+   */
+  forEachNear(
+    lng: number,
+    lat: number,
+    maxM: number,
+    visit: (node: number) => void,
+  ) {
+    const reach = Math.ceil(maxM / (Graph.CELL_DEG * M_PER_DEG_LAT)) + 1;
+    const cx = Graph.cellOf(lng) - this.cellX0;
+    const cy = Graph.cellOf(lat) - this.cellY0;
+    const xFrom = Math.max(0, cx - reach);
+    const xTo = Math.min(this.cols - 1, cx + reach);
+    const yFrom = Math.max(0, cy - reach);
+    const yTo = Math.min(this.rows - 1, cy + reach);
+    for (let y = yFrom; y <= yTo; y++) {
+      for (let x = xFrom; x <= xTo; x++) {
+        const c = y * this.cols + x;
+        for (let k = this.cellStart[c]; k < this.cellStart[c + 1]; k++)
+          visit(this.cellNodes[k]);
+      }
+    }
+  }
+
+  private static cellOf(degrees: number) {
+    return Math.floor(degrees / Graph.CELL_DEG);
   }
 }

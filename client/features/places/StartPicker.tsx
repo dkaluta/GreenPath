@@ -8,6 +8,7 @@ import { useOrigin } from "../routes/hooks";
 import { PlaceList } from "./PlaceList";
 import { placeName } from "./search";
 import { usePlaceSearch } from "./usePlaceSearch";
+import { useServerPlaces } from "./useServerPlaces";
 import styles from "./places.module.css";
 
 /** A walk's start other than the person's location: a point and its name. */
@@ -30,7 +31,11 @@ export function StartPicker({
   const [query, setQuery] = useState("");
   const located = useOrigin(value, picking);
   const near: LatLng | null = located?.point ?? null;
-  const { ready, results } = usePlaceSearch(query, near);
+  const { ready, results } = usePlaceSearch(
+    query,
+    near,
+    useServerPlaces(query, near),
+  );
   const inputId = useId();
 
   const close = () => {

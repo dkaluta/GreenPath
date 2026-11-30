@@ -15,5 +15,8 @@ export default defineConfig({
     environment: "node",
     // Other sessions' git worktrees live in .claude/; their tests are theirs.
     exclude: [...configDefaults.exclude, ".claude/**"],
+    // Ivrita ships untranspiled ES modules without file extensions, which
+    // Node cannot load as they are; let Vite transform it like our code.
+    server: { deps: { inline: ["ivrita"] } },
   },
 });

@@ -14,5 +14,5 @@
       "@client/*": ["../client/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "../client/lib/i18n/ivrita.d.ts"]
 }

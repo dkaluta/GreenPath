@@ -1,8 +1,9 @@
 import { CITIES } from "@shared/cities";
+import { useServerSearch } from "@client/features/places/serverPlaces";
 import { usePlaceSearch } from "@client/features/places/usePlaceSearch";
 import {
-  cityName,
   placeName,
+  placeTown,
   type Place,
 } from "@client/features/places/search";
 import {
@@ -27,20 +28,27 @@ import * as Haptics from "expo-haptics";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { LANG, t } from "@/lib/i18n";
+import { getPlaces } from "@/lib/api";
 import { pointParam } from "@/lib/params";
 import { useRecents } from "@/lib/recents";
 import { useLocation } from "@/map/location";
 
 /**
- * Destination search: the system search bar, and the streets of the cities
- * we have shade data for, searched on the phone (the web's list and
- * matching, client/features/places/). Nothing typed leaves the phone.
+ * Destination search: the system search bar, then the bundled cities'
+ * streets, addresses and landmarks, searched on the phone, and the server's
+ * search over the whole country (the web's lists and matching,
+ * client/features/places/). What is typed goes to our server for the
+ * second; it is not logged.
  */
 export default function SearchScreen() {
   const [query, setQuery] = useState("");
   const location = useLocation();
   const near = location.status === "found" ? location.point : null;
-  const { ready, results } = usePlaceSearch(query, near);
+  const { ready, results } = usePlaceSearch(
+    query,
+    near,
+    useServerSearch(query, near, getPlaces),
+  );
   const { recents, add } = useRecents();
   const typing = query.trim() !== "";
 
@@ -82,7 +90,7 @@ export default function SearchScreen() {
                 foregroundStyle({ type: "hierarchical", style: "secondary" }),
               ]}
             >
-              {cityName(place.city, LANG)}
+              {placeTown(place, LANG)}
             </Text>
           </VStack>
           <Spacer />

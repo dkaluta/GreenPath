@@ -1,8 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { generateUsername, type Profile } from "@shared/schemas/profile";
+import {
+  generateUsername,
+  type Address,
+  type Profile,
+} from "@shared/schemas/profile";
 
 /*
- * Profiles: the pseudonymous username for each person. The table is in
+ * Profiles: the pseudonymous username for each person, and how the app
+ * addresses them in Hebrew and Arabic (a reading preference). The table is in
  * supabase/migrations/*_profiles.sql. Nothing else about the person is
  * stored there, and nothing here ever reads or returns an email.
  */
@@ -21,6 +26,7 @@ export type ProfileStore = {
   insert(id: string, username: string): Promise<SaveResult>;
   /** "taken" when another person already has this username. */
   updateUsername(id: string, username: string): Promise<SaveResult>;
+  updateAddress(id: string, address: Address): Promise<void>;
 };
 
 /**
@@ -52,7 +58,7 @@ export async function getOrCreateProfile(
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const username = generate();
     if ((await store.insert(id, username)) === "saved") {
-      return { id, username };
+      return { id, username, address: null };
     }
     // "taken" can also mean a second request for the same person created
     // the row a moment ago (two tabs opening at once). If so, use that.
@@ -77,10 +83,21 @@ export async function rerollUsername(
     const username = generate();
     if (username === current.username) continue;
     if ((await store.updateUsername(id, username)) === "saved") {
-      return { id, username };
+      return { ...current, username };
     }
   }
   throw new UsernameExhaustedError();
+}
+
+/** Saves how the app addresses the person: plural, feminine or masculine. */
+export async function setAddress(
+  store: ProfileStore,
+  id: string,
+  address: Address,
+): Promise<Profile> {
+  const profile = await getOrCreateProfile(store, id);
+  await store.updateAddress(id, address);
+  return { ...profile, address };
 }
 
 /** Postgres's code for "this would break a unique index". */
@@ -92,7 +109,7 @@ export function supabaseProfileStore(db: SupabaseClient): ProfileStore {
     async find(id) {
       const { data, error } = await db
         .from("profiles")
-        .select("id, username")
+        .select("id, username, address")
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
@@ -114,6 +131,14 @@ export function supabaseProfileStore(db: SupabaseClient): ProfileStore {
       if (!error) return "saved";
       if (error.code === UNIQUE_VIOLATION) return "taken";
       throw error;
+    },
+
+    async updateAddress(id, address) {
+      const { error } = await db
+        .from("profiles")
+        .update({ address })
+        .eq("id", id);
+      if (error) throw error;
     },
   };
 }

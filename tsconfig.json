@@ -3,10 +3,12 @@
   //   tsconfig.client.json  - browser code (knows about the DOM)
   //   tsconfig.server.json  - Cloudflare Workers code (no DOM!)
   //   tsconfig.node.json    - the config files in this folder
+  //   tsconfig.service.json - services/, Node programs on our own servers
   "files": [],
   "references": [
     { "path": "./tsconfig.client.json" },
     { "path": "./tsconfig.server.json" },
-    { "path": "./tsconfig.node.json" }
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.service.json" }
   ]
 }

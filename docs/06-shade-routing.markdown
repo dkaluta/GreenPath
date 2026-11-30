@@ -164,10 +164,27 @@ The destination search's street list comes from the same OSM download:
 npm run pilot:places
 ```
 
-It writes `client/features/places/places.json`, with one point per street name
-in each bundled city, in Hebrew, English and Arabic where OSM has them. The
-browser loads it the first time someone types, and searches on the device, so
-nothing typed leaves it. Run it again after building or adding a city.
+It writes `client/features/places/places.json`, with, for each bundled city:
+
+- one point per street name, in Hebrew, English and Arabic where OSM has them;
+- every OSM house number (`addr:street` and `addr:housenumber`). A number the
+  map lacks is placed between its neighbours on the same side of the street,
+  when they are at most 20 apart;
+- landmarks: named stations, malls, the city hall, squares, parks, schools,
+  museums and the like, and the few in `scripts/pilot/landmarks.json` that OSM
+  lacks or keeps outside the city. Each of those is placed where two streets
+  meet.
+
+Addresses and landmarks come from Overpass on the first run and are cached as
+`places-osm.json` next to the city's `osm.json`. Coordinates typed into the
+search ("32.0712, 34.8105") go to that point, named by the house or landmark
+there.
+
+The browser loads the file the first time someone types (about 140 KB
+compressed), and searches on the device, so nothing typed leaves it. Run it
+again after building or adding a city. OSM's house numbers are sparse in places
+(Akko has few), so this is a stopgap until search moves to a server geocoder for
+the whole country.
 
 ### Shade score per street piece
 
@@ -268,6 +285,15 @@ to a graph's gzipped size.
 - Points snap to the nearest graph node of their city within 300 m. A point
   outside every bundled city is an `outside_pilot_area` error (422), which the
   screens show, naming the cities that work.
+- A search reuses one set of working arrays per graph and clears only the nodes
+  it reached (`server/lib/routing/search.ts`), so its cost depends on the walk,
+  not on the size of the graph. On a test graph of 3.2 million nodes
+  (Jerusalem's, 20 times over), a 1 to 3 km route took 3.4 ms and a free walk
+  3.1 ms (median), against 9.5 ms and 58.5 ms when every search allocated arrays
+  the size of the graph. `server/lib/routing/packed.ts` writes and reads the
+  graph as one binary file of 32-bit integers, read as typed-array views with no
+  parsing, for the country-wide graph in
+  [7. Shade routing for the whole country](07-country-routing.markdown).
 - Answers are kept in memory per Worker instance (200 of them, keyed by the
   request rounded to about 10 m). The CPU per request fits the free plan's 10
   ms; if it ever stops fitting, the ways out are the paid plan, fewer variants,
@@ -353,6 +379,10 @@ plan. So:
   the easy way out.
 
 ### What to do for the big cities
+
+The plan that replaced this list, for the whole country, is in
+[7. Shade routing for the whole country](07-country-routing.markdown). The
+original list:
 
 In order, each step needed only when the one before stops being enough:
 

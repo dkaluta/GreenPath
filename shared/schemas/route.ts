@@ -12,6 +12,22 @@ import { cityRefSchema } from "./city";
 
 /** Walking speed for times, in metres per second (about 4.8 km/h). */
 export const WALK_SPEED_MPS = 1.33;
+/**
+ * The farthest a destination may be from the start, in a straight line.
+ * Further than this is not a walk; the server answers `too_far`.
+ */
+export const MAX_WALK_KM = 15;
+
+/** Straight-line kilometres between two points, near enough for walks. */
+export function straightKm(a: LatLng, b: LatLng) {
+  const kmPerDegLat = 111.32;
+  const kmPerDegLng = kmPerDegLat * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot(
+    (a.lat - b.lat) * kmPerDegLat,
+    (a.lng - b.lng) * kmPerDegLng,
+  );
+}
+
 /** One average step, in metres. */
 export const STEP_LENGTH_M = 0.75;
 

@@ -8,6 +8,7 @@ import {
   type WalkTarget,
 } from "@shared/schemas/route";
 import type { Graph } from "./graph";
+import { searchState, withPenalty, type EdgePenalty } from "./search";
 
 /*
  * Shade-aware walking routes on the pilot graph.
@@ -116,49 +117,46 @@ export function findPath(
   hills: Hills = "avoid",
 ): Path | null {
   if (start === goal) return { nodes: [start], edges: [] };
-  const n = graph.size;
-  const cost = new Float64Array(n).fill(Infinity);
-  const viaEdge = new Int32Array(n).fill(-1);
-  const viaNode = new Int32Array(n).fill(-1);
-  const done = new Uint8Array(n);
-  const heap = new MinHeap(n);
+  // Reused between searches; see search.ts.
+  const state = searchState(graph);
+  const heap = state.heap;
   const guide = hills === "seek" ? SEEK_FLOOR : 1;
   const height = graph.elevation;
 
-  cost[start] = 0;
+  state.begin();
+  state.reach(start, 0, -1, -1);
   heap.push(start, guide * graph.distance(start, goal));
   while (heap.size > 0) {
     const node = heap.pop();
-    if (done[node]) continue;
+    if (state.isClosed(node)) continue;
     if (node === goal) break;
-    done[node] = 1;
+    state.close(node);
+    const here = state.cost[node];
     for (let arc = graph.first[node]; arc < graph.first[node + 1]; arc++) {
       const next = graph.to[arc];
-      if (done[next]) continue;
+      if (state.isClosed(next)) continue;
       const e = graph.edge[arc];
       const c =
-        cost[node] +
+        here +
         edgeCost(
           hillLength(graph.length[e], height[next] - height[node], hills),
           graph.shade[e],
           beta,
           penalty ? penalty[e] : 1,
         );
-      if (c < cost[next]) {
-        cost[next] = c;
-        viaEdge[next] = e;
-        viaNode[next] = node;
+      if (c < state.costOf(next)) {
+        state.reach(next, c, e, node);
         heap.push(next, c + guide * graph.distance(next, goal));
       }
     }
   }
-  if (cost[goal] === Infinity) return null;
+  if (state.costOf(goal) === Infinity) return null;
 
   const nodes = [goal];
   const edges: number[] = [];
-  for (let at = goal; at !== start; at = viaNode[at]) {
-    edges.push(viaEdge[at]);
-    nodes.push(viaNode[at]);
+  for (let at = goal; at !== start; at = state.viaNode[at]) {
+    edges.push(state.viaEdge[at]);
+    nodes.push(state.viaNode[at]);
   }
   return { nodes: nodes.reverse(), edges: edges.reverse() };
 }
@@ -208,8 +206,8 @@ function snap(graph: Graph, point: LatLng) {
   return node;
 }
 
-function addPenalty(penalty: Float32Array, path: Path, factor: number) {
-  for (const e of path.edges) penalty[e] *= factor;
+function addPenalty(penalty: EdgePenalty, path: Path, factor: number) {
+  penalty.add(path.edges, factor);
 }
 
 function isNew(graph: Graph, found: Path[], path: Path, limit: number) {
@@ -242,12 +240,14 @@ export function routeToDestination(
 
   // Short trips often give the same street for every β. Make the used
   // streets dearer and look again, so there is something to choose from.
-  const penalty = new Float32Array(graph.edgeCount).fill(1);
-  for (let tries = 0; found.length < 2 && tries < 3; tries++) {
-    for (const path of found) addPenalty(penalty, path, ALTERNATIVE_PENALTY);
-    const path = findPath(graph, start, goal, 2, penalty, hills);
-    if (path && isNew(graph, found, path, SAME_ROUTE_OVERLAP)) found.push(path);
-  }
+  withPenalty(graph, (penalty) => {
+    for (let tries = 0; found.length < 2 && tries < 3; tries++) {
+      for (const path of found) addPenalty(penalty, path, ALTERNATIVE_PENALTY);
+      const path = findPath(graph, start, goal, 2, penalty.factors, hills);
+      if (path && isNew(graph, found, path, SAME_ROUTE_OVERLAP))
+        found.push(path);
+    }
+  });
 
   const measured = found.map((path) => ({ path, ...measure(graph, path) }));
   const fastest = measured.reduce((a, b) => (b.length < a.length ? b : a));
@@ -349,18 +349,21 @@ function triangle(
   const b = corner(bearing + Math.PI / 3);
   if (a < 0 || b < 0 || a === b || a === start || b === start) return null;
 
-  const penalty = new Float32Array(graph.edgeCount).fill(1);
-  const legs: Path[] = [];
-  for (const [p, q] of [
-    [start, a],
-    [a, b],
-    [b, start],
-  ]) {
-    const leg = findPath(graph, p, q, LOOP_BETA, penalty, hills);
-    if (!leg) return null;
-    addPenalty(penalty, leg, LOOP_PENALTY);
-    legs.push(leg);
-  }
+  const legs = withPenalty(graph, (penalty) => {
+    const found: Path[] = [];
+    for (const [p, q] of [
+      [start, a],
+      [a, b],
+      [b, start],
+    ]) {
+      const leg = findPath(graph, p, q, LOOP_BETA, penalty.factors, hills);
+      if (!leg) return null;
+      addPenalty(penalty, leg, LOOP_PENALTY);
+      found.push(leg);
+    }
+    return found;
+  });
+  if (!legs) return null;
   return {
     nodes: legs.flatMap((leg, i) => (i === 0 ? leg.nodes : leg.nodes.slice(1))),
     edges: legs.flatMap((leg) => leg.edges),
@@ -400,59 +403,4 @@ function toRoute(
 
 function round6(n: number) {
   return Math.round(n * 1e6) / 1e6;
-}
-
-/** A binary min-heap of node ids by priority. Duplicates are fine. */
-class MinHeap {
-  private ids: Int32Array;
-  private keys: Float64Array;
-  size = 0;
-
-  constructor(capacity: number) {
-    this.ids = new Int32Array(Math.max(16, capacity));
-    this.keys = new Float64Array(Math.max(16, capacity));
-  }
-
-  push(id: number, key: number) {
-    if (this.size === this.ids.length) this.grow();
-    let i = this.size++;
-    while (i > 0) {
-      const parent = (i - 1) >> 1;
-      if (this.keys[parent] <= key) break;
-      this.ids[i] = this.ids[parent];
-      this.keys[i] = this.keys[parent];
-      i = parent;
-    }
-    this.ids[i] = id;
-    this.keys[i] = key;
-  }
-
-  pop() {
-    const top = this.ids[0];
-    const lastId = this.ids[--this.size];
-    const lastKey = this.keys[this.size];
-    let i = 0;
-    for (;;) {
-      let child = 2 * i + 1;
-      if (child >= this.size) break;
-      if (child + 1 < this.size && this.keys[child + 1] < this.keys[child])
-        child++;
-      if (this.keys[child] >= lastKey) break;
-      this.ids[i] = this.ids[child];
-      this.keys[i] = this.keys[child];
-      i = child;
-    }
-    this.ids[i] = lastId;
-    this.keys[i] = lastKey;
-    return top;
-  }
-
-  private grow() {
-    const ids = new Int32Array(this.ids.length * 2);
-    const keys = new Float64Array(this.keys.length * 2);
-    ids.set(this.ids);
-    keys.set(this.keys);
-    this.ids = ids;
-    this.keys = keys;
-  }
 }

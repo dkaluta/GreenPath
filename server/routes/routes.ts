@@ -1,5 +1,7 @@
 import {
+  MAX_WALK_KM,
   routeRequestSchema,
+  straightKm,
   type LatLng,
   type RouteRequest,
   type RoutesResponse,
@@ -24,6 +26,7 @@ import {
   routeToDestination,
 } from "../lib/routing/router";
 import { addTreesToVerify, checkedTreesIn } from "../lib/routing/verify";
+import { routeRemotely, routerFetch } from "../lib/routing/remote";
 
 /*
  * POST /api/routes - shaded walking routes in a supported city. Public.
@@ -38,9 +41,11 @@ import { addTreesToVerify, checkedTreesIn } from "../lib/routing/verify";
  * unchecked trees comes last, as מסלול הגילוי.
  *
  * Answers { area, city, routes } with up to four routes, shadiest first. The
- * city is picked from the starting point (see citiesAt). A point outside
- * every supported city gets a 422 `outside_pilot_area`. See
- * docs/06-shade-routing.markdown for how the routes are found.
+ * city is picked from the starting point (see citiesAt). Outside the
+ * bundled cities, the request goes to the routing service on the whole
+ * country's graph, when ROUTER_URL is set (see lib/routing/remote.ts). A
+ * point outside both gets a 422 `outside_pilot_area`. See
+ * docs/06-shade-routing.markdown and docs/07-country-routing.markdown.
  */
 
 /** Recent answers, kept per Worker instance. Points are rounded to ~10 m. */
@@ -86,6 +91,16 @@ export const routes = new Hono<AppEnv>().post(
   validate("json", routeRequestSchema),
   async (c) => {
     const request = c.req.valid("json");
+    if (
+      request.kind === "destination" &&
+      straightKm(request.from, request.to) > MAX_WALK_KM
+    )
+      return fail(
+        c,
+        422,
+        "too_far",
+        `The destination is more than ${MAX_WALK_KM} km from the start.`,
+      );
     const headers = { "X-Data-Sources": encodeURI(DATA_SOURCES) };
     const key = cacheKey(request);
     const hit = cache.get(key);
@@ -141,6 +156,20 @@ export const routes = new Hono<AppEnv>().post(
         throw error;
       }
     }
+
+    // Not in a bundled city (or no route there): ask the country's graph.
+    const service = routerFetch(c.env ?? {});
+    if (service) {
+      const remote = await routeRemotely(service, request);
+      if (remote?.ok) {
+        if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
+        cache.set(key, remote.body);
+        return c.json(remote.body, 200, headers);
+      }
+      if (remote && !noRoute)
+        return fail(c, remote.status, remote.code, remote.message);
+    }
+
     if (noRoute) return fail(c, 404, "no_route", "No walking route was found.");
     // The code keeps its pilot-era name: the screens already know it.
     return fail(c, 422, "outside_pilot_area", outsideMessage());

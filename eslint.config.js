@@ -8,6 +8,8 @@ export default tseslint.config(
   {
     ignores: [
       "dist/**",
+      "**/dist/**",
+      "services/router/image/**",
       ".wrangler/**",
       "worker-configuration.d.ts",
       // Other sessions' git worktrees live here.
@@ -28,7 +30,7 @@ export default tseslint.config(
   // browser and not on Cloudflare.
   // ---------------------------------------------------------------------
   {
-    files: ["scripts/**/*.{js,mjs}", "*.config.{js,ts}"],
+    files: ["scripts/**/*.{js,mjs}", "*.config.{js,ts}", "services/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
 

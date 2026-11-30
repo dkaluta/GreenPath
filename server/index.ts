@@ -6,9 +6,11 @@ import { requireAuth } from "./middleware/auth";
 import { appleAppSite } from "./routes/appleAppSite";
 import { cities } from "./routes/cities";
 import { collection } from "./routes/collection";
+import { coverage } from "./routes/coverage";
 import { events } from "./routes/events";
 import { health } from "./routes/health";
 import { me } from "./routes/me";
+import { places } from "./routes/places";
 import { routes } from "./routes/routes";
 import { trees } from "./routes/trees";
 import { reports } from "./routes/reports";
@@ -36,6 +38,8 @@ app.route("/.well-known/apple-app-site-association", appleAppSite);
 app.route("/api/routes", routes);
 app.route("/api/trees", trees);
 app.route("/api/cities", cities);
+app.route("/api/coverage", coverage);
+app.route("/api/places", places);
 
 // ---------------------------------------------------------------------------
 // Everything registered BELOW this line requires a logged-in user.
@@ -64,5 +68,8 @@ app.onError((err, c) => {
 
 // Proves the @shared alias resolves in the Workers build as well as the browser.
 export type { ApiError };
+
+// The routing service's container class, for the ROUTER binding (wrangler.jsonc).
+export { RouterContainer } from "./container";
 
 export default app;

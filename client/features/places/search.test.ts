@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { readStart, startParams } from "../routes/startParams";
-import { normalize, readPlaces, searchPlaces, type Place } from "./search";
+import {
+  normalize,
+  parseCoordinates,
+  readPlaces,
+  searchPlaces,
+  type Place,
+  type PlacesFile,
+} from "./search";
 
-const places: Place[] = readPlaces({
+const file: PlacesFile = {
   cities: ["givatayim", "ramat-gan", "netanya"],
   streets: [
     [0, 32.08033, 34.81991, "הרצל", "Herzl", "هرتسل"],
@@ -13,7 +20,8 @@ const places: Place[] = readPlaces({
     [1, 32.08, 34.82, "ביאליק", "Bialik", ""],
     [1, 32.081, 34.821, "קריית ביאליק", "", ""],
   ],
-});
+};
+const places = readPlaces(file);
 
 const names = (found: Place[]) => found.map((p) => `${p.name.he}@${p.city}`);
 
@@ -54,16 +62,14 @@ describe("searchPlaces", () => {
     // From Netanya, the nearby Herzl beats the rest even though all match
     // equally, and a nearby "contains" match beats a far "starts with" one.
     const netanya = { lat: 32.33, lng: 34.86 };
-    const withFar = [
-      ...places,
-      ...readPlaces({
-        cities: ["netanya", "givatayim"],
-        streets: [
-          [0, 32.329, 34.861, "שדרות הרצל הקטן", "", ""],
-          [1, 32.07, 34.81, "הרצליה", "", ""],
-        ],
-      }),
-    ];
+    const withFar = readPlaces({
+      ...file,
+      streets: [
+        ...file.streets,
+        [2, 32.329, 34.861, "שדרות הרצל הקטן", "", ""],
+        [0, 32.07, 34.81, "הרצליה", "", ""],
+      ],
+    });
     const found = names(searchPlaces(withFar, "הרצל", { near: netanya }));
     expect(found.slice(0, 2)).toEqual([
       "הרצל@netanya",
@@ -102,6 +108,95 @@ describe("searchPlaces", () => {
 
   it("finds nothing for an empty query", () => {
     expect(searchPlaces(places, "  ")).toEqual([]);
+  });
+});
+
+describe("house numbers, landmarks and coordinates", () => {
+  // Givatayim's Herzl (street 0) has 10 and 14 on the even side and 11 on
+  // the odd; Ramat Gan's (street 1) has 12.
+  const index = readPlaces({
+    ...file,
+    addresses: [
+      [0, "10", 32.08, 34.82],
+      [0, "14", 32.082, 34.824],
+      [0, "11", 32.0801, 34.8199],
+      [1, "12", 32.0846, 34.8152],
+    ],
+    landmarks: [
+      [1, 32.0838, 34.8137, "קניון ביאליק", "Bialik Mall", "", "mall", ""],
+      [
+        1,
+        32.0812,
+        34.8143,
+        "עיריית רמת גן",
+        "Ramat Gan Municipality",
+        "",
+        "cityHall",
+        "",
+      ],
+      [
+        1,
+        32.0908,
+        34.8227,
+        "בן גוריון",
+        "Ben Gurion",
+        "",
+        "station",
+        "תחנת בן גוריון",
+      ],
+      [1, 32.0705, 34.8227, "כיכר הסביח", "Sabich Square", "", "square", ""],
+    ],
+  });
+  const first = (query: string) => searchPlaces(index, query)[0];
+
+  it("finds a house the map has", () => {
+    const found = first("הרצל 10 גבעתיים");
+    expect(found.name.he).toBe("הרצל 10");
+    expect([found.lat, found.lng]).toEqual([32.08, 34.82]);
+    expect(first("herzl 12 ramat gan").name.en).toBe("Herzl 12");
+  });
+
+  it("places a missing house between its neighbours on the same side", () => {
+    const found = first("הרצל 12 גבעתיים");
+    expect(found.kind).toBe("address");
+    expect(found.lat).toBeCloseTo(32.081);
+    expect(found.lng).toBeCloseTo(34.822);
+  });
+
+  it("gives the street when the number is too far from any it knows", () => {
+    const found = first("הרצל 80 גבעתיים");
+    expect(found.kind).toBe("street");
+    expect(found.name.he).toBe("הרצל");
+  });
+
+  it("finds landmarks by name, kind or other name", () => {
+    expect(first("bialik mall").name.he).toBe("קניון ביאליק");
+    expect(first("city hall ramat gan").name.he).toBe("עיריית רמת גן");
+    expect(first("עירייה").name.he).toBe("עיריית רמת גן");
+    expect(first("ben gurion light rail station").name.he).toBe("בן גוריון");
+    expect(first("תחנת בן גוריון").name.he).toBe("בן גוריון");
+    expect(first("sabich square").name.he).toBe("כיכר הסביח");
+    expect(first("כיכר הסביח").landmark).toBe("square");
+  });
+
+  it("reads coordinates either way round, and names the point", () => {
+    expect(parseCoordinates("32.0712, 34.8105")).toEqual({
+      lat: 32.0712,
+      lng: 34.8105,
+    });
+    expect(parseCoordinates("34.8105 32.0712")).toEqual({
+      lat: 32.0712,
+      lng: 34.8105,
+    });
+    expect(parseCoordinates("הרצל 12")).toBeNull();
+    expect(parseCoordinates("51.5, -0.12")).toBeNull();
+
+    const atHouse = first("32.08001,34.82001");
+    expect(atHouse.kind).toBe("point");
+    expect(atHouse.name.he).toBe("הרצל 10");
+    expect(atHouse.lat).toBe(32.08001);
+    expect(first("32.0838, 34.8137").name.he).toBe("קניון ביאליק");
+    expect(first("32.06, 34.80").name.he).toBe("32.06000, 34.80000");
   });
 });
 

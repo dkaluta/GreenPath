@@ -4,6 +4,10 @@ import {
 } from "@shared/schemas/verification";
 import { profileSchema, type Profile } from "@shared/schemas/profile";
 import {
+  placesResponseSchema,
+  type PlacesResponse,
+} from "@shared/schemas/places";
+import {
   citiesResponseSchema,
   type CitiesResponse,
 } from "@shared/schemas/city";
@@ -59,6 +63,16 @@ export async function getRoutes(
 ): Promise<RoutesResponse> {
   return routesResponseSchema.parse(
     await request("/api/routes", { method: "POST", body, signal }),
+  );
+}
+
+/** GET /api/places: the server's search over the whole country. */
+export async function getPlaces(
+  params: URLSearchParams,
+  signal?: AbortSignal,
+): Promise<PlacesResponse> {
+  return placesResponseSchema.parse(
+    await request(`/api/places?${params}`, { signal }),
   );
 }
 

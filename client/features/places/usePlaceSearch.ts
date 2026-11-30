@@ -4,12 +4,14 @@ import {
   readPlaces,
   searchPlaces,
   type Place,
+  type PlaceIndex,
   type PlacesFile,
 } from "./search";
+import { mergePlaces } from "./serverPlaces";
 
-let loading: Promise<Place[]> | null = null;
+let loading: Promise<PlaceIndex> | null = null;
 
-/** The list of streets, fetched once, the first time it is needed. */
+/** The streets, house numbers and landmarks, fetched once, when first needed. */
 export function loadPlaces() {
   loading ??= import("./places.json").then((module) =>
     readPlaces(module.default as unknown as PlacesFile),
@@ -18,11 +20,18 @@ export function loadPlaces() {
 }
 
 /**
- * The places matching `query`, best first. The list loads the first time
- * the query is not empty; until then, and while it loads, `ready` is false.
+ * The places matching `query`, best first: the bundled cities' streets,
+ * addresses and landmarks from the device, then `server`, the server's
+ * search over the whole country (serverPlaces.ts; each app asks with its
+ * own client, so this file imports none). The device's list loads the first time the query is
+ * not empty; until then, and while it loads, `ready` is false.
  */
-export function usePlaceSearch(query: string, near?: LatLng | null) {
-  const [places, setPlaces] = useState<Place[] | null>(null);
+export function usePlaceSearch(
+  query: string,
+  near: LatLng | null | undefined,
+  server: readonly Place[],
+) {
+  const [places, setPlaces] = useState<PlaceIndex | null>(null);
   const wanted = query.trim() !== "";
 
   useEffect(() => {
@@ -32,7 +41,7 @@ export function usePlaceSearch(query: string, near?: LatLng | null) {
       (loaded) => {
         if (current) setPlaces(loaded);
       },
-      (error: unknown) => console.warn("Could not load the street list", error),
+      (error: unknown) => console.warn("Could not load the places", error),
     );
     return () => {
       current = false;
@@ -40,8 +49,9 @@ export function usePlaceSearch(query: string, near?: LatLng | null) {
   }, [wanted, places]);
 
   const results = useMemo(
-    () => (places ? searchPlaces(places, query, { near }) : []),
-    [places, query, near],
+    () =>
+      mergePlaces(places ? searchPlaces(places, query, { near }) : [], server),
+    [places, query, near, server],
   );
   return { ready: places !== null, results };
 }

@@ -1,0 +1,225 @@
+import {
+  routesResponseSchema,
+  type Route,
+  type RouteRequest,
+} from "@shared/schemas/route";
+import { Hono } from "hono";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AppEnv } from "../env";
+import { COUNTRY } from "../lib/routing/remote";
+import { routes } from "./routes";
+import { trees } from "./trees";
+
+/*
+ * Forwarding to the routing service (lib/routing/remote.ts) for points
+ * outside the bundled cities. The service is a stub here; its own tests are
+ * in services/router/.
+ */
+
+const app = new Hono<AppEnv>().route("/api/routes", routes);
+const ENV = { ROUTER_URL: "http://router.test/", ROUTER_TOKEN: "secret" };
+
+const JERUSALEM: RouteRequest = {
+  kind: "destination",
+  from: { lat: 31.7767, lng: 35.2276 },
+  to: { lat: 31.7853, lng: 35.2121 },
+};
+const GIVATAYIM: RouteRequest = {
+  kind: "destination",
+  from: { lat: 32.0647, lng: 34.8074 },
+  to: { lat: 32.0776, lng: 34.8142 },
+};
+
+const ROUTE: Route = {
+  id: "d0",
+  kind: "shadiest",
+  geometry: {
+    type: "LineString",
+    coordinates: [
+      [35.2276, 31.7767],
+      [35.2121, 31.7853],
+    ],
+  },
+  distance_m: 1948,
+  duration_s: 1465,
+  shade: 0.3,
+  segment_shade: [0.3],
+  trees: 0,
+  ascent_m: 12,
+  descent_m: 20,
+};
+
+function post(body: RouteRequest, env?: Partial<AppEnv["Bindings"]>) {
+  return app.request(
+    "/api/routes",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    env,
+  );
+}
+
+/** Makes the service answer with this status and body. */
+function service(status: number, body: unknown) {
+  const fetch = vi.fn(async () => Response.json(body, { status }));
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("routes outside the bundled cities", () => {
+  it("are outside the area when there is no routing service", async () => {
+    const fetch = service(200, {});
+    const res = await post(JERUSALEM);
+    expect(res.status).toBe(422);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("come from the routing service, named for the country", async () => {
+    const fetch = service(200, {
+      area: "israel",
+      built: "2026-11-30",
+      routes: [ROUTE],
+    });
+    const res = await post(JERUSALEM, ENV);
+    expect(res.status).toBe(200);
+    const body = routesResponseSchema.parse(await res.json());
+    expect(body.city).toEqual(COUNTRY);
+    expect(body.area).toBe("israel");
+    expect(body.routes).toEqual([ROUTE]);
+
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://router.test/route");
+    expect(JSON.parse(init.body as string)).toEqual(JERUSALEM);
+    expect((init.headers as Record<string, string>).Authorization).toBe(
+      "Bearer secret",
+    );
+  });
+
+  it("pass on the service's outside_pilot_area", async () => {
+    service(422, {
+      error: {
+        code: "outside_pilot_area",
+        message: "Shaded routes are available in Israel and Jerusalem.",
+      },
+    });
+    const res = await post(
+      { ...JERUSALEM, from: { lat: 31.902, lng: 35.205 } },
+      ENV,
+    );
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({
+      error: {
+        code: "outside_pilot_area",
+        message: "Shaded routes are available in Israel and Jerusalem.",
+      },
+    });
+  });
+
+  it("are outside the area when the service is down", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("connection refused");
+      }),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Not a request answered before: answers are cached.
+    const res = await post(
+      { ...JERUSALEM, from: { lat: 31.7801, lng: 35.2201 } },
+      ENV,
+    );
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "outside_pilot_area",
+    );
+  });
+
+  it("are not sent to the service inside a bundled city", async () => {
+    const fetch = service(500, {});
+    const res = await post(GIVATAYIM, ENV);
+    expect(res.status).toBe(200);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("go to the container when the ROUTER binding is there", async () => {
+    const asked: Request[] = [];
+    const ROUTER = {
+      idFromName: (name: string) => ({ name }),
+      get: () => ({
+        fetch: async (request: Request) => {
+          asked.push(request);
+          return Response.json({
+            area: "israel",
+            built: "2026-11-30",
+            routes: [ROUTE],
+          });
+        },
+      }),
+    };
+    const res = await post(
+      { ...JERUSALEM, to: { lat: 31.7901, lng: 35.2001 } },
+      { ROUTER } as unknown as Partial<AppEnv["Bindings"]>,
+    );
+    expect(res.status).toBe(200);
+    expect(asked).toHaveLength(1);
+    expect(new URL(asked[0].url).pathname).toBe("/route");
+    expect(asked[0].method).toBe("POST");
+  });
+
+  it("name the town the walk starts in", async () => {
+    service(200, {
+      area: "israel",
+      built: "2026-11-30",
+      town: {
+        id: "osm-1381350",
+        name: { he: "ירושלים", en: "Jerusalem", ar: "القدس" },
+      },
+      routes: [ROUTE],
+    });
+    const res = await post(
+      { ...JERUSALEM, to: { lat: 31.7811, lng: 35.2111 } },
+      ENV,
+    );
+    expect(routesResponseSchema.parse(await res.json()).city.name.en).toBe(
+      "Jerusalem",
+    );
+  });
+});
+
+describe("trees outside the bundled cities", () => {
+  it("come from the routing service", async () => {
+    const fetch = service(200, { trees: [], truncated: false });
+    const app = new Hono<AppEnv>().route("/api/trees", trees);
+    const res = await app.request(
+      "/api/trees?bbox=35.22,31.77,35.23,31.78",
+      {},
+      ENV,
+    );
+    expect(res.status).toBe(200);
+    const [url] = fetch.mock.calls[0] as unknown as [string];
+    expect(url).toBe("http://router.test/trees?bbox=35.22,31.77,35.23,31.78");
+  });
+});
+
+describe("a destination too far to walk", () => {
+  it("is refused before any routing", async () => {
+    const fetch = service(200, {});
+    const res = await post(
+      {
+        kind: "destination",
+        from: { lat: 32.0712, lng: 34.8105 },
+        to: { lat: 31.777, lng: 35.2344 },
+      },
+      ENV,
+    );
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "too_far",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

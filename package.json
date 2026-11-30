@@ -25,14 +25,22 @@
     "pilot:build": "node scripts/pilot/build.ts",
     "pilot:places": "node scripts/pilot/places.ts",
     "mobile": "npm run start -w mobile",
-    "mobile:ios": "npm run ios -w mobile"
+    "mobile:ios": "npm run ios -w mobile",
+    "country:build": "node scripts/country/build.ts",
+    "country:places": "node scripts/country/places.ts",
+    "country:trees": "node scripts/country/trees.ts",
+    "router:build": "vite build -c services/router/vite.config.ts",
+    "router:start": "node services/router/dist/server.js",
+    "router:image": "node services/router/image.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.8.0",
+    "@cloudflare/containers": "0.3.7",
     "@hono/zod-validator": "0.9.1",
     "@supabase/supabase-js": "2.116.0",
     "@tanstack/react-query": "5.103.2",
     "hono": "4.13.8",
+    "ivrita": "1.0.1",
     "jose": "6.2.12",
     "maplibre-gl": "6.19.0",
     "react": "19.3.0",
@@ -80,5 +88,6 @@
     "esbuild@0.28.1": true,
     "workerd@1.20260921.1": true,
     "fsevents@2.3.3": true
-  }
+  },
+  "license": "AGPL-3.0-or-later"
 }

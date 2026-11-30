@@ -33,7 +33,7 @@ import {
 import { StartPicker, type Start } from "../../features/places/StartPicker";
 import { HillsChoice } from "../../features/routes/HillsChoice";
 import { useHills } from "../../features/routes/hills";
-import { useOrigin, useRoutes } from "../../features/routes/hooks";
+import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
 import type { NavigationState } from "../../features/routes/navigation";
 import { routeLines } from "../../features/routes/lines";
 import { mayNavigate, shareUrl } from "../../features/routes/share";
@@ -104,6 +104,8 @@ export default function RouteChoicePage() {
   const wanted = Boolean(to || walk);
 
   const origin = useOrigin(from, wanted);
+  // The whole country when the routing service is on, else the cities.
+  const country = useCoverage().data?.country ?? false;
   const hills = useHills();
   const request = useMemo<RouteRequest | null>(() => {
     if (!origin) return null;
@@ -248,9 +250,13 @@ export default function RouteChoicePage() {
           <Spinner /> {t.route.loading}
         </p>
       ) : query.isError ? (
-        isOutside(query.error) ? (
+        isCode(query.error, "too_far") ? (
           <p className={styles.error} role="alert">
-            {t.route.outsideArea}
+            {t.route.tooFar}
+          </p>
+        ) : isOutside(query.error) ? (
+          <p className={styles.error} role="alert">
+            {country ? t.route.outsideCountry : t.route.outsideArea}
           </p>
         ) : (
           <>
@@ -268,7 +274,9 @@ export default function RouteChoicePage() {
           say here which city the walk is in (the other branch owns the
           city data; keep this screen visual until it lands). */}
           {origin.fallback ? (
-            <p className={styles.note}>{t.route.pilotStart}</p>
+            <p className={styles.note}>
+              {country ? t.route.pilotStartCountry : t.route.pilotStart}
+            </p>
           ) : null}
           <fieldset className={styles.options}>
             <legend className={styles.visuallyHidden}>{t.route.options}</legend>
@@ -464,6 +472,10 @@ const PRINT_MAP_PX = { width: 174 * MM, height: 100 * MM };
 function walkLength(walk: WalkTarget) {
   const { number, unit } = formatWalkValue(walk.unit, walk.value);
   return `${number} ${unit}`;
+}
+
+function isCode(error: Error, code: string) {
+  return error instanceof ApiRequestError && error.code === code;
 }
 
 function isOutside(error: Error) {

@@ -1,15 +1,19 @@
 import { Hono, type Context } from "hono";
+import { z } from "zod";
+import { addressSchema } from "@shared/schemas/profile";
 import type { AppEnv } from "../env";
 import {
   getOrCreateProfile,
   rerollUsername,
+  setAddress,
   supabaseProfileStore,
   type ProfileStore,
 } from "../lib/profiles";
 import { createAdminClient } from "../lib/supabase";
 
 /**
- * Who am I? Returns `{ id, username }` and nothing else: never the email
+ * Who am I? Returns `{ id, username, address }` and nothing else: never
+ * the email
  * (docs/00-product.markdown, "Usernames are pseudonymous").
  *
  * Requires a login. The user comes from the auth middleware, which already
@@ -33,6 +37,20 @@ export function createMeRoutes(
       // A new generated username. People never type their own.
       .post("/username/reroll", async (c) => {
         const profile = await rerollUsername(getStore(c), c.get("user").id);
+        return c.json(profile);
+      })
+
+      // How the app addresses them in Hebrew and Arabic.
+      .patch("/", async (c) => {
+        const body = z
+          .object({ address: addressSchema })
+          .safeParse(await c.req.json().catch(() => null));
+        if (!body.success) return c.json({ error: "Bad address" }, 400);
+        const profile = await setAddress(
+          getStore(c),
+          c.get("user").id,
+          body.data.address,
+        );
         return c.json(profile);
       })
   );
