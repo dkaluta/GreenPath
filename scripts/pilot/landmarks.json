@@ -1,0 +1,30 @@
+{
+  "ramat-gan": [
+    {
+      "name": {
+        "he": "כיכר הסביח",
+        "en": "Sabich Square",
+        "ar": "ساحة الصبيح"
+      },
+      "kind": "square",
+      "at": [
+        ["נגבה", "דרך נגבה"],
+        ["עוזיאל", "הרב עוזיאל"]
+      ]
+    },
+    {
+      "name": {
+        "he": "בן גוריון",
+        "en": "Ben Gurion",
+        "ar": "بن غوريون"
+      },
+      "kind": "station",
+      "at": [
+        ["בן גוריון", "דרך בן גוריון"],
+        ["זאב ז'בוטינסקי", "דרך ז'בוטינסקי"]
+      ],
+      "other": "תחנת בן גוריון;רק\"ל בן גוריון"
+    }
+  ],
+  "$comment": "Landmarks OpenStreetMap lacks or keeps outside the city, by city. Each is put where two streets meet (\"at\": each street by any of its names). Used by scripts/pilot/places.ts."
+}
