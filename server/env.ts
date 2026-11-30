@@ -16,6 +16,14 @@ export type Bindings = {
   /** The SECRET key (sb_secret_...). It bypasses all database rules.
    *  Never send this to the browser. Never put it in a VITE_ variable. */
   SUPABASE_SECRET_KEY: string;
+  /**
+   * The routing service for the whole country (services/router/), e.g.
+   * http://localhost:8080. Optional: without it, routes are found in the
+   * bundled cities only. See docs/07-country-routing.markdown.
+   */
+  ROUTER_URL?: string;
+  /** Sent to the routing service as a bearer token, if it asks for one. */
+  ROUTER_TOKEN?: string;
 };
 
 /** Things our own middleware adds to the request, for handlers to read. */

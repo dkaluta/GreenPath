@@ -89,3 +89,28 @@ describe("the routing service", () => {
     if (res) expect(res.status).toBe(413);
   });
 });
+
+describe("with a token", () => {
+  it("refuses requests without it", async () => {
+    const locked = createRouterServer({
+      graph: new Graph(JSON.parse(givatayim) as RawGraph),
+      built: "2026-11-30",
+      token: "secret",
+    });
+    await new Promise<void>((resolve) => locked.listen(0, resolve));
+    const url = `http://127.0.0.1:${(locked.address() as AddressInfo).port}/route`;
+    const body = JSON.stringify({
+      kind: "destination",
+      from: { lat: 32.0712, lng: 34.8105 },
+      to: { lat: 32.0655, lng: 34.8031 },
+    });
+    expect((await fetch(url, { method: "POST", body })).status).toBe(401);
+    const ok = await fetch(url, {
+      method: "POST",
+      body,
+      headers: { Authorization: "Bearer secret" },
+    });
+    expect(ok.status).toBe(200);
+    await new Promise<void>((resolve) => locked.close(() => resolve()));
+  });
+});

@@ -9,6 +9,9 @@
  *     npm run router:build     # bundles this file into services/router/dist/
  *     GRAPH_PATH=<graph.bin> npm run router:start
  *
+ * Set ROUTER_TOKEN to make it ask for that bearer token: needed when it is
+ * reachable from the internet, not when only the Worker can reach it.
+ *
  * The graph is the packed file `npm run country:build` writes. It is read
  * once at start (well under a second) and kept in memory: about 250 MB for
  * the country. See docs/07-country-routing.markdown.
@@ -37,7 +40,12 @@ const CACHE_SIZE = 2000;
 /** Bodies larger than this are refused. */
 const MAX_BODY_BYTES = 16 * 1024;
 
-export type RouterService = { graph: Graph; built: string };
+export type RouterService = {
+  graph: Graph;
+  built: string;
+  /** If set, /route needs `Authorization: Bearer <token>`. */
+  token?: string;
+};
 
 /**
  * Loads the packed graph from a file, and its build date from the
@@ -95,6 +103,13 @@ export function createRouterServer(service: RouterService): Server {
         });
       }
       if (req.method === "POST" && path === "/route") {
+        if (
+          service.token &&
+          req.headers.authorization !== `Bearer ${service.token}`
+        )
+          return send(res, 401, {
+            error: { code: "unauthorized", message: "Not allowed." },
+          });
         const text = await readBody(req);
         if (text === null)
           return send(res, 413, {
@@ -151,7 +166,7 @@ if (
 ) {
   const path = process.env.GRAPH_PATH ?? "/data/graph.bin";
   const started = performance.now();
-  const service = loadService(path);
+  const service = { ...loadService(path), token: process.env.ROUTER_TOKEN };
   const port = Number(process.env.PORT ?? 8080);
   createRouterServer(service).listen(port, () =>
     console.log(
