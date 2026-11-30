@@ -51,12 +51,24 @@ export type MapHandle = {
    */
   snapshot(): string | null;
   /**
-   * The same, always in the light map style (paper is light), drawn on a
-   * hidden second map when the app is dark. Null if it cannot be drawn.
+   * A picture for paper: drawn on a hidden map `width` × `height` CSS
+   * pixels at print resolution, always in the light style (paper is
+   * light), fitted to `fit`. Lines and markers default to the map's own.
+   * Null if it cannot be drawn.
    */
-  lightSnapshot(): Promise<string | null>;
+  printSnapshot(options: PrintSnapshotOptions): Promise<string | null>;
   /** The MapLibre map itself, for anything this API does not cover. */
   getMap(): maplibregl.Map | null;
+};
+
+export type PrintSnapshotOptions = {
+  width: number;
+  height: number;
+  fit: LngLat[];
+  lines?: readonly MapLine[];
+  markers?: readonly MapMarker[];
+  /** A dot, for example where the walk starts. */
+  dot?: LngLat | null;
 };
 
 export type MapViewProps = {
@@ -270,13 +282,13 @@ export function MapView({
         const map = mapRef.current;
         return map ? snapshot(map, toPadding(latest.current.insets)) : null;
       },
-      lightSnapshot: async () => {
-        const map = mapRef.current;
-        if (!map) return null;
-        const padding = toPadding(latest.current.insets);
-        if (currentTheme() === "light") return snapshot(map, padding);
-        return lightSnapshot(map, latest.current, padding);
-      },
+      printSnapshot: (options) =>
+        printSnapshot(options, {
+          lines: options.lines ?? latest.current.lines,
+          markers: options.markers ?? latest.current.markers,
+          userLocation: options.dot ?? null,
+          filters: latest.current.filters,
+        }),
       getMap: () => mapRef.current,
     }),
     [],
@@ -355,54 +367,55 @@ function snapshot(
   return out.toDataURL("image/png");
 }
 
-/**
- * Draws `map`'s view again in the light style on a hidden map of the same
- * size, with the same lines and markers, and takes its snapshot.
- */
-async function lightSnapshot(
-  map: maplibregl.Map,
+/** Dots per CSS pixel on paper: about 290 dpi, sharp on a laser printer. */
+const PRINT_PIXEL_RATIO = 3;
+
+/** Draws a hidden light map for printing, then takes its snapshot. */
+async function printSnapshot(
+  { width, height, fit }: PrintSnapshotOptions,
   overlays: OverlayState,
-  padding: ReturnType<typeof toPadding>,
 ): Promise<string | null> {
-  const source = map.getContainer();
+  if (fit.length === 0) return null;
   const container = document.createElement("div");
   Object.assign(container.style, {
     position: "fixed",
     insetInlineStart: "-10000px",
     insetBlockStart: "0",
-    width: `${source.clientWidth}px`,
-    height: `${source.clientHeight}px`,
+    width: `${Math.round(width)}px`,
+    height: `${Math.round(height)}px`,
     visibility: "hidden",
     pointerEvents: "none",
   });
   document.body.append(container);
-  const light = new maplibregl.Map({
+  const bounds = new maplibregl.LngLatBounds(fit[0], fit[0]);
+  for (const point of fit) bounds.extend(point);
+  const map = new maplibregl.Map({
     container,
     style: buildMapStyle({ colors: readLightMapColors(), lang: LANG }),
-    center: map.getCenter(),
-    zoom: map.getZoom(),
+    bounds,
+    fitBoundsOptions: { padding: 32, maxZoom: 17 },
     attributionControl: false,
     interactive: false,
     fadeDuration: 0,
-    pixelRatio: window.devicePixelRatio,
+    pixelRatio: PRINT_PIXEL_RATIO,
     locale: mapLocale(),
   });
   try {
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("timeout")), 10_000);
-      light.once("load", () => {
-        syncOverlays(light, overlays);
-        light.once("idle", () => {
+      const timer = setTimeout(() => reject(new Error("timeout")), 15_000);
+      map.once("load", () => {
+        syncOverlays(map, overlays);
+        map.once("idle", () => {
           clearTimeout(timer);
           resolve();
         });
       });
     });
-    return snapshot(light, padding);
+    return snapshot(map, { top: 0, bottom: 0, left: 0, right: 0 });
   } catch {
     return null;
   } finally {
-    light.remove();
+    map.remove();
     container.remove();
   }
 }

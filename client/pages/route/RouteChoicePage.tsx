@@ -2,6 +2,7 @@ import {
   latLngSchema,
   walkTargetSchema,
   type LatLng,
+  type Route,
   type RouteRequest,
   type WalkTarget,
 } from "@shared/schemas/route";
@@ -9,10 +10,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button, Spinner, useToast } from "../../components";
+import { directions } from "../../features/routes/directions";
 import {
   formatClimb,
+  formatDistance,
   formatDuration,
   formatShade,
+  formatStep,
   formatWalkValue,
 } from "../../features/routes/format";
 import {
@@ -153,14 +157,23 @@ export default function RouteChoicePage() {
 
   // The WebGL map does not print, so a picture of it goes on the sheet,
   // in the light map style whatever the app's theme: paper is light.
-  const mapRef = useRef<Pick<MapHandle, "snapshot" | "lightSnapshot">>(null);
+  const mapRef = useRef<Pick<MapHandle, "snapshot" | "printSnapshot">>(null);
   const [mapImage, setMapImage] = useState<string | null>(null);
   const printing = useRef(false);
   const print = useCallback(async () => {
     if (printing.current) return;
     printing.current = true;
     try {
-      const image = (await mapRef.current?.lightSnapshot()) ?? null;
+      const image =
+        selected &&
+        ((await mapRef.current?.printSnapshot({
+          ...PRINT_MAP_PX,
+          fit: selected.geometry.coordinates,
+          lines: routeLines([selected], selected),
+          markers: markersFor(selected),
+          dot: selected.geometry.coordinates[0],
+        })) ??
+          null);
       flushSync(() => setMapImage(image));
       await document
         .querySelector<HTMLImageElement>("img[data-print-map]")
@@ -170,7 +183,7 @@ export default function RouteChoicePage() {
     } finally {
       printing.current = false;
     }
-  }, []);
+  }, [selected]);
   useEffect(() => {
     // ⌘P / Ctrl+P prints the same way as the button.
     const onKey = (event: KeyboardEvent) => {
@@ -195,10 +208,7 @@ export default function RouteChoicePage() {
   }, [print]);
 
   const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
-  const markers = useMemo<MapMarker[]>(() => {
-    const end = selected?.geometry.coordinates.at(-1);
-    return end ? [{ id: "end", position: end, kind: "destination" }] : [];
-  }, [selected]);
+  const markers = useMemo(() => markersFor(selected), [selected]);
   const fit = useMemo<LngLat[]>(
     () => routes.flatMap((route) => route.geometry.coordinates),
     [routes],
@@ -382,12 +392,15 @@ function PrintSheet({
   mapImage: string | null;
 }) {
   const { route } = option;
+  const steps = useMemo(() => directions(route), [route]);
   return (
     <article className={styles.printSheet}>
-      <h1 className={styles.printTitle}>{title}</h1>
-      <p className={styles.printStart}>
-        {fill(t.route.startLine, { name: start })}
-      </p>
+      <header className={styles.printHeader}>
+        <h1 className={styles.printTitle}>{title}</h1>
+        <p className={styles.printStart}>
+          {fill(t.route.startLine, { name: start })}
+        </p>
+      </header>
       {mapImage ? (
         <img
           className={styles.printMap}
@@ -411,10 +424,41 @@ function PrintSheet({
           <span className={styles.shade}>{formatShade(route.shade)}</span>
         </span>
       </div>
+      <section className={styles.printDirections}>
+        <h2 className={styles.printSubtitle}>{t.directions.title}</h2>
+        <ol className={styles.printSteps}>
+          {steps.map((step) => (
+            <li key={step.at} className={styles.printStep}>
+              <span className={styles.printStepRow}>
+                <span>{formatStep(step)}</span>
+                {step.kind === "arrive" ? null : (
+                  <span className={styles.detail}>
+                    {formatDistance(step.distance_m)} ·{" "}
+                    {formatShade(step.shade)}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
       <p className={styles.credits}>{t.route.credits}</p>
     </article>
   );
 }
+
+/** The destination marker at the end of the chosen route. */
+function markersFor(route: Route | undefined): MapMarker[] {
+  const end = route?.geometry.coordinates.at(-1);
+  return end ? [{ id: "end", position: end, kind: "destination" }] : [];
+}
+
+/**
+ * The printed map's size in CSS pixels: 174 × 100 mm, the width of A4
+ * inside 18 mm margins. screen.module.css gives .printMap the same size.
+ */
+const MM = 96 / 25.4;
+const PRINT_MAP_PX = { width: 174 * MM, height: 100 * MM };
 
 /** "30 דק׳", "2 ק״מ": the length asked for, for the screen's heading. */
 function walkLength(walk: WalkTarget) {

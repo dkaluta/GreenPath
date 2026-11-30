@@ -56,7 +56,7 @@ export type MapScreenProps = {
    */
   banner?: ReactNode;
   /** The map, for what the props do not cover (for example a snapshot). */
-  mapRef?: Ref<Pick<MapHandle, "snapshot" | "lightSnapshot">>;
+  mapRef?: Ref<Pick<MapHandle, "snapshot" | "printSnapshot">>;
   children: ReactNode;
 };
 
@@ -102,8 +102,8 @@ export function MapScreen({
     outerMapRef,
     () => ({
       snapshot: () => mapRef.current?.snapshot() ?? null,
-      lightSnapshot: async () =>
-        (await mapRef.current?.lightSnapshot()) ?? null,
+      printSnapshot: async (options) =>
+        (await mapRef.current?.printSnapshot(options)) ?? null,
     }),
     [],
   );

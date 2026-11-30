@@ -65,6 +65,18 @@ describe("directions", () => {
     expect(steps.map((s) => s.kind)).toEqual(["depart", "arrive"]);
   });
 
+  it("drops a jog across the road and a turn at the very end", () => {
+    const steps = directions(
+      route([
+        [0, 1, 200],
+        [1, 0, 30], // right, then straight on again: a jog
+        [0, 1, 200],
+        [-1, 0, 20], // a last little left at the door
+      ]),
+    );
+    expect(steps.map((s) => s.kind)).toEqual(["depart", "arrive"]);
+  });
+
   it("measures the shade of each stretch", () => {
     // The first 20 pieces (200 m north) are shaded, the rest is sunny.
     const steps = directions(
