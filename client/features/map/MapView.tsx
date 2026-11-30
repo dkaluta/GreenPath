@@ -14,6 +14,7 @@ import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { currentTheme, subscribeTheme } from "../../lib/theme";
 import { readMapColors } from "./colors";
+import { attachDesktopGestures } from "./gestures";
 import {
   linesToGeoJSON,
   markersToGeoJSON,
@@ -149,6 +150,8 @@ export function MapView({
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
+      // Scrolling and pinching are ours, as maps.apple.com does them.
+      scrollZoom: false,
       locale: mapLocale(),
     });
     map.touchZoomRotate.disableRotation();
@@ -158,6 +161,7 @@ export function MapView({
       physicalCorner(attribution),
     );
     mapRef.current = map;
+    const detachGestures = attachDesktopGestures(map);
 
     const redraw = () => syncOverlays(map, latest.current);
     map.on("load", redraw);
@@ -202,6 +206,7 @@ export function MapView({
     });
 
     return () => {
+      detachGestures();
       stopFollowingTheme();
       map.remove();
       mapRef.current = null;
