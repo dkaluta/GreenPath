@@ -247,3 +247,116 @@
   font-size: var(--text-xl);
   font-weight: 700;
 }
+
+/* --- Route choice: share and print, and the printed page ------------------ */
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+/* Shown only in print (RouteChoicePage's PrintSheet, a child of <body>). */
+.printSheet {
+  display: none;
+}
+
+@media print {
+  /* A4 with 18 mm all round: 174 × 261 mm to print on. */
+  @page {
+    size: A4;
+    margin: 18mm;
+  }
+
+  /* Only the sheet: no rail, panel, sheet, buttons or toasts. */
+  :global(body) > :not(.printSheet) {
+    display: none !important;
+  }
+
+  .printSheet {
+    display: flex;
+    flex-direction: column;
+    gap: 6mm;
+    color: #000;
+    background: #fff;
+  }
+
+  .printHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5mm;
+  }
+
+  .printTitle {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .printStart {
+    margin: 0;
+    color: #444;
+  }
+
+  /* PRINT_MAP_PX in RouteChoicePage: 174 × 100 mm. */
+  .printMap {
+    display: block;
+    inline-size: 174mm;
+    max-inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 174 / 100;
+    border: 0.25mm solid #ccc;
+    border-radius: 2mm;
+    break-inside: avoid;
+  }
+
+  .printRoute {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6mm;
+    padding: 4mm 5mm;
+    border: 0.25mm solid #ccc;
+    border-radius: 2mm;
+    break-inside: avoid;
+  }
+
+  .printDirections {
+    display: flex;
+    flex-direction: column;
+    gap: 3mm;
+  }
+
+  .printSubtitle {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 700;
+  }
+
+  .printSteps {
+    margin: 0;
+    padding-inline-start: 1.5em;
+    columns: 2;
+    column-gap: 10mm;
+    font-size: 10pt;
+  }
+
+  .printStep {
+    padding-block: 1.5mm;
+    border-block-end: 0.2mm solid #e3e3e3;
+    break-inside: avoid;
+  }
+
+  .printStepRow {
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+  }
+
+  .printSheet .detail,
+  .printSheet .shade,
+  .printSheet .credits {
+    color: #444;
+  }
+}

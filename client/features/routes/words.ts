@@ -1,6 +1,7 @@
 import type { Route, WalkUnit } from "@shared/schemas/route";
 import type { Lang } from "../../lib/i18n/languages";
 import type { Strings } from "../../lib/i18n/strings";
+import type { Step } from "./directions";
 
 /*
  * Numbers and names on the route screens, for any language. No browser
@@ -119,6 +120,15 @@ export function routeWords(lang: Lang, t: Strings) {
     };
   }
 
+  /** "פנו ימינה", "צאו צפונה", "הגעתם": what a step of directions() says. */
+  function formatStep(step: Step) {
+    const words = t.directions;
+    if (step.kind === "depart")
+      return words.depart.replace("{heading}", words.headings[step.heading]);
+    if (step.kind === "turn") return words.turns[step.turn];
+    return step.loop ? words.arriveLoop : words.arrive;
+  }
+
   function detailFor(
     name: RouteName,
     route: Route,
@@ -196,6 +206,7 @@ export function routeWords(lang: Lang, t: Strings) {
     formatClimb,
     formatTrees,
     formatWalkValue,
+    formatStep,
     describeRoutes,
   };
 }

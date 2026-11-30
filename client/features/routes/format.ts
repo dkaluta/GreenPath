@@ -14,4 +14,5 @@ export const {
   formatClimb,
   formatTrees,
   formatWalkValue,
+  formatStep,
 } = routeWords(LANG, t);
