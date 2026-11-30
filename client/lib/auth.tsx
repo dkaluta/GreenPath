@@ -4,7 +4,7 @@
 // page instead of patching it. Worth it for having one file to read.
 /* eslint-disable react-refresh/only-export-components */
 import type { Session } from "@supabase/supabase-js";
-import type { Profile } from "@shared/schemas/profile";
+import type { Address, Profile } from "@shared/schemas/profile";
 import {
   createContext,
   useContext,
@@ -15,8 +15,8 @@ import {
 } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { api } from "./api";
-import { SUPABASE_ENABLED } from "./config";
-import { t } from "./i18n";
+import { ADDRESS, SUPABASE_ENABLED } from "./config";
+import { setAddress, t } from "./i18n";
 import { sameEmail, saveEmailFlow } from "./passkeys";
 import { supabase } from "./supabase";
 
@@ -66,6 +66,8 @@ type AuthState = {
   registerPasskey: () => Promise<void>;
   /** A new generated username. */
   rerollUsername: () => Promise<void>;
+  /** Saves the form of address with the profile (client/lib/i18n). */
+  saveAddress: (address: Address) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -130,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // If the list fails, assume they have one rather than lock them out.
         const passkeyCount = passkeys.error ? 1 : passkeys.data.length;
         setAccount({ userId, profile, passkeyCount });
+        syncAddress(profile);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -209,6 +212,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAccount((old) => old && { ...old, profile: next });
       },
 
+      async saveAddress(address) {
+        const next = await api<Profile>("/api/me", {
+          method: "PATCH",
+          body: { address },
+        });
+        setAccount((old) => old && { ...old, profile: next });
+      },
+
       async signOut() {
         const { error } = await supabase.auth.signOut();
         if (error) throw error;
@@ -218,6 +229,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
+}
+
+/**
+ * The form of address lives on this device and, once signed in, with the
+ * profile. A choice saved with the profile wins (it reloads the page in that
+ * form); a choice made here before signing in is saved to the profile.
+ */
+function syncAddress(profile: Profile) {
+  if (profile.address) {
+    if (profile.address !== ADDRESS) setAddress(profile.address);
+  } else if (ADDRESS !== "plural") {
+    api("/api/me", { method: "PATCH", body: { address: ADDRESS } }).catch(
+      (error: unknown) => console.error("Could not save the address:", error),
+    );
+  }
 }
 
 /** Read the signed-in person from anywhere: `const { user } = useAuth();` */

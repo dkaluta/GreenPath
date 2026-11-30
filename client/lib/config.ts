@@ -14,6 +14,12 @@
  */
 
 import {
+  ADDRESS_STORAGE_KEY,
+  DEFAULT_ADDRESS,
+  isAddress,
+  type Address,
+} from "./i18n/address";
+import {
   LANG_STORAGE_KEY,
   LANGUAGES,
   pickLanguage,
@@ -42,9 +48,25 @@ if (typeof document !== "undefined") {
   document.documentElement.dir = DIRECTION;
 }
 
+/**
+ * How the Hebrew and Arabic text addresses the person: plural (the default),
+ * feminine or masculine (client/lib/i18n/address.ts). Like the language,
+ * changing it saves and reloads (setAddress in client/lib/i18n).
+ */
+export const ADDRESS: Address = readSavedAddress();
+
 function readSavedLanguage(): string | null {
+  return readStorage(LANG_STORAGE_KEY);
+}
+
+function readSavedAddress(): Address {
+  const saved = readStorage(ADDRESS_STORAGE_KEY);
+  return isAddress(saved) ? saved : DEFAULT_ADDRESS;
+}
+
+function readStorage(key: string): string | null {
   try {
-    return localStorage.getItem(LANG_STORAGE_KEY);
+    return localStorage.getItem(key);
   } catch {
     // Some private-browsing modes refuse localStorage. Fall back quietly.
     return null;

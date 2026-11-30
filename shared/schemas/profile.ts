@@ -20,10 +20,22 @@ export const usernameSchema = z
   .max(USERNAME_MAX, "Username is too long")
   .regex(USERNAME_PATTERN, "Username must be lowercase words");
 
-/** What the API returns about a person. Nothing else about them, ever. */
+/**
+ * How the app addresses the person in Hebrew and Arabic: in the plural (the
+ * default, which reads as neutral), or in the feminine or masculine
+ * singular. A reading preference, not who the person is: it is never shown
+ * to anyone else. See client/lib/i18n/address.ts.
+ */
+export const ADDRESSES = ["plural", "feminine", "masculine"] as const;
+export const addressSchema = z.enum(ADDRESSES);
+export type Address = z.infer<typeof addressSchema>;
+
+/** What the API returns about a person: the username and how to address them. Nothing else, ever. */
 export const profileSchema = z.object({
   id: z.string(),
   username: usernameSchema,
+  /** Null until they pick one: the app then uses the plural. */
+  address: addressSchema.nullable().optional(),
 });
 
 // Calm, friendly words only. Nothing that could read as an insult when

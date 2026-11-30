@@ -2,9 +2,17 @@ import type { ComponentProps, ReactElement, ReactNode, RefObject } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { Menu } from "../../components";
 import { useAuth } from "../../lib/auth";
-import { LANG } from "../../lib/config";
+import { ADDRESS, LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
-import { LANGUAGES, setLanguage, t, type Lang } from "../../lib/i18n";
+import {
+  ADDRESSES,
+  LANGUAGES,
+  setAddress,
+  setLanguage,
+  t,
+  type Address,
+  type Lang,
+} from "../../lib/i18n";
 import {
   setThemeSetting,
   THEME_SETTINGS,
@@ -163,14 +171,27 @@ export function RailButton({
 /**
  * The menu behind the desktop rail's menu button and the phone's profile
  * button: who is signed in (by pseudonymous username, never the email),
- * the collection, the theme, the language and signing in or out. The map
+ * the collection, the theme, the language, how to address the person (in
+ * Hebrew and Arabic) and signing in or out. The map
  * screens have no header, so this is where those live.
  */
 export function AppMenu({ trigger }: { trigger: ReactElement }) {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useThemeSetting();
-  const { user, profile, loading, needsPasskey, signOut } = useAuth();
+  const { user, profile, loading, needsPasskey, signOut, saveAddress } =
+    useAuth();
+
+  async function chooseAddress(address: Address) {
+    if (address === ADDRESS) return;
+    // Save it with the profile first: the page reloads in the new form.
+    if (user) {
+      await saveAddress(address).catch((error: unknown) =>
+        console.error("Could not save the address:", error),
+      );
+    }
+    setAddress(address);
+  }
 
   return (
     <Menu trigger={trigger}>
@@ -240,6 +261,25 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
           ))}
         </Menu.RadioGroup>
       </Menu.Group>
+
+      {/* English has no gendered address, so nothing to choose. */}
+      {LANG === "en" ? null : (
+        <>
+          <Menu.Separator />
+          <Menu.Group label={t.address.label}>
+            <Menu.RadioGroup
+              value={ADDRESS}
+              onValueChange={(address: Address) => void chooseAddress(address)}
+            >
+              {ADDRESSES.map((address) => (
+                <Menu.RadioItem key={address} value={address}>
+                  {t.address[address]}
+                </Menu.RadioItem>
+              ))}
+            </Menu.RadioGroup>
+          </Menu.Group>
+        </>
+      )}
 
       {loading ? null : (
         <>
