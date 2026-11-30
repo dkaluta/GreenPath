@@ -302,6 +302,33 @@ Approved 30 November 2026:
 5. **R2**: a bucket for the builds, `greenpath-routing`. It is free up to 10 GB;
    a build is under 300 MB. Created when the first build is uploaded.
 
+## Deployed (30 November 2026)
+
+The stack #22 → #25 → #27 → #29 → #30 → #31 → #34 → #36 is deployed to
+app.greenpath.workers.dev, with the Workers Paid plan and one `basic` container.
+The data is the build of 30 November, from the extract of 29 November. The first
+request after the container has slept takes about 7 s; after that, routes take
+about 0.3 s.
+
+To ship new data: `npm run country:build` and `npm run country:places`, then
+`npm run router:image -- <build folder>`; build and push the image as
+`services/router/Dockerfile` says; change `containers.image` in
+`wrangler.jsonc`; deploy.
+
+### The domain greenpath.org.il
+
+1. Add the domain to the Cloudflare account (Free plan), and keep the records it
+   imports, such as email.
+2. At the .il registrar, replace the nameservers with the two Cloudflare gives.
+   The registry checks that they already answer, so do step 1 first.
+3. When the zone is Active, add it to `wrangler.jsonc` as a custom domain
+   (`"routes": [{ "pattern": "greenpath.org.il", "custom_domain": true }]`) and
+   deploy. Cloudflare creates the DNS record and the certificate.
+4. Passkeys are tied to the domain: in Supabase, set the Relying Party ID to
+   `greenpath.org.il` and its origin to `https://greenpath.org.il`, and the Site
+   URL and Redirect URLs to the new address. Passkeys made on workers.dev stop
+   working, so people sign in once by email link and make a new one.
+
 ## Sources
 
 - Geofabrik Israel and Palestine extract:
