@@ -2,8 +2,8 @@ import { CITIES } from "@shared/cities";
 import { useServerSearch } from "@client/features/places/serverPlaces";
 import { usePlaceSearch } from "@client/features/places/usePlaceSearch";
 import {
+  placeDetail,
   placeName,
-  placeTown,
   type Place,
 } from "@client/features/places/search";
 import {
@@ -90,7 +90,7 @@ export default function SearchScreen() {
                 foregroundStyle({ type: "hierarchical", style: "secondary" }),
               ]}
             >
-              {placeTown(place, LANG)}
+              {placeDetail(place, LANG, t.places.kinds)}
             </Text>
           </VStack>
           <Spacer />

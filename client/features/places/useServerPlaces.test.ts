@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Place } from "./search";
+import { placeDetail, type Place } from "./search";
+import { STRINGS } from "../../lib/i18n/strings";
 import { mergePlaces, toPlace } from "./useServerPlaces";
 
 const local: Place = {
@@ -29,6 +30,34 @@ describe("toPlace", () => {
     });
     expect(place.city).toBe("");
     expect(place.town?.en).toBe("Tel Aviv-Yafo");
+  });
+});
+
+describe("server landmarks", () => {
+  const hit = (category: string | null) => ({
+    id: "place:1",
+    kind: "place" as const,
+    name: { he: "ביאליק", en: "Bialik", ar: "" },
+    number: null,
+    town: { he: "רמת גן", en: "Ramat Gan", ar: "" },
+    category,
+    lat: 32.0955,
+    lng: 34.8131,
+  });
+
+  it("names a station by its kind, so it is told apart from the street", () => {
+    const station = toPlace(hit("railway=stop"));
+    expect(station.landmark).toBe("station");
+    expect(placeDetail(station, "he", STRINGS.he.places.kinds)).toBe(
+      "תחנה · רמת גן",
+    );
+  });
+
+  it("leaves a place with no known kind to its town", () => {
+    const shop = toPlace(hit("shop=bakery"));
+    expect(shop.landmark).toBeUndefined();
+    expect(placeDetail(shop, "he", STRINGS.he.places.kinds)).toBe("רמת גן");
+    expect(toPlace(hit(null)).landmark).toBeUndefined();
   });
 });
 
