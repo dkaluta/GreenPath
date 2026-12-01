@@ -10,6 +10,7 @@ import { contributions } from "./routes/contributions";
 import { coverage } from "./routes/coverage";
 import { events } from "./routes/events";
 import { health } from "./routes/health";
+import { maintenance } from "./routes/maintenance";
 import { me } from "./routes/me";
 import { places } from "./routes/places";
 import { routes } from "./routes/routes";
@@ -43,6 +44,8 @@ app.route("/api/cities", cities);
 app.route("/api/coverage", coverage);
 app.route("/api/places", places);
 app.route("/api/where", where);
+// Jobs for whoever runs the app: they check the server's key themselves.
+app.route("/api/maintenance", maintenance);
 
 // ---------------------------------------------------------------------------
 // Everything registered BELOW this line requires a logged-in user.

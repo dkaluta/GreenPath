@@ -29,6 +29,12 @@ export type Bindings = {
   ROUTER?: DurableObjectNamespace;
   /** Sent to the routing service as a bearer token, if it asks for one. */
   ROUTER_TOKEN?: string;
+  /**
+   * Claude API key (sk-ant-...) for recognizing the trees in reported photos
+   * (server/lib/treeRecognition.ts). Optional: without it, reports are saved
+   * with ai_status "skipped". See docs/08-tree-contributions.markdown.
+   */
+  ANTHROPIC_API_KEY?: string;
 };
 
 /** Things our own middleware adds to the request, for handlers to read. */
