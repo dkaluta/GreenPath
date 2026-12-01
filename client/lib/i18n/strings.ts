@@ -1525,7 +1525,8 @@ const en: Strings = {
     loading: "Looking for shade…",
     outsideArea:
       "Shaded routes are available in Givatayim, Ramat Gan, Akko and Netanya for now.",
-    outsideCountry: "Shaded routes are available in Israel and Jerusalem.",
+    outsideCountry:
+      "Shaded routes are available in Israel proper and Jerusalem.",
     tooFar:
       "That's too far to walk from where the walk starts. Choose where you're starting from.",
     error: "We couldn't find a route. Try again.",
