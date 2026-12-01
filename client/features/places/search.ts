@@ -106,7 +106,7 @@ export function readPlaces(file: PlacesFile): PlaceIndex {
   return { places: [...streets, ...landmarks], numbers };
 }
 
-function isLandmarkKind(kind: string): kind is LandmarkKind {
+export function isLandmarkKind(kind: string): kind is LandmarkKind {
   return (LANDMARK_KINDS as readonly string[]).includes(kind);
 }
 
@@ -124,6 +124,29 @@ export function placeTown(place: Pick<Place, "city" | "town">, lang: Lang) {
 /** The city's name in this language. */
 export function cityName(cityId: string, lang: Lang) {
   return CITIES.find((city) => city.id === cityId)?.name[lang] ?? cityId;
+}
+
+/**
+ * The line under a place's name: what it is and where. "תחנה · רמת גן",
+ * "32.07120, 34.81050 · גבעתיים", or just the town. `kinds` are the words
+ * for landmark kinds (`t.places.kinds`) in the app's language.
+ */
+export function placeDetail(
+  place: Place,
+  lang: Lang,
+  kinds: Record<LandmarkKind, string>,
+) {
+  const what =
+    place.kind === "point"
+      ? // Named by what is there, or by the point itself.
+        place.name.he === formatPoint(place)
+        ? ""
+        : // Left to right, also among Hebrew or Arabic.
+          `\u2066${formatPoint(place)}\u2069`
+      : place.landmark
+        ? kinds[place.landmark]
+        : "";
+  return [what, placeTown(place, lang)].filter(Boolean).join(" · ");
 }
 
 /** "32.07120, 34.81050" */

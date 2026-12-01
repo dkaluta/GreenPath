@@ -2,7 +2,14 @@ import type { PlaceHit, PlacesResponse } from "@shared/schemas/places";
 import type { LatLng } from "@shared/schemas/route";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { normalize, placeTown, type Place } from "./search";
+import { landmarkKind } from "@shared/landmarks";
+import {
+  isLandmarkKind,
+  normalize,
+  placeTown,
+  type LandmarkKind,
+  type Place,
+} from "./search";
 
 /*
  * The server's search over the whole country (GET /api/places): streets,
@@ -61,7 +68,16 @@ export function toPlace(hit: PlaceHit): Place {
     },
     town: hit.town,
     kind: hit.kind === "place" ? "landmark" : hit.kind,
+    landmark: hit.kind === "place" ? categoryKind(hit) : undefined,
   };
+}
+
+/** A place's kind from its OSM category ("railway=tram_stop"), if it has one. */
+function categoryKind(hit: PlaceHit): LandmarkKind | undefined {
+  const [key, value] = hit.category?.split("=") ?? [];
+  if (!key || !value) return undefined;
+  const kind = landmarkKind({ [key]: value, name: hit.name.he });
+  return kind && isLandmarkKind(kind) ? kind : undefined;
 }
 
 /**
