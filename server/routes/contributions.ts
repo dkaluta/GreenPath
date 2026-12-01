@@ -10,6 +10,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import { ownsPhotos } from "../lib/photos";
+import { cityIdAt } from "../lib/routing/cities";
 import { createAdminClient } from "../lib/supabase";
 import { recognizeContribution, recognizerFor } from "../lib/treeRecognition";
 import { findTrees } from "./trees";
@@ -139,6 +140,8 @@ export const contributions = new Hono<AppEnv>()
         dataset_species: datasetSpecies,
         lat: input.location.lat,
         lng: input.location.lng,
+        // Which city's leaderboard it counts on (none outside them all).
+        city: cityIdAt(input.location),
         photo_path: input.photo_path,
         photo_lat: input.photo_location.lat,
         photo_lng: input.photo_location.lng,

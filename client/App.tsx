@@ -23,6 +23,9 @@ const ContributePage = lazy(() => import("./pages/contribute/ContributePage"));
 const SummaryPage = lazy(() => import("./pages/summary/SummaryPage"));
 const CollectionPage = lazy(() => import("./pages/collection/CollectionPage"));
 const SpeciesPage = lazy(() => import("./pages/collection/SpeciesPage"));
+const LeaderboardPage = lazy(
+  () => import("./pages/leaderboard/LeaderboardPage"),
+);
 const SignInPage = lazy(() => import("./pages/signin/SignInPage"));
 const AuthCallbackPage = lazy(() => import("./pages/auth/AuthCallbackPage"));
 const EventsPage = lazy(() => import("./pages/events/EventsPage"));
@@ -127,6 +130,10 @@ export function App() {
                         <Route
                           path="/collection/:species"
                           element={<SpeciesPage />}
+                        />
+                        <Route
+                          path="/leaderboard"
+                          element={<LeaderboardPage />}
                         />
                       </Route>
 

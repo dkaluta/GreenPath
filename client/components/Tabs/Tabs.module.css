@@ -31,7 +31,7 @@
   border-radius: var(--radius-sm);
 }
 
-.tab[data-selected] {
+.tab[data-active] {
   color: var(--color-accent);
   font-weight: 500;
 }
@@ -42,20 +42,25 @@
 }
 
 /*
-  Base UI gives us the selected tab's position and width as custom
-  properties, so the bar can slide. These are already direction-aware.
+  Base UI gives us the selected tab's distance from the list's left and right
+  edges as custom properties, so the bar can slide. They are physical, so the
+  start edge is the left one in English and the right one in Hebrew and
+  Arabic.
 */
 .indicator {
   position: absolute;
   inset-block-end: calc(var(--border-width) * -1);
-  inset-inline-start: 0;
+  inset-inline-start: var(--active-tab-left);
   block-size: 2px;
   inline-size: var(--active-tab-width);
   background-color: var(--color-accent);
-  translate: var(--active-tab-inset-inline-start) 0;
   transition:
-    translate var(--duration-base) var(--ease-out),
+    inset-inline-start var(--duration-base) var(--ease-out),
     inline-size var(--duration-base) var(--ease-out);
+}
+
+.indicator:dir(rtl) {
+  inset-inline-start: var(--active-tab-right);
 }
 
 .panel {

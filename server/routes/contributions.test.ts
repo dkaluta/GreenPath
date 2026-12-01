@@ -139,6 +139,7 @@ describe("POST /api/contributions", () => {
       tree_id: null,
       lat: HERE.lat,
       lng: HERE.lng,
+      city: "givatayim",
       species: "Ficus",
       comment: null,
       user_id: USER,

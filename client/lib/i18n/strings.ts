@@ -29,6 +29,7 @@ const he = {
   nav: {
     map: "מפה",
     collection: "המגדיר שלי",
+    leaderboard: "המובילים",
     signIn: "כניסה",
     signOut: "יציאה",
     source: "קוד המקור",
@@ -331,6 +332,26 @@ const he = {
       kurrajong: "בקבוקון",
     },
   },
+  leaderboard: {
+    title: "המובילים",
+    link: "לוח המובילים",
+    periodLabel: "תקופה",
+    periods: { week: "השבוע", month: "החודש", all: "מאז ומעולם" },
+    scopeLabel: "איזה לוח",
+    national: "כל הארץ",
+    lockedCity:
+      "הלוח של {city} ייפתח כש־{needed} אנשים יתרמו שם בתקופה הזו (עד עכשיו {count}). בינתיים: כל הארץ.",
+    points: { one: "נקודה אחת", other: "{count} נקודות" },
+    place: "מקום {place}",
+    you: "[אתה|את|אתם]",
+    empty:
+      "עוד אין כאן אף אחד בתקופה הזו. כל עץ שמאמתים או מדווחים עליו מכניס ללוח.",
+    noPoints: "עוד אין לך(ם) נקודות בתקופה הזו.",
+    howPoints:
+      "נקודה על כל עץ שמאמתים או מדווחים עליו, ושלוש כשהדיווח מאושר. כל עץ נספר פעם אחת.",
+    failed: "לא הצלחנו לטעון את הלוח.",
+    retry: "נסה/י/ו שוב",
+  },
   auth: {
     loading: "רגע...",
     title: "כניסה",
@@ -609,6 +630,7 @@ const ar: Strings = {
   nav: {
     map: "الخريطة",
     collection: "دليلي",
+    leaderboard: "المتصدرون",
     signIn: "تسجيل الدخول",
     signOut: "تسجيل الخروج",
     source: "الشيفرة المصدرية",
@@ -920,6 +942,26 @@ const ar: Strings = {
       kurrajong: "براكيكيتون",
     },
   },
+  leaderboard: {
+    title: "المتصدرون",
+    link: "لوحة المتصدرين",
+    periodLabel: "الفترة",
+    periods: { week: "هذا الأسبوع", month: "هذا الشهر", all: "كل الأوقات" },
+    scopeLabel: "أي لوحة",
+    national: "كل البلاد",
+    lockedCity:
+      "ستُفتح لوحة {city} عندما يساهم فيها {needed} شخصًا في هذه الفترة (حتى الآن {count}). حتى ذلك الحين: كل البلاد.",
+    points: { one: "نقطة واحدة", other: "النقاط: {count}" },
+    place: "المركز {place}",
+    you: "[أنت|أنتِ|أنتم]",
+    empty:
+      "لا أحد هنا بعد في هذه الفترة. كل شجرة يُتحقق منها أو يُبلَّغ عنها تُدخل إلى اللوحة.",
+    noPoints: "ليس لديك(م) نقاط بعد في هذه الفترة.",
+    howPoints:
+      "نقطة لكل شجرة يُتحقق منها أو يُبلَّغ عنها، وثلاث عندما يُقبل البلاغ. كل شجرة تُحسب مرة واحدة.",
+    failed: "لم نتمكن من تحميل اللوحة.",
+    retry: "حاول/ي/وا مرة أخرى",
+  },
   auth: {
     loading: "لحظة...",
     title: "تسجيل الدخول",
@@ -1204,6 +1246,7 @@ const en: Strings = {
   nav: {
     map: "Map",
     collection: "My guide",
+    leaderboard: "Leaderboard",
     signIn: "Sign in",
     signOut: "Sign out",
     source: "Source code",
@@ -1517,6 +1560,26 @@ const en: Strings = {
       chinaberry: "Chinaberry",
       kurrajong: "Kurrajong",
     },
+  },
+  leaderboard: {
+    title: "Leaderboard",
+    link: "Leaderboard",
+    periodLabel: "Period",
+    periods: { week: "This week", month: "This month", all: "All time" },
+    scopeLabel: "Which board",
+    national: "Nationwide",
+    lockedCity:
+      "The {city} board opens once {needed} people contribute there in this period ({count} so far). Until then: nationwide.",
+    points: { one: "1 point", other: "{count} points" },
+    place: "Place {place}",
+    you: "You",
+    empty:
+      "Nobody here yet for this period. Every tree checked or reported gets you on the board.",
+    noPoints: "You have no points in this period yet.",
+    howPoints:
+      "A point for each tree you check or report, three when a report is approved. Each tree counts once.",
+    failed: "We couldn't load the leaderboard.",
+    retry: "Try again",
   },
   auth: {
     loading: "One moment...",
