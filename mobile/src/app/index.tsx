@@ -43,6 +43,22 @@ export default function Home() {
     enabled: session !== null,
   });
 
+  // Without permission the map opens roughly where the IP address is; the
+  // exact location waits for the "my location" button.
+  const roughPoint = location.status === "approximate" ? location.point : null;
+  useEffect(() => {
+    if (roughPoint) map.current?.flyTo([roughPoint.lng, roughPoint.lat], 13);
+  }, [roughPoint]);
+  // The button was pressed before the exact location arrived: fly there then.
+  const flyWhenFound = useRef(false);
+  const found = location.status === "found" ? location.point : null;
+  useEffect(() => {
+    if (found && flyWhenFound.current) {
+      flyWhenFound.current = false;
+      map.current?.flyTo([found.lng, found.lat]);
+    }
+  }, [found]);
+
   // The sheet is shown once this screen is in front, and taken down before
   // any other screen opens (iOS opens none under a sheet).
   const focused = useIsFocused();
@@ -107,6 +123,10 @@ export default function Home() {
           onLocate={() => {
             if (location.status === "found")
               map.current?.flyTo([location.point.lng, location.point.lat]);
+            else {
+              flyWhenFound.current = true;
+              location.request();
+            }
           }}
         />
       </AboveSheet>

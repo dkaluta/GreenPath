@@ -43,7 +43,10 @@ import { useLocation } from "@/map/location";
 export default function SearchScreen() {
   const [query, setQuery] = useState("");
   const location = useLocation();
-  const near = location.status === "found" ? location.point : null;
+  const near =
+    location.status === "found" || location.status === "approximate"
+      ? location.point
+      : null;
   const { ready, results } = usePlaceSearch(
     query,
     near,

@@ -55,7 +55,7 @@ export default function RouteScreen() {
 
   const origin =
     from ??
-    (location.status === "found"
+    (location.status === "found" || location.status === "approximate"
       ? location.point
       : location.status === "asking"
         ? null

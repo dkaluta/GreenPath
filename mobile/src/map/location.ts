@@ -1,16 +1,24 @@
 import * as Location from "expo-location";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { startWalkUpdates } from "./walkUpdates";
 import type { LatLng } from "@shared/schemas/route";
+import { getWhere } from "@/lib/api";
 
 /*
  * The person's location, through expo-location. The system asks for
  * permission once ("while using the app"); the reason shown is
  * NSLocationWhenInUseUsageDescription in app.json.
+ *
+ * Unless `background` is set (turn-by-turn), nothing is asked on its own:
+ * until the person has allowed it (request(), from the "my location"
+ * button) the location is "approximate", roughly where their IP address
+ * is (GET /api/where). If they allowed it before, it starts at once.
  */
 
 export type LocationState =
   | { status: "asking" }
+  /** Not allowed (yet): roughly where the IP address is, a town at best. */
+  | { status: "approximate"; point: LatLng }
   | { status: "denied" }
   | { status: "unavailable" }
   | {
@@ -22,14 +30,34 @@ export type LocationState =
       timestamp: number;
     };
 
+export type LocationResult = LocationState & {
+  /** Asks the system for the exact location, once, and follows it. */
+  request: () => void;
+};
+
+/** Roughly where the person is, by IP; asked once per app launch. */
+let rough: Promise<LatLng | null> | null = null;
+function roughPoint(): Promise<LatLng | null> {
+  rough ??= getWhere()
+    .then((where) => where.point)
+    .catch(() => {
+      rough = null;
+      return null;
+    });
+  return rough;
+}
+
 /** Watches the location while `enabled`. Accuracy in metres. */
 export function useLocation(
   enabled = true,
   accuracy: Location.LocationAccuracy = Location.Accuracy.Balanced,
   /** Keep going when the phone is locked: for turn-by-turn only. */
   background = false,
-): LocationState {
+): LocationResult {
   const [state, setState] = useState<LocationState>({ status: "asking" });
+  // Set by request(): the person pressed "my location", so asking is fine.
+  const [asked, setAsked] = useState(background);
+  const request = useCallback(() => setAsked(true), []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -37,10 +65,22 @@ export function useLocation(
     let cancelled = false;
 
     (async () => {
-      const permission = await Location.requestForegroundPermissionsAsync();
+      const permission = asked
+        ? await Location.requestForegroundPermissionsAsync()
+        : await Location.getForegroundPermissionsAsync();
       if (cancelled) return;
       if (!permission.granted) {
-        setState({ status: "denied" });
+        if (asked) {
+          setState({ status: "denied" });
+          return;
+        }
+        const point = await roughPoint();
+        if (!cancelled)
+          setState(
+            point
+              ? { status: "approximate", point }
+              : { status: "unavailable" },
+          );
         return;
       }
       try {
@@ -74,7 +114,7 @@ export function useLocation(
       cancelled = true;
       stop?.();
     };
-  }, [enabled, accuracy, background]);
+  }, [enabled, accuracy, background, asked]);
 
-  return enabled ? state : { status: "asking" };
+  return { ...(enabled ? state : { status: "asking" }), request };
 }
