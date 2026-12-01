@@ -1,0 +1,102 @@
+/* The start and destination card on the route screen. Logical properties only. */
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-hover);
+}
+
+.rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.row:hover {
+  background-color: var(--color-surface);
+}
+
+.row:focus-visible,
+.swap:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.startDot {
+  flex: none;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline: 0.0625rem;
+  border: 0.1875rem solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background-color: var(--color-leaf);
+  box-shadow: 0 0 0 1px var(--color-leaf);
+}
+
+.pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-danger);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.place {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.divider {
+  block-size: 1px;
+  margin-inline-start: calc(var(--space-2) + 1rem + var(--space-3));
+  background-color: var(--color-border);
+}
+
+.swap {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.swap:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

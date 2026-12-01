@@ -33,6 +33,7 @@ import {
 } from "../../features/map";
 import { StartPicker, type Start } from "../../features/places/StartPicker";
 import { HillsChoice } from "../../features/routes/HillsChoice";
+import { RouteEnds } from "../../features/routes/RouteEnds";
 import { useHills } from "../../features/routes/hills";
 import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
 import type { NavigationState } from "../../features/routes/navigation";
@@ -58,10 +59,13 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * climbs (the default) or more (`&hills=seek`).
  *
  *   /route?to=lat,lng[&name=...][&from=lat,lng[&fromName=...]]   to a destination
+ *   ...&toHere=1   the destination is the person's own location (after a swap)
  *   /route?walk=minutes:30[&from=...]  a free walk (units: minutes, meters, steps)
  *
- * Without `from`, the walk starts where the person is, or in the middle of
- * Givatayim when they are elsewhere.
+ * Without `from`, the walk starts where the person is (asking for the
+ * location if need be), or in the middle of Givatayim when they are
+ * elsewhere. To a destination, the start and destination show as two rows,
+ * as in Apple Maps: either can be changed, and they can be swapped.
  *
  * The routes are drawn on the map: the chosen one in shaded (green) and
  * sunny stretches, the others faded; tapping one chooses it. The list is a
@@ -101,11 +105,17 @@ export default function RouteChoicePage() {
       },
       { replace: true },
     );
+  /** The destination is the person's own location (after a swap). */
+  const toHere = to !== null && params.get("toHere") === "1";
   /** The destination's name, from the search, for the heading. */
-  const name = to ? params.get("name")?.trim() : undefined;
+  const name = to
+    ? toHere
+      ? t.walk.yourLocation
+      : params.get("name")?.trim()
+    : undefined;
   const wanted = Boolean(to || walk);
 
-  const origin = useOrigin(from, wanted);
+  const origin = useOrigin(from, wanted, { ask: true });
   /** The start's name when no start was chosen. */
   const here = origin?.rough
     ? t.route.roughStartName
@@ -131,6 +141,60 @@ export default function RouteChoicePage() {
       ? cityRef.name[LANG] || cityRef.name.he
       : null;
   const [chosenId, setChosenId] = useState(() => params.get("route"));
+
+  /** Changes the ends of the walk: a new start, destination or both. */
+  const changeEnds = (next: {
+    from?: Start | null;
+    to?: Start;
+    toHere?: boolean;
+  }) => {
+    setChosenId(null);
+    setParams(
+      (current) => {
+        const updated = new URLSearchParams(current);
+        updated.delete("route");
+        if (next.from !== undefined) {
+          if (next.from) {
+            updated.set("from", `${next.from.lat},${next.from.lng}`);
+            updated.set("fromName", next.from.name);
+          } else {
+            updated.delete("from");
+            updated.delete("fromName");
+          }
+        }
+        if (next.to) {
+          updated.set("to", `${next.to.lat},${next.to.lng}`);
+          updated.set("name", next.to.name);
+          if (next.toHere) updated.set("toHere", "1");
+          else updated.delete("toHere");
+        }
+        return updated;
+      },
+      { replace: true },
+    );
+  };
+  const destination: Start | null = to
+    ? { ...to, name: name || `${to.lat}, ${to.lng}` }
+    : null;
+  // The person's own location can only swap to the end when it is known.
+  const canSwap =
+    destination !== null &&
+    (toHere || start !== null || (origin !== null && !origin.fallback));
+  const swap = () => {
+    if (!destination) return;
+    if (toHere) {
+      // Back to walking from here.
+      changeEnds({ from: null, to: start ?? undefined, toHere: false });
+    } else if (start) {
+      changeEnds({ from: destination, to: start, toHere: false });
+    } else if (origin && !origin.fallback) {
+      changeEnds({
+        from: destination,
+        to: { ...origin.point, name: t.walk.yourLocation },
+        toHere: true,
+      });
+    }
+  };
   const selected = routes.find((r) => r.id === chosenId) ?? routes[0];
   const described = useMemo(() => describeRoutes(routes), [routes]);
   const chosen = described.find((option) => option.route === selected);
@@ -244,7 +308,26 @@ export default function RouteChoicePage() {
         if (route) setChosenId(route.id);
       }}
     >
-      {wanted ? (
+      {destination ? (
+        <>
+          <RouteEnds
+            start={start}
+            here={here}
+            destination={destination}
+            near={origin?.point ?? null}
+            canSwap={canSwap}
+            onStart={(next) =>
+              changeEnds(
+                // Starting from here again while the end is here: no swap.
+                toHere && next === null ? { from: null } : { from: next },
+              )
+            }
+            onDestination={(next) => changeEnds({ to: next, toHere: false })}
+            onSwap={swap}
+          />
+          <HillsChoice />
+        </>
+      ) : wanted ? (
         <>
           <StartPicker value={start} onChange={changeStart} here={here} />
           <HillsChoice />
