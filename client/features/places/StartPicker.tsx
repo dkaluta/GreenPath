@@ -17,15 +17,18 @@ export type Start = { lat: number; lng: number; name: string };
 /**
  * "מתחילים מ · המיקום שלך", and a way to change it: tap it, type a street,
  * and choose; or choose "your location" to go back to it. `value` null is
- * the person's own location. Streets near the current start come first:
- * the chosen street, else the person's location.
+ * the person's own location, shown as `here` ("המיקום שלך(ם)" unless the
+ * screen knows better, such as a rough location by IP). Streets near the
+ * current start come first: the chosen street, else the person's location.
  */
 export function StartPicker({
   value,
   onChange,
+  here = t.walk.yourLocation,
 }: {
   value: Start | null;
   onChange: (start: Start | null) => void;
+  here?: string;
 }) {
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
@@ -57,7 +60,7 @@ export function StartPicker({
         <span className={styles.startText}>
           <span className={styles.startLabel}>{t.walk.startFrom}</span>
           <span className={styles.startPlace} dir="auto">
-            {value?.name ?? t.walk.yourLocation}
+            {value?.name ?? here}
           </span>
         </span>
         <span className={styles.change}>{t.places.change}</span>

@@ -463,7 +463,7 @@ const he = {
     loading: "מחפשים את הצל…",
     outsideArea:
       "מסלולים מוצלים זמינים בינתיים בגבעתיים, ברמת גן, בעכו ובנתניה.",
-    outsideCountry: "מסלולים מוצלים זמינים בישראל ובירושלים.",
+    outsideCountry: "מסלולים מוצלים זמינים בגבולותיה הריבוניים של ישראל.",
     tooFar: "היעד רחוק מדי להליכה מנקודת היציאה. בחר/י/ו מאיפה יוצאים.",
     error: "לא הצלחנו למצוא מסלול. נסה/י/ו שוב.",
     retry: "נסה/י/ו שוב",
@@ -487,6 +487,7 @@ const he = {
     sharedStart: "נקודת היציאה",
     startCenter: "מרכז גבעתיים",
     startLine: "יציאה: {name}",
+    inCity: "הליכה ב{city}",
   },
   directions: {
     title: "הוראות הליכה",
@@ -1019,6 +1020,7 @@ const ar: Strings = {
     sharedStart: "نقطة الانطلاق",
     startCenter: "مركز جفعاتايم",
     startLine: "الانطلاق: {name}",
+    inCity: "المشي في {city}",
   },
   directions: {
     title: "إرشادات المشي",
@@ -1523,7 +1525,8 @@ const en: Strings = {
     loading: "Looking for shade…",
     outsideArea:
       "Shaded routes are available in Givatayim, Ramat Gan, Akko and Netanya for now.",
-    outsideCountry: "Shaded routes are available in Israel and Jerusalem.",
+    outsideCountry:
+      "Shaded routes are available in Israel proper and Jerusalem.",
     tooFar:
       "That's too far to walk from where the walk starts. Choose where you're starting from.",
     error: "We couldn't find a route. Try again.",
@@ -1548,6 +1551,7 @@ const en: Strings = {
     sharedStart: "Starting point",
     startCenter: "Central Givatayim",
     startLine: "Start: {name}",
+    inCity: "Walking in {city}",
   },
   directions: {
     title: "Directions",

@@ -264,8 +264,8 @@ to a graph's gzipped size.
   different. A triangle off by more than 20% is resized once. Up to three loops
   are returned, shadiest first. **3 to 7 ms** a request.
 - **מסלול הגילוי**: each loop also gets `treesToVerify`, the trees within 15 m
-  whose species the data names and that nobody has settled yet (a check
-  answered same, different or no tree; "not sure" leaves a tree waiting), and
+  whose species the data names and that nobody has settled yet (a check answered
+  same, different or no tree; "not sure" leaves a tree waiting), and
   `treesForChallenge`, those of this month's challenge species. One query to
   `tree_verifications` per free walk; if it fails, the counts are left out. The
   loop after the first that passes the most such trees goes last, where the

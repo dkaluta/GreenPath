@@ -51,10 +51,73 @@ describe("mergePlaces", () => {
     ).toEqual([local.id, "server:street:2"]);
   });
 
+  it("drops the server's copy of a long street in the same town", () => {
+    const bialik: Place = {
+      id: "ramat-gan:ביאליק",
+      city: "ramat-gan",
+      lat: 32.0823,
+      lng: 34.8112,
+      name: { he: "ביאליק", en: "Bialik", ar: "" },
+      kind: "street",
+    };
+    const server = toPlace({
+      id: "street:9",
+      kind: "street",
+      name: { he: "ביאליק", en: "Bialik", ar: "" },
+      number: null,
+      town: { he: "רמת גן", en: "Ramat Gan", ar: "" },
+      category: null,
+      // About 1.5 km along the street.
+      lat: 32.0955,
+      lng: 34.8131,
+    });
+    const otherTown = toPlace({
+      id: "street:10",
+      kind: "street",
+      name: { he: "ביאליק", en: "Bialik", ar: "" },
+      number: null,
+      town: { he: "תל אביב–יפו", en: "Tel Aviv-Yafo", ar: "" },
+      category: null,
+      lat: 32.0735,
+      lng: 34.7712,
+    });
+    expect(mergePlaces([bialik], [server, otherTown]).map((p) => p.id)).toEqual(
+      [bialik.id, "server:street:10"],
+    );
+  });
+
+  it("keeps a place of the same name in the same town if it is far", () => {
+    const street = toPlace({
+      id: "street:1",
+      kind: "street",
+      name: { he: "הבימה", en: "Habima", ar: "" },
+      number: null,
+      town: { he: "תל אביב–יפו", en: "Tel Aviv-Yafo", ar: "" },
+      category: null,
+      lat: 32.07,
+      lng: 34.78,
+    });
+    const place = toPlace({
+      id: "place:2",
+      kind: "place",
+      name: { he: "הבימה", en: "Habima", ar: "" },
+      number: null,
+      town: { he: "תל אביב–יפו", en: "Tel Aviv-Yafo", ar: "" },
+      category: "amenity=theatre",
+      lat: 32.08,
+      lng: 34.78,
+    });
+    expect(mergePlaces([street], [place]).map((p) => p.id)).toEqual([
+      "server:street:1",
+      "server:place:2",
+    ]);
+  });
+
   it("stops at the limit", () => {
     const many = Array.from({ length: 10 }, (_, i) => ({
       ...local,
       id: `s${i}`,
+      name: { ...local.name, he: `רחוב ${i}` },
       lat: i,
     }));
     expect(mergePlaces([], many, 8)).toHaveLength(8);

@@ -6,6 +6,7 @@ import {
   type RouteRequest,
   type WalkTarget,
 } from "@shared/schemas/route";
+import { COUNTRY_ID } from "@shared/schemas/city";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -40,6 +41,7 @@ import { mayNavigate, shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
 import styles from "../../features/routes/screen.module.css";
 import { ApiRequestError } from "../../lib/api";
+import { LANG } from "../../lib/config";
 import { canNavigateHere } from "../../lib/device";
 import { t } from "../../lib/i18n";
 
@@ -104,6 +106,12 @@ export default function RouteChoicePage() {
   const wanted = Boolean(to || walk);
 
   const origin = useOrigin(from, wanted);
+  /** The start's name when no start was chosen. */
+  const here = origin?.rough
+    ? t.route.roughStartName
+    : origin?.fallback
+      ? t.route.startCenter
+      : t.walk.yourLocation;
   // The whole country when the routing service is on, else the cities.
   const country = useCoverage().data?.country ?? false;
   const hills = useHills();
@@ -116,6 +124,12 @@ export default function RouteChoicePage() {
 
   const query = useRoutes(request);
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
+  /** The city the routes were found in; none outside any town. */
+  const cityRef = query.data?.city;
+  const city =
+    cityRef && cityRef.id !== COUNTRY_ID
+      ? cityRef.name[LANG] || cityRef.name.he
+      : null;
   const [chosenId, setChosenId] = useState(() => params.get("route"));
   const selected = routes.find((r) => r.id === chosenId) ?? routes[0];
   const described = useMemo(() => describeRoutes(routes), [routes]);
@@ -232,7 +246,7 @@ export default function RouteChoicePage() {
     >
       {wanted ? (
         <>
-          <StartPicker value={start} onChange={changeStart} />
+          <StartPicker value={start} onChange={changeStart} here={here} />
           <HillsChoice />
         </>
       ) : null}
@@ -270,9 +284,9 @@ export default function RouteChoicePage() {
         )
       ) : (
         <>
-          {/* TODO(cities): when routing covers more cities than Givatayim,
-          say here which city the walk is in (the other branch owns the
-          city data; keep this screen visual until it lands). */}
+          {city ? (
+            <p className={styles.subtitle}>{fill(t.route.inCity, { city })}</p>
+          ) : null}
           {origin.fallback ? (
             <p className={styles.note}>
               {origin.rough
@@ -331,14 +345,7 @@ export default function RouteChoicePage() {
             ? createPortal(
                 <PrintSheet
                   title={title}
-                  start={
-                    start?.name ??
-                    (origin.rough
-                      ? t.route.roughStartName
-                      : origin.fallback
-                        ? t.route.startCenter
-                        : t.walk.yourLocation)
-                  }
+                  start={start?.name ?? here}
                   option={chosen}
                   mapImage={mapImage}
                 />,

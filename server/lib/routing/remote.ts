@@ -1,4 +1,4 @@
-import type { CityRef } from "@shared/schemas/city";
+import { COUNTRY_ID, type CityRef } from "@shared/schemas/city";
 import type { RouteRequest, RoutesResponse } from "@shared/schemas/route";
 import type { ServiceError, ServiceRoutes } from "./service";
 
@@ -59,7 +59,7 @@ export function routerFetch(env: {
 
 /** The city named in answers from the country graph outside any town. */
 export const COUNTRY: CityRef = {
-  id: "israel",
+  id: COUNTRY_ID,
   name: { he: "ישראל", ar: "إسرائيل", en: "Israel" },
 };
 
