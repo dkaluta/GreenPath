@@ -12,9 +12,14 @@ export function landmarkKind(tags: Tags): string | null {
   const { amenity, shop, railway, leisure, tourism, place, historic, highway } =
     tags;
   if (
-    ["station", "halt", "tram_stop", "stop", "platform"].includes(
-      railway ?? "",
-    ) ||
+    [
+      "station",
+      "halt",
+      "tram_stop",
+      "stop",
+      "platform",
+      "subway_entrance",
+    ].includes(railway ?? "") ||
     tags.public_transport === "station" ||
     amenity === "bus_station"
   )

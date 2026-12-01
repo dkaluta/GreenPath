@@ -1,4 +1,5 @@
 import type { PlaceHit, PlaceKind } from "@shared/schemas/places";
+import { landmarkKind } from "@shared/landmarks";
 
 /*
  * Searching the country's places (scripts/country/places.ts writes them), in
@@ -147,12 +148,14 @@ export class PlaceIndex {
         a.km - b.km ||
         kindOrder(a.row) - kindOrder(b.row),
     );
-    // The same address or place can be in OSM twice (a node and a building).
+    // The same address or place can be in OSM twice (a node and a building,
+    // or a stop's two platforms). Places of different kinds that share a
+    // name, like a tram stop and the fountain it is named after, both stay.
     const hits: PlaceHit[] = [];
     const seen = new Set<string>();
     for (const { row } of found) {
       const hit = this.hit(row);
-      const key = `${hit.kind}|${hit.name.he}|${hit.number}|${hit.town?.he}`;
+      const key = `${hit.kind}|${hit.name.he}|${hit.number}|${hit.town?.he}|${categoryKind(hit.category)}`;
       if (seen.has(key)) continue;
       seen.add(key);
       hits.push(hit);
@@ -176,6 +179,12 @@ export class PlaceIndex {
       lng: row[3],
     };
   }
+}
+
+/** The landmark kind a category names ("railway=tram_stop": station). */
+function categoryKind(category: string | null) {
+  const [key, value] = category?.split("=") ?? [];
+  return key && value ? landmarkKind({ [key]: value, name: "-" }) : null;
 }
 
 function km(from: { lat: number; lng: number }, lat: number, lng: number) {

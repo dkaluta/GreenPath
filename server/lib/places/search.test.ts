@@ -72,4 +72,20 @@ describe("PlaceIndex", () => {
     expect(index.search("xyzzy")).toEqual([]);
     expect(index.search("50")).toEqual([]);
   });
+
+  it("keeps a stop apart from what it is named after, once per stop", () => {
+    const stops = new PlaceIndex({
+      ...FILE,
+      rows: [
+        [2, 0, 32.0701, 34.7801, "הבימה", "", "", "amenity=fountain"],
+        [2, 0, 32.0702, 34.7802, "הבימה", "", "", "railway=tram_stop"],
+        // The other side of the tracks: the same stop.
+        [2, 0, 32.0703, 34.7803, "הבימה", "", "", "railway=tram_stop"],
+      ],
+    });
+    expect(stops.search("הבימה", telAviv).map((h) => h.category)).toEqual([
+      "railway=tram_stop",
+      "amenity=fountain",
+    ]);
+  });
 });
