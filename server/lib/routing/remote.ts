@@ -1,6 +1,6 @@
 import type { CityRef } from "@shared/schemas/city";
 import type { RouteRequest, RoutesResponse } from "@shared/schemas/route";
-import type { ServiceError, ServiceRoutes } from "./service";
+import type { CheckableTree, ServiceError, ServiceRoutes } from "./service";
 
 /*
  * The Worker's side of the routing service (services/router/): shaded routes
@@ -64,7 +64,12 @@ export const COUNTRY: CityRef = {
 };
 
 export type RemoteAnswer =
-  | { ok: true; body: RoutesResponse }
+  | {
+      ok: true;
+      body: RoutesResponse;
+      /** Per route id, the trees near it someone could check (free walks). */
+      checkable?: Record<string, CheckableTree[]>;
+    }
   | { ok: false; status: 404 | 422; code: string; message: string };
 
 /**
@@ -97,6 +102,7 @@ export async function routeRemotely(
         city: body.town ?? COUNTRY,
         routes: body.routes,
       },
+      checkable: body.checkable,
     };
   }
   if (response.status === 404 || response.status === 422) {

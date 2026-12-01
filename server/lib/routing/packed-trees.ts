@@ -133,6 +133,27 @@ export class PackedTrees {
 
   /** How many trees stand within 15 m of the route's line. */
   countNear(route: Route) {
+    return this.near(route).size;
+  }
+
+  /**
+   * The trees within 15 m of the route that the app could ask someone to
+   * check: the data names their species, so there is something to compare.
+   * The same answer as TreeIndex.checkableNear, for מסלול הגילוי.
+   */
+  checkableNear(route: Route) {
+    const found: { id: string; species: string }[] = [];
+    for (const i of this.near(route)) {
+      const s = this.kind[i] & ~SURVEY_BIT;
+      const names = s > 0 ? this.species[s - 1] : null;
+      const species = names?.[1] || names?.[0] || names?.[2];
+      if (species) found.push({ id: this.id(i), species });
+    }
+    return found;
+  }
+
+  /** The rows of the trees within 15 m of the route's line. */
+  private near(route: Route) {
     const coords = route.geometry.coordinates;
     const mPerDegLng = M_PER_DEG_LAT * Math.cos((coords[0][1] * Math.PI) / 180);
     const pad = NEAR_ROUTE_M / M_PER_DEG_LAT;
@@ -152,7 +173,13 @@ export class PackedTrees {
         },
       );
     }
-    return seen.size;
+    return seen;
+  }
+
+  private id(i: number) {
+    return new TextDecoder().decode(
+      this.ids.subarray(this.idStart[i], this.idStart[i + 1]),
+    );
   }
 
   private eachInBox(
@@ -186,9 +213,7 @@ export class PackedTrees {
     const value = (n: number) =>
       Number.isNaN(n) ? null : Math.round(n * 10) / 10;
     return {
-      id: new TextDecoder().decode(
-        this.ids.subarray(this.idStart[i], this.idStart[i + 1]),
-      ),
+      id: this.id(i),
       lat: this.lat[i] / 1e6,
       lng: this.lng[i] / 1e6,
       species_he: species?.[0] || null,

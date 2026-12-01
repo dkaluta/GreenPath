@@ -270,7 +270,14 @@ to a graph's gzipped size.
   `tree_verifications` per free walk; if it fails, the counts are left out. The
   loop after the first that passes the most such trees goes last, where the
   choice screen names it מסלול הגילוי ("עובר ליד 5 עצים לאימות · נחשב לאתגר").
-  When none passes any, the order and the words are as before.
+  When none passes any, the order and the words are as before. Outside the
+  bundled cities the routing service finds the loops and, since only it holds
+  the country's trees (`trees.bin`), lists the checkable trees near each one
+  (`checkable`, by route id); the Worker then reads `tree_verifications` and
+  picks מסלול הגילוי exactly as above, and drops the list from its answer. A
+  service without `trees.bin` sends no list, and its loops come back without the
+  counts. See
+  [7. Shade routing for the whole country](07-country-routing.markdown).
 - Each route has a GeoJSON LineString, distance, time (at 1.33 m/s), shade share
   (length-weighted), shade per piece of the line, the number of trees within 15
   m, and `ascent_m` / `descent_m`: the metres climbed and descended. Changes are

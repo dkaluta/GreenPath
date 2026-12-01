@@ -33,7 +33,9 @@ environment).
 
 1. **ניווט ליעד דרך הצל**: navigate to a destination along the shadiest route.
 2. **הליכה חופשית עם משימות**: a free walk of a chosen length, with tasks along
-   the way.
+   the way. The last of its loops is **מסלול הגילוי**, the one that passes the
+   most trees nobody has checked yet, everywhere routes are offered: in the
+   bundled cities and on the whole country's graph alike.
 3. **אוסף עצים אישי**: a personal collection of the trees you have verified.
 
 Not in scope: cycling or driving directions, public transport, and voice

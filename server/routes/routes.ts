@@ -38,7 +38,9 @@ import { routeRemotely, routerFetch } from "../lib/routing/remote";
  *
  * Free-walk loops also carry treesToVerify and treesForChallenge, read from
  * tree_verifications (see lib/routing/verify.ts). The loop passing the most
- * unchecked trees comes last, as מסלול הגילוי.
+ * unchecked trees comes last, as מסלול הגילוי. In the bundled cities the
+ * Worker finds the trees near each loop itself; outside them the routing
+ * service lists them (`checkable`), and the Worker does the rest the same way.
  *
  * Answers { area, city, routes } with up to four routes, shadiest first. The
  * city is picked from the starting point (see citiesAt). Outside the
@@ -162,6 +164,15 @@ export const routes = new Hono<AppEnv>().post(
     if (service) {
       const remote = await routeRemotely(service, request);
       if (remote?.ok) {
+        const checkable = remote.checkable;
+        if (request.kind === "free" && checkable)
+          remote.body.routes = pickDiscovery(
+            await addTreesToVerify(
+              remote.body.routes,
+              { checkableNear: (route) => checkable[route.id] ?? [] },
+              checkedTreesIn(c.env),
+            ),
+          );
         if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
         cache.set(key, remote.body);
         return c.json(remote.body, 200, headers);
