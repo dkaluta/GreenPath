@@ -487,6 +487,7 @@ const he = {
     sharedStart: "נקודת היציאה",
     startCenter: "מרכז גבעתיים",
     startLine: "יציאה: {name}",
+    inCity: "הליכה ב{city}",
   },
   directions: {
     title: "הוראות הליכה",
@@ -1019,6 +1020,7 @@ const ar: Strings = {
     sharedStart: "نقطة الانطلاق",
     startCenter: "مركز جفعاتايم",
     startLine: "الانطلاق: {name}",
+    inCity: "المشي في {city}",
   },
   directions: {
     title: "إرشادات المشي",
@@ -1548,6 +1550,7 @@ const en: Strings = {
     sharedStart: "Starting point",
     startCenter: "Central Givatayim",
     startLine: "Start: {name}",
+    inCity: "Walking in {city}",
   },
   directions: {
     title: "Directions",

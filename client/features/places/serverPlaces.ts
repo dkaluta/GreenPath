@@ -2,7 +2,7 @@ import type { PlaceHit, PlacesResponse } from "@shared/schemas/places";
 import type { LatLng } from "@shared/schemas/route";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { Place } from "./search";
+import { normalize, placeTown, type Place } from "./search";
 
 /*
  * The server's search over the whole country (GET /api/places): streets,
@@ -60,12 +60,16 @@ export function toPlace(hit: PlaceHit): Place {
       ar: withNumber(hit.name.ar),
     },
     town: hit.town,
+    kind: hit.kind === "place" ? "landmark" : hit.kind,
   };
 }
 
 /**
  * The device's results first, then the server's that are not the same
- * place (the same Hebrew name within about 200 m), at most `limit`.
+ * place, at most `limit`. The same place is the same Hebrew name within
+ * about 200 m; for streets, the same name in the same town however far
+ * apart, since a long street's two points can be a kilometre or more
+ * apart.
  */
 export function mergePlaces(
   local: readonly Place[],
@@ -75,15 +79,23 @@ export function mergePlaces(
   const merged = [...local];
   for (const place of server) {
     if (merged.length >= limit) break;
-    const same = merged.some(
-      (other) =>
-        other.name.he === place.name.he &&
-        Math.abs(other.lat - place.lat) < 0.002 &&
-        Math.abs(other.lng - place.lng) < 0.002,
-    );
-    if (!same) merged.push(place);
+    if (!merged.some((other) => samePlace(other, place))) merged.push(place);
   }
   return merged.slice(0, limit);
+}
+
+function samePlace(a: Place, b: Place) {
+  if (normalize(a.name.he) !== normalize(b.name.he)) return false;
+  if (isStreet(a) && isStreet(b)) {
+    const town = normalize(placeTown(a, "he"));
+    if (town && town === normalize(placeTown(b, "he"))) return true;
+  }
+  return Math.abs(a.lat - b.lat) < 0.002 && Math.abs(a.lng - b.lng) < 0.002;
+}
+
+/** Older recents have no kind: they are streets. */
+function isStreet(place: Place) {
+  return (place.kind ?? "street") === "street";
 }
 
 function useDebounced<T>(value: T, ms: number) {

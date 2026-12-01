@@ -12,6 +12,12 @@ export const cityNameSchema = z.object({
   en: z.string(),
 });
 
+/**
+ * The city id of a route from the country's graph outside any town: the
+ * answer names no city then.
+ */
+export const COUNTRY_ID = "israel";
+
 /** Which city an answer came from. */
 export const cityRefSchema = z.object({
   id: z.string(),
