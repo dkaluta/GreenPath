@@ -90,6 +90,8 @@ export default function Home() {
         return router.push("/collection");
       case "walk":
         return router.push("/walk");
+      case "contribute":
+        return router.push("/contribute");
       case "place":
         return router.push({
           pathname: "/route",
@@ -117,6 +119,18 @@ export default function Home() {
           size={56}
           onPress={() => leave({ to: "walk" })}
           style={{ position: "absolute", bottom: 14, left: 16 + sides.left }}
+        />
+        {/* Report a tree: above "my location", at the end side. */}
+        <RoundMapButton
+          icon="tree"
+          label={t.contribute.button}
+          size={52}
+          onPress={() => leave({ to: "contribute" })}
+          style={{
+            position: "absolute",
+            bottom: 14 + 2 * 48 + 8 + 12,
+            right: 16 + sides.right,
+          }}
         />
         <MapControls
           style={{ position: "absolute", bottom: 14, right: 16 + sides.right }}

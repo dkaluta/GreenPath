@@ -59,6 +59,15 @@ export default function RootLayout() {
               name="navigate"
               options={{ headerShown: false, gestureEnabled: false }}
             />
+            {/* The camera fills the screen and stays dark. */}
+            <Stack.Screen
+              name="contribute"
+              options={{
+                headerShown: false,
+                presentation: "fullScreenModal",
+                gestureEnabled: false,
+              }}
+            />
             <Stack.Screen
               name="signin"
               options={{

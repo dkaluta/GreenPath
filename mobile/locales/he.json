@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "המסלול הירוק",
-    "NSLocationWhenInUseUsageDescription": "כדי למצוא מסלול מוצל מהמקום שבו אתם נמצאים, ולנווט בו."
+    "NSLocationWhenInUseUsageDescription": "כדי למצוא מסלול מוצל מהמקום שבו אתם נמצאים, ולנווט בו.",
+    "NSCameraUsageDescription": "כדי לצלם עץ רחוב במקום שבו הוא עומד, כשאתם מדווחים עליו."
   }
 }

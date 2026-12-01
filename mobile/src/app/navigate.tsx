@@ -1,10 +1,7 @@
 import type { Route, RouteRequest } from "@shared/schemas/route";
 import { directions, type Step } from "@client/features/routes/directions";
 import { routeLines } from "@client/features/routes/lines";
-import {
-  rerouteRequest,
-  type NavigationState,
-} from "@client/features/routes/navigation";
+import { rerouteRequest } from "@client/features/routes/navigation";
 import {
   measureLine,
   OFF_ROUTE_M,
@@ -41,8 +38,9 @@ import {
   type MapLine,
   type MapMarker,
 } from "@/map/MapView";
-import { takeHandOff } from "@/navigation/handoff";
+import { takeHandOff, type WalkState } from "@/navigation/handoff";
 import { turnSymbol } from "@/navigation/symbols";
+import { useTreePrompts } from "@/navigation/useTreePrompts";
 import { useWalkActivity } from "@/navigation/useWalkActivity";
 import { colors } from "@/theme/colors";
 
@@ -58,7 +56,7 @@ import { colors } from "@/theme/colors";
  * from here to the same place (or a loop of the same length).
  */
 export default function NavigateScreen() {
-  const [state, setState] = useState<NavigationState | null>(takeHandOff);
+  const [state, setState] = useState<WalkState | null>(takeHandOff);
   const [generation, setGeneration] = useState(0);
 
   if (!state) {
@@ -92,8 +90,8 @@ function Navigation({
   state,
   onNewRoute,
 }: {
-  state: NavigationState;
-  onNewRoute: (state: NavigationState) => void;
+  state: WalkState;
+  onNewRoute: (state: WalkState) => void;
 }) {
   useKeepAwake();
   const insets = useSafeAreaInsets();
@@ -177,12 +175,24 @@ function Navigation({
   useEffect(() => {
     const routes = found.data?.routes;
     if (!routes || !reroute) return;
-    const same: Route = routes.find((r) => r.kind === route.kind) ?? routes[0];
+    // מסלול הגילוי is the last loop; any other, the same kind as before.
+    const same: Route =
+      (state.discovery && reroute.kind === "free"
+        ? routes.at(-1)
+        : routes.find((r) => r.kind === route.kind)) ?? routes[0];
     onNewRoute({
       route: same,
       request: reroute.kind === "destination" ? reroute : state.request,
+      discovery: state.discovery,
     });
-  }, [found.data, reroute, route.kind, state.request, onNewRoute]);
+  }, [
+    found.data,
+    reroute,
+    route.kind,
+    state.request,
+    state.discovery,
+    onNewRoute,
+  ]);
 
   const remaining = ahead?.length ?? line.total;
   const seconds =
@@ -202,6 +212,34 @@ function Navigation({
           distance: words.formatDistance(progress.toStep),
         });
   const detail = `${words.formatDistance(remaining)} · ${words.formatShade(ahead?.shade ?? route.shade)}`;
+
+  // A tree to photograph just ahead: often on מסלול הגילוי, rarely
+  // otherwise, never off the route or at a corner.
+  const trees = useTreePrompts({
+    route,
+    line,
+    along:
+      snap && here.status === "found" && !off.off && !progress.arrived
+        ? snap.along
+        : null,
+    now: tracked.timestamp ?? 0,
+    discovery: state.discovery ?? false,
+  });
+  const prompt = trees.prompt;
+  const promptDetail = prompt
+    ? fill(t.verify.side[prompt.tree.side], {
+        distance: words.formatDistance(Math.round(prompt.distance)),
+      })
+    : "";
+  const photograph = (treeId?: string) => {
+    void Haptics.selectionAsync();
+    trees.dismiss();
+    router.push({
+      pathname: "/contribute",
+      params: treeId ? { tree: treeId } : {},
+    });
+  };
+
   useWalkActivity(
     here.status === "found"
       ? {
@@ -210,10 +248,18 @@ function Navigation({
           symbol: turnSymbol(step),
           time: words.formatDuration(seconds),
           detail,
-          distance: progress.arrived
-            ? ""
-            : words.formatDistance(progress.toStep),
+          distance: prompt
+            ? words.formatDistance(Math.round(prompt.distance))
+            : progress.arrived
+              ? ""
+              : words.formatDistance(progress.toStep),
           rtl: DIRECTION === "rtl",
+          prompt: prompt ? t.verify.stop.title : "",
+          promptDetail,
+          promptAction: prompt ? t.verify.stop.photograph : "",
+          promptUrl: prompt
+            ? `greenpath://contribute?tree=${encodeURIComponent(prompt.tree.tree.id)}`
+            : "",
         }
       : null,
     progress.arrived,
@@ -270,6 +316,41 @@ function Navigation({
           ) : null}
         </View>
       </GlassView>
+
+      {prompt ? (
+        <GlassView
+          style={[
+            styles.prompt,
+            {
+              bottom: insets.bottom + 8 + panelHeight + 12,
+              left: 12 + sides.left,
+              right: 12 + sides.right + 64,
+            },
+          ]}
+          accessibilityLiveRegion="polite"
+        >
+          <SymbolView
+            name="tree.fill"
+            size={28}
+            tintColor={colors.leaf}
+            style={styles.promptIcon}
+          />
+          <View style={styles.numbers}>
+            <Text style={styles.promptTitle}>{t.verify.stop.title}</Text>
+            <Text style={styles.detail}>{promptDetail}</Text>
+          </View>
+          <GlassButton
+            icon="xmark"
+            accessibilityLabel={t.verify.stop.later}
+            onPress={trees.dismiss}
+          />
+          <GlassButton
+            icon="camera.fill"
+            label={t.verify.stop.photograph}
+            onPress={() => photograph(prompt.tree.tree.id)}
+          />
+        </GlassView>
+      ) : null}
 
       <GlassView
         style={[
@@ -431,4 +512,20 @@ const styles = StyleSheet.create({
     textAlign: "left",
   },
   offRoute: { gap: 8, alignItems: "flex-start" },
+  prompt: {
+    position: "absolute",
+    borderRadius: 28,
+    borderCurve: "continuous",
+    padding: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  promptIcon: { width: 32, height: 32 },
+  promptTitle: {
+    color: colors.label,
+    fontSize: 17,
+    fontWeight: "700",
+    textAlign: "left",
+  },
 });

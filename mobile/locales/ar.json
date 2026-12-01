@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "المسار الأخضر",
-    "NSLocationWhenInUseUsageDescription": "لإيجاد مسار مظلّل من مكانك، والتنقّل فيه."
+    "NSLocationWhenInUseUsageDescription": "لإيجاد مسار مظلّل من مكانك، والتنقّل فيه.",
+    "NSCameraUsageDescription": "لتصوير شجرة الشارع في مكانها عندما تبلّغون عنها."
   }
 }
