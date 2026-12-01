@@ -497,6 +497,7 @@ const he = {
   places: {
     change: "שינוי",
     startPlaceholder: "כתובת או מקום שממנו מתחילים",
+    destinationPlaceholder: "לאן הולכים?",
     cancel: "ביטול",
     kinds: {
       station: "תחנה",
@@ -516,6 +517,8 @@ const he = {
     },
   },
   route: {
+    destinationLabel: "אל",
+    swap: "החלפה בין ההתחלה ליעד",
     names: {
       shadiest: "המסלול הכי מוצל",
       green: "המסלול הירוק",
@@ -1114,6 +1117,7 @@ const ar: Strings = {
   places: {
     change: "تغيير",
     startPlaceholder: "العنوان أو المكان الذي نبدأ منه",
+    destinationPlaceholder: "إلى أين نمشي؟",
     cancel: "إلغاء",
     kinds: {
       station: "محطة",
@@ -1133,6 +1137,8 @@ const ar: Strings = {
     },
   },
   route: {
+    destinationLabel: "إلى",
+    swap: "تبديل البداية والوجهة",
     names: {
       shadiest: "المسار الأكثر ظلًا",
       green: "المسار الأخضر",
@@ -1731,6 +1737,7 @@ const en: Strings = {
   places: {
     change: "Change",
     startPlaceholder: "An address or place to start from",
+    destinationPlaceholder: "Where to?",
     cancel: "Cancel",
     kinds: {
       station: "Station",
@@ -1750,6 +1757,8 @@ const en: Strings = {
     },
   },
   route: {
+    destinationLabel: "To",
+    swap: "Swap start and destination",
     names: {
       shadiest: "The shadiest route",
       green: "The green route",

@@ -92,13 +92,22 @@ export type Origin = {
 /**
  * Where a walk starts: the given point, else the person's location if
  * routes can start there (a bundled city, or anywhere in the country when
- * the routing service is on) and they have already allowed it (this never
- * shows the permission prompt), else roughly where they are by their IP
+ * the routing service is on), else roughly where they are by their IP
  * address if routes start there, else the middle of Givatayim. `null`
  * while the browser is still finding the location, or when `enabled` is
  * false.
+ *
+ * The location is used only if the person already allowed it, so the
+ * permission prompt never appears on its own, unless `ask` is set: the
+ * route screen asks, as the person just asked for a walk from where they
+ * are. (Safari on the iPhone keeps that permission for the visit only, so
+ * without asking it would start from the IP address nearly every time.)
  */
-export function useOrigin(given: LatLng | null, enabled = true): Origin | null {
+export function useOrigin(
+  given: LatLng | null,
+  enabled = true,
+  { ask = false }: { ask?: boolean } = {},
+): Origin | null {
   const [located, setLocated] = useState<Origin | null>(null);
   // Wait for the coverage (or its failure) before judging the location.
   const coverage = useCoverage();
@@ -115,43 +124,47 @@ export function useOrigin(given: LatLng | null, enabled = true): Origin | null {
           ? { point: roughPoint, fallback: true, rough: true }
           : { point: PILOT_AREA.center, fallback: true },
       );
-    if (!("geolocation" in navigator) || !navigator.permissions) {
+    if (!("geolocation" in navigator)) {
       fallback();
       return;
     }
-    // Never ask here: the browser's prompt comes only from the "my location"
-    // button. Exact location is used only if the person already allowed it;
-    // otherwise the walk starts from their IP address.
     let cancelled = false;
-    navigator.permissions
-      .query({ name: "geolocation" })
-      .then((status) => {
-        if (cancelled) return;
-        if (status.state !== "granted") {
-          fallback();
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(
-          ({ coords }) => {
-            if (cancelled) return;
-            const point = { lat: coords.latitude, lng: coords.longitude };
-            if (canStartAt(point, covered))
-              setLocated({ point, fallback: false });
-            else fallback();
-          },
-          () => {
-            if (!cancelled) fallback();
-          },
-          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
-        );
-      })
-      .catch(() => {
-        if (!cancelled) fallback();
-      });
+    const locate = () =>
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          if (cancelled) return;
+          const point = { lat: coords.latitude, lng: coords.longitude };
+          if (canStartAt(point, covered))
+            setLocated({ point, fallback: false });
+          else fallback();
+        },
+        () => {
+          if (!cancelled) fallback();
+        },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
+      );
+    if (ask) {
+      locate();
+    } else if (!navigator.permissions) {
+      fallback();
+    } else {
+      // Not asking: the exact location only if it is already allowed;
+      // otherwise the walk starts from the IP address.
+      navigator.permissions
+        .query({ name: "geolocation" })
+        .then((status) => {
+          if (cancelled) return;
+          if (status.state === "granted") locate();
+          else fallback();
+        })
+        .catch(() => {
+          if (!cancelled) fallback();
+        });
+    }
     return () => {
       cancelled = true;
     };
-  }, [given, enabled, ready, covered, roughPoint]);
+  }, [given, enabled, ready, covered, roughPoint, ask]);
 
   if (!enabled) return null;
   return given ? { point: given, fallback: false } : located;
