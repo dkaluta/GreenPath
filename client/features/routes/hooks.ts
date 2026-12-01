@@ -92,7 +92,8 @@ export type Origin = {
 /**
  * Where a walk starts: the given point, else the person's location if
  * routes can start there (a bundled city, or anywhere in the country when
- * the routing service is on), else roughly where they are by their IP
+ * the routing service is on) and they have already allowed it (this never
+ * shows the permission prompt), else roughly where they are by their IP
  * address if routes start there, else the middle of Givatayim. `null`
  * while the browser is still finding the location, or when `enabled` is
  * false.
@@ -114,19 +115,42 @@ export function useOrigin(given: LatLng | null, enabled = true): Origin | null {
           ? { point: roughPoint, fallback: true, rough: true }
           : { point: PILOT_AREA.center, fallback: true },
       );
-    if (!("geolocation" in navigator)) {
+    if (!("geolocation" in navigator) || !navigator.permissions) {
       fallback();
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const point = { lat: coords.latitude, lng: coords.longitude };
-        if (canStartAt(point, covered)) setLocated({ point, fallback: false });
-        else fallback();
-      },
-      fallback,
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
-    );
+    // Never ask here: the browser's prompt comes only from the "my location"
+    // button. Exact location is used only if the person already allowed it;
+    // otherwise the walk starts from their IP address.
+    let cancelled = false;
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((status) => {
+        if (cancelled) return;
+        if (status.state !== "granted") {
+          fallback();
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          ({ coords }) => {
+            if (cancelled) return;
+            const point = { lat: coords.latitude, lng: coords.longitude };
+            if (canStartAt(point, covered))
+              setLocated({ point, fallback: false });
+            else fallback();
+          },
+          () => {
+            if (!cancelled) fallback();
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
+        );
+      })
+      .catch(() => {
+        if (!cancelled) fallback();
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [given, enabled, ready, covered, roughPoint]);
 
   if (!enabled) return null;

@@ -20,6 +20,7 @@ import {
   type RouteRequest,
   type RoutesResponse,
 } from "@shared/schemas/route";
+import { whereResponseSchema, type WhereResponse } from "@shared/schemas/where";
 import Constants from "expo-constants";
 import { createClient } from "./client";
 
@@ -78,6 +79,11 @@ export async function getPlaces(
   return placesResponseSchema.parse(
     await request(`/api/places?${params}`, { signal }),
   );
+}
+
+/** GET /api/where: roughly where the request comes from, by its IP address. */
+export async function getWhere(signal?: AbortSignal): Promise<WhereResponse> {
+  return whereResponseSchema.parse(await request("/api/where", { signal }));
 }
 
 /** GET /api/me: the signed-in person's username, made on the first call. */
