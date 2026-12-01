@@ -81,6 +81,9 @@ export type MapViewProps = {
   onLinePress?: (id: string) => void;
   callouts?: MapCallout[];
   onCalloutPress?: (id: string) => void;
+  /** A tap on the map itself, not on a line or marker. */
+  onPress?: (point: LngLat) => void;
+  onMarkerPress?: (id: string) => void;
   children?: ReactNode;
 };
 
@@ -98,6 +101,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     onLinePress,
     callouts,
     onCalloutPress,
+    onPress,
+    onMarkerPress,
     children,
   },
   ref,
@@ -155,6 +160,16 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         attribution={false}
         compass
         compassPosition={{ top: inset.top, right: safe.right + 12 }}
+        onPress={
+          onPress
+            ? (event) => {
+                // Taps on a source with its own onPress come with features.
+                if ("features" in event.nativeEvent) return;
+                const [lng, lat] = event.nativeEvent.lngLat;
+                onPress([lng, lat]);
+              }
+            : undefined
+        }
       >
         <Camera
           ref={camera}
@@ -176,6 +191,14 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         <GeoJSONSource
           id={OVERLAY.markersSource}
           data={markersToGeoJSON(markers)}
+          onPress={
+            onMarkerPress
+              ? (event) => {
+                  const id = event.nativeEvent.features[0]?.properties?.id;
+                  if (typeof id === "string") onMarkerPress(id);
+                }
+              : undefined
+          }
         >
           {overlay.markers.map((layer) => (
             <Layer key={layer.id} {...(layer as LayerProps)} />

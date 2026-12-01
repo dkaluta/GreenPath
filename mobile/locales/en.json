@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "GreenPath",
-    "NSLocationWhenInUseUsageDescription": "To find a shaded route from where you are, and guide you along it."
+    "NSLocationWhenInUseUsageDescription": "To find a shaded route from where you are, and guide you along it.",
+    "NSCameraUsageDescription": "To photograph a street tree where it stands when you report it."
   }
 }

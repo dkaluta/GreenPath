@@ -211,7 +211,13 @@ export default function RouteScreen() {
         onDismiss={() => {
           if (leaving === "back") router.back();
           if (leaving === "navigate" && selected && request) {
-            handOff({ route: selected, request });
+            handOff({
+              route: selected,
+              request,
+              discovery:
+                described.find((o) => o.route === selected)?.name ===
+                "discovery",
+            });
             router.push("/navigate");
           }
         }}
