@@ -95,6 +95,13 @@ const SKIP_PLACES = new Set([
   "public_transport=pole",
 ]);
 
+/**
+ * Bus rapid transit, whose stops are tagged as bus stops but are stations
+ * people walk to by name: the stops of these networks' routes are kept, as
+ * `public_transport=station`, once per name per town.
+ */
+const BRT_NETWORKS = new Set(["מטרונית", "Metronit"]);
+
 function placeCategory(tags: Tags) {
   for (const key of PLACE_KEYS) {
     if (!tags[key]) continue;
@@ -110,8 +117,9 @@ async function main() {
   if (!existsSync(pbf))
     throw new Error(`No extract at ${pbf}: run npm run country:build first.`);
 
-  // 1. The area's relations and every town's.
+  // 1. The area's relations, every town's, and the stops of BRT routes.
   const areaWays = new Map<number, number[]>();
+  const brtStops = new Set<number>();
   const towns: {
     id: number;
     names: [string, string, string];
@@ -123,6 +131,10 @@ async function main() {
       if (AREA_RELATIONS.includes(id)) areaWays.set(id, ways);
       if (tags.boundary === "administrative" && tags.admin_level === "8")
         towns.push({ id, names: names(tags), ways });
+      if (tags.type === "route" && BRT_NETWORKS.has(tags.network ?? ""))
+        for (const m of members)
+          if (m.type === "node" && /^(stop|platform)/.test(m.role))
+            brtStops.add(m.id);
     },
   });
 
@@ -163,7 +175,12 @@ async function main() {
         const at: Point = [batch.lng[i], batch.lat[i]];
         if (needed.has(id)) position.set(id, at);
         const tags = batch.tags[i];
-        if (
+        if (tags?.name && brtStops.has(id))
+          nodeThings.push({
+            at,
+            tags: { ...tags, public_transport: "station", brt: "yes" },
+          });
+        else if (
           tags &&
           ((tags["addr:housenumber"] && tags["addr:street"]) ||
             (tags.name && placeCategory(tags)))
@@ -246,6 +263,8 @@ async function main() {
   for (const { points, names: streetNames } of byTownAndName.values())
     add("street", middle(points), streetNames, "");
 
+  /** BRT stops already added, by town and name: both sides of the road. */
+  const brtAdded = new Set<string>();
   for (const thing of [
     ...nodeThings,
     ...wayThings.flatMap(({ ref, tags }) => {
@@ -254,6 +273,11 @@ async function main() {
     }),
   ]) {
     const { at, tags } = thing;
+    if (tags.brt === "yes") {
+      const key = `${townIndex.which(at[0], at[1])}|${tags.name}`;
+      if (brtAdded.has(key)) continue;
+      brtAdded.add(key);
+    }
     if (tags["addr:housenumber"] && tags["addr:street"])
       add("address", at, names(tags, "addr:street"), tags["addr:housenumber"]);
     const category = placeCategory(tags);
