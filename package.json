@@ -34,6 +34,7 @@
     "router:image": "node services/router/image.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.15.0",
     "@base-ui/react": "1.8.0",
     "@cloudflare/containers": "0.3.7",
     "@hono/zod-validator": "0.9.1",

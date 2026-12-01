@@ -1,6 +1,11 @@
+import type Anthropic from "@anthropic-ai/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  CLAUDE_MODEL,
+  claudeRecognizer,
+  describeExpected,
   recognizeContribution,
+  recognizerFor,
   type Recognition,
   type TreeRecognizer,
 } from "./treeRecognition";
@@ -8,7 +13,8 @@ import {
 /*
  * The recognition job with a stand-in recognizer, database and tree data:
  * it hands the recognizer the photo and the dataset's species, and stores a
- * valid answer, or "failed" for anything else.
+ * valid answer, or "failed" for anything else. The Claude recognizer is
+ * tested with a stand-in SDK client: nothing here calls the API.
  */
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
@@ -123,5 +129,142 @@ describe("recognizeContribution", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     await recognizeContribution(env, "c1", recognizer({ is_tree: "maybe" }));
     expect(updates[0]).toMatchObject({ ai_status: "failed" });
+  });
+});
+
+const ANSWER: Recognition = {
+  is_tree: true,
+  species: "Ficus microcarpa",
+  confidence: 0.8,
+  matches_dataset: "yes",
+  condition: "healthy",
+  notes: "עלים צפופים וגזע אפור.",
+};
+
+/** A stand-in for the SDK client: records the request, returns `reply`. */
+function fakeClient(reply: Record<string, unknown>) {
+  const requests: Record<string, unknown>[] = [];
+  const client = {
+    beta: {
+      messages: {
+        parse: async (params: Record<string, unknown>) => {
+          requests.push(params);
+          return { stop_reason: "end_turn", stop_details: null, ...reply };
+        },
+      },
+    },
+  };
+  return { client: client as unknown as Anthropic, requests };
+}
+
+const INPUT = {
+  photo: JPEG,
+  mediaType: "image/jpeg",
+  expected: {
+    species_en: "Ficus microcarpa",
+    species_he: null,
+    genus: "Ficus",
+  },
+};
+
+describe("recognizerFor", () => {
+  it("is off without ANTHROPIC_API_KEY", () => {
+    expect(recognizerFor(env)).toBeNull();
+    expect(recognizerFor({ ...env, ANTHROPIC_API_KEY: "  " })).toBeNull();
+  });
+
+  it("uses Claude when the key is set", () => {
+    expect(recognizerFor({ ...env, ANTHROPIC_API_KEY: "sk-test" })?.name).toBe(
+      CLAUDE_MODEL,
+    );
+  });
+});
+
+describe("claudeRecognizer", () => {
+  it("sends the photo and the dataset's species, and returns the answer", async () => {
+    const { client, requests } = fakeClient({ parsed_output: ANSWER });
+    await expect(claudeRecognizer(client).recognize(INPUT)).resolves.toEqual(
+      ANSWER,
+    );
+    const request = requests[0] as {
+      model: string;
+      output_config: { format: { type: string } };
+      messages: { content: Record<string, unknown>[] }[];
+    };
+    expect(request.model).toBe(CLAUDE_MODEL);
+    expect(request.output_config.format.type).toBe("json_schema");
+    const [image, text] = request.messages[0].content;
+    expect(image).toMatchObject({
+      type: "image",
+      source: {
+        type: "base64",
+        media_type: "image/jpeg",
+        data: Buffer.from(JPEG).toString("base64"),
+      },
+    });
+    expect(text.text).toContain("Ficus microcarpa");
+  });
+
+  it("throws on a refusal, so the job records a failure", async () => {
+    const { client } = fakeClient({
+      stop_reason: "refusal",
+      stop_details: { type: "refusal", category: "cyber" },
+      parsed_output: null,
+    });
+    await expect(claudeRecognizer(client).recognize(INPUT)).rejects.toThrow(
+      /declined/,
+    );
+  });
+
+  it("throws when there is no parsed answer", async () => {
+    const { client } = fakeClient({
+      stop_reason: "max_tokens",
+      parsed_output: null,
+    });
+    await expect(claudeRecognizer(client).recognize(INPUT)).rejects.toThrow(
+      /no answer/,
+    );
+  });
+
+  it("does not send image types Claude cannot read", async () => {
+    const { client, requests } = fakeClient({ parsed_output: ANSWER });
+    await expect(
+      claudeRecognizer(client).recognize({ ...INPUT, mediaType: "image/heic" }),
+    ).rejects.toThrow(/unsupported/);
+    expect(requests).toHaveLength(0);
+  });
+
+  it("ends as failed in the job when the API errors", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const client = {
+      beta: {
+        messages: {
+          parse: async () => {
+            throw new Error("529 overloaded");
+          },
+        },
+      },
+    } as unknown as Anthropic;
+    await recognizeContribution(env, "c1", claudeRecognizer(client));
+    expect(updates[0]).toMatchObject({
+      ai_status: "failed",
+      ai_model: CLAUDE_MODEL,
+    });
+  });
+});
+
+describe("describeExpected", () => {
+  it("says when there is nothing to compare", () => {
+    expect(describeExpected(null)).toContain("matches_dataset is null");
+  });
+
+  it("names what the dataset has", () => {
+    expect(
+      describeExpected({
+        species_en: null,
+        species_he: "מכנף נאה",
+        genus: "Tipuana",
+      }),
+    ).toMatch(/genus Tipuana; Hebrew name מכנף נאה/);
   });
 });
