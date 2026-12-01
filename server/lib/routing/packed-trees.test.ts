@@ -74,6 +74,21 @@ describe("PackedTrees", () => {
     expect(packed.countNear(route)).toBe(2);
   });
 
+  it("lists the trees near a route whose species the data names", () => {
+    const route = {
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [34.81, 32.0712],
+          [34.811, 32.0712],
+        ],
+      },
+    } as Route;
+    expect(packed.checkableNear(route)).toEqual([
+      { id: "8G4P3RG7+XQ3J", species: "Ficus sycomorus" },
+    ]);
+  });
+
   it("reads bytes that do not start on a 4-byte boundary", () => {
     const bytes = encodeTrees(TREES, "x");
     const shifted = new Uint8Array(bytes.length + 1);

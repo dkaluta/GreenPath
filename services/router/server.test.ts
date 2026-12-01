@@ -2,9 +2,10 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import givatayim from "../../server/data/givatayim-graph.json?raw";
 import { Graph, type RawGraph } from "../../server/lib/routing/graph";
-import type {
-  ServiceError,
-  ServiceRoutes,
+import {
+  answerRoute,
+  type ServiceError,
+  type ServiceRoutes,
 } from "../../server/lib/routing/service";
 import { PlaceIndex } from "../../server/lib/places/search";
 import { createRouterServer } from "./server";
@@ -144,5 +145,41 @@ describe("search", () => {
     expect(body.places.map((p) => p.name.en)).toEqual(["Katznelson"]);
     expect((await fetch(`${at}/search?q=`)).status).toBe(400);
     await new Promise<void>((resolve) => searching.close(() => resolve()));
+  });
+});
+
+describe("answerRoute with trees", () => {
+  const graph = new Graph(JSON.parse(givatayim) as RawGraph);
+  const trees = {
+    countNear: () => 2,
+    checkableNear: (route: { id: string }) => [
+      { id: `near-${route.id}`, species: "Olea europaea" },
+    ],
+  };
+  const from = { lat: 32.0712, lng: 34.8105 };
+
+  it("lists the checkable trees near each loop of a free walk", () => {
+    const answer = answerRoute(
+      graph,
+      "x",
+      { kind: "free", from, target: { unit: "minutes", value: 30 } },
+      trees,
+    );
+    if (answer.status !== 200) throw new Error("no route");
+    const { routes, checkable } = answer.body;
+    expect(Object.keys(checkable ?? {})).toEqual(routes.map((r) => r.id));
+    expect(checkable?.[routes[0].id]).toEqual([
+      { id: `near-${routes[0].id}`, species: "Olea europaea" },
+    ]);
+  });
+
+  it("lists none for a walk to a destination", () => {
+    const answer = answerRoute(
+      graph,
+      "x",
+      { kind: "destination", from, to: { lat: 32.0655, lng: 34.8031 } },
+      trees,
+    );
+    expect(answer.status === 200 && answer.body.checkable).toBeUndefined();
   });
 });

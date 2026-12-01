@@ -16,6 +16,25 @@ import { trees } from "./trees";
  * in services/router/.
  */
 
+/** The tree ids tree_verifications says somebody has settled. */
+let settled: string[] = [];
+vi.mock("../lib/supabase", () => ({
+  createAdminClient: () => ({
+    from: () => {
+      const query = {
+        select: () => query,
+        in: () => query,
+        then: (resolve: (value: unknown) => void) =>
+          resolve({
+            data: settled.map((tree_id) => ({ tree_id })),
+            error: null,
+          }),
+      };
+      return query;
+    },
+  }),
+}));
+
 const app = new Hono<AppEnv>().route("/api/routes", routes);
 const ENV = { ROUTER_URL: "http://router.test/", ROUTER_TOKEN: "secret" };
 
@@ -187,6 +206,66 @@ describe("routes outside the bundled cities", () => {
     expect(routesResponseSchema.parse(await res.json()).city.name.en).toBe(
       "Jerusalem",
     );
+  });
+});
+
+describe("free walks outside the bundled cities", () => {
+  const loop = (id: string): Route => ({ ...ROUTE, id, kind: "loop" });
+  const walk = (lat: number): RouteRequest => ({
+    kind: "free",
+    from: { lat, lng: 35.2276 },
+    target: { unit: "minutes", value: 30 },
+  });
+  const answer = (checkable: Record<string, unknown[]>) => ({
+    area: "israel",
+    built: "2026-11-30",
+    routes: [loop("w0"), loop("w1"), loop("w2")],
+    checkable,
+  });
+  const olive = (id: string) => ({ id, species: "Olea europaea" });
+
+  it("get מסלול הגילוי when trees near a loop wait to be checked", async () => {
+    settled = ["t1", "t5"];
+    service(
+      200,
+      answer({
+        w0: [olive("t1"), olive("t2")],
+        w1: [olive("t2"), olive("t3"), olive("t4")],
+        w2: [olive("t5")],
+      }),
+    );
+    const res = await post(walk(31.7711), ENV);
+    expect(res.status).toBe(200);
+    const body = routesResponseSchema.parse(await res.json());
+    // The loop passing the most unchecked trees goes last, as on the
+    // bundled cities' graphs; the shadiest stays first.
+    expect(body.routes.map((r) => [r.id, r.treesToVerify])).toEqual([
+      ["w0", 1],
+      ["w2", 0],
+      ["w1", 3],
+    ]);
+    // The list of trees is the Worker's to read, not the app's.
+    expect(body).not.toHaveProperty("checkable");
+  });
+
+  it("get none when no tree near them waits", async () => {
+    settled = ["t1"];
+    service(200, answer({ w0: [olive("t1")], w1: [], w2: [olive("t1")] }));
+    const res = await post(walk(31.7722), ENV);
+    const body = routesResponseSchema.parse(await res.json());
+    expect(body.routes.map((r) => [r.id, r.treesToVerify])).toEqual([
+      ["w0", 0],
+      ["w1", 0],
+      ["w2", 0],
+    ]);
+  });
+
+  it("are left as they are from a service without trees", async () => {
+    service(200, { ...answer({}), checkable: undefined });
+    const res = await post(walk(31.7733), ENV);
+    const body = routesResponseSchema.parse(await res.json());
+    expect(body.routes.map((r) => r.id)).toEqual(["w0", "w1", "w2"]);
+    expect(body.routes.every((r) => r.treesToVerify === undefined)).toBe(true);
   });
 });
 

@@ -106,12 +106,11 @@ export function createRouterServer(service: RouterService): Server {
     const key = cacheKey(parsed.data);
     const hit = cache.get(key);
     if (hit) return hit;
-    const trees = service.trees;
     const answer = answerRoute(
       service.graph,
       service.built,
       parsed.data,
-      trees ? (route) => trees.countNear(route) : undefined,
+      service.trees,
       service.towns?.at(parsed.data.from) ?? null,
     );
     if (answer.status === 200) {

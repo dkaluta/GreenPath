@@ -18,7 +18,7 @@ import {
  * Worker that calls it, so both sides agree on one shape.
  *
  *   POST /route   a RouteRequest (shared/schemas/route.ts), as the app sends it
- *     200  { area, built, routes }
+ *     200  { area, built, town, routes, checkable? }
  *     422  { error: { code: "outside_pilot_area", message } }
  *     404  { error: { code: "no_route", message } }
  *     400  { error: { code: "invalid_input", message } }
@@ -29,7 +29,10 @@ import {
  *   GET /health   { ok: true, area, built, nodes }
  *
  * The routes are the same Route objects as the Worker's own. The Worker
- * adds the `city` the app shows. See docs/07-country-routing.markdown.
+ * adds the `city` the app shows. For a free walk, `checkable` lists the
+ * trees near each loop that someone could check; the Worker, which can
+ * read tree_verifications, turns them into treesToVerify and picks
+ * מסלול הגילוי (see routes.ts and verify.ts). See docs/07-country-routing.markdown.
  */
 
 export type ServiceRoutes = {
@@ -40,6 +43,20 @@ export type ServiceRoutes = {
   /** The town the walk starts in, when it starts in one. */
   town?: CityRef | null;
   routes: Route[];
+  /**
+   * Free walks only, and only when the service has trees.bin: per route id,
+   * the trees within 15 m whose species the data names.
+   */
+  checkable?: Record<string, CheckableTree[]>;
+};
+
+/** A tree someone could be asked to check, as TreeIndex.checkableNear lists it. */
+export type CheckableTree = { id: string; species: string };
+
+/** The tree questions answerRoute asks, as PackedTrees answers them. */
+export type RouteTrees = {
+  countNear(route: Route): number;
+  checkableNear(route: Route): CheckableTree[];
 };
 
 export type ServiceError = { error: { code: string; message: string } };
@@ -56,7 +73,7 @@ export function answerRoute(
   graph: Graph,
   built: string,
   request: RouteRequest,
-  countTrees: (route: Route) => number = () => 0,
+  trees?: RouteTrees,
   town: CityRef | null = null,
 ): ServiceAnswer {
   if (
@@ -68,6 +85,7 @@ export function answerRoute(
       "too_far",
       `The destination is more than ${MAX_WALK_KM} km from the start.`,
     );
+  const countTrees = trees ? (route: Route) => trees.countNear(route) : () => 0;
   try {
     const routes =
       request.kind === "destination"
@@ -85,7 +103,12 @@ export function answerRoute(
             countTrees,
             request.hills,
           );
-    return { status: 200, body: { area: graph.area, built, town, routes } };
+    const body: ServiceRoutes = { area: graph.area, built, town, routes };
+    if (trees && request.kind === "free")
+      body.checkable = Object.fromEntries(
+        routes.map((route) => [route.id, trees.checkableNear(route)]),
+      );
+    return { status: 200, body };
   } catch (error) {
     if (error instanceof OutsideAreaError)
       return failure(422, "outside_pilot_area", OUTSIDE_MESSAGE);
