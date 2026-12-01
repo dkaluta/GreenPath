@@ -20,8 +20,14 @@ export type PlacesFile = {
   kinds: readonly PlaceKind[];
   /** [Hebrew, English, Arabic] */
   towns: [string, string, string][];
-  /** [kind, town (-1: none), lat, lng, he, en, ar, house number or category] */
-  rows: [number, number, number, number, string, string, string, string][];
+  /**
+   * [kind, town (-1: none), lat, lng, he, en, ar, house number or category,
+   * other names (";"-separated, only when there are any)]
+   */
+  rows: (
+    | [number, number, number, number, string, string, string, string]
+    | [number, number, number, number, string, string, string, string, string]
+  )[];
 };
 
 /**
@@ -77,7 +83,10 @@ export class PlaceIndex {
     this.words = [];
     this.full = [];
     file.rows.forEach((row, i) => {
-      const names = [row[4], row[5], row[6]].map(normalize).filter(Boolean);
+      // Its names, and the other names it goes by (כיכר פריז for כיכר צרפת).
+      const names = [row[4], row[5], row[6], ...(row[8]?.split(";") ?? [])]
+        .map(normalize)
+        .filter(Boolean);
       const words = unique(names.flatMap((n) => n.split(" ")));
       this.words.push(words);
       this.full.push(names);

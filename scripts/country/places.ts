@@ -21,7 +21,7 @@
  * Data © OpenStreetMap contributors, ODbL.
  */
 
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,9 +66,47 @@ const PLACE_KEYS = [
   "historic",
   "shop",
   "office",
+  "place",
 ];
 
+/** The `place=*` values people walk to; towns and cities are their own list. */
+const PLACE_VALUES = new Set([
+  "square",
+  "neighbourhood",
+  "quarter",
+  "suburb",
+  "locality",
+  "village",
+  "hamlet",
+  "isolated_dwelling",
+]);
+
+/**
+ * Other names a thing goes by, which search finds too: כיכר צרפת is also
+ * כיכר פריז (alt_name), the Carmelit's עיר תחתית was כיכר פריז (old_name).
+ */
+const OTHER_NAME_KEYS = [
+  "alt_name",
+  "old_name",
+  "loc_name",
+  "short_name",
+  "official_name",
+  "nickname",
+].flatMap((key) => [key, `${key}:he`, `${key}:en`, `${key}:ar`]);
+
 const log = (message: string) => console.log(message);
+
+/**
+ * Names people use that OSM has nowhere, like a square everyone in town
+ * calls by a nickname: scripts/country/nicknames.json, a list of
+ * { name, town, other, source } where `name` and `town` are the Hebrew names
+ * as places.json has them. Search then finds every row of that name in that
+ * town (the square and the street) by the `other` names too.
+ */
+type Nickname = { name: string; town: string; other: string[]; source: string };
+const NICKNAMES: Nickname[] = JSON.parse(
+  readFileSync(join(HERE, "nicknames.json"), "utf8"),
+);
 
 function flag(name: string) {
   const i = process.argv.indexOf(name);
@@ -81,6 +119,16 @@ function names(tags: Tags, key = "name"): [string, string, string] {
     clean(tags[`${key}:en`]),
     clean(tags[`${key}:ar`]),
   ];
+}
+
+/** The other names, without the main ones: ";"-separated, as OSM's are. */
+function otherNames(tags: Tags, main: readonly string[]): string[] {
+  const own = new Set(main.filter(Boolean));
+  const other = new Set<string>();
+  for (const key of OTHER_NAME_KEYS)
+    for (const name of (tags[key] ?? "").split(";").map((n) => clean(n)))
+      if (name && !own.has(name)) other.add(name);
+  return [...other];
 }
 
 /** Without the invisible direction marks some names carry. */
@@ -105,6 +153,7 @@ const BRT_NETWORKS = new Set(["מטרונית", "Metronit"]);
 function placeCategory(tags: Tags) {
   for (const key of PLACE_KEYS) {
     if (!tags[key]) continue;
+    if (key === "place" && !PLACE_VALUES.has(tags[key])) return null;
     const category = `${key}=${tags[key]}`;
     return SKIP_PLACES.has(category) ? null : category;
   }
@@ -144,14 +193,22 @@ async function main() {
     ...towns.flatMap((t) => t.ways),
   ]);
   const boundaryWays = new Map<number, number[]>();
-  const streets: { refs: number[]; names: [string, string, string] }[] = [];
+  const streets: {
+    refs: number[];
+    names: [string, string, string];
+    other: string[];
+  }[] = [];
   /** Addresses and places drawn as ways: placed at their first node. */
   const wayThings: { ref: number; tags: Tags }[] = [];
   await readPbf(pbf, {
     way(id, refs, tags) {
       if (boundaryIds.has(id)) boundaryWays.set(id, refs);
       if (tags.highway && tags.name && !SKIP_HIGHWAYS.has(tags.highway))
-        streets.push({ refs, names: names(tags) });
+        streets.push({
+          refs,
+          names: names(tags),
+          other: otherNames(tags, names(tags)),
+        });
       if (
         (tags["addr:housenumber"] && tags["addr:street"]) ||
         (tags.name && placeCategory(tags))
@@ -216,7 +273,9 @@ async function main() {
     return townRowOf.get(t)!;
   };
 
-  type Row = [number, number, number, number, string, string, string, string];
+  type Row =
+    | [number, number, number, number, string, string, string, string]
+    | [number, number, number, number, string, string, string, string, string];
   const rows: Row[] = [];
   const round = (degrees: number) => Math.round(degrees * 1e5) / 1e5;
   const add = (
@@ -224,10 +283,11 @@ async function main() {
     at: Point,
     [he, en, ar]: [string, string, string],
     extra: string,
+    other: readonly string[] = [],
   ) => {
     if (!he && !en && !ar) return;
     if (!area.contains(at[0], at[1])) return;
-    rows.push([
+    const row: Row = [
       PLACE_KINDS.indexOf(kind),
       townAt(at),
       round(at[1]),
@@ -236,13 +296,15 @@ async function main() {
       en,
       ar,
       extra,
-    ]);
+    ];
+    // Only rows with other names have the ninth column.
+    rows.push(other.length ? [...row, other.join(";")] : row);
   };
 
   // Streets: one row per name per town, at the corner nearest the middle.
   const byTownAndName = new Map<
     string,
-    { points: Point[]; names: [string, string, string] }
+    { points: Point[]; names: [string, string, string]; other: Set<string> }
   >();
   for (const street of streets) {
     for (const ref of street.refs) {
@@ -252,16 +314,18 @@ async function main() {
       const entry = byTownAndName.get(key) ?? {
         points: [],
         names: [...street.names] as [string, string, string],
+        other: new Set<string>(),
       };
       entry.points.push(at);
+      for (const name of street.other) entry.other.add(name);
       // Keep the translations any piece has.
       if (!entry.names[1]) entry.names[1] = street.names[1];
       if (!entry.names[2]) entry.names[2] = street.names[2];
       byTownAndName.set(key, entry);
     }
   }
-  for (const { points, names: streetNames } of byTownAndName.values())
-    add("street", middle(points), streetNames, "");
+  for (const { points, names: streetNames, other } of byTownAndName.values())
+    add("street", middle(points), streetNames, "", [...other]);
 
   /** BRT stops already added, by town and name: both sides of the road. */
   const brtAdded = new Set<string>();
@@ -281,7 +345,22 @@ async function main() {
     if (tags["addr:housenumber"] && tags["addr:street"])
       add("address", at, names(tags, "addr:street"), tags["addr:housenumber"]);
     const category = placeCategory(tags);
-    if (tags.name && category) add("place", at, names(tags), category);
+    if (tags.name && category)
+      add("place", at, names(tags), category, otherNames(tags, names(tags)));
+  }
+
+  // Names people use that OSM has nowhere (nicknames.json).
+  for (const nick of NICKNAMES) {
+    const town = townRows.findIndex((names) => names[0] === nick.town);
+    const matches = rows.filter(
+      (row) => row[1] === town && row[4] === nick.name,
+    );
+    if (matches.length === 0)
+      throw new Error(`nicknames.json: no ${nick.name} in ${nick.town}`);
+    for (const row of matches) {
+      const other = new Set([...(row[8]?.split(";") ?? []), ...nick.other]);
+      row[8] = [...other].join(";");
+    }
   }
 
   const built = new Date().toISOString().slice(0, 10);
@@ -294,7 +373,8 @@ async function main() {
     kinds: PLACE_KINDS,
     // [Hebrew, English, Arabic]
     towns: townRows,
-    // [kind, town (-1: none), lat, lng, he, en, ar, house number or category]
+    // [kind, town (-1: none), lat, lng, he, en, ar, house number or
+    // category, other names (";"-separated, only when there are any)]
     rows,
   });
   await writeFile(join(out, "places.json"), json);

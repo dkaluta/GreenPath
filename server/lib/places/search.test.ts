@@ -73,6 +73,33 @@ describe("PlaceIndex", () => {
     expect(index.search("50")).toEqual([]);
   });
 
+  it("finds a place by the other names it goes by", () => {
+    const squares = new PlaceIndex({
+      ...FILE,
+      rows: [
+        [
+          2,
+          0,
+          32.0866,
+          34.7783,
+          "כיכר צרפת",
+          "Paris Square",
+          "",
+          "place=square",
+          "כיכר פריז",
+        ],
+        [2, 0, 32.0601, 34.7701, "כיכר החתולות", "", "", "place=square"],
+      ],
+    });
+    expect(squares.search("כיכר פריז").map((h) => h.name.he)).toEqual([
+      "כיכר צרפת",
+    ]);
+    expect(squares.search("פריז")[0].category).toBe("place=square");
+    expect(squares.search("החתולות").map((h) => h.name.he)).toEqual([
+      "כיכר החתולות",
+    ]);
+  });
+
   it("keeps a stop apart from what it is named after, once per stop", () => {
     const stops = new PlaceIndex({
       ...FILE,
