@@ -90,6 +90,8 @@ export type MapViewProps = {
   onMarkerClick?: (id: string) => void;
   onLineClick?: (id: string) => void;
   onMoveEnd?: (center: LngLat, zoom: number) => void;
+  /** A tap on the map itself, not on a marker or line: where it landed. */
+  onMapClick?: (point: LngLat) => void;
   className?: string;
   ref?: Ref<MapHandle>;
 };
@@ -125,6 +127,7 @@ export function MapView({
   onMarkerClick,
   onLineClick,
   onMoveEnd,
+  onMapClick,
   className,
   ref,
 }: MapViewProps) {
@@ -142,6 +145,7 @@ export function MapView({
     onMarkerClick,
     onLineClick,
     onMoveEnd,
+    onMapClick,
   });
   useLayoutEffect(() => {
     latest.current = {
@@ -153,6 +157,7 @@ export function MapView({
       onMarkerClick,
       onLineClick,
       onMoveEnd,
+      onMapClick,
     };
   });
 
@@ -211,6 +216,18 @@ export function MapView({
     };
     clickable(OVERLAY.markers, "onMarkerClick");
     clickable(OVERLAY.lines, "onLineClick");
+
+    map.on("click", (event) => {
+      const handler = latest.current.onMapClick;
+      if (!handler) return;
+      const layers = [OVERLAY.markers, OVERLAY.lines].filter((id) =>
+        map.getLayer(id),
+      );
+      const onOverlay =
+        layers.length > 0 &&
+        map.queryRenderedFeatures(event.point, { layers }).length > 0;
+      if (!onOverlay) handler([event.lngLat.lng, event.lngLat.lat]);
+    });
 
     map.on("moveend", () => {
       const c = map.getCenter();

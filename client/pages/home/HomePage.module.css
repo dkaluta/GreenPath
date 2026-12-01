@@ -60,6 +60,13 @@
   pointer-events: auto;
 }
 
+/* Report a tree above my location, at the start side. */
+.phoneButtons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 /* === DESKTOP ============================================================ */
 
 .desktop {

@@ -43,6 +43,10 @@ export type MapScreenProps = {
   fit?: readonly LngLat[];
   /** Says which line was tapped, by its id. */
   onLineClick?: (id: string) => void;
+  /** Says which marker was tapped, by its id. */
+  onMarkerClick?: (id: string) => void;
+  /** A tap on the map itself, not on a marker or line. */
+  onMapClick?: (point: LngLat) => void;
   /**
    * The location dot. Leave out for the person's own location (shown once
    * they press "my location"); a screen that follows them passes its own.
@@ -87,6 +91,8 @@ export function MapScreen({
   markers,
   fit,
   onLineClick,
+  onMarkerClick,
+  onMapClick,
   userLocation,
   follow,
   banner,
@@ -165,6 +171,8 @@ export function MapScreen({
       lines={lines}
       markers={markers}
       onLineClick={onLineClick}
+      onMarkerClick={onMarkerClick}
+      onMapClick={onMapClick}
       userLocation={userLocation === undefined ? position : userLocation}
       attribution={isDesktop ? "end" : "start"}
       insets={

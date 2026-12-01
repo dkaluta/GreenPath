@@ -171,7 +171,7 @@ export function RailButton({
 /**
  * The menu behind the desktop rail's menu button and the phone's profile
  * button: who is signed in (by pseudonymous username, never the email),
- * the collection, the theme, the language, how to address the person (in
+ * the collection, the leaderboard, the theme, the language, how to address the person (in
  * Hebrew and Arabic), signing in or out, and a link to the source code
  * (the AGPL licence asks for one). The map
  * screens have no header, so this is where those live.
@@ -205,6 +205,9 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
       ) : null}
       <Menu.Item onClick={() => navigate("/collection")}>
         {t.nav.collection}
+      </Menu.Item>
+      <Menu.Item onClick={() => navigate("/leaderboard")}>
+        {t.nav.leaderboard}
       </Menu.Item>
       {user && !loading ? (
         needsPasskey ? (

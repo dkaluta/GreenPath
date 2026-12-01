@@ -7,7 +7,14 @@ import { createAdminClient } from "../lib/supabase";
 
 /*
  * The personal tree collection (screen 9): every species the person has
- * confirmed with "same", and how many streets they helped with.
+ * confirmed with "same" or photographed with "report a tree", and how many
+ * streets they helped with.
+ *
+ * Reported trees (tree_contributions) count while they wait for review and
+ * once approved, never once rejected. A confirmed יע"ד tree counts under the
+ * dataset's species; an updated or new one under the species image
+ * recognition found, once it has (the person's own words are free text and
+ * are left for the reviewer).
  *
  * Only the caller's own rows are read. Nothing about the person beyond
  * these counts is returned.
@@ -21,6 +28,14 @@ type VerificationRow = {
   created_at: string;
 };
 
+type ContributionRow = {
+  kind: "confirm" | "update" | "new";
+  dataset_species: string | null;
+  ai_species: string | null;
+  photo_path: string;
+  created_at: string;
+};
+
 /** Plenty for one person; keeps a runaway account from costing a lot. */
 const ROW_LIMIT = 5000;
 
@@ -29,8 +44,9 @@ const VERIFICATIONS_PER_SPECIES = 50;
 
 /** Pure, so it can be tested without a database. */
 export function buildCollection(
-  verifications: VerificationRow[],
+  checked: VerificationRow[],
   reportStreets: (string | null)[],
+  contributions: ContributionRow[] = [],
 ): Omit<Collection, "species"> & {
   species: (Omit<Collection["species"][number], "photo_url"> & {
     photo_path: string | null;
@@ -46,6 +62,22 @@ export function buildCollection(
       verifications: { at: string; street: string | null }[];
     }
   >();
+
+  // A reported tree reads like a check: "same" when we know its species.
+  const verifications: VerificationRow[] = [
+    ...checked,
+    ...contributions.map((row) => {
+      const species =
+        row.kind === "confirm" ? row.dataset_species : row.ai_species;
+      return {
+        species,
+        street: null,
+        answer: species ? "same" : "reported",
+        tree_photo_path: row.photo_path,
+        created_at: row.created_at,
+      };
+    }),
+  ];
 
   for (const row of verifications) {
     if (row.answer !== "same" || !row.species) continue;
@@ -90,6 +122,7 @@ export function buildCollection(
     streets_helped: streets.size,
     trees_verified: verifications.filter((row) => row.answer !== "no_tree")
       .length,
+    trees_discovered: contributions.filter((row) => row.kind === "new").length,
   };
 }
 
@@ -100,7 +133,7 @@ export const collection = new Hono<AppEnv>()
     const supabase = createAdminClient(c.env);
     const userId = c.get("user").id;
 
-    const [verifications, reports] = await Promise.all([
+    const [verifications, reports, contributions] = await Promise.all([
       supabase
         .from("tree_verifications")
         .select("species, street, answer, tree_photo_path, created_at")
@@ -114,12 +147,19 @@ export const collection = new Hono<AppEnv>()
         .not("street", "is", null)
         .limit(ROW_LIMIT)
         .returns<{ street: string | null }[]>(),
+      supabase
+        .from("tree_contributions")
+        .select("kind, dataset_species, ai_species, photo_path, created_at")
+        .eq("user_id", userId)
+        .neq("status", "rejected")
+        .limit(ROW_LIMIT)
+        .returns<ContributionRow[]>(),
     ]);
 
-    if (verifications.error || reports.error) {
+    if (verifications.error || reports.error || contributions.error) {
       console.error(
         "load collection failed:",
-        verifications.error ?? reports.error,
+        verifications.error ?? reports.error ?? contributions.error,
       );
       return fail(c, 500, "database_error", "Could not load your collection.");
     }
@@ -127,6 +167,7 @@ export const collection = new Hono<AppEnv>()
     const built = buildCollection(
       verifications.data,
       reports.data.map((row) => row.street),
+      contributions.data,
     );
 
     // Signed links for the photos, all in one request.

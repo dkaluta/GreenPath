@@ -24,6 +24,7 @@ import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
 import { useServerPlaces } from "../../features/places/useServerPlaces";
 import { useOrigin } from "../../features/routes/hooks";
+import { TreeAddIcon } from "../../features/verifications/icons";
 import { WalkSetup } from "../../features/routes/WalkSetup";
 import { LANG } from "../../lib/config";
 import { useAuth } from "../../lib/auth";
@@ -250,9 +251,17 @@ export default function HomePage() {
 
       {sheet ? null : (
         <div className={styles.phoneBottom}>
-          <MapButton label={t.map.myLocation} onClick={locate}>
-            <LocateIcon />
-          </MapButton>
+          <div className={styles.phoneButtons}>
+            <MapButton
+              label={t.contribute.button}
+              onClick={() => navigate("/contribute")}
+            >
+              <TreeAddIcon />
+            </MapButton>
+            <MapButton label={t.map.myLocation} onClick={locate}>
+              <LocateIcon />
+            </MapButton>
+          </div>
           <Legend />
         </div>
       )}

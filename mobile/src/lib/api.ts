@@ -21,8 +21,15 @@ import {
   type RoutesResponse,
 } from "@shared/schemas/route";
 import { whereResponseSchema, type WhereResponse } from "@shared/schemas/where";
+import { treesResponseSchema, type TreesResponse } from "@shared/schemas/tree";
+import {
+  contributionSchema,
+  type Contribution,
+  type CreateContributionInput,
+} from "@shared/schemas/contribution";
+import { isApiError } from "@shared/index";
 import Constants from "expo-constants";
-import { createClient } from "./client";
+import { ApiRequestError, createClient } from "./client";
 
 export { ApiRequestError } from "./client";
 
@@ -106,4 +113,93 @@ export async function rerollUsername(): Promise<Profile> {
 /** GET /api/collection: the species collected and the streets helped. */
 export async function getCollection(signal?: AbortSignal): Promise<Collection> {
   return collectionSchema.parse(await request("/api/collection", { signal }));
+}
+
+/** GET /api/trees: the יע"ד trees in a box (minLng,minLat,maxLng,maxLat). */
+export async function getTrees(
+  bbox: readonly [number, number, number, number],
+  signal?: AbortSignal,
+): Promise<TreesResponse> {
+  return treesResponseSchema.parse(
+    await request(`/api/trees?bbox=${bbox.join(",")}`, { signal }),
+  );
+}
+
+/** Where POST /api/uploads put a photo. */
+export type UploadedPhoto = { path: string; url: string | null };
+
+/**
+ * POST /api/uploads: one JPEG from the camera (a file:// uri), reporting
+ * progress from 0 to 1. XMLHttpRequest rather than fetch, because fetch
+ * cannot report upload progress; same token and errors as the rest.
+ */
+export async function uploadPhoto(
+  uri: string,
+  onProgress: (share: number) => void,
+  signal: AbortSignal,
+): Promise<UploadedPhoto> {
+  const token = await tokenSource();
+  const form = new FormData();
+  // React Native's FormData sends a local file from its uri.
+  form.append("file", {
+    uri,
+    name: "tree.jpg",
+    type: "image/jpeg",
+  } as unknown as Blob);
+
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error("Cancelled"));
+      return;
+    }
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL.replace(/\/+$/, "")}/api/uploads`);
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      let payload: unknown = null;
+      try {
+        payload = JSON.parse(xhr.responseText);
+      } catch {
+        // Not JSON: handled below.
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && payload) {
+        onProgress(1);
+        resolve(payload as UploadedPhoto);
+      } else if (isApiError(payload)) {
+        reject(
+          new ApiRequestError(
+            xhr.status,
+            payload.error.code,
+            payload.error.message,
+          ),
+        );
+      } else {
+        reject(
+          new ApiRequestError(
+            xhr.status,
+            "unexpected_error",
+            `The server returned ${xhr.status}.`,
+          ),
+        );
+      }
+    };
+    xhr.onerror = () =>
+      reject(new ApiRequestError(0, "network_error", "No connection."));
+    xhr.onabort = () => reject(new Error("Cancelled"));
+    signal.addEventListener("abort", () => xhr.abort(), { once: true });
+    xhr.send(form);
+  });
+}
+
+/** POST /api/contributions: a reported tree, saved as pending review. */
+export async function createContribution(
+  body: CreateContributionInput,
+): Promise<Contribution> {
+  return contributionSchema.parse(
+    await request("/api/contributions", { method: "POST", body }),
+  );
 }

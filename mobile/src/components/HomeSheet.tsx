@@ -73,6 +73,7 @@ export type HomeExit =
   | { to: "search" }
   | { to: "collection" }
   | { to: "walk" }
+  | { to: "contribute" }
   | { to: "place"; place: Place };
 
 export function HomeSheet({

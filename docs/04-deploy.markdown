@@ -115,6 +115,15 @@ to **Secret**:
 | --------------------- | ------ | ----------------------------------------------- |
 | `SUPABASE_SECRET_KEY` | Secret | the `SUPABASE_SECRET_KEY` line from your `.env` |
 
+Optional secrets, only if you use what they turn on:
+
+| Name                         | Type   | Turns on                                                                                       |
+| ---------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`          | Secret | recognizing the tree in reported photos ([8. Reporting trees](08-tree-contributions.markdown)) |
+| `ROUTER_URL`, `ROUTER_TOKEN` | Secret | routing for the whole country ([7.](07-country-routing.markdown))                              |
+
+`npm run secrets:push` copies these too when they are filled in `.env`.
+
 > **Secret, not Text.** Every deploy clears out Text variables that are not
 > written in `wrangler.jsonc`, so a Text value works once and vanishes on your
 > next push. Secrets are kept.

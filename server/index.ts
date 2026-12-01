@@ -6,9 +6,12 @@ import { requireAuth } from "./middleware/auth";
 import { appleAppSite } from "./routes/appleAppSite";
 import { cities } from "./routes/cities";
 import { collection } from "./routes/collection";
+import { contributions } from "./routes/contributions";
 import { coverage } from "./routes/coverage";
 import { events } from "./routes/events";
 import { health } from "./routes/health";
+import { leaderboard } from "./routes/leaderboard";
+import { maintenance } from "./routes/maintenance";
 import { me } from "./routes/me";
 import { places } from "./routes/places";
 import { routes } from "./routes/routes";
@@ -42,6 +45,8 @@ app.route("/api/cities", cities);
 app.route("/api/coverage", coverage);
 app.route("/api/places", places);
 app.route("/api/where", where);
+// Jobs for whoever runs the app: they check the server's key themselves.
+app.route("/api/maintenance", maintenance);
 
 // ---------------------------------------------------------------------------
 // Everything registered BELOW this line requires a logged-in user.
@@ -56,6 +61,8 @@ app.route("/api/reports", reports);
 app.route("/api/verifications", verifications);
 app.route("/api/walks", walks);
 app.route("/api/collection", collection);
+app.route("/api/contributions", contributions);
+app.route("/api/leaderboard", leaderboard);
 
 // Any /api/* URL we did not define above. Without this, an unknown API URL
 // would fall through and return the HTML page, which is very confusing to debug.

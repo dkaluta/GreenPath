@@ -88,6 +88,39 @@ Apple Maps does (`src/components/StatusBarBlur.tsx`).
 To try it in the Simulator, make the simulated location walk the route's points:
 `xcrun simctl location booted start --speed=4 lat,lng lat,lng …`.
 
+## Reporting a tree
+
+The tree button above "my location" on the home map opens
+`src/app/contribute.tsx`, the phone's copy of the web's `/contribute`
+(docs/08-tree-contributions.markdown): the live camera, the pin and the יע"ד
+trees near it, the details, and "pending verification". The camera is
+`expo-camera`'s viewfinder only (`src/contribute/TreeCamera.tsx`): no photo
+library or image picker, ever, so every photo is taken there and then, and the
+geotag (location, accuracy within 50 m, time) is read at the shutter. The photo
+uploads with progress while the person places the pin.
+
+While walking, the app asks about trees on the way
+(`src/navigation/treePrompts.ts` and `useTreePrompts.ts`): "עץ בדרך, מימינך, 30
+מ׳", in the walk screen and in the Live Activity, with two light taps of the
+phone. Tapping the activity opens `greenpath://contribute?tree=…`, which chooses
+that tree once the photo is taken. On מסלול הגילוי (the free walk's last loop)
+it asks at nearly every tree with a species in the data, one prompt every 20 s
+at most; on other routes one every five minutes at most. Never within 20 m of a
+corner, where the person may be crossing.
+
+What it cannot do yet:
+
+- The API does not say which trees somebody already checked, so the phone asks
+  about every named tree within 15 m of the route that it has not reported
+  itself (kept in `src/navigation/reported.ts`).
+- expo-widgets 58 updates a Live Activity without ActivityKit's
+  `AlertConfiguration`, so a prompt cannot light the screen or sound an alert.
+  The taps are `expo-haptics`, which iOS only plays while the app is in front:
+  with the phone locked, the prompt waits on the Lock Screen.
+
+`expo-camera` is a native module: after pulling this, build again
+(`npm run mobile:ios`), a Metro reload is not enough.
+
 ## Sign-in
 
 The same accounts and passkeys as the web (docs/03-passkeys.markdown), with the

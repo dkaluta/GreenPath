@@ -41,6 +41,7 @@ describe("challengeFor", () => {
     species,
     streets_helped: 0,
     trees_verified: 0,
+    trees_discovered: 0,
   });
 
   it("is the almond in December, counting only this month's", () => {

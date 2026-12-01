@@ -301,6 +301,7 @@ describe("GET /api/collection", () => {
         },
       ],
       streets_helped: 2,
+      trees_discovered: 0,
       trees_verified: 1,
     });
     for (const call of calls) {
@@ -310,6 +311,42 @@ describe("GET /api/collection", () => {
 });
 
 describe("buildCollection", () => {
+  it("counts reported trees: confirmed by dataset species, others by AI", () => {
+    const built = buildCollection(
+      [],
+      [],
+      [
+        {
+          kind: "confirm",
+          dataset_species: "Ficus microcarpa",
+          ai_species: null,
+          photo_path: "p1.jpg",
+          created_at: "2026-12-01T10:00:00Z",
+        },
+        {
+          kind: "update",
+          dataset_species: "Ficus microcarpa",
+          ai_species: null, // not recognised yet: a tree, no species
+          photo_path: "p2.jpg",
+          created_at: "2026-12-01T11:00:00Z",
+        },
+        {
+          kind: "new",
+          dataset_species: null,
+          ai_species: "Melia azedarach",
+          photo_path: "p3.jpg",
+          created_at: "2026-12-01T12:00:00Z",
+        },
+      ],
+    );
+    expect(built.species.map((s) => s.species).sort()).toEqual([
+      "Ficus microcarpa",
+      "Melia azedarach",
+    ]);
+    expect(built.trees_verified).toBe(3);
+    expect(built.trees_discovered).toBe(1);
+  });
+
   const row = (over: Partial<Parameters<typeof buildCollection>[0][0]>) => ({
     species: "Olea europaea",
     street: "Katznelson",

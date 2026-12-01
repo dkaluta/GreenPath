@@ -76,7 +76,10 @@ export const collectionSchema = z.object({
   ),
   /** Distinct streets with a verification or a report by this person. */
   streets_helped: z.number(),
+  /** Trees checked or photographed (contributions not rejected included). */
   trees_verified: z.number(),
+  /** New trees this person photographed that the dataset did not have. */
+  trees_discovered: z.number(),
 });
 
 export type VerificationAnswer = z.infer<typeof verificationAnswerSchema>;

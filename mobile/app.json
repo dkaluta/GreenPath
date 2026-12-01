@@ -13,6 +13,7 @@
       "infoPlist": {
         "CFBundleDevelopmentRegion": "he",
         "NSLocationWhenInUseUsageDescription": "To find a shaded route from where you are, and guide you along it.",
+        "NSCameraUsageDescription": "To photograph a street tree where it stands when you report it.",
         "UIBackgroundModes": ["location"]
       },
       "appleTeamId": "3W55472NF6",
@@ -47,6 +48,15 @@
         }
       ],
       "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "To photograph a street tree where it stands when you report it.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
       [
         "expo-widgets",
         {

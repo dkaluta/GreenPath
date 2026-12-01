@@ -25,35 +25,44 @@ export const trees = new Hono<AppEnv>().get(
   validate("query", treesQuerySchema),
   async (c) => {
     const { bbox } = c.req.valid("query");
-    const cities = citiesInBox(bbox);
-    if (cities.length === 0) {
-      const country = await countryTrees(c.env, bbox);
-      if (country) {
-        c.header("Cache-Control", "public, max-age=3600");
-        return c.json(country);
-      }
-    }
-    const body: TreesResponse = { trees: [], truncated: false, cities: [] };
-    const seen = new Set<string>();
-    for (const city of cities) {
-      const found = (await cityTrees(city)).inBox(bbox);
-      body.cities.push(cityRef(city));
-      body.truncated ||= found.truncated;
-      for (const tree of found.trees) {
-        if (seen.has(tree.id)) continue;
-        if (body.trees.length >= MAX_TREES) {
-          body.truncated = true;
-          break;
-        }
-        seen.add(tree.id);
-        body.trees.push(tree);
-      }
-    }
+    const body = await findTrees(c.env, bbox);
     // The data changes only when the build runs again.
     c.header("Cache-Control", "public, max-age=3600");
     return c.json(body);
   },
 );
+
+/**
+ * The trees in a box: the bundled cities' it touches, else the routing
+ * service's. Also used to check the tree a contribution names.
+ */
+export async function findTrees(
+  env: AppEnv["Bindings"] | undefined,
+  bbox: [number, number, number, number],
+): Promise<TreesResponse> {
+  const cities = citiesInBox(bbox);
+  if (cities.length === 0) {
+    const country = await countryTrees(env, bbox);
+    if (country) return country;
+  }
+  const body: TreesResponse = { trees: [], truncated: false, cities: [] };
+  const seen = new Set<string>();
+  for (const city of cities) {
+    const found = (await cityTrees(city)).inBox(bbox);
+    body.cities.push(cityRef(city));
+    body.truncated ||= found.truncated;
+    for (const tree of found.trees) {
+      if (seen.has(tree.id)) continue;
+      if (body.trees.length >= MAX_TREES) {
+        body.truncated = true;
+        break;
+      }
+      seen.add(tree.id);
+      body.trees.push(tree);
+    }
+  }
+  return body;
+}
 
 /** The trees in a box from the routing service, or null without it. */
 async function countryTrees(
