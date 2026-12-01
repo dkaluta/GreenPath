@@ -117,8 +117,51 @@ once rejected (`server/routes/collection.ts`): a confirmed tree under the
 dataset's species, an updated or new one under the species recognition found.
 New trees also count as `trees_discovered`.
 
+## Leaderboard
+
+`/leaderboard` (from the collection page and the app menu) ranks people by the
+trees they checked and reported **this week** (from Sunday at midnight, Israel
+time), **this month** and **ever**. People appear only by their generated
+username, shown `dir="ltr"`; the API returns no ids, and the caller's own row is
+marked instead.
+
+**Points.** Per person, per tree, counted once at its best:
+
+| What                                | Points |
+| ----------------------------------- | ------ |
+| a tree check (`tree_verifications`) | 1      |
+| a report waiting for review         | 1      |
+| a report a reviewer approved        | 3      |
+| a report a reviewer rejected        | 0      |
+
+Why this rule: a pending report earns no more than a check, so a burst of
+made-up reports gains little before review, and rejection takes it away again;
+real reports are worth waiting for. A tree is its יע"ד id (a check and a report
+of the same tree are one tree), so checking or reporting the same tree again
+adds nothing. Reports already need a fresh camera photo with a precise geotag
+and cannot repeat while pending (above).
+
+**National or local.** The board is national. A city gets its own board once at
+least `LOCAL_BOARD_MIN_CONTRIBUTORS` (20, in `shared/schemas/leaderboard.ts`)
+different people checked or reported a tree there in that period; until then the
+screen shows the national board and how many people the city still needs. The
+person's city is where most of their points ever were. A check or report belongs
+to the city whose boundary (`server/data/cities.json`) its lat/lng is in, stored
+in the `city` column when it is saved (`cityIdAt` in
+`server/lib/routing/cities.ts`). Rows saved before the leaderboard, and rows
+outside every city, count nationally only.
+
+**API.**
+`GET /api/leaderboard?period=week|month|all&scope=auto|national|<city id>`
+(login required) returns the top 50 and the caller's own row, with `local`
+saying how close their city is to its own board. `server/routes/leaderboard.ts`
+makes one or two calls to the SQL functions `leaderboard_city` and `leaderboard`
+in `supabase/migrations/20261201130000_leaderboard.sql`, which do all the
+counting; only the service role may call them. The response may be cached
+privately for a minute.
+
 ## Setup
 
-Apply `supabase/migrations/20261201120000_tree_contributions.sql`. The storage
-bucket and upload route already exist. For recognition, add `ANTHROPIC_API_KEY`
-(above).
+Apply `supabase/migrations/20261201120000_tree_contributions.sql`, then
+`20261201130000_leaderboard.sql` for the leaderboard. The storage bucket and
+upload route already exist. For recognition, add `ANTHROPIC_API_KEY` (above).

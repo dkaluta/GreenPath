@@ -114,6 +114,10 @@ export default function CollectionPage() {
         />
       </section>
 
+      <Link to="/leaderboard" className={actions.secondary}>
+        {t.leaderboard.link}
+      </Link>
+
       <ul className={styles.grid}>
         {species.map((entry) => {
           const name = speciesName(entry.species);

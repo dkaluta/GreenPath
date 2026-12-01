@@ -170,6 +170,29 @@ export function cityAt(point: LatLng): SupportedCity | null {
 }
 
 /**
+ * The id of the city whose boundary the point is inside, among every city
+ * in server/data/cities.json (bundled or not), or null. Strictly inside,
+ * with no reach: this is what a tree check or report is counted under on a
+ * city's leaderboard.
+ */
+export function cityIdAt(point: LatLng): CityId | null {
+  for (const city of CITIES) {
+    const entry = entries[city.id];
+    if (!entry) continue;
+    const [minLng, minLat, maxLng, maxLat] = city.bbox;
+    if (
+      point.lng < minLng ||
+      point.lng > maxLng ||
+      point.lat < minLat ||
+      point.lat > maxLat
+    )
+      continue;
+    if (insideBoundary(point, entry.boundary)) return city.id;
+  }
+  return null;
+}
+
+/**
  * The cities whose boundary (plus the trees' margin) touches a box, for the
  * map's tree layer: a map view on a city line shows both cities' trees.
  */
