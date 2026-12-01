@@ -1,0 +1,520 @@
+import {
+  boxAround,
+  MATCH_RADIUS_M,
+  MAX_PIN_MOVE_M,
+  metresBetween,
+  TREE_CONDITIONS,
+  type ContributionKind,
+  type TreeCondition,
+} from "@shared/schemas/contribution";
+import type { Point } from "@shared/schemas/report";
+import type { Tree } from "@shared/schemas/tree";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import {
+  Button,
+  Field,
+  Input,
+  RadioGroup,
+  Spinner,
+  Textarea,
+} from "../../components";
+import {
+  uploadPhoto,
+  useCreateContribution,
+} from "../../features/contributions/hooks";
+import { TreeCamera, type Shot } from "../../features/contributions/TreeCamera";
+import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
+import { useTrees } from "../../features/routes/hooks";
+import { CheckIcon } from "../../features/verifications/icons";
+import type { UploadedPhoto } from "../../features/verifications/hooks";
+import { SignInPrompt } from "../../features/verifications/SignInPrompt";
+import {
+  fill,
+  formatDistance,
+  formatPercent,
+} from "../../features/walks/format";
+import { ApiRequestError } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
+import { LANG } from "../../lib/config";
+import { t } from "../../lib/i18n";
+import styles from "./ContributePage.module.css";
+
+type Step = "camera" | "place" | "details" | "done";
+
+type Upload =
+  | { state: "uploading"; progress: number }
+  | { state: "done"; photo: UploadedPhoto }
+  | { state: "failed" };
+
+const NEW = "new";
+const PIN = "pin";
+
+/**
+ * "Report a tree": photograph a tree there and then, put the pin where it
+ * stands, say whether it is a tree already in יער עירוני דיגיטלי, and add
+ * what you know. Saved as pending verification (POST /api/contributions);
+ * see docs/08-tree-contributions.markdown.
+ *
+ * Four steps, each can be cancelled: the camera (live only, geotagged at
+ * the shutter), the place (the photo uploads meanwhile, with progress), the
+ * details, and a thank-you.
+ */
+export default function ContributePage() {
+  const navigate = useNavigate();
+  const { user, loading } = useAuth();
+  const create = useCreateContribution();
+
+  const [step, setStep] = useState<Step>("camera");
+  const [shot, setShot] = useState<Shot | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [pin, setPin] = useState<Point | null>(null);
+  const [choice, setChoice] = useState<string | null>(null);
+  const [kind, setKind] = useState<"confirm" | "update">("confirm");
+  const [species, setSpecies] = useState("");
+  const [condition, setCondition] = useState<TreeCondition | null>(null);
+  const [comment, setComment] = useState("");
+  const [upload, setUpload] = useState<Upload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  /** From pressing send until the server answers, upload wait included. */
+  const [sending, setSending] = useState(false);
+
+  const uploading = useRef<{
+    controller: AbortController;
+    done: Promise<UploadedPhoto>;
+  } | null>(null);
+
+  // Stop any upload and free the preview when leaving the screen.
+  useEffect(
+    () => () => {
+      uploading.current?.controller.abort();
+    },
+    [],
+  );
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+
+  function startUpload(file: File) {
+    uploading.current?.controller.abort();
+    const controller = new AbortController();
+    setUpload({ state: "uploading", progress: 0 });
+    const done = uploadPhoto(
+      file,
+      (progress) => setUpload({ state: "uploading", progress }),
+      controller.signal,
+    );
+    uploading.current = { controller, done };
+    done.then(
+      (photo) => {
+        if (!controller.signal.aborted) setUpload({ state: "done", photo });
+      },
+      () => {
+        if (!controller.signal.aborted) setUpload({ state: "failed" });
+      },
+    );
+  }
+
+  function captured(next: Shot) {
+    setShot(next);
+    setPreview(URL.createObjectURL(next.file));
+    setPin(next.photoLocation);
+    setChoice(null);
+    setError(null);
+    setStep("place");
+    startUpload(next.file);
+  }
+
+  function cancel() {
+    uploading.current?.controller.abort();
+    navigate("/", { replace: true });
+  }
+
+  function retake() {
+    uploading.current?.controller.abort();
+    uploading.current = null;
+    setUpload(null);
+    setShot(null);
+    setPreview(null);
+    setStep("camera");
+  }
+
+  // The יע"ד trees near the pin, nearest first.
+  const box = pin ? boxAround(pin, MATCH_RADIUS_M) : null;
+  const trees = useTrees(step === "place" || step === "details" ? box : null);
+  const nearby = useMemo(() => {
+    if (!pin || !trees.data) return [];
+    return trees.data.trees
+      .map((tree) => ({ tree, distance: metresBetween(tree, pin) }))
+      .filter((near) => near.distance <= MATCH_RADIUS_M)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 5);
+  }, [pin, trees.data]);
+  const chosen: Tree | null =
+    nearby.find((near) => near.tree.id === choice)?.tree ?? null;
+  // No trees around: it can only be a new one.
+  const effectiveChoice =
+    choice ?? (trees.isSuccess && nearby.length === 0 ? NEW : null);
+
+  const markers = useMemo<MapMarker[]>(() => {
+    const list: MapMarker[] = nearby.map(({ tree }) => ({
+      id: tree.id,
+      position: [tree.lng, tree.lat],
+      kind: tree.id === choice ? "task" : "tree",
+    }));
+    if (pin)
+      list.push({ id: PIN, position: [pin.lng, pin.lat], kind: "destination" });
+    return list;
+  }, [nearby, pin, choice]);
+
+  const fit = useMemo(
+    (): LngLat[] =>
+      shot ? [[shot.photoLocation.lng, shot.photoLocation.lat]] : [],
+    [shot],
+  );
+
+  function movePin([lng, lat]: LngLat) {
+    if (!shot) return;
+    const point = { lat, lng };
+    if (metresBetween(point, shot.photoLocation) > MAX_PIN_MOVE_M) {
+      setError(t.contribute.place.tooFar);
+      return;
+    }
+    setError(null);
+    setPin(point);
+    setChoice(null);
+  }
+
+  async function send() {
+    if (!shot || !pin || !effectiveChoice || !uploading.current) return;
+    setError(null);
+    setSending(true);
+    let photo: UploadedPhoto;
+    try {
+      photo = await uploading.current.done;
+    } catch {
+      setSending(false);
+      setError(t.contribute.errors.upload);
+      return;
+    }
+    const contributionKind: ContributionKind =
+      effectiveChoice === NEW ? "new" : kind;
+    create.mutate(
+      {
+        kind: contributionKind,
+        tree_id: effectiveChoice === NEW ? null : effectiveChoice,
+        location: pin,
+        photo_path: photo.path,
+        photo_location: shot.photoLocation,
+        photo_accuracy_m: shot.accuracyM,
+        captured_at: shot.capturedAt,
+        species: contributionKind === "confirm" ? null : species,
+        condition,
+        comment,
+      },
+      {
+        onSuccess: () => setStep("done"),
+        onError: (err) => setError(errorMessage(err)),
+        onSettled: () => setSending(false),
+      },
+    );
+  }
+
+  if (!loading && !user) {
+    return (
+      <MapScreen title={t.contribute.title}>
+        <SignInPrompt />
+      </MapScreen>
+    );
+  }
+
+  if (step === "camera") {
+    return <TreeCamera onCapture={captured} onCancel={cancel} />;
+  }
+
+  const photoCard = preview ? (
+    <div className={styles.photoRow}>
+      <img src={preview} alt={t.contribute.photoAlt} className={styles.photo} />
+      <UploadStatus
+        upload={upload}
+        onRetry={() => shot && startUpload(shot.file)}
+      />
+    </div>
+  ) : null;
+
+  const errorLine = error ? (
+    <p role="alert" className={styles.error}>
+      {error}
+    </p>
+  ) : null;
+
+  if (step === "done") {
+    return (
+      <MapScreen
+        title={t.contribute.title}
+        back={false}
+        markers={markers}
+        fit={fit}
+      >
+        <div className={styles.done}>
+          <span className={styles.doneIcon} aria-hidden="true">
+            <CheckIcon size={28} />
+          </span>
+          <h2 className={styles.doneTitle}>{t.contribute.done.title}</h2>
+          <span className={styles.pending}>{t.contribute.done.status}</span>
+          <p className={styles.muted}>{t.contribute.done.body}</p>
+          <Button onClick={() => navigate("/", { replace: true })}>
+            {t.contribute.done.back}
+          </Button>
+        </div>
+      </MapScreen>
+    );
+  }
+
+  if (step === "place") {
+    return (
+      <MapScreen
+        title={t.contribute.title}
+        back={false}
+        expanded
+        markers={markers}
+        fit={fit}
+        onMapClick={movePin}
+        onMarkerClick={(id) => {
+          if (id !== PIN) setChoice(id);
+        }}
+        userLocation={
+          shot ? [shot.photoLocation.lng, shot.photoLocation.lat] : null
+        }
+      >
+        {photoCard}
+        <p className={styles.muted}>{t.contribute.place.hint}</p>
+
+        {trees.isPending ? (
+          <p role="status" className={styles.muted}>
+            <Spinner size="sm" /> {t.contribute.place.searching}
+          </p>
+        ) : nearby.length === 0 ? (
+          <p className={styles.muted}>{t.contribute.place.none}</p>
+        ) : (
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>
+              {t.contribute.place.nearby}
+            </legend>
+            <RadioGroup
+              value={choice ?? ""}
+              onValueChange={(value) => setChoice(String(value))}
+            >
+              {nearby.map(({ tree, distance }) => (
+                <RadioGroup.Option key={tree.id} value={tree.id}>
+                  <span className={styles.option}>
+                    <span>{treeName(tree)}</span>
+                    <span className={styles.muted}>
+                      {fill(t.contribute.place.away, {
+                        distance: formatDistance(Math.round(distance)),
+                      })}
+                    </span>
+                  </span>
+                </RadioGroup.Option>
+              ))}
+              <RadioGroup.Option value={NEW}>
+                {t.contribute.place.newTree}
+              </RadioGroup.Option>
+            </RadioGroup>
+          </fieldset>
+        )}
+
+        {errorLine}
+        <div className={styles.actions}>
+          <Button
+            disabled={!effectiveChoice}
+            onClick={() => {
+              setError(null);
+              setStep("details");
+            }}
+          >
+            {t.contribute.next}
+          </Button>
+          <Button variant="secondary" onClick={retake}>
+            {t.contribute.place.retake}
+          </Button>
+          <Button variant="ghost" onClick={cancel}>
+            {t.contribute.cancel}
+          </Button>
+        </div>
+      </MapScreen>
+    );
+  }
+
+  // Details.
+  const isNew = effectiveChoice === NEW;
+  const askSpecies = isNew || kind === "update";
+  const datasetSpecies = chosen ? treeName(chosen) : null;
+
+  return (
+    <MapScreen
+      title={t.contribute.title}
+      back={false}
+      expanded
+      markers={markers}
+      fit={fit}
+    >
+      {photoCard}
+
+      {chosen ? (
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.legend}>{datasetSpecies}</legend>
+          <RadioGroup
+            value={kind}
+            onValueChange={(value) => setKind(value as "confirm" | "update")}
+          >
+            <RadioGroup.Option value="confirm">
+              {t.contribute.details.confirm}
+            </RadioGroup.Option>
+            <RadioGroup.Option value="update">
+              {t.contribute.details.update}
+            </RadioGroup.Option>
+          </RadioGroup>
+        </fieldset>
+      ) : null}
+
+      {askSpecies ? (
+        <Field
+          label={t.contribute.details.species}
+          description={
+            datasetSpecies
+              ? fill(t.contribute.details.speciesInDataset, {
+                  species: datasetSpecies,
+                })
+              : t.contribute.details.optional
+          }
+        >
+          <Input
+            value={species}
+            maxLength={200}
+            dir="auto"
+            onChange={(event) => setSpecies(event.target.value)}
+          />
+        </Field>
+      ) : null}
+
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>
+          {t.contribute.details.condition}{" "}
+          <span className={styles.muted}>
+            ({t.contribute.details.optional})
+          </span>
+        </legend>
+        <RadioGroup
+          value={condition ?? ""}
+          onValueChange={(value) => setCondition(value as TreeCondition)}
+        >
+          {TREE_CONDITIONS.map((value) => (
+            <RadioGroup.Option key={value} value={value}>
+              {t.contribute.details.conditions[value]}
+            </RadioGroup.Option>
+          ))}
+        </RadioGroup>
+      </fieldset>
+
+      <Field
+        label={t.contribute.details.comment}
+        description={t.contribute.details.optional}
+      >
+        <Textarea
+          value={comment}
+          rows={3}
+          maxLength={1000}
+          dir="auto"
+          onChange={(event) => setComment(event.target.value)}
+        />
+      </Field>
+
+      {create.isPending ? (
+        <p role="status" className={styles.muted}>
+          {t.contribute.progress.saving}
+        </p>
+      ) : null}
+      {errorLine}
+      <div className={styles.actions}>
+        <Button
+          loading={sending}
+          disabled={sending || upload?.state === "failed"}
+          onClick={() => void send()}
+        >
+          {t.contribute.send}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={sending}
+          onClick={() => setStep("place")}
+        >
+          {t.nav.back}
+        </Button>
+        <Button variant="ghost" onClick={cancel}>
+          {t.contribute.cancel}
+        </Button>
+      </div>
+    </MapScreen>
+  );
+}
+
+/** The photo's upload: a progress bar, then nothing, or a retry. */
+function UploadStatus({
+  upload,
+  onRetry,
+}: {
+  upload: Upload | null;
+  onRetry: () => void;
+}) {
+  if (!upload || upload.state === "done") return null;
+  if (upload.state === "failed") {
+    return (
+      <div className={styles.upload}>
+        <p role="alert" className={styles.error}>
+          {t.contribute.errors.upload}
+        </p>
+        <Button size="sm" variant="secondary" onClick={onRetry}>
+          {t.contribute.retry}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.upload}>
+      <progress
+        className={styles.progress}
+        value={upload.progress}
+        max={1}
+        aria-label={t.contribute.progress.label}
+      />
+      <span role="status" className={styles.muted}>
+        {fill(t.contribute.progress.uploading, {
+          percent: formatPercent(upload.progress),
+        })}
+      </span>
+    </div>
+  );
+}
+
+/** The tree's species in the app's language, else its genus. */
+function treeName(tree: Tree) {
+  const name =
+    LANG === "he"
+      ? (tree.species_he ?? tree.species_en)
+      : (tree.species_en ?? tree.species_he);
+  return name ?? tree.genus ?? t.contribute.place.unknownSpecies;
+}
+
+function errorMessage(err: unknown) {
+  if (err instanceof ApiRequestError) {
+    if (err.code === "already_reported")
+      return t.contribute.errors.alreadyReported;
+    if (err.code === "stale_photo") return t.contribute.errors.stale;
+    if (err.code === "unknown_tree") return t.contribute.errors.unknownTree;
+  }
+  return t.contribute.errors.failed;
+}

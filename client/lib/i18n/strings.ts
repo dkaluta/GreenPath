@@ -158,6 +158,71 @@ const he = {
       "לא הצלחנו לאתר את המיקום שלך(ם). אפשר/י/ו גישה למיקום ונסה/י/ו שוב.",
     failed: "הדיווח לא נשלח. נסה/י/ו שוב.",
   },
+  contribute: {
+    button: "דיווח על עץ",
+    title: "דיווח על עץ",
+    cancel: "ביטול",
+    next: "המשך",
+    send: "שליחה",
+    retry: "לנסות שוב",
+    photoAlt: "הצילום שלך(ם)",
+    camera: {
+      title: "צלם/י/ו את העץ",
+      hint: "הכנס/י/ו את כל העץ למסגרת. התמונה נשמרת עם המיקום והשעה.",
+      shutter: "צילום",
+      noCamera:
+        "אין גישה למצלמה. כדי לדווח על עץ צריך לצלם אותו כאן ועכשיו. אפשר/י/ו גישה למצלמה ונסה/י/ו שוב.",
+      locating: "מחכים למיקום מדויק…",
+      accuracy: "המיקום מדויק עד {distance}",
+      locationDenied:
+        "בלי גישה למיקום אי אפשר לדווח על עץ. אפשר/י/ו גישה למיקום ונסה/י/ו שוב.",
+    },
+    place: {
+      hint: "גע/י/ו במפה כדי להזיז את הסיכה למקום שבו העץ עומד.",
+      tooFar: "זה רחוק מדי מהמקום שבו [צילמת|צילמת|צילמתם].",
+      nearby: "זה אחד מהעצים האלה?",
+      searching: "מחפשים עצים במאגר…",
+      none: "אין במאגר עצים ליד הסיכה. העץ יישלח כעץ חדש.",
+      unknownSpecies: "עץ שסוגו לא ידוע",
+      away: "במרחק {distance}",
+      newTree: "לא, זה עץ שלא מופיע במפה",
+      retake: "לצלם שוב",
+    },
+    details: {
+      confirm: "הפרטים נכונים",
+      update: "משהו שונה",
+      species: "סוג העץ",
+      speciesInDataset: "במאגר: {species}",
+      condition: "מצב העץ",
+      conditions: {
+        healthy: "בריא",
+        stressed: "חלש או מתייבש",
+        damaged: "פגוע",
+        dead: "מת",
+      },
+      comment: "הערה",
+      optional: "לא חובה",
+    },
+    progress: {
+      label: "התקדמות ההעלאה",
+      uploading: "מעלים את התמונה… {percent}",
+      saving: "שומרים…",
+    },
+    done: {
+      title: "תודה!",
+      status: "ממתין לאימות",
+      body: "אחרי בדיקה, העץ יעזור לעדכן את יער עירוני דיגיטלי.",
+      back: "חזרה למפה",
+    },
+    errors: {
+      upload: "התמונה לא עלתה. נסה/י/ו שוב.",
+      failed: "הדיווח לא נשלח. נסה/י/ו שוב.",
+      alreadyReported:
+        "[כבר דיווחת|כבר דיווחת|כבר דיווחתם] על העץ הזה, והוא ממתין לאימות.",
+      stale: "הצילום ישן מדי. צלם/י/ו שוב.",
+      unknownTree: "העץ שנבחר לא ליד הסיכה. בחר/י/ו עץ קרוב.",
+    },
+  },
   verify: {
     stop: {
       title: "עץ בדרך",
@@ -676,6 +741,70 @@ const ar: Strings = {
     noLocation:
       "لم نتمكن من تحديد موقعك(م). اسمح/ي/وا بالوصول إلى الموقع وحاول/ي/وا مرة أخرى.",
     failed: "لم يُرسل البلاغ. حاول/ي/وا مرة أخرى.",
+  },
+  contribute: {
+    button: "الإبلاغ عن شجرة",
+    title: "الإبلاغ عن شجرة",
+    cancel: "إلغاء",
+    next: "متابعة",
+    send: "إرسال",
+    retry: "حاول/ي/وا مرة أخرى",
+    photoAlt: "صورتك(م)",
+    camera: {
+      title: "صوّر/ي/وا الشجرة",
+      hint: "ضع/ي/وا الشجرة كلها في الإطار. تُحفظ الصورة مع الموقع والوقت.",
+      shutter: "التقاط",
+      noCamera:
+        "لا وصول إلى الكاميرا. للإبلاغ عن شجرة يجب تصويرها هنا والآن. اسمح/ي/وا بالوصول إلى الكاميرا وحاول/ي/وا مرة أخرى.",
+      locating: "ننتظر موقعًا دقيقًا…",
+      accuracy: "الموقع دقيق حتى {distance}",
+      locationDenied:
+        "لا يمكن الإبلاغ عن شجرة دون الوصول إلى الموقع. اسمح/ي/وا بالوصول إلى الموقع وحاول/ي/وا مرة أخرى.",
+    },
+    place: {
+      hint: "المس/ي/وا الخريطة لنقل الدبوس إلى مكان الشجرة.",
+      tooFar: "هذا بعيد جدًا عن مكان التصوير.",
+      nearby: "هل هي إحدى هذه الأشجار؟",
+      searching: "نبحث عن أشجار في قاعدة البيانات…",
+      none: "لا أشجار في قاعدة البيانات قرب الدبوس. ستُرسل كشجرة جديدة.",
+      unknownSpecies: "شجرة غير معروفة النوع",
+      away: "على بعد {distance}",
+      newTree: "لا، هذه شجرة غير موجودة على الخريطة",
+      retake: "التقاط صورة أخرى",
+    },
+    details: {
+      confirm: "التفاصيل صحيحة",
+      update: "هناك شيء مختلف",
+      species: "نوع الشجرة",
+      speciesInDataset: "في قاعدة البيانات: {species}",
+      condition: "حالة الشجرة",
+      conditions: {
+        healthy: "سليمة",
+        stressed: "ضعيفة أو تجف",
+        damaged: "متضررة",
+        dead: "ميتة",
+      },
+      comment: "ملاحظة",
+      optional: "اختياري",
+    },
+    progress: {
+      label: "تقدّم الرفع",
+      uploading: "نرفع الصورة… {percent}",
+      saving: "نحفظ…",
+    },
+    done: {
+      title: "شكرًا!",
+      status: "بانتظار التحقق",
+      body: "بعد المراجعة، ستساعد الشجرة في تحديث الغابة الحضرية الرقمية.",
+      back: "العودة إلى الخريطة",
+    },
+    errors: {
+      upload: "لم تُرفع الصورة. حاول/ي/وا مرة أخرى.",
+      failed: "لم يُرسل البلاغ. حاول/ي/وا مرة أخرى.",
+      alreadyReported: "سبق الإبلاغ عن هذه الشجرة، وهي بانتظار التحقق.",
+      stale: "الصورة قديمة جدًا. صوّر/ي/وا مرة أخرى.",
+      unknownTree: "الشجرة المختارة ليست قرب الدبوس. اختر/ي/وا شجرة قريبة.",
+    },
   },
   verify: {
     stop: {
@@ -1210,6 +1339,72 @@ const en: Strings = {
     noLocation:
       "We couldn't find your location. Allow location access and try again.",
     failed: "The report wasn't sent. Please try again.",
+  },
+  contribute: {
+    button: "Report a tree",
+    title: "Report a tree",
+    cancel: "Cancel",
+    next: "Continue",
+    send: "Send",
+    retry: "Try again",
+    photoAlt: "Your photo",
+    camera: {
+      title: "Photograph the tree",
+      hint: "Fit the whole tree in the frame. The photo is saved with the place and time.",
+      shutter: "Take photo",
+      noCamera:
+        "No access to the camera. To report a tree, photograph it here and now. Allow camera access and try again.",
+      locating: "Waiting for a precise location…",
+      accuracy: "Location accurate to {distance}",
+      locationDenied:
+        "A tree can't be reported without your location. Allow location access and try again.",
+    },
+    place: {
+      hint: "Tap the map to move the pin to where the tree stands.",
+      tooFar: "That's too far from where you took the photo.",
+      nearby: "Is it one of these trees?",
+      searching: "Looking for trees in the database…",
+      none: "No trees in the database near the pin. It will be sent as a new tree.",
+      unknownSpecies: "Tree of unknown species",
+      away: "{distance} away",
+      newTree: "No, it's a tree that isn't on the map",
+      retake: "Retake photo",
+    },
+    details: {
+      confirm: "The details are right",
+      update: "Something's different",
+      species: "Species",
+      speciesInDataset: "In the database: {species}",
+      condition: "Condition",
+      conditions: {
+        healthy: "Healthy",
+        stressed: "Weak or drying",
+        damaged: "Damaged",
+        dead: "Dead",
+      },
+      comment: "Comment",
+      optional: "Optional",
+    },
+    progress: {
+      label: "Upload progress",
+      uploading: "Uploading the photo… {percent}",
+      saving: "Saving…",
+    },
+    done: {
+      title: "Thank you!",
+      status: "Pending verification",
+      body: "Once reviewed, the tree will help update the Digital Urban Forest.",
+      back: "Back to the map",
+    },
+    errors: {
+      upload: "The photo didn't upload. Please try again.",
+      failed: "The report wasn't sent. Please try again.",
+      alreadyReported:
+        "You already reported this tree. It is waiting for verification.",
+      stale: "The photo is too old. Please take it again.",
+      unknownTree:
+        "The chosen tree isn't near the pin. Choose a tree close to it.",
+    },
   },
   verify: {
     stop: {
