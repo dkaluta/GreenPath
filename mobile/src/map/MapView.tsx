@@ -53,7 +53,6 @@ import {
 import {
   BUILDINGS,
   OVERLAY,
-  LAND_SPECKLES,
   TREES,
   treeShadowPaint,
   treeTilesUrl,
@@ -285,6 +284,20 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           ))}
         </GeoJSONSource>
         <Images images={TREE_IMAGES} />
+        {overlay.patterned.map(({ layer, beforeId }) => (
+          <Layer
+            key={layer.id}
+            {...({
+              ...layer,
+              beforeId,
+              // The tile itself, not its name: the layer then loads it and
+              // sets the pattern once it is in. A named image from <Images>
+              // starts as a blank placeholder, which a background pattern
+              // keeps.
+              paint: { "background-pattern": LandSpeckles },
+            } as LayerProps)}
+          />
+        ))}
         {overlay.toggleable.map(({ filter, layer, beforeId }) => {
           // The trees' shadows fall where the buildings' do, at the same
           // hour, and go with them.
@@ -373,12 +386,11 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
 });
 
 /**
- * The land's speckles and the street trees' crown and notch icons
- * (style.ts, LAND_SPECKLES and TREE_ICONS), drawn by scripts/map-icons.py
+ * The street trees' crown and notch icons (style.ts, TREE_ICONS), drawn
+ * by scripts/map-icons.py
  * into the web's public folder.
  */
 const TREE_IMAGES = {
-  [LAND_SPECKLES]: LandSpeckles,
   "tree-crown-a": { source: TreeCrownA, sdf: true },
   "tree-notch-a": { source: TreeNotchA, sdf: true },
   "tree-crown-b": { source: TreeCrownB, sdf: true },

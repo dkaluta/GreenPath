@@ -70,6 +70,13 @@ export type OverlayLayers = {
   shadows: { layer: LayerSpecification; beforeId: string | undefined }[];
   lines: LayerSpecification[];
   markers: LayerSpecification[];
+  /**
+   * Layers filled with a pattern image (the land's speckles). Native
+   * MapLibre does not draw a background pattern whose image comes after the
+   * style (it keeps <Images>' blank placeholder), so MapView adds them as
+   * <Layer>s that load their image themselves.
+   */
+  patterned: { layer: LayerSpecification; beforeId: string | undefined }[];
   /** Base-map layers a filter shows and hides, in drawing order. */
   toggleable: {
     filter: MapFilter;
@@ -100,11 +107,18 @@ export function splitStyle(
       ([id]) => !OVERLAY_SOURCES.includes(id),
     ),
   );
+  const isPatterned = (layer: LayerSpecification) =>
+    layer.type === "background" &&
+    layer.paint?.["background-pattern"] !== undefined;
   const layers = style.layers.filter(
     (layer) =>
       !OVERLAY_SOURCES.includes(sourceOf(layer) ?? "") &&
-      !FILTER_OF.has(layer.id),
+      !FILTER_OF.has(layer.id) &&
+      !isPatterned(layer),
   );
+  // The base layer that comes next, to draw a taken-out layer under.
+  const beforeOf = (i: number) =>
+    style.layers.slice(i + 1).find((after) => layers.includes(after))?.id;
   const toggleable = style.layers.flatMap((layer, i) => {
     const filter = FILTER_OF.get(layer.id);
     if (!filter) return [];
@@ -123,6 +137,9 @@ export function splitStyle(
           .find((after) => layers.includes(after));
         return [{ layer, beforeId: next?.id }];
       }),
+      patterned: style.layers.flatMap((layer, i) =>
+        isPatterned(layer) ? [{ layer, beforeId: beforeOf(i) }] : [],
+      ),
       lines: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.linesSource,
       ),
