@@ -20,6 +20,7 @@ import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { pointParam } from "@/lib/params";
+import { ALL_FILTERS_ON, type MapFilters } from "@client/features/map/defaults";
 import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
@@ -37,6 +38,8 @@ export default function Home() {
   const sides = sideInsets(insets);
   const map = useRef<MapHandle>(null);
   const location = useLocation();
+  // Parks, fountains and benches, from the map menu; all on to begin with.
+  const [filters, setFilters] = useState<MapFilters>(ALL_FILTERS_ON);
   const { session } = useAuth();
   const collection = useQuery({
     queryKey: ["collection", session?.user.id],
@@ -112,6 +115,7 @@ export default function Home() {
       <MapView
         ref={map}
         showsUser={location.status === "found"}
+        filters={filters}
         padding={{ bottom: sheetHeight }}
       />
       <StatusBarBlur />
@@ -138,6 +142,10 @@ export default function Home() {
         />
         <MapControls
           style={{ position: "absolute", bottom: 14, right: 16 + sides.right }}
+          filters={filters}
+          onToggleFilter={(filter) =>
+            setFilters((now) => ({ ...now, [filter]: !now[filter] }))
+          }
           onLocate={() => {
             if (location.status === "found")
               map.current?.flyTo([location.point.lng, location.point.lat]);

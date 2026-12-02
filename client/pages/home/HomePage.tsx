@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { Popover } from "../../components";
 import { Avatar } from "../../features/collection/Avatar";
 import { useCollection } from "../../features/collection/hooks";
 import { challengeFor, rankFor } from "../../features/collection/progress";
@@ -18,7 +17,7 @@ import {
   type MapFilters,
   type MapHandle,
 } from "../../features/map";
-import { ClockIcon, LayersIcon, LocateIcon } from "../../features/map/icons";
+import { ClockIcon, LocateIcon } from "../../features/map/icons";
 import { useOpenNearby } from "../../features/map/startView";
 import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
@@ -199,27 +198,7 @@ export default function HomePage() {
 
           <Legend className={styles.desktopLegend} />
 
-          <MapControls
-            mapRef={mapRef}
-            onLocate={locate}
-            before={
-              <Popover
-                side="inline-start"
-                title={t.map.filtersLabel}
-                trigger={
-                  <MapButton label={t.map.layers}>
-                    <LayersIcon />
-                  </MapButton>
-                }
-              >
-                <FilterChips
-                  className={styles.chipsColumn}
-                  filters={filters}
-                  onToggle={toggleFilter}
-                />
-              </Popover>
-            }
-          />
+          <MapControls mapRef={mapRef} onLocate={locate} />
         </div>
       </div>
     );

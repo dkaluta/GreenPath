@@ -3,7 +3,12 @@ import {
   FALLBACK_MAP_COLORS,
   type MapColors,
 } from "@client/features/map/colors";
-import { buildMapStyle, OVERLAY } from "@client/features/map/style";
+import type { MapFilter } from "@client/features/map/defaults";
+import {
+  buildMapStyle,
+  OVERLAY,
+  TOGGLEABLE_LAYERS,
+} from "@client/features/map/style";
 import type { Lang } from "@client/lib/i18n/languages";
 
 /*
@@ -16,6 +21,11 @@ import type { Lang } from "@client/lib/i18n/languages";
  * components (<GeoJSONSource> with <Layer>s), so splitStyle takes them out
  * of the base style and hands their layers back, paint and all, for the
  * components to draw.
+ *
+ * The layers the map menu switches on and off (parks, fountains, benches:
+ * TOGGLEABLE_LAYERS, as the web's filter chips) come out too, with the base
+ * layer each goes under, so MapView can draw them as <Layer>s and hide
+ * them without reloading the style.
  */
 
 /**
@@ -49,7 +59,20 @@ const OVERLAY_SOURCES: readonly string[] = [
 export type OverlayLayers = {
   lines: LayerSpecification[];
   markers: LayerSpecification[];
+  /** Base-map layers a filter shows and hides, in drawing order. */
+  toggleable: {
+    filter: MapFilter;
+    layer: LayerSpecification;
+    /** The base layer it is drawn under, to keep the style's order. */
+    beforeId: string | undefined;
+  }[];
 };
+
+const FILTER_OF = new Map<string, MapFilter>(
+  Object.entries(TOGGLEABLE_LAYERS).flatMap(([filter, ids]) =>
+    ids.map((id): [string, MapFilter] => [id, filter as MapFilter]),
+  ),
+);
 
 export function splitStyle(
   scheme: "light" | "dark",
@@ -65,8 +88,18 @@ export function splitStyle(
     ),
   );
   const layers = style.layers.filter(
-    (layer) => !OVERLAY_SOURCES.includes(sourceOf(layer) ?? ""),
+    (layer) =>
+      !OVERLAY_SOURCES.includes(sourceOf(layer) ?? "") &&
+      !FILTER_OF.has(layer.id),
   );
+  const toggleable = style.layers.flatMap((layer, i) => {
+    const filter = FILTER_OF.get(layer.id);
+    if (!filter) return [];
+    const next = style.layers
+      .slice(i + 1)
+      .find((after) => layers.includes(after));
+    return [{ filter, layer, beforeId: next?.id }];
+  });
   return {
     base: { ...style, sources, layers },
     overlay: {
@@ -76,6 +109,7 @@ export function splitStyle(
       markers: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.markersSource,
       ),
+      toggleable,
     },
   };
 }

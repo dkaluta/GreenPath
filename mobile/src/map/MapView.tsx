@@ -19,7 +19,11 @@ import {
 } from "react";
 import { StyleSheet, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { DEFAULT_CENTER, DEFAULT_ZOOM } from "@client/features/map/defaults";
+import {
+  DEFAULT_CENTER,
+  DEFAULT_ZOOM,
+  type MapFilters,
+} from "@client/features/map/defaults";
 import {
   linesToGeoJSON,
   markersToGeoJSON,
@@ -45,6 +49,7 @@ import { splitStyle } from "./style";
  *   padding  room taken by sheets and bars over the map, in points
  *   start    where to open when there is nothing to fit yet (a route's
  *            start); else where the person last was, else Givatayim
+ *   filters  which of parks, fountains and benches to show (all by default)
  *   showsUser  the system location dot (needs location permission)
  */
 
@@ -80,6 +85,7 @@ export type MapViewProps = {
   fit?: LngLat[];
   padding?: MapPadding;
   start?: LngLat;
+  filters?: Partial<MapFilters>;
   showsUser?: boolean;
   /** Follow the person, turning the map with their heading. */
   follow?: boolean;
@@ -102,6 +108,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     fit,
     padding,
     start,
+    filters,
     showsUser = false,
     follow = false,
     onLinePress,
@@ -192,6 +199,19 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           initialViewState={initialView}
           trackUserLocation={follow ? "course" : undefined}
         />
+        {overlay.toggleable.map(({ filter, layer, beforeId }) => (
+          <Layer
+            key={layer.id}
+            {...({
+              ...layer,
+              beforeId,
+              layout: {
+                ...("layout" in layer ? layer.layout : undefined),
+                visibility: filters?.[filter] === false ? "none" : "visible",
+              },
+            } as LayerProps)}
+          />
+        ))}
         <GeoJSONSource
           id={OVERLAY.linesSource}
           data={linesToGeoJSON(lines)}
