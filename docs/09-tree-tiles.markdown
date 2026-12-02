@@ -1,0 +1,84 @@
+# Street trees on the map
+
+The map draws every street tree in the country, about 2.9 million of them, from
+the national יער עירוני דיגיטלי database (ODbL). They come as vector tiles: one
+PMTiles file in R2, served by the Worker.
+
+## What the map shows
+
+- **Zoom 13–15:** a faint green wash where trees are dense (the `density`
+  layer), so the shady neighbourhoods show before the trees do.
+- **From zoom 15:** each tree's crown to scale, in the shaded-street green.
+  Trees from a street survey are darker; trees found only from aerial photos (no
+  species yet) are lighter.
+- **From zoom 17:** a ring at each trunk, like the pins in the Figma home
+  screen: dark for a tree "in the database" (surveyed), faint for one "worth
+  updating" (from the air).
+- **Tap a tree** for its species (Hebrew and Latin), height and crown, and a
+  link to its page in the national database. Not on screens that use taps for
+  something else, such as placing a pin when reporting a tree.
+- The "Trees" filter (web chips, the phone's map menu) hides all of it.
+
+Whether someone has verified a tree in GreenPath is not in the tiles; that lives
+in our database and changes daily.
+
+## The tiles
+
+`npm run country:tree-tiles` (`scripts/country/tree-tiles.ts`) reads the
+national CSV (1.6 GB; see [06-shade-routing](06-shade-routing.markdown) for
+where to get it), keeps one row per tree id (the survey's when a tree is listed
+twice) and only trees inside Israel's box, and writes
+`scripts/country/.cache/tiles/trees.pmtiles`:
+
+| Layer     | Zooms  | Per point                                                      |
+| --------- | ------ | -------------------------------------------------------------- |
+| `trees`   | 15     | `id` (מזעץ), `he`, `la`, `canopy` (m²), `height` (m), `source` |
+| `density` | 13, 14 | `n`, trees in a cell of a 64 × 64 grid in the tile             |
+
+The map overzooms the zoom 15 tiles, so there is no need for 16 and up. The
+December 2026 build: 2,945,496 trees (542,248 surveyed), 5,157 tiles, **40.3
+MB**; half the tiles are under 3 KB gzipped and the largest is 70 KB. It takes
+about 30 seconds and 2 GB of memory.
+
+The script needs no tippecanoe: `scripts/country/mvt.ts` writes the vector tiles
+and `scripts/country/pmtiles-write.ts` the PMTiles file. The format's shared
+parts (tile ids, header, directories) are in `server/lib/tiles/pmtiles.ts`.
+
+## Serving
+
+`GET /api/tiles/trees/{z}/{x}/{y}` (`server/routes/tiles.ts`) reads the file
+from the R2 bucket bound as `TREE_TILES` (`wrangler.jsonc`), key
+`trees.pmtiles`. The Worker keeps the header and directory in memory, so a tile
+is one range read; it pins reads to the file's etag and reads the directory
+again after a new upload. Empty tiles, and a missing bucket, answer 204, so the
+map just has no trees.
+
+Tiles are kept gzipped in the file. The Worker unzips them and the runtime gzips
+them again on the way out: passing the stored bytes through as they are breaks
+in local development (Miniflare cuts them at the zipped length).
+
+## Uploading a new build
+
+The bucket has to exist before the first deploy with this binding.
+
+```bash
+npx wrangler r2 bucket create greenpath-trees
+```
+
+```bash
+npx wrangler r2 object put greenpath-trees/trees.pmtiles --file scripts/country/.cache/tiles/trees.pmtiles --remote
+```
+
+R2 keeps it in the free tier (10 GB stored, 10 million reads a month).
+
+## Local development
+
+`npm run dev` runs the Worker with a local R2. Vite's root is `client/`, so its
+local state is in `client/.wrangler`:
+
+```bash
+npx wrangler r2 object put greenpath-trees/trees.pmtiles --file scripts/country/.cache/tiles/trees.pmtiles --local --persist-to client/.wrangler/state
+```
+
+The phone app asks the API it is pointed at (`EXPO_PUBLIC_API_URL`) for the same
+tiles.

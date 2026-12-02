@@ -22,7 +22,7 @@ import type { Lang } from "@client/lib/i18n/languages";
  * of the base style and hands their layers back, paint and all, for the
  * components to draw.
  *
- * The layers the map menu switches on and off (parks, fountains, benches:
+ * The layers the map menu switches on and off (trees, parks, fountains, benches:
  * TOGGLEABLE_LAYERS, as the web's filter chips) come out too, with the base
  * layer each goes under, so MapView can draw them as <Layer>s and hide
  * them without reloading the style.
@@ -77,8 +77,10 @@ const FILTER_OF = new Map<string, MapFilter>(
 export function splitStyle(
   scheme: "light" | "dark",
   lang: Lang,
+  /** The street trees' tile URL template; without it, no trees. */
+  treeTiles?: string,
 ): { base: StyleSpecification; overlay: OverlayLayers } {
-  const style = buildMapStyle({ colors: MAP_COLORS[scheme], lang });
+  const style = buildMapStyle({ colors: MAP_COLORS[scheme], lang, treeTiles });
   const sourceOf = (layer: LayerSpecification) =>
     "source" in layer ? layer.source : undefined;
 

@@ -14,3 +14,61 @@
 .map :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
   background-color: color-mix(in srgb, var(--color-surface) 85%, transparent);
 }
+
+/* A tapped street tree: what it is, and its page in the national database. */
+.treePopup :global(.maplibregl-popup-content) {
+  padding: var(--space-3) var(--space-4);
+  padding-inline-end: var(--space-8);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-body);
+  color: var(--color-text);
+}
+
+.treePopup :global(.maplibregl-popup-tip) {
+  display: none;
+}
+
+.treePopup :global(.maplibregl-popup-close-button) {
+  inset-inline-end: var(--space-1);
+  inset-inline-start: auto;
+  inset-block-start: var(--space-1);
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+}
+
+.treeCard {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.treeCard p {
+  margin: 0;
+}
+
+.treeTitle {
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.treeLatin {
+  font-style: italic;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.treeFacts {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.treeLink {
+  margin-block-start: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

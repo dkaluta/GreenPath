@@ -38,7 +38,8 @@ export default function Home() {
   const sides = sideInsets(insets);
   const map = useRef<MapHandle>(null);
   const location = useLocation();
-  // Parks, fountains and benches, from the map menu; all on to begin with.
+  // Trees, parks, fountains and benches, from the map menu; all on to begin
+  // with.
   const [filters, setFilters] = useState<MapFilters>(ALL_FILTERS_ON);
   const { session } = useAuth();
   const collection = useQuery({

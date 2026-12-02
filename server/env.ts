@@ -35,6 +35,12 @@ export type Bindings = {
    * with ai_status "skipped". See docs/08-tree-contributions.markdown.
    */
   ANTHROPIC_API_KEY?: string;
+  /**
+   * The map's street trees as one PMTiles file (key trees.pmtiles), served
+   * by server/routes/tiles.ts. Optional: without it the map has no trees.
+   * See docs/09-tree-tiles.markdown.
+   */
+  TREE_TILES?: R2Bucket;
   /** The built web app (wrangler.jsonc "assets"), for pages the Worker edits. */
   ASSETS?: Fetcher;
 };
