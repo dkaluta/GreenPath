@@ -4,6 +4,7 @@ import {
   type MapColors,
 } from "@client/features/map/colors";
 import type { MapFilter } from "@client/features/map/defaults";
+import { OVERLAY_SOURCES as OVERLAY_LIST } from "@client/features/map/overlayStyle";
 import {
   buildMapStyle,
   OVERLAY,
@@ -47,18 +48,20 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
     "label-park": "#a9d3a9",
     location: "#f1f58d",
     poi: "#a9d3a9",
+    badge: "#91a890",
+    "badge-stamp": "#d1e5d1",
   },
 };
 
-const OVERLAY_SOURCES: readonly string[] = [
-  OVERLAY.linesSource,
-  OVERLAY.markersSource,
-  OVERLAY.userSource,
-];
+const OVERLAY_SOURCES: readonly string[] = OVERLAY_LIST;
 
 export type OverlayLayers = {
   lines: LayerSpecification[];
   markers: LayerSpecification[];
+  /** The trees to verify (OVERLAY.verify). */
+  verify: LayerSpecification[];
+  /** Our location dot and its halo, where a screen draws its own. */
+  user: LayerSpecification[];
   /** Base-map layers a filter shows and hides, in drawing order. */
   toggleable: {
     filter: MapFilter;
@@ -110,6 +113,12 @@ export function splitStyle(
       ),
       markers: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.markersSource,
+      ),
+      verify: style.layers.filter(
+        (layer) => sourceOf(layer) === OVERLAY.verifySource,
+      ),
+      user: style.layers.filter(
+        (layer) => sourceOf(layer) === OVERLAY.userSource,
       ),
       toggleable,
     },

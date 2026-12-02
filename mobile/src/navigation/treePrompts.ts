@@ -195,8 +195,12 @@ export function promptStands(
   return !corners.some((corner) => Math.abs(corner - along) < rules.cornerM);
 }
 
-/** Map tiles: GET /api/trees answers boxes up to 0.02° a side. */
-export const TILE_DEG = 0.015;
+/**
+ * Map tiles: GET /api/trees answers boxes up to 0.02° a side, but stops at
+ * 2000 trees, which a city-centre box that size passes; the web's tiles
+ * for the trees to verify are this size too (VERIFY_TILE_DEG).
+ */
+export const TILE_DEG = 0.005;
 
 /**
  * The tiles, as minLng,minLat,maxLng,maxLat boxes, that cover the line and

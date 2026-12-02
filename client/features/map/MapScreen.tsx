@@ -17,6 +17,7 @@ import { ProfileIcon } from "./icons";
 import { MapView, type MapHandle } from "./MapView";
 import { useOpenNearby } from "./startView";
 import type { LngLat, MapLine, MapMarker } from "./overlays";
+import type { VerifyLayer } from "./verifyLayer";
 import styles from "./MapScreen.module.css";
 
 export type MapScreenProps = {
@@ -52,6 +53,10 @@ export type MapScreenProps = {
    * they press "my location"); a screen that follows them passes its own.
    */
   userLocation?: LngLat | null;
+  /** Beside the location dot: how far is left on a walk. */
+  userLabel?: string | null;
+  /** Trees waiting to be verified: see MapView. */
+  verify?: VerifyLayer;
   /** The map keeps this point in view, moving whenever it changes. */
   follow?: LngLat | null;
   /**
@@ -94,6 +99,8 @@ export function MapScreen({
   onMarkerClick,
   onMapClick,
   userLocation,
+  userLabel,
+  verify,
   follow,
   banner,
   mapRef: outerMapRef,
@@ -174,6 +181,8 @@ export function MapScreen({
       onMarkerClick={onMarkerClick}
       onMapClick={onMapClick}
       userLocation={userLocation === undefined ? position : userLocation}
+      userLabel={userLabel}
+      verify={verify}
       attribution={isDesktop ? "end" : "start"}
       insets={
         isDesktop

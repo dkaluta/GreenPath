@@ -16,7 +16,11 @@ import {
   formatStep,
 } from "../../features/routes/format";
 import { useRoutes } from "../../features/routes/hooks";
-import { routeLines } from "../../features/routes/lines";
+import { tilesAlongLine } from "../../features/map/treesToVerify";
+import {
+  stopTreeFrom,
+  useTreesToVerify,
+} from "../../features/map/useTreesToVerify";
 import {
   readNavigationState,
   rerouteRequest,
@@ -68,6 +72,11 @@ export default function NavigatePage() {
   return <Navigation key={location.key} state={state} />;
 }
 
+/** Trees this close to the route, in metres, are on the way. */
+const TREE_NEAR_ROUTE_M = 15;
+/** A tree this close ahead, in metres, is being passed: not the next one. */
+const PASSED_M = 5;
+
 /** Vibrate once this close to a turn. */
 const BUZZ_M = 20;
 
@@ -117,30 +126,77 @@ function Navigation({ state }: { state: NavigationState }) {
     [route, line, snap],
   );
 
+  // What is left is yellow, what is walked dotted (Figma 723:5958).
   const lines = useMemo<MapLine[]>(() => {
-    if (!snap || !ahead) return routeLines([route], route);
+    if (!snap || !ahead)
+      return [
+        { id: "route", coordinates: route.geometry.coordinates, kind: "route" },
+      ];
     return [
+      { id: "walked", coordinates: walkedPart(line, snap), kind: "walked" },
       {
-        id: "walked",
-        coordinates: walkedPart(line, snap),
-        kind: "plain",
-        dimmed: true,
+        id: "route",
+        coordinates: ahead.route.geometry.coordinates,
+        kind: "route",
       },
-      ...routeLines([ahead.route], ahead.route),
     ];
   }, [route, line, snap, ahead]);
-  const markers = useMemo<MapMarker[]>(
-    () =>
-      route.kind === "loop"
-        ? []
-        : [
-            {
-              id: "destination",
-              position: route.geometry.coordinates.at(-1)!,
-              kind: "destination",
-            },
-          ],
+  const markers = useMemo<MapMarker[]>(() => {
+    const coords = route.geometry.coordinates;
+    const start: MapMarker = {
+      id: "start",
+      position: coords[0],
+      kind: "start",
+    };
+    return route.kind === "loop"
+      ? [start]
+      : [
+          start,
+          { id: "destination", position: coords.at(-1)!, kind: "destination" },
+        ];
+  }, [route]);
+
+  // The trees to verify on the way, the next one ahead large and yellow.
+  const tiles = useMemo(
+    () => tilesAlongLine(route.geometry.coordinates),
     [route],
+  );
+  const toVerify = useTreesToVerify(tiles);
+  const onRoute = useMemo(
+    () =>
+      toVerify.trees
+        .map((tree) => ({ tree, snap: snapToLine(line, tree.position) }))
+        .filter(({ snap }) => snap.distance <= TREE_NEAR_ROUTE_M),
+    [toVerify, line],
+  );
+  const along = snap?.along ?? 0;
+  const nextTree = useMemo(
+    () =>
+      onRoute
+        // Ahead of the walker: the one they are passing is no longer next.
+        .filter(({ snap }) => snap.along > along + PASSED_M)
+        .sort((a, b) => a.snap.along - b.snap.along)[0] ?? null,
+    [onRoute, along],
+  );
+  const verify = useMemo(
+    () => ({
+      trees: onRoute.map(({ tree }) => tree),
+      next: nextTree?.tree.id ?? null,
+      onSelect: (tree: { id: string }) => {
+        const record = toVerify.byId.get(tree.id);
+        const at = onRoute.find((t) => t.tree.id === tree.id);
+        if (!record || !at) return;
+        navigate("/navigate/stop", {
+          state: {
+            tree: stopTreeFrom(record, {
+              side: "ahead",
+              metres: Math.abs(at.snap.along - along),
+            }),
+          },
+        });
+      },
+    }),
+    [onRoute, nextTree, toVerify, navigate, along],
   );
   const fit = useMemo<LngLat[]>(() => route.geometry.coordinates, [route]);
 
@@ -211,6 +267,15 @@ function Navigation({ state }: { state: NavigationState }) {
       markers={markers}
       fit={fit}
       userLocation={here.position}
+      userLabel={
+        progress.arrived
+          ? null
+          : t.screens.navigate.left.replace(
+              "{distance}",
+              formatDistance(ahead?.length ?? line.total),
+            )
+      }
+      verify={verify}
       follow={here.position}
       banner={banner}
     >

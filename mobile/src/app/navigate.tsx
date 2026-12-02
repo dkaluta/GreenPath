@@ -1,6 +1,6 @@
 import type { Route, RouteRequest } from "@shared/schemas/route";
 import { directions, type Step } from "@client/features/routes/directions";
-import { routeLines } from "@client/features/routes/lines";
+import { verifyTreeFrom } from "@client/features/map/treesToVerify";
 import { rerouteRequest } from "@client/features/routes/navigation";
 import {
   measureLine,
@@ -56,6 +56,9 @@ import { colors } from "@/theme/colors";
  * planned from somewhere else is swapped, on the first fix, for a route
  * from here to the same place (or a loop of the same length).
  */
+/** A tree this close ahead, in metres, is being passed: not the next one. */
+const PASSED_M = 5;
+
 export default function NavigateScreen() {
   const [state, setState] = useState<WalkState | null>(takeHandOff);
   const [generation, setGeneration] = useState(0);
@@ -140,31 +143,35 @@ function Navigation({
     [route, line, snap],
   );
 
+  // What is left is yellow, what is walked dotted (Figma 723:5958).
   const lines = useMemo<MapLine[]>(() => {
-    if (!snap || !ahead) return routeLines([route], route);
+    if (!snap || !ahead)
+      return [
+        { id: "route", coordinates: route.geometry.coordinates, kind: "route" },
+      ];
     return [
+      { id: "walked", coordinates: walkedPart(line, snap), kind: "walked" },
       {
-        id: "walked",
-        coordinates: walkedPart(line, snap),
-        kind: "plain",
-        dimmed: true,
+        id: "route",
+        coordinates: ahead.route.geometry.coordinates,
+        kind: "route",
       },
-      ...routeLines([ahead.route], ahead.route),
     ];
   }, [route, line, snap, ahead]);
-  const markers = useMemo<MapMarker[]>(
-    () =>
-      route.kind === "loop"
-        ? []
-        : [
-            {
-              id: "destination",
-              position: route.geometry.coordinates.at(-1)!,
-              kind: "destination",
-            },
-          ],
-    [route],
-  );
+  const markers = useMemo<MapMarker[]>(() => {
+    const coords = route.geometry.coordinates;
+    const start: MapMarker = {
+      id: "start",
+      position: coords[0],
+      kind: "start",
+    };
+    return route.kind === "loop"
+      ? [start]
+      : [
+          start,
+          { id: "destination", position: coords.at(-1)!, kind: "destination" },
+        ];
+  }, [route]);
 
   useBuzzAtTurns(progress.current, step, progress.toStep, progress.arrived);
 
@@ -227,6 +234,31 @@ function Navigation({
     discovery: state.discovery ?? false,
   });
   const prompt = trees.prompt;
+  // The trees to verify on the way: a stamp each, the next one ahead (the
+  // one prompted for, else the first not yet passed) large and yellow.
+  const walkedTo = snap?.along ?? 0;
+  const onRoute = useMemo(
+    () =>
+      trees.trees.flatMap((t) => {
+        const tree = verifyTreeFrom(t.tree);
+        return tree ? [{ tree, along: t.along }] : [];
+      }),
+    [trees.trees],
+  );
+  const nextTree =
+    prompt?.tree.tree.id ??
+    onRoute.find((t) => t.along > walkedTo + PASSED_M)?.tree.id ??
+    null;
+  const verify = useMemo(
+    () => ({
+      trees: onRoute.map((t) => t.tree),
+      next: nextTree,
+      onSelect: (tree: { id: string }) => photograph(tree.id),
+    }),
+    // photograph is made anew each render; it only reads `trees.dismiss`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [onRoute, nextTree],
+  );
   const promptDetail = prompt
     ? fill(t.verify.side[prompt.tree.side], {
         distance: words.formatDistance(Math.round(prompt.distance)),
@@ -273,7 +305,15 @@ function Navigation({
         lines={lines}
         markers={markers}
         fit={route.geometry.coordinates}
-        showsUser
+        user={here.status === "found" ? [here.point.lng, here.point.lat] : null}
+        userLabel={
+          here.status === "found" && !progress.arrived
+            ? fill(t.screens.navigate.left, {
+                distance: words.formatDistance(remaining),
+              })
+            : null
+        }
+        verify={verify}
         follow={here.status === "found"}
         padding={{
           top: insets.top + 130,

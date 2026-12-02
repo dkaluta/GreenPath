@@ -40,6 +40,12 @@ import {
 } from "./style";
 import { pickTapped, tappableLayers, type Tapped } from "./tapped";
 import { describeTree, type MapTree } from "./trees";
+import { addMarkerImages } from "./mapImages";
+import {
+  attachUserLabel,
+  attachVerifyLayer,
+  type VerifyLayer,
+} from "./verifyLayer";
 import styles from "./MapView.module.css";
 
 // MapLibre finds its worker next to its own file, which Vite moves when it
@@ -87,8 +93,15 @@ export type MapViewProps = {
   /** Lines drawn over the streets, such as the stretches of a route. */
   lines?: readonly MapLine[];
   markers?: readonly MapMarker[];
-  /** The blue dot, here in --map-location. Leave out to hide it. */
+  /** The location dot with its halo. Leave out to hide it. */
   userLocation?: LngLat | null;
+  /** Beside the dot, on a walk: how far is left ("עוד 820 מ׳"). */
+  userLabel?: string | null;
+  /**
+   * Trees waiting to be verified: pills and badges far out, the route's
+   * trees on a walk (see verifyLayer.ts and treesToVerify.ts).
+   */
+  verify?: VerifyLayer;
   /** Layers to show. Missing keys count as on. */
   filters?: Partial<MapFilters>;
   /** Space taken by floating panels, so fitTo() and flyTo() avoid them. */
@@ -134,6 +147,8 @@ export function MapView({
   lines = NO_LINES,
   markers = NO_MARKERS,
   userLocation = null,
+  userLabel = null,
+  verify,
   filters,
   insets,
   attribution = "start",
@@ -147,6 +162,8 @@ export function MapView({
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const verifyRef = useRef<ReturnType<typeof attachVerifyLayer> | null>(null);
+  const labelRef = useRef<ReturnType<typeof attachUserLabel> | null>(null);
 
   // The latest props, for event handlers and for redrawing after a style
   // change. Refs, so the map is not rebuilt whenever a parent re-renders.
@@ -154,6 +171,8 @@ export function MapView({
     lines,
     markers,
     userLocation,
+    userLabel,
+    verify,
     filters,
     insets,
     onMarkerClick,
@@ -167,6 +186,8 @@ export function MapView({
       lines,
       markers,
       userLocation,
+      userLabel,
+      verify,
       filters,
       insets,
       onMarkerClick,
@@ -209,7 +230,30 @@ export function MapView({
     mapRef.current = map;
     const detachGestures = attachDesktopGestures(map);
 
-    const redraw = () => syncOverlays(map, latest.current);
+    // The trees to verify, and the distance beside the dot.
+    let colors = readMapColors();
+    const verifyLayer = attachVerifyLayer(map, () => ({
+      verify: latest.current.verify,
+      colors,
+      visible: latest.current.filters?.trees !== false,
+      padding: toPadding(latest.current.insets),
+    }));
+    const placeUserLabel = attachUserLabel(map);
+    verifyRef.current = verifyLayer;
+    labelRef.current = placeUserLabel;
+
+    const redraw = () => {
+      syncOverlays(map, latest.current);
+      verifyLayer.update();
+      placeUserLabel(latest.current.userLocation, latest.current.userLabel);
+      // The badges, pills and pin; symbols waiting for them show once in.
+      void addMarkerImages(map, colors).then(() => {
+        if (map.isStyleLoaded()) {
+          syncOverlays(map, latest.current);
+          verifyLayer.update();
+        }
+      });
+    };
     map.on("load", redraw);
     // The credit starts as the small (i) button, not spread over the controls.
     map.once("load", () => {
@@ -231,6 +275,7 @@ export function MapView({
       });
     };
     clickable(OVERLAY.markers, "onMarkerClick");
+    clickable(OVERLAY.destination, "onMarkerClick");
     clickable(OVERLAY.lines, "onLineClick");
 
     // A tap on a street tree, drinking fountain or bench says what it is,
@@ -245,7 +290,8 @@ export function MapView({
       className: styles.treePopup,
       offset: 8,
     });
-    const visible = (ids: string[]) => ids.filter((id) => map.getLayer(id));
+    const visible = (ids: readonly string[]) =>
+      ids.filter((id) => map.getLayer(id));
     const showCard = (tapped: Tapped) => {
       const position =
         tapped.type === "tree" ? tapped.tree.position : tapped.amenity.position;
@@ -273,7 +319,7 @@ export function MapView({
     }
 
     map.on("click", (event) => {
-      const overlays = visible([OVERLAY.markers, OVERLAY.lines]);
+      const overlays = visible(OVERLAY_HITS);
       const onOverlay =
         overlays.length > 0 &&
         map.queryRenderedFeatures(event.point, { layers: overlays }).length > 0;
@@ -301,6 +347,11 @@ export function MapView({
       if (tapped) showCard(tapped);
     });
 
+    // Where the map opened counts as the first move.
+    map.once("load", () => {
+      const c = map.getCenter();
+      latest.current.onMoveEnd?.([c.lng, c.lat], map.getZoom());
+    });
     map.on("moveend", () => {
       const c = map.getCenter();
       rememberView({ center: [c.lng, c.lat], zoom: map.getZoom() });
@@ -314,6 +365,7 @@ export function MapView({
     const stopFollowingTheme = subscribeTheme(() => {
       if (currentTheme() === theme) return;
       theme = currentTheme();
+      colors = readMapColors();
       map.setStyle(liveStyle(), {
         diff: true,
       });
@@ -321,6 +373,10 @@ export function MapView({
     });
 
     return () => {
+      verifyLayer.detach();
+      placeUserLabel(null, null);
+      verifyRef.current = null;
+      labelRef.current = null;
       detachGestures();
       stopFollowingTheme();
       map.remove();
@@ -333,8 +389,16 @@ export function MapView({
   // Redraw our data when it changes.
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.isStyleLoaded()) syncOverlays(map, latest.current);
+    if (map?.getSource(OVERLAY.linesSource)) syncOverlays(map, latest.current);
   }, [lines, markers, userLocation, filters]);
+  // Not gated on isStyleLoaded(), which is false while tiles load (all the
+  // time when following a walker): the source is there once the style is.
+  useEffect(() => {
+    verifyRef.current?.update();
+  }, [verify, filters]);
+  useEffect(() => {
+    labelRef.current?.(userLocation, userLabel);
+  }, [userLocation, userLabel]);
 
   // Move when the centre or zoom props change (by value, not identity).
   const [lng, lat] = center ?? [];
@@ -397,6 +461,14 @@ export function MapView({
   );
 }
 
+/** Taps on these are the screen's, not a tap on the map or a street tree. */
+const OVERLAY_HITS: string[] = [
+  OVERLAY.markers,
+  OVERLAY.destination,
+  OVERLAY.lines,
+  OVERLAY.verify,
+];
+
 const NO_LINES: readonly MapLine[] = [];
 const NO_MARKERS: readonly MapMarker[] = [];
 
@@ -422,6 +494,7 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   };
   show(OVERLAY.lines, on("shade"));
   show(OVERLAY.linesCasing, on("shade"));
+  show(OVERLAY.walkedDots, on("shade"));
   for (const [filter, layers] of Object.entries(TOGGLEABLE_LAYERS)) {
     for (const layer of layers) show(layer, on(filter as MapFilter));
   }
@@ -555,9 +628,10 @@ async function printSnapshot(
   document.body.append(container);
   const bounds = new maplibregl.LngLatBounds(fit[0], fit[0]);
   for (const point of fit) bounds.extend(point);
+  const lightColors = readLightMapColors();
   const map = new maplibregl.Map({
     container,
-    style: buildMapStyle({ colors: readLightMapColors(), lang: LANG }),
+    style: buildMapStyle({ colors: lightColors, lang: LANG }),
     bounds,
     fitBoundsOptions: { padding: 32, maxZoom: 17 },
     attributionControl: false,
@@ -569,7 +643,8 @@ async function printSnapshot(
   try {
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("timeout")), 15_000);
-      map.once("load", () => {
+      map.once("load", async () => {
+        await addMarkerImages(map, lightColors);
         syncOverlays(map, overlays);
         map.once("idle", () => {
           clearTimeout(timer);
