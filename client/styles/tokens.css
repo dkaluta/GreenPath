@@ -39,18 +39,24 @@
   --color-sun: #f1f58d; /* the yellow blob behind headings */
 
   /* === COLOUR - the map ================================================ */
-  /* Apple Maps-like, in our palette. The map style reads these, so the map
-     and the UI never drift apart. Dark values are in the block at the end. */
-  --map-land: #f3f0e8;
-  --map-park: var(--color-leaf);
+  /* The final map design in Figma ("מפה · גרסאות סופיות · בהירה"): the
+     city's blocks are green, the streets white, the street trees dark crowns
+     with their shade beside them. The map style reads these, so the map and
+     the UI never drift apart. Dark values are in the block at the end. */
+  --map-land: #afcbaf; /* the city blocks between the streets */
+  --map-park: #9fc29e; /* parks, gardens, woods */
+  --map-park-edge: #80af80; /* a park's outline */
   --map-water: var(--color-sky);
-  --map-building: #e7e2d7;
-  --map-street: #ffffff;
-  --map-street-casing: #e2ddd2;
+  --map-building: #bdd5bc;
+  --map-street: #f5f5f5;
+  --map-street-casing: #e2ddd2; /* under the route line */
+  --map-tree: #76956e; /* a street tree's crown */
+  --map-tree-shadow: #93b892; /* the shade a crown casts, beside it */
   --map-shade: var(--color-leaf); /* the shaded-street line on top of streets */
   --map-sun: #d9a441; /* a sunny stretch of a route: darker than --color-sun, to show on land */
   --map-label: var(--color-text);
   --map-label-park: #3f6b47; /* park and water names: green text reads on the pale fills */
+  --map-label-halo: #f5f5f5; /* the outline that keeps labels readable */
   --map-location: var(--color-accent);
   --map-poi: #3f6b47; /* fountains and benches */
   /* client/features/map/colors.ts reads every --map-* token above at runtime
@@ -198,15 +204,20 @@
   --shadow-float: 0 2px 10px rgb(0 0 0 / 0.45);
   --shadow-lg: 0 4px 8px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.5);
 
-  /* The map's dark version. */
-  --map-land: #2e3a3a;
-  --map-park: #2f5a45;
+  /* The map's dark version: the dark variant next to the final designs in
+     Figma (736:297), with light labels so they stay readable. */
+  --map-land: #3f4f3f;
+  --map-park: #4e654d;
+  --map-park-edge: #9fc69f;
   --map-water: #24406b;
-  --map-building: #354443;
-  --map-street: #4a5a5e;
+  --map-building: #677e66;
+  --map-street: #91a890;
   --map-street-casing: #263030;
+  --map-tree: #bed9b7;
+  --map-tree-shadow: #98b097;
   --map-label: #f5f5f5;
-  --map-label-park: #a9d3a9;
+  --map-label-park: #d1e5d1;
+  --map-label-halo: #3f4f3f;
   --map-location: #f1f58d;
   --map-poi: #a9d3a9;
 }

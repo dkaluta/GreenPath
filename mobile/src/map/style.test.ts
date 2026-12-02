@@ -41,7 +41,7 @@ describe("splitStyle", () => {
       overlay.toggleable
         .filter((t) => t.filter === "trees")
         .map((t) => t.layer.id),
-    ).toEqual(["trees-density", "trees-canopy", "trees-trunk"]);
+    ).toEqual(["trees-density", "trees-shadow", "trees-canopy", "trees-trunk"]);
   });
 
   it("paints the dark land colour in dark mode", () => {
@@ -49,7 +49,7 @@ describe("splitStyle", () => {
       (l) => l.type === "background",
     );
     expect(land && "paint" in land ? land.paint : null).toMatchObject({
-      "background-color": "#2e3a3a",
+      "background-color": "#3f4f3f",
     });
   });
 });

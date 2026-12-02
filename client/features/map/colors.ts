@@ -8,14 +8,18 @@
 export const MAP_COLOR_TOKENS = [
   "land",
   "park",
+  "park-edge",
   "water",
   "building",
   "street",
   "street-casing",
+  "tree",
+  "tree-shadow",
   "shade",
   "sun",
   "label",
   "label-park",
+  "label-halo",
   "location",
   "poi",
 ] as const;
@@ -28,16 +32,20 @@ export type MapColors = Record<MapColorToken, string>;
  * stylesheet. They match the light values in tokens.css.
  */
 export const FALLBACK_MAP_COLORS: MapColors = {
-  land: "#f3f0e8",
-  park: "#80af80",
+  land: "#afcbaf",
+  park: "#9fc29e",
+  "park-edge": "#80af80",
   water: "#d9e7ff",
-  building: "#e7e2d7",
-  street: "#ffffff",
+  building: "#bdd5bc",
+  street: "#f5f5f5",
   "street-casing": "#e2ddd2",
+  tree: "#76956e",
+  "tree-shadow": "#93b892",
   shade: "#80af80",
   sun: "#d9a441",
   label: "#584533",
   "label-park": "#3f6b47",
+  "label-halo": "#f5f5f5",
   location: "#584533",
   poi: "#3f6b47",
 };

@@ -7,7 +7,10 @@ import type { Lang } from "../../lib/i18n/languages";
 import type { MapColors } from "./colors";
 
 /**
- * The GreenPath map style: calm, like Apple Maps, in our palette.
+ * The GreenPath map style, as the final designs in Figma draw it ("מפה ·
+ * גרסאות סופיות · בהירה" on the שפה גרפית page): green city blocks, white
+ * streets with no casing, pale buildings, and the street trees as dark
+ * crowns with their shade beside them.
  *
  * Built in code rather than kept as a JSON file so every colour comes from
  * the --map-* tokens (see colors.ts) and every label is in the app's
@@ -34,6 +37,7 @@ export const ATTRIBUTION =
 export const TREES = {
   source: "trees",
   density: "trees-density",
+  shadow: "trees-shadow",
   canopy: "trees-canopy",
   trunk: "trees-trunk",
 } as const;
@@ -74,7 +78,7 @@ export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
   fountains: ["poi-fountain"],
   benches: ["poi-bench"],
-  trees: [TREES.density, TREES.canopy, TREES.trunk],
+  trees: [TREES.density, TREES.shadow, TREES.canopy, TREES.trunk],
 } as const;
 
 /**
@@ -120,17 +124,48 @@ function roadClass(...classes: string[]): ExpressionSpecification {
   ];
 }
 
-/** Road widths by class, at zoom 12 and zoom 18. */
-const ROADS: { id: string; classes: string[]; widths: [number, number] }[] = [
-  { id: "path", classes: ["path", "pedestrian"], widths: [0.5, 4] },
-  { id: "minor", classes: ["minor", "service", "track"], widths: [0.5, 12] },
+/**
+ * The zoom the Figma frames are drawn at: frame 1 ("ניווט · מלא") shows
+ * Givatayim at about this zoom, and frame 5 ("קרוב") 1.26 zooms closer.
+ * The streets are drawn wider than life, as the frames have them.
+ */
+const DESIGN_ZOOM = 15;
+
+/**
+ * A width that is `width` px at DESIGN_ZOOM and keeps to scale as the map
+ * zooms in, as the Figma frames do (frame 5 has every width 2.4 times frame
+ * 1's). Zoomed out it thins more slowly, down to `least` px at zoom 11.
+ */
+function toScale(width: number, least = 0.5): ExpressionSpecification {
+  return [
+    "interpolate",
+    ["exponential", 2],
+    ["zoom"],
+    11,
+    least,
+    13,
+    Math.max(least, width / 2.5),
+    DESIGN_ZOOM,
+    width,
+    20,
+    width * 2 ** (20 - DESIGN_ZOOM),
+  ];
+}
+
+/**
+ * The streets, by the Figma's four widths (at DESIGN_ZOOM): main roads,
+ * residential streets, service lanes and footpaths. All the same white,
+ * with no casing.
+ */
+const ROADS: { id: string; classes: string[]; width: number }[] = [
+  { id: "path", classes: ["path", "pedestrian"], width: 1.6 },
+  { id: "service", classes: ["service", "track"], width: 2.2 },
+  { id: "minor", classes: ["minor", "tertiary"], width: 4.6 },
   {
-    id: "secondary",
-    classes: ["secondary", "tertiary"],
-    widths: [1.5, 18],
+    id: "main",
+    classes: ["secondary", "primary", "trunk", "motorway"],
+    width: 7.5,
   },
-  { id: "primary", classes: ["primary", "trunk"], widths: [2, 22] },
-  { id: "motorway", classes: ["motorway"], widths: [2.5, 24] },
 ];
 
 export type BuildStyleOptions = {
@@ -149,25 +184,7 @@ export function buildMapStyle({
   treeTiles,
 }: BuildStyleOptions): StyleSpecification {
   const name = nameExpression(lang);
-  const halo = colors.land;
-
-  const roadCasings: LayerSpecification[] = ROADS.filter(
-    (road) => road.id !== "path",
-  ).map((road) => ({
-    id: `road-${road.id}-casing`,
-    type: "line",
-    source: "openmaptiles",
-    "source-layer": "transportation",
-    filter: roadClass(...road.classes),
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": colors["street-casing"],
-      "line-width": widthByZoom(
-        [12, road.widths[0] + 1],
-        [18, road.widths[1] + 3],
-      ),
-    },
-  }));
+  const halo = colors["label-halo"];
 
   const roads: LayerSpecification[] = ROADS.map((road) => ({
     id: `road-${road.id}`,
@@ -175,14 +192,12 @@ export function buildMapStyle({
     source: "openmaptiles",
     "source-layer": "transportation",
     filter: roadClass(...road.classes),
-    minzoom: road.id === "path" ? 14 : 0,
+    minzoom: road.id === "path" || road.id === "service" ? 14 : 0,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": colors.street,
-      "line-width": widthByZoom([12, road.widths[0]], [18, road.widths[1]]),
-      ...(road.id === "path"
-        ? { "line-dasharray": [2, 1], "line-opacity": 0.9 }
-        : {}),
+      "line-width": toScale(road.width, road.id === "main" ? 1 : 0.5),
+      ...(road.id === "path" ? { "line-dasharray": [2, 1.2] } : {}),
     },
   }));
 
@@ -218,14 +233,15 @@ export function buildMapStyle({
         paint: { "background-color": colors.land },
       },
 
-      // Green: parks, grass and woods. Calm fills, no outlines.
+      // Green: parks, grass and woods, a step darker than the green
+      // blocks around them.
       {
         id: "landcover-green",
         type: "fill",
         source: "openmaptiles",
         "source-layer": "landcover",
         filter: ["match", ["get", "class"], ["grass", "wood"], true, false],
-        paint: { "fill-color": colors.park, "fill-opacity": 0.45 },
+        paint: { "fill-color": colors.park, "fill-opacity": 0.7 },
       },
       {
         id: "landuse-green",
@@ -239,7 +255,7 @@ export function buildMapStyle({
           true,
           false,
         ],
-        paint: { "fill-color": colors.park, "fill-opacity": 0.3 },
+        paint: { "fill-color": colors.park, "fill-opacity": 0.6 },
       },
       {
         id: "park-fill",
@@ -253,7 +269,10 @@ export function buildMapStyle({
           true,
           false,
         ],
-        paint: { "fill-color": colors.park, "fill-opacity": 0.6 },
+        paint: {
+          "fill-color": colors.park,
+          "fill-outline-color": colors["park-edge"],
+        },
       },
 
       // Water.
@@ -277,22 +296,22 @@ export function buildMapStyle({
         },
       },
 
-      // Buildings: a quiet step up from the land, only up close.
+      // Streets: white on the green blocks, no casing.
+      ...roads,
+
+      // Buildings: a paler green than the blocks, from zoom 14. The Figma
+      // draws them over the streets' rounded ends.
       {
         id: "building",
         type: "fill",
         source: "openmaptiles",
         "source-layer": "building",
-        minzoom: 15,
+        minzoom: 14,
         paint: {
           "fill-color": colors.building,
-          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 16, 1],
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 1],
         },
       },
-
-      // Streets: white on warm land, casings underneath.
-      ...roadCasings,
-      ...roads,
 
       // Street trees, over the streets their crowns shade.
       ...(treeTiles ? treeLayers(colors) : []),
@@ -433,7 +452,8 @@ export function buildMapStyle({
         },
         paint: {
           "text-color": colors.label,
-          "text-halo-color": colors.street,
+          "text-opacity": 0.9,
+          "text-halo-color": halo,
           "text-halo-width": 1.5,
         },
       },
@@ -507,7 +527,7 @@ export function buildMapStyle({
         },
         paint: {
           "text-color": colors.label,
-          "text-halo-color": halo,
+          "text-halo-color": colors.land,
           "text-halo-width": 1.5,
         },
       },
@@ -537,14 +557,15 @@ export function buildMapStyle({
 }
 
 /**
- * The trees: a faint wash where they are dense from zoom 13, then each
- * tree's crown to scale from zoom 15, and from 17 a ring at its trunk, as
- * the pins in the Figma (surveyed trees "in the database", darker; trees
- * found only from the air, "worth updating", lighter).
+ * The trees, as the Figma draws them: a soft wash where they are dense from
+ * zoom 13, then from zoom 15 each tree's crown to scale, opaque, with the
+ * shade it casts just beside it (down and to the right, as the frames have
+ * it), and from 16 a small pale fleck in the crown, as the Figma's notches.
  */
 function treeLayers(colors: MapColors): LayerSpecification[] {
-  const surveyed: ExpressionSpecification = ["==", ["get", "source"], "survey"];
   // The crown's radius in metres, from its area; 2.5 m if it is not known.
+  // Drawn at least 3 px at zoom 15 (to scale after), as the Figma's
+  // crowns are: bigger than most trees' measured crowns.
   const radiusM: ExpressionSpecification = [
     "sqrt",
     ["/", ["coalesce", ["get", "canopy"], 20], Math.PI],
@@ -553,9 +574,23 @@ function treeLayers(colors: MapColors): LayerSpecification[] {
   // halving with every zoom after.
   const crownPx = (zoom: number): ExpressionSpecification => [
     "max",
-    1.5,
+    3 * 2 ** (zoom - 15),
     ["*", radiusM, 2 ** (zoom - 15) / 4.05],
   ];
+  const crownRadius: ExpressionSpecification = [
+    "interpolate",
+    ["exponential", 2],
+    ["zoom"],
+    15,
+    crownPx(15),
+    20,
+    crownPx(20),
+  ];
+  // The shade's offset: [3, 4] px in frame 1, to scale with the zoom.
+  const shadeOffset = (zoom: number): [number, number] => {
+    const k = 2 ** (zoom - DESIGN_ZOOM);
+    return [3 * k, 4 * k];
+  };
   return [
     {
       id: TREES.density,
@@ -574,21 +609,43 @@ function treeLayers(colors: MapColors): LayerSpecification[] {
           0,
           "rgba(0, 0, 0, 0)",
           0.2,
-          colors.park,
+          colors.tree,
           1,
-          colors.park,
+          colors.tree,
         ],
         "heatmap-opacity": [
           "interpolate",
           ["linear"],
           ["zoom"],
           13,
-          0.25,
+          0.35,
           14.5,
-          0.3,
+          0.45,
           15,
           0,
         ],
+      },
+    },
+    {
+      id: TREES.shadow,
+      type: "circle",
+      source: TREES.source,
+      "source-layer": "trees",
+      minzoom: 15,
+      paint: {
+        "circle-color": colors["tree-shadow"],
+        "circle-radius": crownRadius,
+        "circle-translate": [
+          "interpolate",
+          ["exponential", 2],
+          ["zoom"],
+          15,
+          ["literal", shadeOffset(15)],
+          20,
+          ["literal", shadeOffset(20)],
+        ],
+        "circle-translate-anchor": "map",
+        "circle-pitch-alignment": "map",
       },
     },
     {
@@ -598,26 +655,8 @@ function treeLayers(colors: MapColors): LayerSpecification[] {
       "source-layer": "trees",
       minzoom: 15,
       paint: {
-        // The shaded-street green: the park green is too quiet in dark mode.
-        "circle-color": colors.shade,
-        "circle-radius": [
-          "interpolate",
-          ["exponential", 2],
-          ["zoom"],
-          15,
-          crownPx(15),
-          20,
-          crownPx(20),
-        ],
-        "circle-opacity": [
-          "interpolate",
-          ["linear"],
-          ["zoom"],
-          15,
-          ["case", surveyed, 0.4, 0.25],
-          16,
-          ["case", surveyed, 0.6, 0.4],
-        ],
+        "circle-color": colors.tree,
+        "circle-radius": crownRadius,
         "circle-pitch-alignment": "map",
       },
     },
@@ -626,14 +665,12 @@ function treeLayers(colors: MapColors): LayerSpecification[] {
       type: "circle",
       source: TREES.source,
       "source-layer": "trees",
-      minzoom: 17,
+      minzoom: 16,
       paint: {
-        "circle-color": colors.land,
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 17, 2.5, 19, 4],
-        "circle-stroke-color": colors["label-park"],
-        "circle-stroke-width": 1.5,
-        "circle-opacity": ["case", surveyed, 1, 0.6],
-        "circle-stroke-opacity": ["case", surveyed, 1, 0.4],
+        "circle-color": colors.street,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 16, 0.5, 19, 1.2],
+        "circle-opacity": 0.6,
+        "circle-pitch-alignment": "map",
       },
     },
   ];
