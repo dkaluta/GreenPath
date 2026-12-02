@@ -5,8 +5,9 @@ import { supabase } from "./supabase";
  * Supabase's passkey ceremony with the phone's own passkeys. Supabase's
  * signInWithPasskey() needs a browser's navigator.credentials, so the app
  * uses its two-step API around the system passkey sheet instead: Supabase
- * makes the challenge, iOS signs it (any passkey for app.greenpath.workers.dev,
- * including ones made on the web, through the app's Associated Domains),
+ * makes the challenge, iOS signs it (any passkey for Supabase's relying
+ * party, greenpath.org.il, including ones made on the web, through the
+ * app's Associated Domains in app.json, which must list that domain),
  * and Supabase checks it. The options and answers are WebAuthn JSON on
  * both sides.
  */

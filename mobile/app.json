@@ -18,7 +18,9 @@
       },
       "appleTeamId": "3W55472NF6",
       "associatedDomains": [
+        "webcredentials:greenpath.org.il",
         "webcredentials:app.greenpath.workers.dev",
+        "applinks:greenpath.org.il",
         "applinks:app.greenpath.workers.dev"
       ],
       "buildNumber": "1",

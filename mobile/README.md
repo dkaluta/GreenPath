@@ -130,7 +130,8 @@ phone's own passkey sheet:
   (`supabase.auth.passkey.startAuthentication` / `verifyAuthentication`, and the
   same for registration) around `react-native-passkeys`, because Supabase's
   one-call `signInWithPasskey()` needs a browser.
-- iOS lets the app use the passkeys of `app.greenpath.workers.dev` through
+- iOS lets the app use the passkeys of Supabase's relying party,
+  `greenpath.org.il` (and the older `app.greenpath.workers.dev`), through
   Associated Domains (`webcredentials:` in `app.json`) and the Worker's
   `/.well-known/apple-app-site-association` (`server/routes/appleAppSite.ts`,
   with the team and bundle ID in `shared/app.ts`). A passkey made on the web
