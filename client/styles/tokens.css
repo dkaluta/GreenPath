@@ -48,6 +48,9 @@
   --map-park-edge: #80af80; /* a park's outline */
   --map-water: var(--color-sky);
   --map-building: #bdd5bc;
+  /* Building shadows, drawn at 60%: this tone comes out as the Figma's
+     shade (#93b892, "צל · חד") on the green blocks. */
+  --map-building-shadow: #80ab7f;
   --map-street: #f5f5f5;
   --map-street-casing: #e2ddd2; /* under the route line */
   --map-tree: #76956e; /* a street tree's crown */
@@ -211,6 +214,7 @@
   --map-park-edge: #9fc69f;
   --map-water: #24406b;
   --map-building: #677e66;
+  --map-building-shadow: #d3f1d2; /* at 60%: the dark design's shade, #98b097 */
   --map-street: #91a890;
   --map-street-casing: #263030;
   --map-tree: #bed9b7;

@@ -1,6 +1,7 @@
 import {
   Camera,
   GeoJSONSource,
+  Images,
   Layer,
   Map,
   NativeUserLocation,
@@ -11,8 +12,10 @@ import {
 } from "@maplibre/maplibre-react-native";
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -39,12 +42,34 @@ import {
   type MapLine,
   type MapMarker,
 } from "@client/features/map/overlays";
-import { OVERLAY, TREES, treeTilesUrl } from "@client/features/map/style";
+import {
+  NO_SHADOWS,
+  shadowHour as shadowHourAt,
+  shadowsToGeoJSON,
+  SHADOWS_MIN_ZOOM,
+  sunAtHour,
+  treeShadowAt,
+} from "@client/features/map/shadows";
+import {
+  BUILDINGS,
+  OVERLAY,
+  TREES,
+  treeShadowPaint,
+  treeTilesUrl,
+} from "@client/features/map/style";
 import {
   describeTree,
   treeFromFeature,
   type MapTree,
 } from "@client/features/map/trees";
+import TreeCrownA from "@client/public/map/tree-crown-a.png";
+import TreeNotchA from "@client/public/map/tree-notch-a.png";
+import TreeCrownB from "@client/public/map/tree-crown-b.png";
+import TreeNotchB from "@client/public/map/tree-notch-b.png";
+import TreeCrownC from "@client/public/map/tree-crown-c.png";
+import TreeNotchC from "@client/public/map/tree-notch-c.png";
+import TreeCrownD from "@client/public/map/tree-crown-d.png";
+import TreeNotchD from "@client/public/map/tree-notch-d.png";
 import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
 import { colors } from "@/theme/colors";
@@ -63,7 +88,11 @@ import { splitStyle } from "./style";
  *   padding  room taken by sheets and bars over the map, in points
  *   start    where to open when there is nothing to fit yet (a route's
  *            start); else where the person last was, else Givatayim
- *   filters  which of trees, parks, fountains and benches to show (all on)
+ *   filters  which of building shadows, trees, parks, fountains and benches
+ *            to show (all on)
+ *   shadowHour  whose building shadows to draw: a clock hour on the day
+ *            routing scores (a route's shade_hour), null for none; the
+ *            hour of a walk now when left out
  *   showsUser  the system location dot (needs location permission)
  */
 
@@ -100,6 +129,7 @@ export type MapViewProps = {
   padding?: MapPadding;
   start?: LngLat;
   filters?: Partial<MapFilters>;
+  shadowHour?: number | null;
   showsUser?: boolean;
   /** Follow the person, turning the map with their heading. */
   follow?: boolean;
@@ -123,6 +153,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     padding,
     start,
     filters,
+    shadowHour,
     showsUser = false,
     follow = false,
     onLinePress,
@@ -141,6 +172,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   );
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
+  const shadows = useShadows(map, shadowHour, filters?.shadows !== false);
   // The street tree last tapped, shown in a card over it.
   const [tree, setTree] = useState<MapTree | null>(null);
   // Screens pass the room their own bars and sheets take; the side safe
@@ -204,6 +236,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         compass
         compassPosition={{ top: inset.top, right: safe.right + 12 }}
         ref={map}
+        onRegionDidChange={(event) => shadows.onViewChange(event.nativeEvent)}
+        onDidFinishRenderingMapFully={shadows.onRendered}
         onPress={async (event) => {
           // Taps on a source with its own onPress come with features.
           if ("features" in event.nativeEvent) return;
@@ -243,19 +277,41 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           initialViewState={initialView}
           trackUserLocation={follow ? "course" : undefined}
         />
-        {overlay.toggleable.map(({ filter, layer, beforeId }) => (
-          <Layer
-            key={layer.id}
-            {...({
-              ...layer,
-              beforeId,
-              layout: {
-                ...("layout" in layer ? layer.layout : undefined),
-                visibility: filters?.[filter] === false ? "none" : "visible",
-              },
-            } as LayerProps)}
-          />
-        ))}
+        <GeoJSONSource id={OVERLAY.shadowsSource} data={shadows.data}>
+          {overlay.shadows.map(({ layer, beforeId }) => (
+            <Layer key={layer.id} {...({ ...layer, beforeId } as LayerProps)} />
+          ))}
+        </GeoJSONSource>
+        <Images images={TREE_IMAGES} />
+        {overlay.toggleable.map(({ filter, layer, beforeId }) => {
+          // The trees' shadows fall where the buildings' do, at the same
+          // hour, and go with them.
+          const treeShadow = layer.id === TREES.shadow;
+          const hidden =
+            filters?.[filter] === false ||
+            (treeShadow && filters?.shadows === false);
+          return (
+            <Layer
+              key={layer.id}
+              {...({
+                ...layer,
+                beforeId,
+                layout: {
+                  ...("layout" in layer ? layer.layout : undefined),
+                  visibility: hidden ? "none" : "visible",
+                },
+                ...(treeShadow
+                  ? {
+                      paint: {
+                        ...layer.paint,
+                        ...treeShadowPaint(treeShadowAt(shadows.hour)),
+                      },
+                    }
+                  : {}),
+              } as LayerProps)}
+            />
+          );
+        })}
         <GeoJSONSource
           id={OVERLAY.linesSource}
           data={linesToGeoJSON(lines)}
@@ -313,6 +369,99 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     </View>
   );
 });
+
+/**
+ * The street trees' crown and notch icons (style.ts, TREE_ICONS), drawn by
+ * scripts/tree-icons.py into the web's public folder; the @2x files.
+ */
+const TREE_IMAGES = {
+  "tree-crown-a": { source: TreeCrownA, sdf: true },
+  "tree-notch-a": { source: TreeNotchA, sdf: true },
+  "tree-crown-b": { source: TreeCrownB, sdf: true },
+  "tree-notch-b": { source: TreeNotchB, sdf: true },
+  "tree-crown-c": { source: TreeCrownC, sdf: true },
+  "tree-notch-c": { source: TreeNotchC, sdf: true },
+  "tree-crown-d": { source: TreeCrownD, sdf: true },
+  "tree-notch-d": { source: TreeNotchD, sdf: true },
+};
+
+type ShadowView = { center: LngLat; zoom: number };
+
+/**
+ * The building shadows in view, cast from the buildings the map has drawn
+ * (client/features/map/shadows.ts): worked out again, a moment after the
+ * map stops or finishes drawing, and when the hour or the filter changes.
+ */
+function useShadows(
+  map: React.RefObject<MapRef | null>,
+  hourProp: number | null | undefined,
+  on: boolean,
+) {
+  const [nowHour, setNowHour] = useState(() => shadowHourAt(new Date()));
+  useEffect(() => {
+    const timer = setInterval(
+      () => setNowHour(shadowHourAt(new Date())),
+      60_000,
+    );
+    return () => clearInterval(timer);
+  }, []);
+  const hour = hourProp === undefined ? nowHour : hourProp;
+
+  const [data, setData] = useState(NO_SHADOWS);
+  const view = useRef<ShadowView | null>(null);
+  // What the shadows on the map were cast from, so a redraw that changes
+  // nothing (such as the one drawing them) does not cast again.
+  const castFrom = useRef("");
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latest = useRef({ hour, on });
+  useLayoutEffect(() => {
+    latest.current = { hour, on };
+  });
+
+  const cast = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const { hour: h, on: visible } = latest.current;
+      if (!view.current) {
+        const state = await map.current?.getViewState().catch(() => null);
+        if (state) view.current = { center: state.center, zoom: state.zoom };
+      }
+      const here = view.current;
+      if (h === null || !visible || !here || here.zoom < SHADOWS_MIN_ZOOM) {
+        castFrom.current = "";
+        setData((now) => (now.features.length ? NO_SHADOWS : now));
+        return;
+      }
+      const buildings = await map.current
+        ?.queryRenderedFeatures({ layers: [BUILDINGS.layer] })
+        .catch(() => undefined);
+      if (!buildings) return;
+      // Still the same view and hour as when this started?
+      if (view.current !== here || latest.current.hour !== h) return;
+      const key = `${h}|${here.zoom}|${here.center.join()}|${buildings.length}`;
+      if (key === castFrom.current) return;
+      castFrom.current = key;
+      const sun = sunAtHour(h, here.center);
+      setData(shadowsToGeoJSON(buildings, sun, here.center[1]));
+    }, 150);
+  }, [map]);
+
+  useEffect(() => {
+    cast();
+  }, [hour, on, cast]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return {
+    data,
+    hour,
+    onViewChange: (next: { center: LngLat; zoom: number }) => {
+      view.current = { center: next.center, zoom: next.zoom };
+      cast();
+    },
+    /** Tiles that came in after the move have buildings to cast too. */
+    onRendered: () => cast(),
+  };
+}
 
 /** [west, south, east, north] around the points, or null. */
 function boundsOf(points: LngLat[]): [number, number, number, number] | null {

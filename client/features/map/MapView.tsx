@@ -7,6 +7,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
   type Ref,
 } from "react";
 import { DIRECTION, LANG } from "../../lib/config";
@@ -32,10 +33,23 @@ import {
   type MapInsets,
 } from "./defaults";
 import {
+  NO_SHADOWS,
+  shadowHour as shadowHourAt,
+  shadowsToGeoJSON,
+  SHADOWS_MIN_ZOOM,
+  sunAtHour,
+  treeShadowAt,
+} from "./shadows";
+import {
   buildMapStyle,
+  BUILDINGS,
   OVERLAY,
   TOGGLEABLE_LAYERS,
+  TREE_ICON_PIXEL_RATIO,
+  TREE_ICONS,
+  treeIconUrl,
   TREES,
+  treeShadowPaint,
   treeTilesUrl,
 } from "./style";
 import { describeTree, treeFromFeature } from "./trees";
@@ -90,6 +104,12 @@ export type MapViewProps = {
   userLocation?: LngLat | null;
   /** Layers to show. Missing keys count as on. */
   filters?: Partial<MapFilters>;
+  /**
+   * The building shadows drawn: those of this clock hour on the day routing
+   * scores shade for (shared/sun.ts), such as a route's shade_hour; null
+   * for none. Leave out for the hour of a walk starting now.
+   */
+  shadowHour?: number | null;
   /** Space taken by floating panels, so fitTo() and flyTo() avoid them. */
   insets?: MapInsets;
   /** Which bottom corner the OpenStreetMap credit sits in. */
@@ -129,6 +149,7 @@ export function MapView({
   markers = NO_MARKERS,
   userLocation = null,
   filters,
+  shadowHour,
   insets,
   attribution = "start",
   onMarkerClick,
@@ -140,6 +161,8 @@ export function MapView({
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const nowHour = useShadowHourNow();
+  const hour = shadowHour === undefined ? nowHour : shadowHour;
 
   // The latest props, for event handlers and for redrawing after a style
   // change. Refs, so the map is not rebuilt whenever a parent re-renders.
@@ -148,6 +171,7 @@ export function MapView({
     markers,
     userLocation,
     filters,
+    shadowHour: hour,
     insets,
     onMarkerClick,
     onLineClick,
@@ -160,6 +184,7 @@ export function MapView({
       markers,
       userLocation,
       filters,
+      shadowHour: hour,
       insets,
       onMarkerClick,
       onLineClick,
@@ -200,13 +225,38 @@ export function MapView({
     mapRef.current = map;
     const detachGestures = attachDesktopGestures(map);
 
-    const redraw = () => syncOverlays(map, latest.current);
+    const shadows = new ShadowCaster(map);
+    shadowsRef.current = shadows;
+    const redraw = () => {
+      syncOverlays(map, latest.current);
+      shadows.update(latest.current, true);
+    };
     map.on("load", redraw);
+    // Once the map has stopped and its tiles are in, cast the shadows of
+    // what is in view (skipped when nothing has changed since).
+    map.on("idle", () => shadows.update(latest.current));
     // The credit starts as the small (i) button, not spread over the controls.
     map.once("load", () => {
       const credit = container.querySelector(".maplibregl-ctrl-attrib");
       credit?.classList.remove("maplibregl-compact-show");
       credit?.removeAttribute("open");
+    });
+
+    // The trees' crown icons (style.ts, TREE_ICONS), loaded when the style
+    // first asks for them, and again after a theme change drops them.
+    map.on("styleimagemissing", ({ id }) => {
+      if (!TREE_ICONS.includes(id)) return;
+      map
+        .loadImage(treeIconUrl(window.location.origin, id))
+        .then(({ data }) => {
+          if (!map.hasImage(id)) {
+            map.addImage(id, data, {
+              sdf: true,
+              pixelRatio: TREE_ICON_PIXEL_RATIO,
+            });
+          }
+        })
+        .catch(() => undefined);
     });
 
     const clickable = (layer: string, key: "onMarkerClick" | "onLineClick") => {
@@ -294,6 +344,8 @@ export function MapView({
     });
 
     return () => {
+      shadows.stop();
+      shadowsRef.current = null;
       detachGestures();
       stopFollowingTheme();
       map.remove();
@@ -304,10 +356,16 @@ export function MapView({
   }, []);
 
   // Redraw our data when it changes.
+  const shadowsRef = useRef<ShadowCaster | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (map?.isStyleLoaded()) syncOverlays(map, latest.current);
   }, [lines, markers, userLocation, filters]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map?.isStyleLoaded()) syncOverlays(map, latest.current);
+    shadowsRef.current?.update(latest.current);
+  }, [hour, filters?.shadows]);
 
   // Move when the centre or zoom props change (by value, not identity).
   const [lng, lat] = center ?? [];
@@ -354,6 +412,7 @@ export function MapView({
           markers: options.markers ?? latest.current.markers,
           userLocation: options.dot ?? null,
           filters: latest.current.filters,
+          shadowHour: latest.current.shadowHour,
         }),
       getMap: () => mapRef.current,
     }),
@@ -378,6 +437,7 @@ type OverlayState = {
   markers: readonly MapMarker[];
   userLocation: LngLat | null;
   filters?: Partial<MapFilters>;
+  shadowHour: number | null;
 };
 
 function syncOverlays(map: maplibregl.Map, state: OverlayState) {
@@ -395,8 +455,110 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   };
   show(OVERLAY.lines, on("shade"));
   show(OVERLAY.linesCasing, on("shade"));
+  show(OVERLAY.shadows, on("shadows"));
   for (const [filter, layers] of Object.entries(TOGGLEABLE_LAYERS)) {
     for (const layer of layers) show(layer, on(filter as MapFilter));
+  }
+
+  // The trees' shadows fall where the buildings' do, at the same hour, and
+  // go with them.
+  show(TREES.shadow, on("trees") && on("shadows"));
+  if (map.getLayer(TREES.shadow)) {
+    const paint = treeShadowPaint(treeShadowAt(state.shadowHour));
+    map.setPaintProperty(
+      TREES.shadow,
+      "icon-translate",
+      paint["icon-translate"],
+    );
+    map.setPaintProperty(TREES.shadow, "icon-opacity", paint["icon-opacity"]);
+  }
+}
+
+/**
+ * The hour whose shadows a walk starting now gets, kept up to date: it is
+ * checked every minute, and changes (re-rendering) only on the hour.
+ */
+function useShadowHourNow() {
+  const [hour, setHour] = useState(() => shadowHourAt(new Date()));
+  useEffect(() => {
+    const timer = setInterval(() => setHour(shadowHourAt(new Date())), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return hour;
+}
+
+/** Buildings this far outside the view (in view widths) still cast into it. */
+const SHADOW_MARGIN = 0.5;
+
+/**
+ * Casts the shadows of the buildings in view into OVERLAY.shadowsSource.
+ * Works from the building tiles already loaded, so it needs no data of its
+ * own; skips the work when the view, hour and filter are as last time.
+ */
+class ShadowCaster {
+  private key = "";
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(private map: maplibregl.Map) {}
+
+  update(
+    state: { filters?: Partial<MapFilters>; shadowHour: number | null },
+    force = false,
+  ) {
+    clearTimeout(this.timer);
+    // Debounced, so a burst of events (a move, then tiles loading) casts once.
+    this.timer = setTimeout(() => this.cast(state, force), force ? 0 : 120);
+  }
+
+  stop() {
+    clearTimeout(this.timer);
+  }
+
+  private cast(
+    state: { filters?: Partial<MapFilters>; shadowHour: number | null },
+    force: boolean,
+  ) {
+    const map = this.map;
+    const source = map.getSource<GeoJSONSource>(OVERLAY.shadowsSource);
+    if (!source) return;
+    const hour = state.shadowHour;
+    const zoom = map.getZoom();
+    if (
+      hour === null ||
+      state.filters?.shadows === false ||
+      zoom < SHADOWS_MIN_ZOOM
+    ) {
+      if (this.key !== "none" || force) source.setData(NO_SHADOWS);
+      this.key = "none";
+      return;
+    }
+    const bounds = map.getBounds();
+    const key = `${hour}|${bounds
+      .toArray()
+      .flat()
+      .map((n) => n.toFixed(5))}`;
+    if (key === this.key && !force) return;
+    this.key = key;
+
+    const west = bounds.getWest();
+    const east = bounds.getEast();
+    const south = bounds.getSouth();
+    const north = bounds.getNorth();
+    const dx = (east - west) * SHADOW_MARGIN;
+    const dy = (north - south) * SHADOW_MARGIN;
+    const buildings = map.querySourceFeatures("openmaptiles", {
+      sourceLayer: BUILDINGS.sourceLayer,
+    });
+    const center = map.getCenter();
+    const sun = sunAtHour(hour, [center.lng, center.lat]);
+    source.setData(
+      shadowsToGeoJSON(buildings, sun, center.lat, [
+        west - dx,
+        south - dy,
+        east + dx,
+        north + dy,
+      ]),
+    );
   }
 }
 

@@ -9,6 +9,7 @@ import {
 } from "@shared/schemas/route";
 import { COUNTRY_ID } from "@shared/schemas/city";
 import { walkTime } from "@shared/sun";
+import { shadowHour } from "../../features/map/shadows";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -146,6 +147,15 @@ export default function RouteChoicePage() {
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
   /** The hour whose building shadows the shade includes; null: trees only. */
   const shadeHour = query.data?.shade_hour ?? null;
+  /**
+   * The building shadows drawn on the map: the routing's hour for the walk
+   * (the same as shadeHour once the routes are in, when the city has them).
+   */
+  const mapShadowHour = useMemo(
+    () =>
+      shadeHour ?? (request?.at ? shadowHour(new Date(request.at)) : undefined),
+    [shadeHour, request],
+  );
   /** The city the routes were found in; none outside any town. */
   const cityRef = query.data?.city;
   const city =
@@ -315,6 +325,7 @@ export default function RouteChoicePage() {
       lines={lines}
       markers={markers}
       fit={fit}
+      shadowHour={mapShadowHour}
       onLineClick={(id) => {
         const route = routes.find((r) => id.startsWith(`${r.id}:`));
         if (route) setChosenId(route.id);

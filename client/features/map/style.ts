@@ -39,6 +39,7 @@ export const TREES = {
   density: "trees-density",
   shadow: "trees-shadow",
   canopy: "trees-canopy",
+  /** The pale notches on the crowns (the id is older than the look). */
   trunk: "trees-trunk",
 } as const;
 
@@ -57,6 +58,12 @@ export function treePageUrl(id: string) {
   return `https://app.digital-forest.org.il/trees/${path}`;
 }
 
+/** The base map's buildings, whose footprints and heights cast the shadows. */
+export const BUILDINGS = {
+  layer: "building",
+  sourceLayer: "building",
+} as const;
+
 /** The ids of the sources and layers that MapView fills with our own data. */
 export const OVERLAY = {
   linesSource: "gp-lines",
@@ -68,11 +75,15 @@ export const OVERLAY = {
   userSource: "gp-user",
   userAccuracy: "gp-user-accuracy",
   user: "gp-user",
+  /** Building shadows, cast on the device (shadows.ts). */
+  shadowsSource: "gp-shadows",
+  shadows: "gp-shadows",
 } as const;
 
 /**
  * The base-map layers the filter chips switch on and off. The "shade"
- * filter hides the shaded-street overlay lines instead.
+ * filter hides the shaded-street overlay lines instead, and "shadows" the
+ * building shadows (OVERLAY.shadows).
  */
 export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
@@ -176,12 +187,18 @@ export type BuildStyleOptions = {
    * no trees, as in tests and printed maps.
    */
   treeTiles?: string;
+  /**
+   * Where the trees' shadows fall, in metres [east, north] from the crowns
+   * (shadows.ts, treeShadowAt); null for none. Left out, the Figma's.
+   */
+  treeShadow?: [number, number] | null;
 };
 
 export function buildMapStyle({
   colors,
   lang,
   treeTiles,
+  treeShadow = FIGMA_TREE_SHADOW,
 }: BuildStyleOptions): StyleSpecification {
   const name = nameExpression(lang);
   const halo = colors["label-halo"];
@@ -222,6 +239,7 @@ export function buildMapStyle({
             },
           }
         : {}),
+      [OVERLAY.shadowsSource]: emptySource(),
       [OVERLAY.linesSource]: emptySource(),
       [OVERLAY.markersSource]: emptySource(),
       [OVERLAY.userSource]: emptySource(),
@@ -299,13 +317,32 @@ export function buildMapStyle({
       // Streets: white on the green blocks, no casing.
       ...roads,
 
-      // Buildings: a paler green than the blocks, from zoom 14. The Figma
-      // draws them over the streets' rounded ends.
+      // Building shadows (filled in by MapView from shadows.ts), over the
+      // streets they fall on. An extrusion, though flat, because its
+      // opacity is the whole layer's: where shadows overlap they do not
+      // darken twice, as a fill's would. At a height of exactly 0 MapLibre
+      // GL JS drew a blank map (December 2026), so 10 cm.
       {
-        id: "building",
+        id: OVERLAY.shadows,
+        type: "fill-extrusion",
+        source: OVERLAY.shadowsSource,
+        minzoom: 15,
+        paint: {
+          "fill-extrusion-color": colors["building-shadow"],
+          "fill-extrusion-height": 0.1,
+          "fill-extrusion-base": 0,
+          "fill-extrusion-vertical-gradient": false,
+          "fill-extrusion-opacity": 0.6,
+        },
+      },
+
+      // Buildings: a paler green than the blocks, from zoom 14, over
+      // their own shadows.
+      {
+        id: BUILDINGS.layer,
         type: "fill",
         source: "openmaptiles",
-        "source-layer": "building",
+        "source-layer": BUILDINGS.sourceLayer,
         minzoom: 14,
         paint: {
           "fill-color": colors.building,
@@ -314,7 +351,7 @@ export function buildMapStyle({
       },
 
       // Street trees, over the streets their crowns shade.
-      ...(treeTiles ? treeLayers(colors) : []),
+      ...(treeTiles ? treeLayers(colors, treeShadow) : []),
 
       // Our data, drawn above the streets and under the labels.
       {
@@ -557,12 +594,77 @@ export function buildMapStyle({
 }
 
 /**
- * The trees, as the Figma draws them: a soft wash where they are dense from
- * zoom 13, then from zoom 15 each tree's crown to scale, opaque, with the
- * shade it casts just beside it (down and to the right, as the frames have
- * it), and from 16 a small pale fleck in the crown, as the Figma's notches.
+ * The Figma's tree shadow: 3 px right and 4 px down of the crown at
+ * DESIGN_ZOOM, in metres [east, north]. Printed maps and tests draw this;
+ * the live maps draw the sun's (treeShadowPaint).
  */
-function treeLayers(colors: MapColors): LayerSpecification[] {
+const FIGMA_TREE_SHADOW: [number, number] = [
+  3 * metresPerPixel(DESIGN_ZOOM),
+  -4 * metresPerPixel(DESIGN_ZOOM),
+];
+
+/** Metres a pixel at Israel's latitude: 4.05 at zoom 15, halving after. */
+function metresPerPixel(zoom: number) {
+  return 4.05 / 2 ** (zoom - 15);
+}
+
+/**
+ * The paint that puts the trees' shadows `shadow` metres [east, north]
+ * from their crowns (shadows.ts, treeShadowAt), or hides them for null.
+ * MapView sets it on TREES.shadow when the hour changes.
+ */
+export function treeShadowPaint(shadow: [number, number] | null) {
+  const [east, north] = shadow ?? [0, 0];
+  const at = (zoom: number): ExpressionSpecification => [
+    "literal",
+    [east / metresPerPixel(zoom), -north / metresPerPixel(zoom)],
+  ];
+  return {
+    "icon-translate": [
+      "interpolate",
+      ["exponential", 2],
+      ["zoom"],
+      15,
+      at(15),
+      20,
+      at(20),
+    ] as ExpressionSpecification,
+    "icon-opacity": shadow ? 1 : 0,
+  };
+}
+
+/**
+ * The crowns' and notches' icons, in client/public/map/ (drawn by
+ * scripts/tree-icons.py): signed distance fields at a pixel ratio of 2,
+ * coloured by the style. Four shapes, so neighbouring trees differ.
+ */
+export const TREE_ICON_KEYS = ["a", "b", "c", "d"] as const;
+export const TREE_ICONS = TREE_ICON_KEYS.flatMap((key) => [
+  `tree-crown-${key}`,
+  `tree-notch-${key}`,
+]);
+export const TREE_ICON_PIXEL_RATIO = 2;
+
+/** Where a tree icon is served, on the web server at `origin`. */
+export function treeIconUrl(origin: string, name: string) {
+  return `${origin.replace(/\/$/, "")}/map/${name}@2x.png`;
+}
+
+/** A crown's radius in its icon at icon-size 1, in px. */
+const ICON_CROWN_PX = 24;
+
+/**
+ * The trees, as the Figma draws them: a soft wash where they are dense from
+ * zoom 13, then from zoom 15 each tree's crown to scale, an irregular
+ * polygon, with its shadow beside it (where the sun puts it:
+ * treeShadowPaint), and from 16 the pale notches on the crown. The shadow
+ * is one solid colour, not see-through, so where two overlap they do not
+ * darken twice.
+ */
+function treeLayers(
+  colors: MapColors,
+  treeShadow: [number, number] | null,
+): LayerSpecification[] {
   // The crown's radius in metres, from its area; 2.5 m if it is not known.
   // Drawn at least 3 px at zoom 15 (to scale after), as the Figma's
   // crowns are: bigger than most trees' measured crowns.
@@ -570,27 +672,59 @@ function treeLayers(colors: MapColors): LayerSpecification[] {
     "sqrt",
     ["/", ["coalesce", ["get", "canopy"], 20], Math.PI],
   ];
-  // Metres to pixels at Israel's latitude: 4.05 m a pixel at zoom 15,
-  // halving with every zoom after.
-  const crownPx = (zoom: number): ExpressionSpecification => [
+  const crownSize = (zoom: number): ExpressionSpecification => [
+    "/",
+    ["max", 3 * 2 ** (zoom - 15), ["*", radiusM, 1 / metresPerPixel(zoom)]],
+    ICON_CROWN_PX,
+  ];
+  // Each tree's shape and turn, from the last two characters of its id
+  // (a Plus Code, or a number), so they stay put as the map moves.
+  const id: ExpressionSpecification = [
+    "concat",
+    "00",
+    ["coalesce", ["to-string", ["get", "id"]], ""],
+  ];
+  const digit = (fromEnd: number): ExpressionSpecification => [
     "max",
-    3 * 2 ** (zoom - 15),
-    ["*", radiusM, 2 ** (zoom - 15) / 4.05],
+    0,
+    [
+      "index-of",
+      [
+        "slice",
+        id,
+        ["-", ["length", id], fromEnd],
+        ["-", ["length", id], fromEnd - 1],
+      ],
+      "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    ],
   ];
-  const crownRadius: ExpressionSpecification = [
-    "interpolate",
-    ["exponential", 2],
-    ["zoom"],
-    15,
-    crownPx(15),
-    20,
-    crownPx(20),
+  const shape: ExpressionSpecification = [
+    "at",
+    ["%", digit(1), TREE_ICON_KEYS.length],
+    ["literal", [...TREE_ICON_KEYS]],
   ];
-  // The shade's offset: [3, 4] px in frame 1, to scale with the zoom.
-  const shadeOffset = (zoom: number): [number, number] => {
-    const k = 2 ** (zoom - DESIGN_ZOOM);
-    return [3 * k, 4 * k];
-  };
+  const turn: ExpressionSpecification = [
+    "*",
+    ["%", ["+", ["*", digit(2), 7], digit(1)], 12],
+    30,
+  ];
+  const icon = (kind: "crown" | "notch") => ({
+    "icon-image": ["concat", `tree-${kind}-`, shape] as ExpressionSpecification,
+    "icon-size": [
+      "interpolate",
+      ["exponential", 2],
+      ["zoom"],
+      15,
+      crownSize(15),
+      20,
+      crownSize(20),
+    ] as ExpressionSpecification,
+    "icon-rotate": turn,
+    "icon-rotation-alignment": "map" as const,
+    "icon-pitch-alignment": "map" as const,
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true,
+  });
   return [
     {
       id: TREES.density,
@@ -628,50 +762,34 @@ function treeLayers(colors: MapColors): LayerSpecification[] {
     },
     {
       id: TREES.shadow,
-      type: "circle",
+      type: "symbol",
       source: TREES.source,
       "source-layer": "trees",
       minzoom: 15,
+      layout: icon("crown"),
       paint: {
-        "circle-color": colors["tree-shadow"],
-        "circle-radius": crownRadius,
-        "circle-translate": [
-          "interpolate",
-          ["exponential", 2],
-          ["zoom"],
-          15,
-          ["literal", shadeOffset(15)],
-          20,
-          ["literal", shadeOffset(20)],
-        ],
-        "circle-translate-anchor": "map",
-        "circle-pitch-alignment": "map",
+        "icon-color": colors["tree-shadow"],
+        ...treeShadowPaint(treeShadow),
+        "icon-translate-anchor": "map",
       },
     },
     {
       id: TREES.canopy,
-      type: "circle",
+      type: "symbol",
       source: TREES.source,
       "source-layer": "trees",
       minzoom: 15,
-      paint: {
-        "circle-color": colors.tree,
-        "circle-radius": crownRadius,
-        "circle-pitch-alignment": "map",
-      },
+      layout: icon("crown"),
+      paint: { "icon-color": colors.tree },
     },
     {
       id: TREES.trunk,
-      type: "circle",
+      type: "symbol",
       source: TREES.source,
       "source-layer": "trees",
       minzoom: 16,
-      paint: {
-        "circle-color": colors.street,
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 16, 0.5, 19, 1.2],
-        "circle-opacity": 0.6,
-        "circle-pitch-alignment": "map",
-      },
+      layout: icon("notch"),
+      paint: { "icon-color": colors.street, "icon-opacity": 0.9 },
     },
   ];
 }
