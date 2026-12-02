@@ -206,20 +206,33 @@ as Hebrew.
   round.
 - The camera screen is always dark, whatever the theme.
 
-### Maps look like Apple Maps, in our colours
+### The map: the final design in Figma
 
-The map is calm and readable like Apple Maps, in a light and a dark version,
-re-coloured with our palette:
+The base map follows the final map designs on Figma's "שפה גרפית" page (Section
+1, "מפה · גרסאות סופיות · בהירה", frames 723:6740 and around): the city's blocks
+are green, the streets white with no casing, buildings a paler green, and the
+street trees dark crowns (irregular polygons) with pale notches and their shadow
+beside them. Dark mode is the dark variant next to it (736:297), with light
+labels.
 
-| Map layer     | Light                    | Dark                 |
-| ------------- | ------------------------ | -------------------- |
-| Land          | warm off-white `#F3F0E8` | brown-grey `#2E3A3A` |
-| Parks, trees  | `--color-leaf` `#80AF80` | deep green `#2F5A45` |
-| Water         | `--color-sky` `#D9E7FF`  | `#24406B`            |
-| Streets       | white                    | `#4A5A5E`            |
-| Shaded street | leaf green, thick        | leaf green, thick    |
-| Labels        | `--color-text` brown     | `#F5F5F5`            |
-| Your location | `--color-accent` dot     | `--color-sun` dot    |
+| Map layer     | Light                     | Dark      |
+| ------------- | ------------------------- | --------- |
+| Land (blocks) | `#AFCBAF`                 | `#3F4F3F` |
+| Parks         | `#9FC29E`, edge `#80AF80` | `#4E654D` |
+| Buildings     | `#BDD5BC`                 | `#677E66` |
+| Streets       | `#F5F5F5`                 | `#91A890` |
+| Tree crowns   | `#76956E`                 | `#BED9B7` |
+| Tree shadows  | `#93B892`                 | `#98B097` |
+| Water         | `--color-sky` `#D9E7FF`   | `#24406B` |
+| Labels        | `--color-text` brown      | `#F5F5F5` |
+
+Streets keep the Figma's four widths (main 7.5, residential 4.6, service 2.2,
+footpaths 1.6 px at zoom 15) and grow to scale as the map zooms in. The trees'
+shadows fall where the sun puts them at the hour the building shadows show
+(`treeShadowAt` in `client/features/map/shadows.ts`), and go away at night or
+with the shadows filter. The crown icons are drawn by `scripts/tree-icons.py`
+into `client/public/map/`. The Figma's paper texture (speckles), its faint
+yellow grid and the hatching in parks are not drawn.
 
 The values are the `--map-*` tokens in `client/styles/tokens.css`. The map style
 (`client/features/map/style.ts`) reads them while the app runs and rebuilds
