@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { startWalkUpdates } from "./walkUpdates";
 import type { LatLng } from "@shared/schemas/route";
 import { getWhere } from "@/lib/api";
+import { rememberPoint } from "./lastView";
 
 /*
  * The person's location, through expo-location. The system asks for
@@ -75,6 +76,7 @@ export function useLocation(
           return;
         }
         const point = await roughPoint();
+        if (point) rememberPoint(point);
         if (!cancelled)
           setState(
             point
@@ -84,7 +86,8 @@ export function useLocation(
         return;
       }
       try {
-        const onFix = ({ coords, timestamp }: Location.LocationObject) =>
+        const onFix = ({ coords, timestamp }: Location.LocationObject) => {
+          rememberPoint({ lat: coords.latitude, lng: coords.longitude });
           setState({
             timestamp,
             status: "found",
@@ -95,6 +98,7 @@ export function useLocation(
                 ? coords.heading
                 : null,
           });
+        };
         if (background) {
           stop = await startWalkUpdates(onFix);
         } else {

@@ -14,6 +14,7 @@ import {
   useImperativeHandle,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { StyleSheet, Text, useColorScheme, View } from "react-native";
@@ -29,6 +30,7 @@ import {
 import { OVERLAY } from "@client/features/map/style";
 import { LANG } from "@/lib/i18n";
 import { colors } from "@/theme/colors";
+import { lastPoint } from "./lastView";
 import { splitStyle } from "./style";
 
 /*
@@ -41,6 +43,8 @@ import { splitStyle } from "./style";
  *   markers  the destination, trees
  *   fit      points to keep in view; the camera moves when they change
  *   padding  room taken by sheets and bars over the map, in points
+ *   start    where to open when there is nothing to fit yet (a route's
+ *            start); else where the person last was, else Givatayim
  *   showsUser  the system location dot (needs location permission)
  */
 
@@ -75,6 +79,7 @@ export type MapViewProps = {
   markers?: MapMarker[];
   fit?: LngLat[];
   padding?: MapPadding;
+  start?: LngLat;
   showsUser?: boolean;
   /** Follow the person, turning the map with their heading. */
   follow?: boolean;
@@ -96,6 +101,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     markers = NO_MARKERS,
     fit,
     padding,
+    start,
     showsUser = false,
     follow = false,
     onLinePress,
@@ -143,6 +149,16 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     fitTo,
   }));
 
+  // Open where the map is about to be, so it does not fly in from afar.
+  const [initialView] = useState(() => {
+    const bounds = fit?.length ? boundsOf(fit) : null;
+    if (bounds) return { bounds, padding: inset };
+    const here = lastPoint();
+    const center: LngLat =
+      start ?? (here ? [here.lng, here.lat] : DEFAULT_CENTER);
+    return { center, zoom: DEFAULT_ZOOM };
+  });
+
   // Move when the points to show change, not on every render.
   const fitKey = fit?.length ? JSON.stringify(boundsOf(fit)) : "";
   useEffect(() => {
@@ -173,7 +189,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
       >
         <Camera
           ref={camera}
-          initialViewState={{ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM }}
+          initialViewState={initialView}
           trackUserLocation={follow ? "course" : undefined}
         />
         <GeoJSONSource

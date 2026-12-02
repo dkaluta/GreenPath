@@ -20,6 +20,7 @@ import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { pointParam } from "@/lib/params";
+import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
 
@@ -43,12 +44,15 @@ export default function Home() {
     enabled: session !== null,
   });
 
-  // Without permission the map opens roughly where the IP address is; the
-  // exact location waits for the "my location" button.
+  // Without permission the map opens roughly where the IP address is, the
+  // first time; after that it opens where the person last was (lastView).
+  // The exact location waits for the "my location" button.
+  const [knewWhere] = useState(() => lastPoint() !== null);
   const roughPoint = location.status === "approximate" ? location.point : null;
   useEffect(() => {
-    if (roughPoint) map.current?.flyTo([roughPoint.lng, roughPoint.lat], 13);
-  }, [roughPoint]);
+    if (roughPoint && !knewWhere)
+      map.current?.flyTo([roughPoint.lng, roughPoint.lat], 13);
+  }, [roughPoint, knewWhere]);
   // The button was pressed before the exact location arrived: fly there then.
   const flyWhenFound = useRef(false);
   const found = location.status === "found" ? location.point : null;
