@@ -137,37 +137,79 @@ times (5 ms median for a route, 13 ms for a free walk) everywhere.
 
 ### Building shadows for the country
 
-Givatayim, Ramat Gan, Akko and Netanya have building shadows per hour (see
-[Building shadows](06-shade-routing.markdown#building-shadows) in doc 6). The
-routing service is ready for them: it reads the request's `at`, and `Graph`
-routes on the hour's shade whenever the graph has one. What is missing is the
-data in `graph.bin`. The country build needs:
+The country graph has building shadows per hour, as Givatayim, Ramat Gan, Akko
+and Netanya do (see
+[Building shadows](06-shade-routing.markdown#building-shadows) in doc 6): the
+same six hours (8:00 to 18:00) of 15 July, the same 1 m shadow grids and the
+same test (a sample is shaded at an hour if it is under a tree or in a
+building's shadow). `npm run country:build -- --no-sun` leaves them out.
 
-1. **The buildings.** One more pass over the extract for building ways and
-   multipolygon relations, with their node positions found through the sorted
-   `NodeTable` the build already uses (a `Map` of every node in Israel, as
-   `scripts/pilot/buildings.ts` uses for one city's box, would not fit). Heights
-   as `buildingHeight` in that file. Then the rings, bucketed by the tile of
-   their first corner.
-2. **The shadows, tile by tile.** In `scripts/country/shade.ts`, each 0.02° tile
-   (about 2 km) also takes the buildings within 300 m of it, draws the six
-   hours' shadow grids (`castShadows` in `scripts/pilot/shadows.ts`), and scores
-   its edges with `shadeByHour`, the tree test being the one it has now. Six 1 m
-   grids over a padded tile are about 40 MB, so each tile in flight costs that
-   much more. Givatayim's 8,049 edges took about a second; the country's 3.2
-   million should take minutes, on top of the CHMv2 reads.
-3. **The output.** `encodeGraph` already writes `sun` (one byte per edge and
-   hour after the 32-bit arrays): about 19.5 MB more in `graph.bin`, roughly 10
-   MB gzipped if it compresses like Givatayim's. Name the day and hours in
-   `manifest.json`.
-4. **Memory in the service.** `Graph.shadeAt` makes a 32-bit array per hour on
-   first use: 13 MB each, 78 MB if all six are asked for. If the container gets
-   tight, read the bytes directly in the search (divide by 100) instead.
-5. **Deploying it**: a new `graph.bin` in R2, a new router image built by hand
-   as in [Building it](#building-it), and the image pinned in `wrangler.jsonc`.
-   Not done: that needs the go-ahead.
+How the build does it:
 
-Until then the service's answers have `shade_hour: null`, and the apps show the
+1. **The buildings** (`scripts/country/buildings.ts`). The passes the build
+   already makes also collect building multipolygons (relations) and building
+   ways, as runs of node ids in one growing array. Their node ids go into the
+   sorted `NodeTable` with the streets', so the node pass places them too: 9.8
+   million nodes instead of 5 million, and no `Map` of every node. Heights are
+   `buildingHeight`'s (`scripts/pilot/buildings.ts`). The placed outlines are a
+   `BuildingSet`: coordinates in one `Float64Array`, a height per building, and
+   the buildings bucketed by the 0.02° tile of their first corner.
+2. **The shadows, tile by tile** (`scoreTileEdges` in
+   `scripts/country/shade.ts`). Each 0.02° tile draws the six hours' shadow
+   grids over its streets (their box plus 10 m, clipped to the tile and its 50 m
+   pad), from the buildings whose first corner is within 300 m (`MAX_SHADOW_M`)
+   of that box, with the sun as seen from the tile. Then `shadeByHour` scores
+   the tile's edges with the tile's tree test (CHMv2 and יע"ד crowns); the
+   trees-only score comes from the same samples. A tile with no buildings near
+   gets its trees-only score at every hour, without drawing grids.
+3. **The output.** `encodeGraph` writes the bytes as `sun` (one per edge and
+   hour, in percent), and `manifest.json` names the day and hours, the shaded
+   share at each hour and the buildings by height source.
+
+**Checked against Givatayim.** A build of the box 34.79,32.05,34.83,32.09 (36 s,
+1.3 GB at its peak) matches 5,725 of Givatayim's 8,049 edges by their ends. On
+those, by length, against `npm run pilot:sun`:
+
+| Hour  | `pilot:sun` | Country build | Mean difference per edge |
+| ----- | ----------- | ------------- | ------------------------ |
+| Trees | 22.5%       | 22.5%         | 0.1 points               |
+| 8:00  | 49.3%       | 49.7%         | 1.0 points               |
+| 10:00 | 33.0%       | 33.3%         | 0.8 points               |
+| 12:00 | 27.2%       | 27.5%         | 0.6 points               |
+| 14:00 | 28.5%       | 28.7%         | 0.7 points               |
+| 16:00 | 35.6%       | 36.0%         | 1.0 points               |
+| 18:00 | 53.4%       | 53.7%         | 1.0 points               |
+
+The small differences come from the footpaths (the country build knows every
+piece's way; `pilot:sun` matches them by position and counts the unmatched as
+streets) and from the sun being placed per tile rather than per city.
+
+**The whole country**, built 2 December 2026 from the extract of 1 December:
+
+| Quantity                     | Measured                                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Buildings                    | 1,022,304: 6,022 with `height`, 24,717 with levels, 991,565 by default                                                |
+| Graph                        | 3,032,551 nodes, 3,250,352 edges, 89,200 street km                                                                    |
+| Shaded, by length            | trees 7.5%; with buildings 13.0% at 8:00, 9.2% at 10:00, 8.2% at 12:00, 8.4% at 14:00, 10.0% at 16:00, 14.9% at 18:00 |
+| `graph.bin`                  | 107.9 MB, 47.3 MB gzipped (88.4 MB and 36.3 MB of it without the hours)                                               |
+| Build time, cold CHMv2 cache | 38.5 min (36 min of it the tiles, mostly downloading 5,240 windows)                                                   |
+| Build time, warm caches      | 3.7 min (3.5 min of it the tiles); the same `graph.bin`, byte for byte                                                |
+| Build memory                 | 1.9 to 2.0 GB at its peak (1.1 GB with streets only)                                                                  |
+| Router service               | loads in 0.21 s; 252 MB after loading, 369 MB after three hours' routes                                               |
+
+The country's shares are low because most of its 89,000 km are tracks and paths
+across open country, with neither trees nor buildings; in Givatayim they match
+the city build (above).
+
+**Memory in the service.** `Graph.shadeAt` makes a 32-bit array per hour on
+first use: 13 MB each, 78 MB if all six are asked for, so the router stays
+around 400 MB, well inside the 1 GiB `basic` container. Reading the bytes
+directly in the search (dividing by 100) would save that, but is not needed.
+
+**Not done yet: deploying it.** A new `graph.bin` in R2, a new router image
+built by hand as in [Building it](#building-it), and the image pinned in
+`wrangler.jsonc`. That needs the go-ahead. Until then the service runs on the
+trees-only graph, its answers have `shade_hour: null`, and the apps show the
 trees-only share without an hour.
 
 ## Where it runs
