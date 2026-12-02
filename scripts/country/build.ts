@@ -6,6 +6,7 @@
  *     npm run country:build -- --pbf <file.osm.pbf>
  *     npm run country:build -- --only 34.79,32.05,34.83,32.09   # a box, to try
  *     npm run country:build -- --no-shade         # streets only, in seconds
+ *     npm run country:build -- --no-sun           # trees only, no buildings
  *
  * The area is Israel as OpenStreetMap draws it (relation 1473946: Israel
  * proper, East Jerusalem and the Golan Heights) together with the Jerusalem
@@ -15,13 +16,16 @@
  * It reads the Geofabrik extract of Israel and Palestine three times, keeping
  * only what the next step needs:
  *
- *   1. relations: the boundary relations of the area,
- *   2. ways: their member ways, and every walkable way (scripts/pilot/walkable.ts),
+ *   1. relations: the boundary relations of the area, and building
+ *      multipolygons,
+ *   2. ways: their member ways, every walkable way (scripts/pilot/walkable.ts)
+ *      and every building (scripts/country/buildings.ts),
  *   3. nodes: the positions of the nodes those ways use.
  *
  * Then it keeps the street pieces near the area, keeps the largest connected
  * network, scores each piece's shade and each corner's height tile by tile
- * (scripts/country/shade.ts, the city build's model), and writes, into
+ * (scripts/country/shade.ts, the city build's model), with building shadows
+ * for each of SUN_HOURS (shared/sun.ts) on SUN_DAY, and writes, into
  * <cache>/build/<date>/:
  *
  *   graph.bin       the packed graph (server/lib/routing/packed.ts)
@@ -48,6 +52,8 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { encodeGraph } from "../../server/lib/routing/packed.ts";
+import { SUN_DAY, SUN_HOURS } from "../../shared/sun.ts";
+import { MAX_SHADOW_M } from "../pilot/shadows.ts";
 import { FOOTPATHS, isWalkable } from "../pilot/walkable.ts";
 import {
   assembleRings,
@@ -56,6 +62,7 @@ import {
   type Point,
   type Polygon,
 } from "./coverage.ts";
+import { BuildingCollector, type BuildingSet } from "./buildings.ts";
 import { readPbf } from "./pbf.ts";
 import { scoreStreets } from "./shade.ts";
 
@@ -83,6 +90,8 @@ function flag(name: string) {
 /** Only this box, [minLng, minLat, maxLng, maxLat], with --only. */
 const ONLY = flag("--only")?.split(",").map(Number);
 const SHADE = !process.argv.includes("--no-shade");
+/** Building shadows per hour, on top of the trees. */
+const SUN = SHADE && !process.argv.includes("--no-sun");
 
 const started = performance.now();
 const log = (message: string) =>
@@ -152,10 +161,12 @@ async function main() {
   const pbf = await extractPath();
   log(`Reading ${pbf}`);
 
-  // 1. The area's boundary relations.
+  // 1. The area's boundary relations, and building multipolygons.
   const memberWays = new Map<number, number[]>();
+  let collector = SUN ? new BuildingCollector() : undefined;
   await readPbf(pbf, {
-    relation(id, members) {
+    relation(id, members, tags) {
+      collector?.relation(id, members, tags);
       if (AREA_RELATIONS.includes(id))
         memberWays.set(
           id,
@@ -166,7 +177,7 @@ async function main() {
   for (const id of AREA_RELATIONS)
     if (!memberWays.has(id)) throw new Error(`Relation ${id} is missing`);
 
-  // 2. Their ways, and every walkable way.
+  // 2. Their ways, every walkable way and every building.
   const boundaryWayIds = new Set([...memberWays.values()].flat());
   const boundaryWays = new Map<number, number[]>();
   const streets: number[][] = [];
@@ -174,6 +185,7 @@ async function main() {
   let refs = 0;
   await readPbf(pbf, {
     way(id, nodes, tags) {
+      collector?.way(id, nodes, tags);
       if (boundaryWayIds.has(id)) boundaryWays.set(id, nodes);
       if (isWalkable(tags)) {
         streets.push(nodes);
@@ -191,6 +203,7 @@ async function main() {
     (function* () {
       for (const way of streets) yield* way;
       for (const way of boundaryWays.values()) yield* way;
+      if (collector) yield* collector.nodeIds();
     })(),
   );
   await readPbf(pbf, {
@@ -211,6 +224,28 @@ async function main() {
     const k = table.indexOf(id);
     return k >= 0 && table.found[k] ? [table.lng[k], table.lat[k]] : null;
   };
+
+  // The buildings, placed. With --only, those whose shadow could reach it
+  // (its streets' ends can be a little outside it).
+  let buildings: BuildingSet | undefined;
+  if (collector) {
+    const reach = (3 * MAX_SHADOW_M) / M_PER_DEG_LAT;
+    buildings = collector.place(
+      point,
+      ONLY
+        ? (lng, lat) =>
+            lng >= ONLY[0] - reach &&
+            lat >= ONLY[1] - reach &&
+            lng <= ONLY[2] + reach &&
+            lat <= ONLY[3] + reach
+        : undefined,
+    );
+    collector = undefined;
+    const by = buildings.countBySource();
+    log(
+      `${buildings.size} buildings: height tag ${by.height}, levels ${by.levels}, default ${by.default}`,
+    );
+  }
   const polygons: Polygon[] = AREA_RELATIONS.map((relation) => {
     const ways = memberWays
       .get(relation)!
@@ -330,27 +365,35 @@ async function main() {
     footpath: Uint8Array.from(keptEdges, (e) => edgeFootpath[e]),
   };
 
-  let shade = new Float32Array(keptEdges.length);
+  let shade: Float32Array = new Float32Array(keptEdges.length);
   let heights: Float64Array | undefined;
+  let sun: Uint8Array | undefined;
   let trees = 0;
   if (SHADE) {
     const scored = await scoreStreets(streetPieces, {
       cacheDir: CACHE,
       treesCsv: treesCsvPath(),
       log,
+      buildings,
     });
     shade = scored.shade;
     heights = scored.heights;
+    sun = scored.sun;
     trees = scored.trees;
   }
+  const sunDay = `${String(SUN_DAY.month).padStart(2, "0")}-${String(SUN_DAY.day).padStart(2, "0")}`;
 
   const edges = new Int32Array(4 * keptEdges.length);
   let metres = 0;
   let shadedMetres = 0;
+  const shadedByHour = new Float64Array(SUN_HOURS.length);
   for (let e = 0; e < keptEdges.length; e++) {
     const length = streetPieces.length[e];
     metres += length;
     shadedMetres += length * shade[e];
+    if (sun)
+      for (let h = 0; h < SUN_HOURS.length; h++)
+        shadedByHour[h] += (length * sun[h * keptEdges.length + e]) / 100;
     edges[4 * e] = streetPieces.a[e];
     edges[4 * e + 1] = streetPieces.b[e];
     edges[4 * e + 2] = Math.round(length * 10);
@@ -375,6 +418,7 @@ async function main() {
     nodes,
     edges,
     elevation,
+    sun: sun ? { day: sunDay, hours: [...SUN_HOURS], shade: sun } : undefined,
   });
 
   const outline = polygons.map((rings) =>
@@ -410,6 +454,24 @@ async function main() {
     /** The length-weighted share of the streets that is shaded. */
     shaded: SHADE ? Math.round((shadedMetres / metres) * 1000) / 1000 : null,
     trees,
+    /**
+     * Building shadows: the day (month-day, Israel summer time) and clock
+     * hours they are drawn for, and the share shaded at each hour, trees
+     * and buildings together.
+     */
+    sun: sun
+      ? {
+          day: sunDay,
+          hours: [...SUN_HOURS],
+          shaded: Array.from(
+            shadedByHour,
+            (m) => Math.round((m / metres) * 1000) / 1000,
+          ),
+        }
+      : null,
+    buildings: buildings
+      ? { count: buildings.size, ...buildings.countBySource() }
+      : null,
     /** Lowest and highest street, metres above sea level. */
     elevation: heights
       ? [

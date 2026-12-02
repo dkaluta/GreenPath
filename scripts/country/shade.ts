@@ -10,28 +10,49 @@
  * once, since the time goes on downloading. The windows are cached gzipped,
  * so a second run is offline. Heights are sampled one 1° GLO-30 cell at a
  * time, then smoothed over the whole graph at once.
+ *
+ * With buildings (scripts/country/buildings.ts), each tile also draws the
+ * shadows of the buildings within MAX_SHADOW_M of its streets for every hour
+ * in SUN_HOURS, on 1 m grids over the tile's streets (castShadows in
+ * scripts/pilot/shadows.ts), and scores its edges hour by hour with
+ * shadeByHour: a sample is shaded at an hour under a tree or in a shadow.
+ * The trees-only score comes from the same samples.
  */
 
 import { existsSync, mkdirSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { SUN_HOURS } from "../../shared/sun.ts";
 import {
   forEachTree,
   groundHeight,
   loadCanopy,
   loadDem,
+  M_PER_DEG_LAT,
   mPerDegLng,
-  shadeOf,
   smoothHeights,
+  treeShaded,
   TreeIndex,
   type Box,
   type CrownTree,
+  type LngLat,
 } from "../pilot/shade.ts";
+import {
+  castShadows,
+  MAX_SHADOW_M,
+  shadeByHour,
+  sunAtHours,
+  type ShadowGrid,
+  type SunEdge,
+} from "../pilot/shadows.ts";
+import type { BuildingSet } from "./buildings.ts";
 
 /** Tile size, in degrees. */
 const TILE_DEG = 0.02;
 /** Each tile reads its data this far past its edge (about 50 m). */
 const TILE_PAD_DEG = 0.0005;
+/** A tile's shadow grids reach this far past its streets' ends (pavements). */
+const STREET_PAD_M = 10;
 
 export type StreetPieces = {
   /** Per node. */
@@ -50,6 +71,20 @@ export type ScoreOptions = {
   /** Tiles read at the same time. */
   concurrency?: number;
   log: (message: string) => void;
+  /** With these, a shade per edge for each of SUN_HOURS as well. */
+  buildings?: BuildingSet;
+};
+
+export type Scores = {
+  /** Trees only, per edge, 0 to 1. */
+  shade: Float32Array;
+  heights: Float64Array;
+  trees: number;
+  /**
+   * With buildings: trees and building shadows, in whole percents, hour by
+   * hour (`sun[h * edges + e]` for SUN_HOURS[h]), as encodeGraph takes it.
+   */
+  sun?: Uint8Array;
 };
 
 const tileOf = (degrees: number) => Math.floor(degrees / TILE_DEG);
@@ -58,13 +93,13 @@ const tileOf = (degrees: number) => Math.floor(degrees / TILE_DEG);
 export async function scoreStreets(
   streets: StreetPieces,
   options: ScoreOptions,
-): Promise<{ shade: Float32Array; heights: Float64Array; trees: number }> {
+): Promise<Scores> {
   const box = boundsOf(streets);
   const crowns = await loadCrowns(options, box);
   options.log(`${crowns.length / 3} trees in the area`);
-  const shade = await scoreShade(streets, crowns, options);
+  const { shade, sun } = await scoreShade(streets, crowns, options);
   const heights = await scoreHeights(streets, options);
-  return { shade, heights, trees: crowns.length / 3 };
+  return { shade, heights, trees: crowns.length / 3, sun };
 }
 
 function boundsOf({ lng, lat }: StreetPieces): Box {
@@ -140,6 +175,9 @@ async function scoreShade(
     push(treesByTile, `${tileOf(crowns[i])}:${tileOf(crowns[i + 1])}`, i);
 
   const shade = new Float32Array(streets.a.length);
+  const sun = options.buildings
+    ? new Uint8Array(SUN_HOURS.length * streets.a.length)
+    : undefined;
   const tiles = [...edgesByTile.keys()];
   const started = performance.now();
   let done = 0;
@@ -171,18 +209,15 @@ async function scoreShade(
       }
     }
     const trees = new TreeIndex(near, scale);
-    for (const e of edgesByTile.get(key)!) {
-      const a = streets.a[e];
-      const b = streets.b[e];
-      shade[e] = shadeOf(
-        [streets.lng[a], streets.lat[a]],
-        [streets.lng[b], streets.lat[b]],
-        streets.footpath[e] === 1,
-        canopy,
-        trees,
-        scale,
-      );
-    }
+    scoreTileEdges(
+      streets,
+      edgesByTile.get(key)!,
+      (lng, lat) => treeShaded(lng, lat, canopy, trees),
+      box,
+      options.buildings,
+      shade,
+      sun,
+    );
     done++;
     if (done % 100 === 0 || done === tiles.length) {
       const seconds = (performance.now() - started) / 1000;
@@ -201,7 +236,79 @@ async function scoreShade(
   await Promise.all(
     Array.from({ length: options.concurrency ?? 6 }, () => worker()),
   );
-  return shade;
+  return { shade, sun };
+}
+
+/**
+ * Scores some edges of one tile: the trees-only share into `shade`, and with
+ * buildings, each hour's share into `sun` (hour by hour, in percent). The
+ * shadow grids cover the tile's streets, clipped to `tileBox`, and take the
+ * buildings whose first corner is within MAX_SHADOW_M of that.
+ */
+export function scoreTileEdges(
+  streets: StreetPieces,
+  edges: number[],
+  treeAt: (lng: number, lat: number) => boolean,
+  tileBox: Box,
+  buildings: BuildingSet | undefined,
+  shade: Float32Array,
+  sun: Uint8Array | undefined,
+) {
+  // The tile's edges with their own node numbers: 2i and 2i + 1.
+  const coords: LngLat[] = [];
+  const local: SunEdge[] = [];
+  let minLng = Infinity;
+  let minLat = Infinity;
+  let maxLng = -Infinity;
+  let maxLat = -Infinity;
+  for (const [i, e] of edges.entries()) {
+    for (const node of [streets.a[e], streets.b[e]]) {
+      const lng = streets.lng[node];
+      const lat = streets.lat[node];
+      coords.push([lng, lat]);
+      minLng = Math.min(minLng, lng);
+      minLat = Math.min(minLat, lat);
+      maxLng = Math.max(maxLng, lng);
+      maxLat = Math.max(maxLat, lat);
+    }
+    local.push({ a: 2 * i, b: 2 * i + 1, footpath: streets.footpath[e] === 1 });
+  }
+  const scale = mPerDegLng(tileBox);
+  const padLng = STREET_PAD_M / scale;
+  const padLat = STREET_PAD_M / M_PER_DEG_LAT;
+  const gridBox: Box = {
+    minLng: Math.max(tileBox.minLng, minLng - padLng),
+    minLat: Math.max(tileBox.minLat, minLat - padLat),
+    maxLng: Math.min(tileBox.maxLng, maxLng + padLng),
+    maxLat: Math.min(tileBox.maxLat, maxLat + padLat),
+  };
+
+  let grids: ShadowGrid[] = [];
+  if (buildings && sun) {
+    const reachLng = MAX_SHADOW_M / scale;
+    const reachLat = MAX_SHADOW_M / M_PER_DEG_LAT;
+    const near = buildings.within({
+      minLng: gridBox.minLng - reachLng,
+      minLat: gridBox.minLat - reachLat,
+      maxLng: gridBox.maxLng + reachLng,
+      maxLat: gridBox.maxLat + reachLat,
+    });
+    if (near.length > 0)
+      grids = sunAtHours(gridBox).map((position) =>
+        castShadows(near, position, gridBox, scale),
+      );
+  }
+  const scored = shadeByHour(coords, local, treeAt, grids, scale);
+  const hours = sun ? sun.length / shade.length : 0;
+  for (const [i, e] of edges.entries()) {
+    shade[e] = scored.trees[i];
+    if (!sun) continue;
+    for (let h = 0; h < hours; h++)
+      sun[h * shade.length + e] =
+        grids.length > 0
+          ? scored.shade[h * edges.length + i]
+          : Math.round(scored.trees[i] * 100);
+  }
 }
 
 // --- Heights -------------------------------------------------------------------------
