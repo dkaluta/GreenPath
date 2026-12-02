@@ -314,6 +314,14 @@ export function buildMapStyle({
         },
       },
 
+      // The paper's speckles, over the land, parks and water and under the
+      // streets, as the Figma lays them.
+      {
+        id: LAND_SPECKLES,
+        type: "background",
+        paint: { "background-pattern": LAND_SPECKLES },
+      },
+
       // Streets: white on the green blocks, no casing.
       ...roads,
 
@@ -635,7 +643,7 @@ export function treeShadowPaint(shadow: [number, number] | null) {
 
 /**
  * The crowns' and notches' icons, in client/public/map/ (drawn by
- * scripts/tree-icons.py): signed distance fields at a pixel ratio of 2,
+ * scripts/map-icons.py): signed distance fields at a pixel ratio of 2,
  * coloured by the style. Four shapes, so neighbouring trees differ.
  */
 export const TREE_ICON_KEYS = ["a", "b", "c", "d"] as const;
@@ -644,6 +652,12 @@ export const TREE_ICONS = TREE_ICON_KEYS.flatMap((key) => [
   `tree-notch-${key}`,
 ]);
 export const TREE_ICON_PIXEL_RATIO = 2;
+
+/**
+ * The speckles the land is strewn with, as in the Figma: a tile the map
+ * repeats (client/public/map/, scripts/map-icons.py), in full colour.
+ */
+export const LAND_SPECKLES = "land-speckles";
 
 /** Where a tree icon is served, on the web server at `origin`. */
 export function treeIconUrl(origin: string, name: string) {

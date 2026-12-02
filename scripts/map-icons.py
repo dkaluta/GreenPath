@@ -1,11 +1,12 @@
 """
-Draws the street trees' crown icons for the map (client/public/map/):
+Draws the map's icons (client/public/map/): the street trees' crowns,
 irregular polygons, as the final map design in Figma has the crowns, and
 the pale notches on them. Signed distance fields, so the map colours them
 from the --map-* tokens (MapLibre's SDF icons: the edge at 192 of 255,
-8 px of falloff). 128 px, drawn at a pixel ratio of 2.
+8 px of falloff). 128 px, drawn at a pixel ratio of 2. And the speckles
+the land is strewn with (speckles(), at the end).
 
-    python3 scripts/tree-icons.py
+    python3 scripts/map-icons.py
 """
 import math
 from pathlib import Path
@@ -94,3 +95,52 @@ def save(name, polys):
 for key, (sides, radii, turn) in CROWNS.items():
     save(f"tree-crown-{key}", [polygon(sides, radii, turn)])
     save(f"tree-notch-{key}", notches(key))
+
+
+# The paper's speckles: the Figma scatters tiny round-ended dashes over the
+# whole map ("speckle light", #f5f5f5 at 45%, and "speckle dark", the brown at
+# 35%), under the streets. Here a tile of them the map repeats. Their size and
+# density are the Figma's half a zoom in from frame 1 (zoom 15.5), so they
+# read the same in between MapLibre's whole zooms. Not a distance field: the
+# colours are the same in both themes.
+TILE = 256  # css px; drawn at 2x, through a 4x supersample
+SPECKLES = [  # (rgb, opacity, count per 1000 css px², length px, width px)
+    ((0xF5, 0xF5, 0xF5), 0.45, 23.6, 1.27, 0.85),
+    ((0x58, 0x45, 0x37), 0.35, 13.0, 1.15, 0.85),
+]
+
+
+def speckles():
+    from PIL import ImageDraw
+
+    k = 8  # supersample: 2x for the screen, 4x for smooth edges
+    rng = np.random.default_rng(15)
+    out = Image.new("RGBA", (TILE * 2, TILE * 2), (0, 0, 0, 0))
+    for rgb, opacity, density, length, width in SPECKLES:
+        layer = Image.new("L", (TILE * k, TILE * k), 0)
+        draw = ImageDraw.Draw(layer)
+        n = int(TILE * TILE * density / 1000)
+        for _ in range(n):
+            x, y = rng.uniform(0, TILE, 2)
+            a = rng.uniform(0, math.pi)
+            half = rng.uniform(0.6, 1.4) * length / 2
+            w = width * k
+            for dx in (-TILE, 0, TILE):  # wrap at the edges, so tiles join
+                for dy in (-TILE, 0, TILE):
+                    x1 = (x + dx - half * math.cos(a)) * k
+                    y1 = (y + dy - half * math.sin(a)) * k
+                    x2 = (x + dx + half * math.cos(a)) * k
+                    y2 = (y + dy + half * math.sin(a)) * k
+                    draw.line([(x1, y1), (x2, y2)], fill=255, width=round(w))
+                    for cx, cy in ((x1, y1), (x2, y2)):
+                        draw.ellipse([cx - w / 2, cy - w / 2, cx + w / 2, cy + w / 2], fill=255)
+        alpha = layer.resize((TILE * 2, TILE * 2), Image.LANCZOS)
+        alpha = alpha.point(lambda v: round(v * opacity))
+        colour = Image.new("RGBA", out.size, rgb + (0,))
+        colour.putalpha(alpha)
+        out = Image.alpha_composite(out, colour)
+    out.save(OUT / "land-speckles@2x.png", optimize=True)
+    out.resize((TILE, TILE), Image.LANCZOS).save(OUT / "land-speckles.png", optimize=True)
+
+
+speckles()

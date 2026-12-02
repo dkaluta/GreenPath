@@ -53,6 +53,7 @@ import {
 import {
   BUILDINGS,
   OVERLAY,
+  LAND_SPECKLES,
   TREES,
   treeShadowPaint,
   treeTilesUrl,
@@ -70,6 +71,7 @@ import TreeCrownC from "@client/public/map/tree-crown-c.png";
 import TreeNotchC from "@client/public/map/tree-notch-c.png";
 import TreeCrownD from "@client/public/map/tree-crown-d.png";
 import TreeNotchD from "@client/public/map/tree-notch-d.png";
+import LandSpeckles from "@client/public/map/land-speckles.png";
 import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
 import { colors } from "@/theme/colors";
@@ -371,10 +373,12 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
 });
 
 /**
- * The street trees' crown and notch icons (style.ts, TREE_ICONS), drawn by
- * scripts/tree-icons.py into the web's public folder; the @2x files.
+ * The land's speckles and the street trees' crown and notch icons
+ * (style.ts, LAND_SPECKLES and TREE_ICONS), drawn by scripts/map-icons.py
+ * into the web's public folder.
  */
 const TREE_IMAGES = {
+  [LAND_SPECKLES]: LandSpeckles,
   "tree-crown-a": { source: TreeCrownA, sdf: true },
   "tree-notch-a": { source: TreeNotchA, sdf: true },
   "tree-crown-b": { source: TreeCrownB, sdf: true },

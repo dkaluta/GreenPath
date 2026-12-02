@@ -45,6 +45,7 @@ import {
   BUILDINGS,
   OVERLAY,
   TOGGLEABLE_LAYERS,
+  LAND_SPECKLES,
   TREE_ICON_PIXEL_RATIO,
   TREE_ICONS,
   treeIconUrl,
@@ -243,21 +244,36 @@ export function MapView({
     });
 
     // The trees' crown icons (style.ts, TREE_ICONS), loaded when the style
-    // first asks for them, and again after a theme change drops them.
-    map.on("styleimagemissing", ({ id }) => {
+    // first asks for them (MapLibre waits), and again after a theme change
+    // drops them.
+    map.setMissingStyleImageResolver(async (id) => {
       if (!TREE_ICONS.includes(id)) return;
-      map
+      const { data } = await map
         .loadImage(treeIconUrl(window.location.origin, id))
-        .then(({ data }) => {
-          if (!map.hasImage(id)) {
-            map.addImage(id, data, {
-              sdf: true,
-              pixelRatio: TREE_ICON_PIXEL_RATIO,
-            });
-          }
-        })
-        .catch(() => undefined);
+        .catch(() => ({ data: null }));
+      if (data && !map.hasImage(id)) {
+        map.addImage(id, data, {
+          sdf: true,
+          pixelRatio: TREE_ICON_PIXEL_RATIO,
+        });
+      }
     });
+    // A background's pattern never asks for its image, so the speckles are
+    // loaded up front, and put back if a new style leaves them out.
+    const speckles = map
+      .loadImage(treeIconUrl(window.location.origin, LAND_SPECKLES))
+      .then(({ data }) => data)
+      .catch(() => null);
+    const addSpeckles = () =>
+      speckles.then((data) => {
+        if (data && map.style && !map.hasImage(LAND_SPECKLES)) {
+          map.addImage(LAND_SPECKLES, data, {
+            pixelRatio: TREE_ICON_PIXEL_RATIO,
+          });
+        }
+      });
+    void addSpeckles();
+    map.on("styledata", () => void addSpeckles());
 
     const clickable = (layer: string, key: "onMarkerClick" | "onLineClick") => {
       map.on("click", layer, (event: MapLayerMouseEvent) => {
