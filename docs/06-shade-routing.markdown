@@ -496,9 +496,10 @@ byte per edge and hour after its 32-bit arrays.
   ב־18:00", "86% ظل عند الساعة 18:00", "86% shade at 18:00"; without building
   shadows it stays "78% צל".
 - Outside the bundled cities the Worker passes `at` on to the routing service,
-  which does the same on the country graph once that graph has the hours (see
+  which does the same on the country graph. `npm run country:build` draws the
+  hours for the whole country (see
   [7. Shade routing for the whole country](07-country-routing.markdown#building-shadows-for-the-country));
-  until then its answers have `shade_hour: null`.
+  until that graph is deployed the service's answers have `shade_hour: null`.
 
 ## Cities and the Worker's limits
 
