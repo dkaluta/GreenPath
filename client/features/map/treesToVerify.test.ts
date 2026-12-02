@@ -10,6 +10,7 @@ import {
   tilesAlongLine,
   tilesForView,
   VERIFY_TILE_DEG,
+  verifyItemsAt,
   verifyToGeoJSON,
   verifyTreeFrom,
   type VerifyTree,
@@ -227,5 +228,26 @@ describe("tilesAlongLine", () => {
     // The line crosses a tile edge at 34.815.
     expect(tiles).toHaveLength(2);
     expect(new Set(tiles.map((t) => t.join()))).toHaveProperty("size", 2);
+  });
+});
+
+describe("verifyItemsAt", () => {
+  const a = { id: "a", position: [34.78, 32.07], stamp: "ficus" } as VerifyTree;
+  const b = {
+    id: "b",
+    position: [34.7801, 32.0701],
+    stamp: "olive",
+  } as VerifyTree;
+  it("shows nothing on the home map until VERIFY_MIN_ZOOM", () => {
+    expect(verifyItemsAt({ trees: [a, b], cluster: true }, 14)).toEqual([]);
+    expect(verifyItemsAt({ trees: [a, b], cluster: true }, 15).length).toBe(1);
+  });
+  it("shows only the next and tapped trees of a walk further out", () => {
+    const walk = { trees: [a, b], next: "b" };
+    expect(
+      verifyItemsAt(walk, 13).map((i) => i.type === "tree" && i.tree.id),
+    ).toEqual(["b"]);
+    expect(verifyItemsAt(walk, 13, "a").length).toBe(2);
+    expect(verifyItemsAt(walk, 16).length).toBe(2);
   });
 });

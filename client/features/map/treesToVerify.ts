@@ -207,6 +207,32 @@ export function clusterView(cluster: TreeCluster): {
   return { bounds: cluster.bounds, maxZoom: CLUSTER_ZOOM_TO };
 }
 
+/**
+ * What the map shows of the trees to verify at `zoom`. On the home map
+ * (`cluster`) nothing until VERIFY_MIN_ZOOM, then pills and trees; on a
+ * walk every tree on the route, but further out only the next one and the
+ * tapped one (`keep`): the others would pile up along the line.
+ */
+export function verifyItemsAt(
+  verify: {
+    trees: readonly VerifyTree[];
+    cluster?: boolean;
+    next?: string | null;
+  },
+  zoom: number,
+  keep?: string | null,
+): VerifyItem[] {
+  if (verify.cluster)
+    return zoom < VERIFY_MIN_ZOOM
+      ? []
+      : clusterTrees(verify.trees, zoom, { keep });
+  const trees =
+    zoom < VERIFY_MIN_ZOOM
+      ? verify.trees.filter((t) => t.id === verify.next || t.id === keep)
+      : verify.trees;
+  return trees.map((tree) => ({ type: "tree", tree }));
+}
+
 /** The tree with this id, wherever it is among the items. */
 export function findTree(
   items: readonly VerifyItem[],

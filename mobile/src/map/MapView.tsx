@@ -43,11 +43,10 @@ import {
   type MapMarker,
 } from "@client/features/map/overlays";
 import {
-  clusterTrees,
   CLUSTER_ZOOM_TO,
   SELECT_GROW_MS,
   tapVerify,
-  VERIFY_MIN_ZOOM,
+  verifyItemsAt,
   verifyToGeoJSON,
   type VerifyTree,
 } from "@client/features/map/treesToVerify";
@@ -151,6 +150,9 @@ export type MapViewProps = {
   children?: ReactNode;
 };
 
+/** Following our own dot: how far in, as walking turn by turn wants. */
+const FOLLOW_ZOOM = 17;
+
 const EMPTY: MapLine[] = [];
 const NO_MARKERS: MapMarker[] = [];
 
@@ -193,10 +195,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const colors = markerColors(MAP_COLORS[scheme]);
   const verifyItems = useMemo(() => {
     if (!verify || filters?.trees === false || zoom === null) return [];
-    if (!verify.cluster)
-      return verify.trees.map((tree) => ({ type: "tree" as const, tree }));
-    if (zoom < VERIFY_MIN_ZOOM) return [];
-    return clusterTrees(verify.trees, zoom, { keep: selected?.id });
+    return verifyItemsAt(verify, zoom, selected?.id);
   }, [verify, filters?.trees, zoom, selected?.id]);
   const verifyData = useMemo(
     () =>
@@ -212,8 +211,19 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   // Our own dot (`user`) is followed by moving the camera to it: the
   // system's tracking would bring back the system's dot.
   const userKey = user ? `${user[0]},${user[1]}` : null;
+  const following = useRef(false);
   useEffect(() => {
-    if (follow && user) camera.current?.easeTo({ center: user, duration: 500 });
+    if (!follow || !user) {
+      following.current = false;
+      return;
+    }
+    // In to walking distance on the first fix; after that, only along.
+    camera.current?.easeTo({
+      center: user,
+      ...(following.current ? {} : { zoom: FOLLOW_ZOOM }),
+      duration: 500,
+    });
+    following.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [follow, userKey]);
   // Open the card once the tree has grown, and let the tree go: the card

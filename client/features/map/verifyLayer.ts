@@ -5,11 +5,10 @@ import { markerColors } from "./colors";
 import { badgeIcon, nextIcon } from "./markerIcons";
 import { OVERLAY } from "./overlayStyle";
 import {
-  clusterTrees,
   SELECT_GROW_MS,
   tapVerify,
   verifyToGeoJSON,
-  VERIFY_MIN_ZOOM,
+  verifyItemsAt,
   type VerifyItem,
   type VerifyTree,
 } from "./treesToVerify";
@@ -66,15 +65,10 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     const key = Math.floor(zoom * 4) / 4;
     if (!force && key === zoomKey) return;
     zoomKey = key;
-    const show =
-      visible && verify && (!verify.cluster || zoom >= VERIFY_MIN_ZOOM);
     if (selected && !verify?.trees.some((t) => t.id === selected?.tree.id))
       unselect();
-    items = show
-      ? verify.cluster
-        ? clusterTrees(verify.trees, key, { keep: selected?.tree.id })
-        : verify.trees.map((tree) => ({ type: "tree" as const, tree }))
-      : [];
+    items =
+      visible && verify ? verifyItemsAt(verify, key, selected?.tree.id) : [];
     map.getSource<GeoJSONSource>(OVERLAY.verifySource)?.setData(
       verifyToGeoJSON(items, markerColors(colors), {
         onRoute: !verify?.cluster,
