@@ -112,7 +112,13 @@ describe("routes outside the bundled cities", () => {
 
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("http://router.test/route");
-    expect(JSON.parse(init.body as string)).toEqual(JERUSALEM);
+    // With the walk's time filled in, so both sides use the same hour.
+    expect(JSON.parse(init.body as string)).toEqual({
+      ...JERUSALEM,
+      at: expect.any(String),
+    });
+    // The service's graph has no building shadows yet: trees only.
+    expect(body.shade_hour).toBeNull();
     expect((init.headers as Record<string, string>).Authorization).toBe(
       "Bearer secret",
     );
@@ -162,6 +168,28 @@ describe("routes outside the bundled cities", () => {
     const res = await post(GIVATAYIM, ENV);
     expect(res.status).toBe(200);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("use the building shadows of the walk's hour in a bundled city", async () => {
+    service(500, {});
+    const morning = await post(
+      { ...GIVATAYIM, at: "2026-07-15T08:10:00+03:00" },
+      ENV,
+    );
+    const body = routesResponseSchema.parse(await morning.json());
+    expect(body.shade_hour).toBe(8);
+    const night = await post(
+      { ...GIVATAYIM, at: "2026-07-15T23:00:00+03:00" },
+      ENV,
+    );
+    const dark = routesResponseSchema.parse(await night.json());
+    expect(dark.shade_hour).toBeNull();
+    expect(body.routes[0].shade).toBeGreaterThan(dark.routes[0].shade);
+  });
+
+  it("refuse a time that is not ISO 8601 with an offset", async () => {
+    const res = await post({ ...GIVATAYIM, at: "tomorrow" }, ENV);
+    expect(res.status).toBe(400);
   });
 
   it("go to the container when the ROUTER binding is there", async () => {

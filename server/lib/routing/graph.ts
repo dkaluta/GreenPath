@@ -8,6 +8,8 @@
  * which needs no parsing (see docs/07-country-routing.markdown).
  */
 
+import { israelHour, sunHourIndex } from "@shared/sun";
+
 /** The JSON the build script writes. */
 export type RawGraph = {
   area: string;
@@ -23,16 +25,35 @@ export type RawGraph = {
    * added, which then count as flat.
    */
   elevation?: number[];
+  /**
+   * Shade with building shadows, for a few clock hours of a summer day:
+   * `shade[h * edges + e]` is edge e's shade at `hours[h]`, in percent, trees
+   * and buildings together. Written by scripts/pilot/sun.ts; missing in
+   * graphs without it, which then have the trees-only shade at every hour.
+   */
+  sun?: { day: string; hours: number[]; shade: number[] };
 };
 
 /**
  * What a Graph is made from: the JSON above, or the same arrays as typed
  * arrays (packed.ts).
  */
-export type GraphSource = Omit<RawGraph, "nodes" | "edges" | "elevation"> & {
+export type GraphSource = Omit<
+  RawGraph,
+  "nodes" | "edges" | "elevation" | "sun"
+> & {
   nodes: ArrayLike<number>;
   edges: ArrayLike<number>;
   elevation?: ArrayLike<number>;
+  sun?: { day: string; hours: number[]; shade: ArrayLike<number> };
+};
+
+/** Which shade a walk is routed on: an hour's, or the trees-only one. */
+export type ShadeChoice = {
+  /** Per edge, 0 to 1. */
+  shade: Float32Array;
+  /** The clock hour (Israel time) whose building shadows are in it, or null. */
+  hour: number | null;
 };
 
 /** Metres per degree, close enough at Israel's latitude for short distances. */
@@ -59,7 +80,12 @@ export class Graph {
   readonly edge: Int32Array;
   /** Per edge. */
   readonly length: Float32Array;
+  /** Trees only, the same at every hour. */
   readonly shade: Float32Array;
+  /** The clock hours with building shadows (empty without them). */
+  readonly sunHours: readonly number[];
+  private readonly sunShade?: ArrayLike<number>;
+  private readonly shadeByHour: (Float32Array | undefined)[] = [];
 
   /*
    * A grid of cells CELL_DEG on a side (about 200 m) for finding the nodes
@@ -107,6 +133,12 @@ export class Graph {
       this.length[e] = raw.edges[4 * e + 2] / 10;
       this.shade[e] = raw.edges[4 * e + 3] / 100;
     }
+    this.sunHours = raw.sun?.hours ?? [];
+    if (raw.sun) {
+      if (raw.sun.shade.length !== this.sunHours.length * edges)
+        throw new Error("One shade per edge and hour");
+      this.sunShade = raw.sun.shade;
+    }
     this.first = new Int32Array(this.size + 1);
     for (let i = 0; i < this.size; i++) {
       this.first[i + 1] = this.first[i] + degree[i];
@@ -152,6 +184,25 @@ export class Graph {
     const next = this.cellStart.slice(0, cells);
     for (let i = 0; i < this.size; i++)
       this.cellNodes[next[cellOfNode[i]]++] = i;
+  }
+
+  /**
+   * The shade to route on at a moment: that hour's, with building shadows,
+   * when the graph has them and the sun is up (see sunHourIndex), else the
+   * trees-only shade. Each hour's array is made on first use and kept.
+   */
+  shadeAt(at: Date): ShadeChoice {
+    const h = sunHourIndex(israelHour(at), this.sunHours);
+    if (h < 0 || !this.sunShade) return { shade: this.shade, hour: null };
+    let shade = this.shadeByHour[h];
+    if (!shade) {
+      const edges = this.edgeCount;
+      shade = new Float32Array(edges);
+      for (let e = 0; e < edges; e++)
+        shade[e] = this.sunShade[h * edges + e] / 100;
+      this.shadeByHour[h] = shade;
+    }
+    return { shade, hour: this.sunHours[h] };
   }
 
   get edgeCount() {

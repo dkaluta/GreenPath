@@ -87,6 +87,14 @@ export const walkTargetSchema = z
  */
 export const hillsSchema = z.enum(["avoid", "seek", "ignore"]);
 
+/**
+ * When the walk starts, as an ISO 8601 time with its offset
+ * ("2026-07-15T16:00:00+03:00"). Shade is worked out for the hour nearest
+ * it, Israel time, building shadows included where the city has them (see
+ * shared/sun.ts). Missing means now.
+ */
+export const walkTimeSchema = z.iso.datetime({ offset: true });
+
 export const routeRequestSchema = z.discriminatedUnion("kind", [
   /** From A to B along the shade. */
   z.object({
@@ -94,6 +102,7 @@ export const routeRequestSchema = z.discriminatedUnion("kind", [
     from: latLngSchema,
     to: latLngSchema,
     hills: hillsSchema.optional(),
+    at: walkTimeSchema.optional(),
   }),
   /** A loop of a chosen length that starts and ends at `from`. */
   z.object({
@@ -101,6 +110,7 @@ export const routeRequestSchema = z.discriminatedUnion("kind", [
     from: latLngSchema,
     target: walkTargetSchema,
     hills: hillsSchema.optional(),
+    at: walkTimeSchema.optional(),
   }),
 ]);
 
@@ -173,6 +183,12 @@ export const routesResponseSchema = z.object({
   city: cityRefSchema,
   /** Two to four routes, shadiest first. */
   routes: z.array(routeSchema).min(1).max(4),
+  /**
+   * The clock hour (Israel time, 8 to 18) whose building shadows the shade
+   * includes, besides the trees'. Null or missing: trees only, because it
+   * is dark then or the area has no building data yet.
+   */
+  shade_hour: z.number().int().min(0).max(23).nullish(),
 });
 
 export type LatLng = z.infer<typeof latLngSchema>;

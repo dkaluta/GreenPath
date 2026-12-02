@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { routeLines } from "@client/features/routes/lines";
 import { shareUrl } from "@client/features/routes/share";
 import { SITE_URL } from "@shared/app";
+import { walkTime } from "@shared/sun";
 import { ApiRequestError, getRoutes } from "@/lib/api";
 import { fill, t } from "@/lib/i18n";
 import { parsePoint, parseWalk } from "@/lib/params";
@@ -63,13 +64,15 @@ export default function RouteScreen() {
         ? null
         : PILOT_AREA.center);
 
+  // The shade is for the hour the walk starts: when this screen opened.
+  const [at] = useState(() => walkTime());
   // A new object each render is fine: React Query compares keys by value.
   const request: RouteRequest | null = !origin
     ? null
     : walk
-      ? { kind: "free", from: origin, target: walk }
+      ? { kind: "free", from: origin, target: walk, at }
       : to
-        ? { kind: "destination", from: origin, to }
+        ? { kind: "destination", from: origin, to, at }
         : null;
 
   const query = useQuery({
@@ -152,6 +155,7 @@ export default function RouteScreen() {
             kind: "routes",
             options: described,
             selected,
+            shadeHour: query.data?.shade_hour ?? null,
             onChoose: (route) => {
               void Haptics.selectionAsync();
               setChosenId(route.id);

@@ -1,12 +1,14 @@
 import {
   latLngSchema,
   walkTargetSchema,
+  walkTimeSchema,
   type LatLng,
   type Route,
   type RouteRequest,
   type WalkTarget,
 } from "@shared/schemas/route";
 import { COUNTRY_ID } from "@shared/schemas/city";
+import { walkTime } from "@shared/sun";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -83,6 +85,8 @@ export default function RouteChoicePage() {
   const from = useMemo(() => parsePoint(params.get("from")), [params]);
   const to = useMemo(() => parsePoint(params.get("to")), [params]);
   const walk = useMemo(() => parseWalk(params.get("walk")), [params]);
+  /** When the walk starts: `?at=` (ISO 8601 with an offset), else now. */
+  const atParam = params.get("at");
   const start = useMemo(() => {
     const given = readStart(params);
     // A shared link carries the sender's location without a name.
@@ -127,13 +131,21 @@ export default function RouteChoicePage() {
   const hills = useHills();
   const request = useMemo<RouteRequest | null>(() => {
     if (!origin) return null;
-    if (walk) return { kind: "free", from: origin.point, target: walk, hills };
-    if (to) return { kind: "destination", from: origin.point, to, hills };
+    // The shade is for the hour the walk starts (shared/sun.ts).
+    const at =
+      atParam && walkTimeSchema.safeParse(atParam).success
+        ? atParam
+        : walkTime();
+    if (walk)
+      return { kind: "free", from: origin.point, target: walk, hills, at };
+    if (to) return { kind: "destination", from: origin.point, to, hills, at };
     return null;
-  }, [origin, walk, to, hills]);
+  }, [origin, walk, to, hills, atParam]);
 
   const query = useRoutes(request);
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
+  /** The hour whose building shadows the shade includes; null: trees only. */
+  const shadeHour = query.data?.shade_hour ?? null;
   /** The city the routes were found in; none outside any town. */
   const cityRef = query.data?.city;
   const city =
@@ -385,6 +397,7 @@ export default function RouteChoicePage() {
               <RouteOption
                 key={option.route.id}
                 option={option}
+                shadeHour={shadeHour}
                 checked={option.route === selected}
                 onChoose={() => setChosenId(option.route.id)}
               />
@@ -430,6 +443,7 @@ export default function RouteChoicePage() {
                   title={title}
                   start={start?.name ?? here}
                   option={chosen}
+                  shadeHour={shadeHour}
                   mapImage={mapImage}
                 />,
                 document.body,
@@ -443,10 +457,12 @@ export default function RouteChoicePage() {
 
 function RouteOption({
   option,
+  shadeHour,
   checked,
   onChoose,
 }: {
   option: DescribedRoute;
+  shadeHour: number | null;
   checked: boolean;
   onChoose: () => void;
 }) {
@@ -474,7 +490,9 @@ function RouteOption({
       </span>
       <span className={styles.optionNumbers}>
         <span className={styles.time}>{formatDuration(route.duration_s)}</span>
-        <span className={styles.shade}>{formatShade(route.shade)}</span>
+        <span className={styles.shade}>
+          {formatShade(route.shade, shadeHour)}
+        </span>
       </span>
     </label>
   );
@@ -488,11 +506,13 @@ function PrintSheet({
   title,
   start,
   option,
+  shadeHour,
   mapImage,
 }: {
   title: string;
   start: string;
   option: DescribedRoute;
+  shadeHour: number | null;
   mapImage: string | null;
 }) {
   const { route } = option;
@@ -525,7 +545,9 @@ function PrintSheet({
           <span className={styles.time}>
             {formatDuration(route.duration_s)}
           </span>
-          <span className={styles.shade}>{formatShade(route.shade)}</span>
+          <span className={styles.shade}>
+            {formatShade(route.shade, shadeHour)}
+          </span>
         </span>
       </div>
       <section className={styles.printDirections}>

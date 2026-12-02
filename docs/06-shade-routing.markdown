@@ -2,7 +2,8 @@
 
 How GreenPath finds shaded walking routes, where the tree and shade data come
 from, and why it is built this way. Status: **approved and built**
-(November 2026) for the Givatayim pilot.
+(November 2026) for the Givatayim pilot; building shadows added in December
+2026, for Givatayim.
 
 ## What the feature needs
 
@@ -96,8 +97,8 @@ from, and why it is built this way. Status: **approved and built**
   `highway=footway|path|pedestrian|living_street|residential|...`, sidewalks,
   crossings. Fetched for the pilot area with the public Overpass API (no key).
   ODbL: show "© OpenStreetMap contributors".
-- Buildings are in OSM too (with `building:levels` for height), which lets us
-  add building shade later without ShadeMap.
+- Buildings are in OSM too, with heights on a few of them: see
+  [Building shadows](#building-shadows), which uses them without ShadeMap.
 
 ## The routing engine options
 
@@ -196,10 +197,9 @@ footpath, on the line itself. A sample is shaded when either:
   tree's canopy area (or canopy diameter), else 2.5 m, at most 10 m, or
 - CHMv2 says the canopy there is at least 3 m tall.
 
-`shade` = shaded samples / all samples. It is a static, "trees only" score: it
-ignores the sun's position and building shadows for now. Both can come later:
-building shadows from OSM building heights for a few hours of the day
-(precomputed per hour), or ShadeMap on the map.
+`shade` = shaded samples / all samples. This is the "trees only" score, the same
+at every hour. Where a city has them, the graph also has a score per hour with
+building shadows; see [Building shadows](#building-shadows).
 
 **Reading CHMv2.** There is one Cloud-Optimised GeoTIFF per zoom-10 Web Mercator
 tile, named by its quadkey (Givatayim is in `1221122233` and `1221122232`):
@@ -333,12 +333,172 @@ to a graph's gzipped size.
 
 ### What stays out of the first version
 
-- Time-of-day and building shadows, and ShadeMap on the map.
+- Building shadows outside Givatayim (see
+  [Building shadows](#building-shadows)), and ShadeMap on the map.
 - Tel Aviv-Yafo and Jerusalem in the deployed app (see below).
 - Turn-by-turn instructions (the navigation screen is another piece of work).
 - Drawing routes on the real map. The route screen draws a simple SVG sketch
   (`client/features/routes/RouteSketch.tsx`) until the shared map component
   lands.
+
+## Building shadows
+
+Built December 2026, for Givatayim first. A street in the shadow of a block of
+flats is as cool as one under a tree, and in the morning and evening there is a
+lot more of it. The tree data cannot give it: CHMv2 is a canopy model, which
+masks buildings out, and the canopy map only has trees. So we work the shadows
+out ourselves from building footprints and heights, for a few hours of a summer
+day, and route on the hour of the walk. ShadeMap stays optional, at most for
+drawing shadows on the map.
+
+### Which building heights (checked 2 December 2026)
+
+Counted in the municipal boxes of `shared/cities.ts`, from the Geofabrik extract
+of 1 December 2026 (`scripts/pilot/buildings.ts`) and Overture's release
+2026-11-18.0 (with DuckDB over its GeoParquet on S3):
+
+| Town          | OSM buildings | With `height` | With `building:levels` | Neither | Overture buildings | Overture with a height |
+| ------------- | ------------- | ------------- | ---------------------- | ------- | ------------------ | ---------------------- |
+| Tel Aviv-Yafo | 49,849        | 488 (1.0%)    | 5,415 (10.9%)          | 88%     | 58,327             | 485 (all from OSM)     |
+| Jerusalem     | 69,225        | 182 (0.3%)    | 693 (1.0%)             | 99%     | 96,940             | 180 (all from OSM)     |
+| Givatayim     | 4,290         | 38 (0.9%)     | 378 (8.8%)             | 90%     | 4,667              | 36 (all from OSM)      |
+| Netanya       | 13,534        | 131 (1.0%)    | 843 (6.2%)             | 93%     | 21,969             | 131 (all from OSM)     |
+| Ramat Gan     | 21,104        | 207 (1.0%)    | 2,146 (10.2%)          | 89%     | -                  | -                      |
+| Akko          | 2,874         | 18 (0.6%)     | 6 (0.2%)               | 99%     | -                  | -                      |
+
+(Overture's Jerusalem box was a little bigger than the city's.)
+
+- **OpenStreetMap**: footprints are good in every town; heights are rare. One
+  building in a hundred has `height`, one in ten at most `building:levels`.
+  ODbL, like the street graph, and already in the extract the country build
+  reads.
+- **Overture Maps** buildings are, in Israel, OSM's plus Microsoft's
+  machine-learned footprints, and only OSM's carry a height (`height`,
+  `num_floors`). It adds footprints OSM lacks (+62% in Netanya, +25% in
+  Jerusalem, +9% in Givatayim), but no heights.
+- **Tel Aviv-Yafo's municipal GIS** has a buildings layer (layer 513 of
+  `gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer`) with a roof
+  height for **96%** of its 45,757 buildings (`gova_simplex_2019`, also
+  `max_height` above sea level, `ms_komot` storeys and the mean and highest
+  surface-model height). The best data for Tel Aviv, but only Tel Aviv, and its
+  terms of use have to be checked before we copy it.
+- **Survey of Israel / govmap** shows 3D buildings, but we found no open
+  download or licence for them.
+- **From a surface model**: CHMv2 masks buildings; Copernicus GLO-30 is 30 m,
+  far too coarse for one building. Global estimates exist: GHSL's GHS-BUILT-H
+  (an average building height per 100 m cell, CC BY 4.0) and 3D-GloBFP (a height
+  per footprint for 2020, CC BY 4.0, Microsoft footprints). Either would beat a
+  flat default for the buildings OSM has no height for.
+
+**Recommended:** OSM footprints, with the height from, in order:
+
+1. `height` (metres; "12 m", "40'" are understood);
+2. `building:levels` × 3 m, plus half a storey per `roof:levels`;
+3. a default by the `building` value (`DEFAULT_HEIGHT_M` in
+   `scripts/pilot/buildings.ts`): 12 m for `apartments`/`residential` (flats of
+   three or four storeys, the common case), 6 m for houses, 9 m for schools and
+   offices, 3 m for sheds and garages, and **9 m for `building=yes`**, most of
+   them.
+
+Next steps, in order of value: Tel Aviv's layer when Tel Aviv is routed (after
+checking its terms); GHS-BUILT-H or 3D-GloBFP in place of the flat default; and
+Overture's extra footprints, with a default height, where OSM has none.
+
+### The model
+
+- **When**: six clock hours, `SUN_HOURS` in `shared/sun.ts`: 8, 10, 12, 14, 16
+  and 18, Israel summer time, on 15 July (the middle of the hot season). The
+  sun's bearing and height come from the formulas SunCalc uses. In Givatayim it
+  stands at 26° at 8:00 (from the east, 80°), 75° at 12:00, 71° at 14:00 and 21°
+  at 18:00 (from 283°).
+- **Shadows**: each building is a block of its height on flat ground. Its shadow
+  is the footprint, the footprint moved away from the sun by height ÷ tan(sun
+  height), and the band every wall sweeps between them, cut at 300 m
+  (`scripts/pilot/shadows.ts`). They are drawn on a 1 m grid over the city's
+  area, one grid per hour; buildings up to 300 m outside it are included. A
+  building's own footprint counts as shade, so arcades and passages under
+  buildings are shaded.
+- **Per street piece and hour**: the same samples as the trees (every 2 m, on
+  both pavements of a street, on the line of a footpath). A sample is shaded at
+  an hour when a tree covers it **or** a building's shadow does; the hour's
+  shade is the share of shaded samples. Never less than the trees-only score.
+- **Left out**: the slope of the ground (a shadow falls the same on a hill),
+  roof shapes, building parts, and overhangs and awnings; and the date (the July
+  shadows are used all year: winter shadows are longer, so the app under-states
+  winter shade, which matters less then).
+
+### What it does to Givatayim
+
+Share of the city's street length in shade (by length), trees only and then with
+buildings:
+
+| Trees only | 8:00 | 10:00 | 12:00 | 14:00 | 16:00 | 18:00 |
+| ---------- | ---- | ----- | ----- | ----- | ----- | ----- |
+| 22%        | 50%  | 34%   | 28%   | 29%   | 36%   | 55%   |
+
+From Borochov junction to Givatayim park (about 2 km), the shadiest route is 38%
+shaded by trees alone; with buildings it is 69% at 8:00, 45% at 12:00 and 86% at
+18:00, and the fastest goes from 21% to 44%, 26% and 78%. At 8:00 the low sun
+also gives four different routes to choose from instead of two.
+
+Of Givatayim's 9,371 buildings within 300 m of its streets' box, 103 have a
+`height`, 1,153 `building:levels` and 8,115 a default height.
+
+### Building it
+
+```bash
+npm run pilot:sun -- givatayim
+npm run pilot:sun -- givatayim --pbf <file.osm.pbf>
+```
+
+`scripts/pilot/sun.ts` adds the hours to a city's built graph, in about 10 s. It
+reads the city's graph and trees files, the CHMv2 window (cached in
+`scripts/pilot/.cache/chm/`) and, from the OSM extract of Israel
+(`scripts/country/.cache/israel-and-palestine-latest.osm.pbf` by default, the
+file `npm run country:build` downloads), the buildings and which street pieces
+are footpaths. It works on the graph as built, so it needs neither the 1.6 GB
+tree CSV nor Overpass: the trees-only part is rebuilt from the city's trees file
+and CHMv2, and comes out within 1.7 points of the graph's own score on average
+in Givatayim (the trees file stops 150 m past the boundary, and 18% of the
+pieces could not be matched to today's OSM ways and count as streets).
+`npm run pilot:build` runs it after writing each city when the extract is there.
+
+The graph JSON gets
+
+```json
+"sun": { "day": "07-15", "hours": [8, 10, 12, 14, 16, 18], "shade": [...] }
+```
+
+with `shade[h × edges + e]` edge e's shade at `hours[h]`, in percent. It grows
+Givatayim's graph from 90 to 115 KB gzipped, and the Worker from 3,636 KiB to
+3,662 KiB gzipped (by `wrangler deploy --dry-run`; it was already over the free
+plan's 3 MB before this). The other three bundled cities would add about 215 KiB
+more. The packed graph (`server/lib/routing/packed.ts`) carries the same as one
+byte per edge and hour after its 32-bit arrays.
+
+### Routing on the hour
+
+- `POST /api/routes` takes `at`, when the walk starts (ISO 8601 with an offset;
+  missing means now). The server takes the time of day in Israel and picks the
+  nearest of the six hours (`sunHourIndex` in `shared/sun.ts`), the later on a
+  tie; from 6:30 to 19:30 there is always one. Outside that, or on a graph
+  without building shadows, routes use the trees-only shade.
+- The answer's `shade_hour` says which hour's shadows are in the shade (8 to
+  18), or is null for trees only. `Graph.shadeAt(at)` gives the router that
+  hour's shade per edge (made once per hour and kept), and everything else is as
+  before: the edge cost, the shade share and the shade per piece of the line all
+  use it. The answer cache keys on the hour.
+- The web and the phone send `at` as the time the route screen opened, rounded
+  down to ten minutes (`walkTime`), so asking again a moment later hits the
+  cache. On the web, `/route?...&at=2026-07-15T18:00:00+03:00` asks for another
+  time. A new route during navigation is for the time then.
+- Where the route screen gives a share of shade it names the hour: "86% צל
+  ב־18:00", "86% ظل عند الساعة 18:00", "86% shade at 18:00"; without building
+  shadows it stays "78% צל".
+- Outside the bundled cities the Worker passes `at` on to the routing service,
+  which does the same on the country graph once that graph has the hours (see
+  [7. Shade routing for the whole country](07-country-routing.markdown#building-shadows-for-the-country));
+  until then its answers have `shade_hour: null`.
 
 ## Cities and the Worker's limits
 
@@ -441,3 +601,12 @@ step 3 as well.
 - Shade routing with GraphHopper in Nantes:
   https://www.openstreetmap.org/user/zorun/diary/406587
 - CoolWalks (shaded routing research): https://arxiv.org/abs/2405.01225
+- Overture Maps buildings: https://docs.overturemaps.org/guides/buildings
+- Tel Aviv-Yafo GIS, buildings (layer 513):
+  https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/513
+- GHS-BUILT-H (JRC):
+  https://developers.google.com/earth-engine/datasets/catalog/JRC_GHSL_P2023A_GHS_BUILT_H
+- 3D-GloBFP, building heights per footprint (Che et al., 2024):
+  https://essd.copernicus.org/articles/16/5357/2024/
+- Sun position formulas (as in SunCalc):
+  https://aa.quae.nl/en/reken/zonpositie.html

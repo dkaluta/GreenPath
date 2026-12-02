@@ -135,6 +135,41 @@ times (5 ms median for a route, 13 ms for a free walk) everywhere.
 - **Runs** on a laptop or once a month in CI. Expected under an hour once the
   caches are warm.
 
+### Building shadows for the country
+
+Givatayim has building shadows per hour (see
+[Building shadows](06-shade-routing.markdown#building-shadows) in doc 6). The
+routing service is ready for them: it reads the request's `at`, and `Graph`
+routes on the hour's shade whenever the graph has one. What is missing is the
+data in `graph.bin`. The country build needs:
+
+1. **The buildings.** One more pass over the extract for building ways and
+   multipolygon relations, with their node positions found through the sorted
+   `NodeTable` the build already uses (a `Map` of every node in Israel, as
+   `scripts/pilot/buildings.ts` uses for one city's box, would not fit). Heights
+   as `buildingHeight` in that file. Then the rings, bucketed by the tile of
+   their first corner.
+2. **The shadows, tile by tile.** In `scripts/country/shade.ts`, each 0.02° tile
+   (about 2 km) also takes the buildings within 300 m of it, draws the six
+   hours' shadow grids (`castShadows` in `scripts/pilot/shadows.ts`), and scores
+   its edges with `shadeByHour`, the tree test being the one it has now. Six 1 m
+   grids over a padded tile are about 40 MB, so each tile in flight costs that
+   much more. Givatayim's 8,049 edges took about a second; the country's 3.2
+   million should take minutes, on top of the CHMv2 reads.
+3. **The output.** `encodeGraph` already writes `sun` (one byte per edge and
+   hour after the 32-bit arrays): about 19.5 MB more in `graph.bin`, roughly 10
+   MB gzipped if it compresses like Givatayim's. Name the day and hours in
+   `manifest.json`.
+4. **Memory in the service.** `Graph.shadeAt` makes a 32-bit array per hour on
+   first use: 13 MB each, 78 MB if all six are asked for. If the container gets
+   tight, read the bytes directly in the search (divide by 100) instead.
+5. **Deploying it**: a new `graph.bin` in R2, a new router image built by hand
+   as in [Building it](#building-it), and the image pinned in `wrangler.jsonc`.
+   Not done: that needs the go-ahead.
+
+Until then the service's answers have `shade_hour: null`, and the apps show the
+trees-only share without an hour.
+
 ## Where it runs
 
 The Worker stays the only front door: the browser and the new phone app call

@@ -75,6 +75,11 @@ export type SheetState =
       options: DescribedRoute[];
       selected: Route | undefined;
       onChoose: (route: Route) => void;
+      /**
+       * The hour whose building shadows the shade includes
+       * (RoutesResponse.shade_hour); null for trees only.
+       */
+      shadeHour: number | null;
     };
 
 export type Ends = {
@@ -154,6 +159,7 @@ export function RouteSheet({
           {details && selected && option ? (
             <Details
               option={option}
+              shadeHour={state.kind === "routes" ? state.shadeHour : null}
               ends={ends}
               onBack={() => {
                 setDetails(false);
@@ -248,6 +254,7 @@ export function RouteSheet({
                         <TabView.Tab key={o.route.id} value={o.route.id}>
                           <RouteCard
                             option={o}
+                            shadeHour={state.shadeHour}
                             free={free}
                             onGo={onGo}
                             onOpen={() => {
@@ -382,11 +389,13 @@ function EndsCard({ ends }: { ends: Ends }) {
 /** One route: its time, length, climb and shade, and a Go button. */
 function RouteCard({
   option,
+  shadeHour,
   free,
   onGo,
   onOpen,
 }: {
   option: DescribedRoute;
+  shadeHour: number | null;
   free: boolean;
   onGo: () => void;
   onOpen: () => void;
@@ -408,7 +417,7 @@ function RouteCard({
         padding({ bottom: 46 }),
         onTapGesture(onOpen),
         accessibilityLabel(
-          `${t.route.names[option.name]}, ${words.formatDuration(route.duration_s)}, ${words.formatShade(route.shade)}`,
+          `${t.route.names[option.name]}, ${words.formatDuration(route.duration_s)}, ${words.formatShade(route.shade, shadeHour)}`,
         ),
       ]}
     >
@@ -438,7 +447,7 @@ function RouteCard({
             >
               {fill(t.route.details.joined, {
                 a: t.route.names[option.name],
-                b: words.formatShade(route.shade),
+                b: words.formatShade(route.shade, shadeHour),
               })}
             </Text>
           </HStack>
@@ -501,11 +510,13 @@ function RouteCard({
 /** The route's details: climb and shade, then every turn, as Apple Maps lists them. */
 function Details({
   option,
+  shadeHour,
   ends,
   onBack,
   onClose,
 }: {
   option: DescribedRoute;
+  shadeHour: number | null;
   ends: Ends;
   onBack: () => void;
   onClose: () => void;
@@ -548,7 +559,7 @@ function Details({
               <Text modifiers={[foregroundStyle(GREEN)]}>
                 {fill(t.route.details.joined, {
                   a: t.route.names[option.name],
-                  b: words.formatShade(route.shade),
+                  b: words.formatShade(route.shade, shadeHour),
                 })}
               </Text>
             </HStack>

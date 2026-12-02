@@ -23,6 +23,17 @@ describe("the packed graph", () => {
     expect(encodeGraph(raw).byteLength).toBeLessThan(givatayim.length);
   });
 
+  it("keeps the building shadows per hour", () => {
+    expect(raw.sun).toBeDefined();
+    const decoded = decodeGraph(encodeGraph(raw));
+    expect(decoded.sun?.hours).toEqual(raw.sun!.hours);
+    expect(decoded.sun?.day).toBe(raw.sun!.day);
+    expect(Array.from(decoded.sun!.shade)).toEqual(raw.sun!.shade);
+    const noSun = decodeGraph(encodeGraph({ ...raw, sun: undefined }));
+    expect(noSun.sun).toBeUndefined();
+    expect(Array.from(noSun.edges)).toEqual(raw.edges);
+  });
+
   it("keeps a graph without heights flat", () => {
     const flat = { ...raw, elevation: undefined };
     const decoded = decodeGraph(encodeGraph(flat));
@@ -42,6 +53,8 @@ describe("the packed graph", () => {
     expect(freeWalk(fromPacked, from, target)).toEqual(
       freeWalk(fromJson, from, target),
     );
+    const morning = new Date("2026-07-15T05:00:00Z");
+    expect(fromPacked.shadeAt(morning)).toEqual(fromJson.shadeAt(morning));
   });
 
   it("reads bytes that do not start on a 4-byte boundary", () => {

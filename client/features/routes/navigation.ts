@@ -4,6 +4,7 @@ import {
   type Route,
   type RouteRequest,
 } from "@shared/schemas/route";
+import { walkTime } from "@shared/sun";
 
 /**
  * What route choice hands to /navigate:
@@ -23,12 +24,14 @@ export function readNavigationState(state: unknown): NavigationState | null {
 /**
  * The request for a new route from `here`, for someone who has left
  * theirs: the same destination and hills, or for a free walk, a loop of
- * what was left of it (at least the shortest walk there is).
+ * what was left of it (at least the shortest walk there is). Its shade is
+ * for `at`, the time now.
  */
 export function rerouteRequest(
   { route, request }: NavigationState,
   here: LatLng,
   remainingM: number,
+  at: string = walkTime(),
 ): RouteRequest {
   const hills = request?.hills;
   if (request?.kind === "free" || (!request && route.kind === "loop")) {
@@ -42,9 +45,10 @@ export function rerouteRequest(
       from: here,
       target: { unit: "meters", value },
       hills,
+      at,
     };
   }
   const [lng, lat] = route.geometry.coordinates.at(-1)!;
   const to = request?.kind === "destination" ? request.to : { lat, lng };
-  return { kind: "destination", from: here, to, hills };
+  return { kind: "destination", from: here, to, hills, at };
 }

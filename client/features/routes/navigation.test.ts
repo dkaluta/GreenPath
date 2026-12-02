@@ -37,12 +37,14 @@ describe("rerouteRequest", () => {
       },
       here,
       800,
+      "2026-07-15T13:00:00.000Z",
     );
     expect(request).toEqual({
       kind: "destination",
       from: here,
       to: { lat: 32.09, lng: 34.83 },
       hills: "avoid",
+      at: "2026-07-15T13:00:00.000Z",
     });
   });
 
@@ -52,6 +54,8 @@ describe("rerouteRequest", () => {
       from: here,
       to: { lat: 32.08, lng: 34.82 },
       hills: undefined,
+      // The walk goes on now.
+      at: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
     });
   });
 
@@ -68,12 +72,14 @@ describe("rerouteRequest", () => {
       },
       here,
       1260,
+      "2026-07-15T13:00:00.000Z",
     );
     expect(request).toEqual({
       kind: "free",
       from: here,
       target: { unit: "meters", value: 1500 },
       hills: "seek",
+      at: "2026-07-15T13:00:00.000Z",
     });
     expect(rerouteRequest({ route: route("loop") }, here, 100)).toMatchObject({
       target: { unit: "meters", value: 500 },

@@ -31,7 +31,8 @@
     "country:trees": "node scripts/country/trees.ts",
     "router:build": "vite build -c services/router/vite.config.ts",
     "router:start": "node services/router/dist/server.js",
-    "router:image": "node services/router/image.ts"
+    "router:image": "node services/router/image.ts",
+    "pilot:sun": "node scripts/pilot/sun.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.15.0",
