@@ -5,6 +5,12 @@ import type { ImageRequireSource } from "react-native";
 
 /** The marker pictures by the names the map style uses (markerIcons.ts). */
 export const MARKER_IMAGES: Record<string, ImageRequireSource> = {
+  "gp-amenity-bench-91a890": require("../../assets/map/gp-amenity-bench-91a890.png"),
+  "gp-amenity-bench-f6f1df": require("../../assets/map/gp-amenity-bench-f6f1df.png"),
+  "gp-amenity-fountain-91a890": require("../../assets/map/gp-amenity-fountain-91a890.png"),
+  "gp-amenity-fountain-f6f1df": require("../../assets/map/gp-amenity-fountain-f6f1df.png"),
+  "gp-amenity-next-bench": require("../../assets/map/gp-amenity-next-bench.png"),
+  "gp-amenity-next-fountain": require("../../assets/map/gp-amenity-next-fountain.png"),
   "gp-badge-acacia-91a890": require("../../assets/map/gp-badge-acacia-91a890.png"),
   "gp-badge-acacia-f6f1df": require("../../assets/map/gp-badge-acacia-f6f1df.png"),
   "gp-badge-cypress-91a890": require("../../assets/map/gp-badge-cypress-91a890.png"),

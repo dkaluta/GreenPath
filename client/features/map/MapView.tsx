@@ -13,7 +13,7 @@ import { DIRECTION, LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { currentTheme, subscribeTheme } from "../../lib/theme";
-import { readMapColors } from "./colors";
+import { markerColors, readMapColors } from "./colors";
 import { attachDesktopGestures } from "./gestures";
 import {
   linesToGeoJSON,
@@ -41,6 +41,8 @@ import {
 import { pickTapped, tappableLayers, type Tapped } from "./tapped";
 import { describeTree, type MapTree } from "./trees";
 import { addMarkerImages } from "./mapImages";
+import { amenityBadgeIcon, amenityNextIcon, SELECTED_PX } from "./markerIcons";
+import { SELECT_GROW_MS } from "./treesToVerify";
 import {
   attachUserLabel,
   attachVerifyLayer,
@@ -302,12 +304,45 @@ export function MapView({
             walkTo(position, name);
           }
         : null;
-      const card =
-        tapped.type === "tree"
-          ? treeCard(tapped.tree, walk)
-          : amenityCard(tapped.amenity, walk);
-      popup.setLngLat(position).setDOMContent(card).addTo(map);
+      if (tapped.type === "tree") {
+        popup
+          .setOffset(8)
+          .setLngLat(position)
+          .setDOMContent(treeCard(tapped.tree, walk))
+          .addTo(map);
+        return;
+      }
+      // A fountain or bench grows from its badge into the yellow disc, as
+      // a tapped tree to verify does, then its card opens above it.
+      const { kind } = tapped.amenity;
+      const c = markerColors(colors);
+      const element = document.createElement("div");
+      element.className = styles.selectedTree;
+      // Our own SVG strings (markerIcons.ts), not anything from the data.
+      element.innerHTML =
+        `<span class="${styles.selectedFrom}">${amenityBadgeIcon(kind, c).svg}</span>` +
+        `<span class="${styles.selectedTo}">${amenityNextIcon(kind, c).svg}</span>`;
+      element.style.setProperty("--grow-ms", `${SELECT_GROW_MS}ms`);
+      const marker = new maplibregl.Marker({ element })
+        .setLngLat(position)
+        .addTo(map);
+      const timer = setTimeout(() => {
+        popup
+          .setOffset(SELECTED_PX / 2 + 4)
+          .setLngLat(position)
+          .setDOMContent(amenityCard(tapped.amenity, walk))
+          .addTo(map);
+      }, SELECT_GROW_MS);
+      clearSelection = () => {
+        clearTimeout(timer);
+        marker.remove();
+      };
     };
+    let clearSelection = () => {};
+    popup.on("close", () => {
+      clearSelection();
+      clearSelection = () => {};
+    });
     for (const layer of tappableLayers()) {
       map.on("mouseenter", layer, () => {
         if (!latest.current.onMapClick)
@@ -324,6 +359,7 @@ export function MapView({
         overlays.length > 0 &&
         map.queryRenderedFeatures(event.point, { layers: overlays }).length > 0;
       popup.remove();
+      clearSelection();
       if (onOverlay) return;
       const handler = latest.current.onMapClick;
       if (handler) {

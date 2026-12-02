@@ -4,7 +4,8 @@ import type {
   StyleSpecification,
 } from "maplibre-gl";
 import type { Lang } from "../../lib/i18n/languages";
-import type { MapColors } from "./colors";
+import { markerColors, type MapColors } from "./colors";
+import { iconNames, type AmenityGlyph } from "./markerIcons";
 import { lineLayers, markerLayers, OVERLAY_SOURCES } from "./overlayStyle";
 
 /**
@@ -509,37 +510,34 @@ function treeLayers(colors: MapColors): LayerSpecification[] {
   ];
 }
 
-/** Fountains from zoom 15 and benches from 16, as small rings. */
+/**
+ * Fountains from zoom 15 and benches from 16, as light badges with their
+ * glyph (markerIcons.ts), the trees to verify's badges: small from afar,
+ * full size from 18. They give way to each other and to the overlays
+ * rather than pile up.
+ */
 function amenityLayers(colors: MapColors): LayerSpecification[] {
+  const c = markerColors(colors);
+  const layer = (
+    id: string,
+    glyph: AmenityGlyph,
+    minzoom: number,
+  ): LayerSpecification => ({
+    id,
+    type: "symbol",
+    source: TREES.source,
+    "source-layer": "amenities",
+    minzoom,
+    filter: ["==", ["get", "kind"], glyph],
+    layout: {
+      "icon-image": iconNames.amenity(glyph, c),
+      "icon-size": ["interpolate", ["linear"], ["zoom"], minzoom, 0.55, 18, 1],
+      "icon-padding": 1,
+    },
+  });
   return [
-    {
-      id: AMENITIES.fountain,
-      type: "circle",
-      source: TREES.source,
-      "source-layer": "amenities",
-      minzoom: 15,
-      filter: ["==", ["get", "kind"], "fountain"],
-      paint: {
-        "circle-color": colors.water,
-        "circle-stroke-color": colors.poi,
-        "circle-stroke-width": 1.5,
-        "circle-radius": widthByZoom([15, 3], [18, 6]),
-      },
-    },
-    {
-      id: AMENITIES.bench,
-      type: "circle",
-      source: TREES.source,
-      "source-layer": "amenities",
-      minzoom: 16,
-      filter: ["==", ["get", "kind"], "bench"],
-      paint: {
-        "circle-color": colors.land,
-        "circle-stroke-color": colors.poi,
-        "circle-stroke-width": 1.5,
-        "circle-radius": widthByZoom([16, 2.5], [18, 4]),
-      },
-    },
+    layer(AMENITIES.fountain, "fountain", 15),
+    layer(AMENITIES.bench, "bench", 16),
   ];
 }
 

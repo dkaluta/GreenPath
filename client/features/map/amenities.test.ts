@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { STRINGS } from "../../lib/i18n/strings";
 import { amenityFromFeature, describeAmenity, osmNodeUrl } from "./amenities";
-import { FALLBACK_MAP_COLORS } from "./colors";
+import { FALLBACK_MAP_COLORS, markerColors } from "./colors";
+import { allIcons, iconFor } from "./markerIcons";
 import {
   AMENITIES,
   buildMapStyle,
@@ -178,7 +179,34 @@ describe("fountain and bench layers", () => {
       });
       expect(ids.indexOf(id)).toBeGreaterThan(ids.indexOf(OVERLAY.lines));
     }
+    // Badges, as the trees to verify, in pictures the maps have.
+    const names = new Set(
+      allIcons(markerColors(FALLBACK_MAP_COLORS)).map((icon) => icon.name),
+    );
+    for (const id of [AMENITIES.fountain, AMENITIES.bench]) {
+      const layer = style.layers.find((l) => l.id === id);
+      expect(layer?.type).toBe("symbol");
+      const image =
+        layer?.type === "symbol" ? layer.layout?.["icon-image"] : null;
+      expect(names.has(String(image))).toBe(true);
+    }
     const without = buildMapStyle({ colors: FALLBACK_MAP_COLORS, lang: "he" });
     expect(without.layers.some((l) => l.id.startsWith("poi-"))).toBe(false);
+  });
+});
+
+describe("fountain and bench pictures", () => {
+  it("are found by name, badge and yellow disc, in both colours", () => {
+    const c = markerColors(FALLBACK_MAP_COLORS);
+    for (const icon of allIcons(c).filter((i) =>
+      i.name.startsWith("gp-amenity-"),
+    )) {
+      expect(iconFor(icon.name, c)?.svg).toBe(icon.svg);
+    }
+    expect(
+      allIcons(c)
+        .map((i) => i.name)
+        .filter((n) => n.startsWith("gp-amenity-")),
+    ).toHaveLength(4);
   });
 });

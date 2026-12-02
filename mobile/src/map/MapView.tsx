@@ -66,7 +66,8 @@ import { LANG, t } from "@/lib/i18n";
 import { colors } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { MARKER_IMAGES } from "./markerImages";
-import { SelectedTree, UserLabel } from "./SelectedTree";
+import { SelectedAmenity, SelectedTree, UserLabel } from "./SelectedTree";
+import { SELECTED_PX } from "@client/features/map/markerIcons";
 import { MAP_COLORS, splitStyle } from "./style";
 
 /*
@@ -199,6 +200,17 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const map = useRef<MapRef>(null);
   // The street tree, fountain or bench last tapped, shown in a card over it.
   const [tapped, setTapped] = useState<Tapped | null>(null);
+  // A fountain or bench grows into its yellow disc before its card opens.
+  const [cardOpen, setCardOpen] = useState(false);
+  const cardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(cardTimer.current), []);
+  const showTapped = (next: Tapped | null) => {
+    clearTimeout(cardTimer.current);
+    setTapped(next);
+    setCardOpen(next !== null && next.type !== "amenity");
+    if (next?.type === "amenity")
+      cardTimer.current = setTimeout(() => setCardOpen(true), SELECT_GROW_MS);
+  };
 
   // The trees to verify: clustered for the zoom, in quarter-zoom steps.
   const [zoom, setZoom] = useState<number | null>(null);
@@ -272,6 +284,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const walkTo = (point: LngLat) =>
     onWalkTo
       ? (name: string) => {
+          // The card is open, so no timer is waiting.
           setTapped(null);
           onWalkTo(point, name);
         }
@@ -343,7 +356,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           }
           const layers = tappableLayers(filters);
           if (layers.length === 0) {
-            setTapped(null);
+            showTapped(null);
             return;
           }
           const [x, y] = event.nativeEvent.point;
@@ -355,7 +368,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             ],
             { layers },
           );
-          setTapped(pickTapped(features, [lng, lat]));
+          showTapped(pickTapped(features, [lng, lat]));
         }}
       >
         <Camera
@@ -429,7 +442,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
                 duration: 600,
               });
             } else if (tap?.type === "select" && verify?.onSelect) {
-              setTapped(null);
+              showTapped(null);
               setSelected(tap.tree);
             }
           }}
@@ -468,23 +481,33 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             <Callout callout={callout} />
           </ViewAnnotation>
         ))}
-        {tapped ? (
+        {tapped?.type === "amenity" ? (
+          <ViewAnnotation
+            key={`selected-${tappedPosition(tapped).join(",")}`}
+            id="selected-amenity"
+            lngLat={tapped.amenity.position}
+          >
+            <SelectedAmenity glyph={tapped.amenity.kind} scheme={scheme} />
+          </ViewAnnotation>
+        ) : null}
+        {tapped && cardOpen ? (
           <ViewAnnotation
             key={`tapped-${tappedPosition(tapped).join(",")}`}
             id="tapped"
             lngLat={tappedPosition(tapped)}
             anchor="bottom"
+            offset={tapped.type === "amenity" ? [0, -SELECTED_PX / 2] : [0, 0]}
           >
             {tapped.type === "tree" ? (
               <TreeCard
                 tree={tapped.tree}
-                onClose={() => setTapped(null)}
+                onClose={() => showTapped(null)}
                 onWalk={walkTo(tapped.tree.position)}
               />
             ) : (
               <AmenityCard
                 amenity={tapped.amenity}
-                onClose={() => setTapped(null)}
+                onClose={() => showTapped(null)}
                 onWalk={walkTo(tapped.amenity.position)}
               />
             )}
