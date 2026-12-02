@@ -176,11 +176,6 @@
   gap: var(--space-2);
 }
 
-.chipsColumn {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
 .chip {
   display: inline-flex;
   align-items: center;

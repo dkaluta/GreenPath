@@ -25,6 +25,7 @@ import {
   useColorScheme,
   type ViewStyle,
 } from "react-native";
+import type { MapFilter, MapFilters } from "@client/features/map/defaults";
 import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
 import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -63,15 +64,23 @@ const THEMES: { value: ThemeSetting; label: string }[] = [
   { value: "dark", label: t.theme.dark },
 ];
 
+/** What the map menu can show and hide; the web's filter chips. */
+const FILTERS: MapFilter[] = ["parks", "fountains", "benches"];
+
 /** One button's slot in the capsule, in points. */
 const SLOT = { width: 52, height: 48 };
 
 export function MapControls({
   onLocate,
   credits = false,
+  filters,
+  onToggleFilter,
   style,
 }: {
   onLocate?: () => void;
+  /** With onToggleFilter: "What to show on the map" in the map menu. */
+  filters?: MapFilters;
+  onToggleFilter?: (filter: MapFilter) => void;
   /** Put the credits in the capsule, for screens without the search sheet. */
   credits?: boolean;
   style?: ViewStyle;
@@ -120,8 +129,25 @@ export function MapControls({
                 modifiers={[slot]}
               />
             }
-            modifiers={[accessibilityLabel(t.theme.label)]}
+            modifiers={[
+              accessibilityLabel(filters ? t.map.layers : t.theme.label),
+            ]}
           >
+            {filters && onToggleFilter ? (
+              <Section title={t.map.filtersLabel}>
+                {FILTERS.map((filter) => (
+                  <Button
+                    key={filter}
+                    label={t.map.filters[filter]}
+                    systemImage={filters[filter] ? "checkmark" : undefined}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      onToggleFilter(filter);
+                    }}
+                  />
+                ))}
+              </Section>
+            ) : null}
             <Section title={t.theme.label}>
               {THEMES.map((option) => (
                 <Button
