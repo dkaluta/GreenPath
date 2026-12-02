@@ -164,6 +164,7 @@ export default function RouteScreen() {
         lines={lines}
         markers={markers}
         fit={fit}
+        start={origin ? [origin.lng, origin.lat] : undefined}
         // The cards' height, whatever the sheet's: as in Apple Maps, the
         // map stays still while the sheet moves.
         padding={{ top: insets.top, bottom: SHEET_LOW }}
