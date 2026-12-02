@@ -23,6 +23,8 @@ export type MapAmenity = {
   seasonal: boolean | null;
   covered: boolean | null;
   wheelchair: boolean | null;
+  /** Who looks after it, as OSM writes it. */
+  operator: string | null;
   dog: boolean | null;
   backrest: boolean | null;
   seats: number | null;
@@ -63,6 +65,7 @@ export function amenityFromFeature(
     seasonal: yesNo(properties.seasonal),
     covered: yesNo(properties.covered),
     wheelchair: yesNo(properties.wheelchair),
+    operator: text(properties.operator),
     dog: yesNo(properties.dog),
     backrest: yesNo(properties.backrest),
     seats:
@@ -101,6 +104,7 @@ export function describeAmenity(
           amenity.covered === true ? words.covered : null,
           amenity.wheelchair === true ? words.wheelchair : null,
           amenity.dog === true ? words.dog : null,
+          amenity.operator,
         ]
       : [
           amenity.backrest === true ? words.backrest : null,

@@ -258,6 +258,7 @@ const file = writePmtiles(tiles, {
           seasonal: "String",
           covered: "String",
           wheelchair: "String",
+          operator: "String",
           dog: "String",
           backrest: "String",
           seats: "Number",

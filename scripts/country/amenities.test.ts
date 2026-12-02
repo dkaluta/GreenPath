@@ -23,12 +23,32 @@ describe("amenityFromTags", () => {
       seasonal: "yes",
       covered: null,
       wheelchair: "yes",
+      operator: null,
       dog: "no",
       // A bench's tag on a fountain means nothing.
       backrest: null,
       seats: null,
       material: null,
     });
+  });
+
+  it("counts drinkable taps and fountains, with who looks after them", () => {
+    expect(
+      amenityFromTags(7, {
+        man_made: "water_tap",
+        drinking_water: "yes",
+        operator: "עיריית גבעתיים",
+      }),
+    ).toMatchObject({ kind: "fountain", operator: "עיריית גבעתיים" });
+    expect(
+      amenityFromTags(8, { amenity: "fountain", drinking_water: "yes" }),
+    ).toMatchObject({ kind: "fountain" });
+    // A decorative fountain, or a tap nobody says is drinkable, is not.
+    expect(amenityFromTags(9, { amenity: "fountain" })).toBeNull();
+    expect(amenityFromTags(10, { man_made: "water_tap" })).toBeNull();
+    expect(
+      amenityFromTags(11, { man_made: "water_tap", drinking_water: "no" }),
+    ).toBeNull();
   });
 
   it("keeps a bench's backrest, roof, seats and material", () => {

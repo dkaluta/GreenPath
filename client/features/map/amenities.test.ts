@@ -105,6 +105,16 @@ describe("describeAmenity", () => {
     });
   });
 
+  it("names who looks after a fountain, as OSM writes it", () => {
+    const fountain = amenityFromFeature(
+      { kind: "fountain", bottle: "yes", operator: "עיריית גבעתיים" },
+      [0, 0],
+    )!;
+    expect(describeAmenity(fountain, STRINGS.he.map.amenity, "he").facts).toBe(
+      "אפשר למלא בקבוק · עיריית גבעתיים",
+    );
+  });
+
   it("has an empty line of facts when OSM says nothing more", () => {
     const bench = amenityFromFeature({ kind: "bench" }, [0, 0])!;
     expect(describeAmenity(bench, STRINGS.he.map.amenity, "he").facts).toBe("");

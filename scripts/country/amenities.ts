@@ -6,7 +6,9 @@
  * cares about: can I fill a bottle, is the bench covered, does it have a
  * backrest. `tree-tiles.ts` reads them from the country's OSM extract.
  *
- * Only nodes: almost every fountain and bench in Israel is mapped as one.
+ * Fountains are `amenity=drinking_water`, and also taps (`man_made=water_tap`)
+ * and fountains (`amenity=fountain`) tagged `drinking_water=yes`. Only
+ * nodes: almost every fountain and bench in Israel is mapped as one.
  */
 
 import { readPbf, type Tags } from "./pbf.ts";
@@ -26,6 +28,8 @@ export type AmenityProperties = {
   seasonal: string | null;
   covered: string | null;
   wheelchair: string | null;
+  /** Who looks after it, as OSM writes it ("עיריית גבעתיים"). */
+  operator: string | null;
   dog: string | null;
   backrest: string | null;
   seats: number | null;
@@ -63,6 +67,18 @@ function text(value: string | undefined) {
 }
 
 /**
+ * Water to drink: a drinking fountain, or a tap or decorative fountain
+ * marked as drinkable (`drinking_water=yes`).
+ */
+function isDrinkingWater(tags: Tags) {
+  if (tags.amenity === "drinking_water") return true;
+  const drinkable = yesNo(tags.drinking_water) === "yes";
+  return (
+    drinkable && (tags.man_made === "water_tap" || tags.amenity === "fountain")
+  );
+}
+
+/**
  * A node's tags as a fountain or bench, or null if it is neither, or is
  * marked as out of use.
  */
@@ -71,12 +87,11 @@ export function amenityFromTags(
   tags: Tags | undefined,
 ): AmenityProperties | null {
   if (!tags) return null;
-  const kind: AmenityKind | null =
-    tags.amenity === "drinking_water"
-      ? "fountain"
-      : tags.amenity === "bench"
-        ? "bench"
-        : null;
+  const kind: AmenityKind | null = isDrinkingWater(tags)
+    ? "fountain"
+    : tags.amenity === "bench"
+      ? "bench"
+      : null;
   if (!kind) return null;
   const status = tags.operational_status?.toLowerCase();
   if (
@@ -103,6 +118,7 @@ export function amenityFromTags(
     covered:
       yesNo(tags.covered) ?? (yesNo(tags.shelter) === "yes" ? "yes" : null),
     wheelchair: fountain ? yesNo(tags.wheelchair) : null,
+    operator: text(tags.operator),
     dog: fountain ? yesNo(tags.dog) : null,
     backrest: bench ? yesNo(tags.backrest) : null,
     seats:
@@ -124,7 +140,7 @@ export async function readAmenities(
     nodes(batch) {
       for (let i = 0; i < batch.count; i++) {
         const tags = batch.tags[i];
-        if (!tags?.amenity) continue;
+        if (!tags?.amenity && !tags?.man_made) continue;
         const lng = batch.lng[i];
         const lat = batch.lat[i];
         if (

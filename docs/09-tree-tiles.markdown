@@ -41,19 +41,21 @@ where to get it), keeps one row per tree id (the survey's when a tree is listed
 twice) and only trees inside Israel's box, and writes
 `scripts/country/.cache/tiles/trees.pmtiles`:
 
-| Layer       | Zooms  | Per point                                                                                                                                                                     |
-| ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trees`     | 15     | `id` (מזעץ), `he`, `la`, `canopy` (m²), `height` (m), `source`                                                                                                                |
-| `density`   | 13, 14 | `n`, trees in a cell of a 64 × 64 grid in the tile                                                                                                                            |
-| `amenities` | 15     | `kind` (fountain or bench), `id` (OSM node), `name`, `name:en`, `name:ar`, `bottle`, `seasonal`, `covered`, `wheelchair`, `dog`, `backrest` ("yes"/"no"), `seats`, `material` |
+| Layer       | Zooms  | Per point                                                                                                                                                                                 |
+| ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trees`     | 15     | `id` (מזעץ), `he`, `la`, `canopy` (m²), `height` (m), `source`                                                                                                                            |
+| `density`   | 13, 14 | `n`, trees in a cell of a 64 × 64 grid in the tile                                                                                                                                        |
+| `amenities` | 15     | `kind` (fountain or bench), `id` (OSM node), `name`, `name:en`, `name:ar`, `bottle`, `seasonal`, `covered`, `wheelchair`, `operator`, `dog`, `backrest` ("yes"/"no"), `seats`, `material` |
 
 The fountains and benches are read from the country's OSM extract (`--osm`, by
 default `scripts/country/.cache/israel-and-palestine-latest.osm.pbf`, the one
 `npm run country:build` downloads; see
 [07-country-routing](07-country-routing.markdown)), by
-`scripts/country/amenities.ts`: `amenity=drinking_water` and `amenity=bench`
-nodes, without fountains marked disused, broken or not drinkable. The December
-2026 extract has 2,701 fountains and 4,958 benches; they add 0.3 MB to the file.
+`scripts/country/amenities.ts`: `amenity=drinking_water` nodes, taps
+(`man_made=water_tap`) and fountains (`amenity=fountain`) tagged
+`drinking_water=yes`, and `amenity=bench` nodes, without fountains marked
+disused, broken or not drinkable. The December 2026 extract has 2,701 fountains
+and 4,958 benches; they add 0.3 MB to the file.
 
 The map overzooms the zoom 15 tiles, so there is no need for 16 and up. The
 December 2026 build: 2,945,496 trees (542,248 surveyed), 5,157 tiles, **40.3
