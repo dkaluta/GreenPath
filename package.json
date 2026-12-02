@@ -29,6 +29,7 @@
     "country:build": "node scripts/country/build.ts",
     "country:places": "node scripts/country/places.ts",
     "country:trees": "node scripts/country/trees.ts",
+    "country:tree-tiles": "node --max-old-space-size=8192 scripts/country/tree-tiles.ts",
     "router:build": "vite build -c services/router/vite.config.ts",
     "router:start": "node services/router/dist/server.js",
     "router:image": "node services/router/image.ts",

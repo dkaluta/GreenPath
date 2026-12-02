@@ -5,13 +5,14 @@ export const DEFAULT_CENTER: LngLat = [34.8105, 32.0717];
 export const DEFAULT_ZOOM = 15;
 
 /** What the filter chips and the layers menu switch on and off. */
-export type MapFilter = "shade" | "parks" | "fountains" | "benches";
+export type MapFilter = "shade" | "parks" | "fountains" | "benches" | "trees";
 export type MapFilters = Record<MapFilter, boolean>;
 export const ALL_FILTERS_ON: MapFilters = {
   shade: true,
   parks: true,
   fountains: true,
   benches: true,
+  trees: true,
 };
 
 /** Room the map keeps clear for panels floating over it, in pixels. */

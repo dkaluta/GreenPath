@@ -30,6 +30,29 @@ export const ATTRIBUTION =
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> ' +
   'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
+/** The street trees: vector tiles from our own server (server/routes/tiles.ts). */
+export const TREES = {
+  source: "trees",
+  density: "trees-density",
+  canopy: "trees-canopy",
+  trunk: "trees-trunk",
+} as const;
+
+export const TREES_ATTRIBUTION =
+  '<a href="https://app.digital-forest.org.il" target="_blank" rel="noreferrer">יער עירוני דיגיטלי</a>';
+
+/** The tree tiles' URL template on the server at `origin`. */
+export function treeTilesUrl(origin: string) {
+  return `${origin.replace(/\/$/, "")}/api/tiles/trees/{z}/{x}/{y}`;
+}
+
+/** A tree's page in the national database, by its id (מזעץ). */
+export function treePageUrl(id: string) {
+  // A Plus Code's "+" is fine in a path; keep the link as the site writes it.
+  const path = encodeURIComponent(id).replace(/%2B/g, "+");
+  return `https://app.digital-forest.org.il/trees/${path}`;
+}
+
 /** The ids of the sources and layers that MapView fills with our own data. */
 export const OVERLAY = {
   linesSource: "gp-lines",
@@ -51,6 +74,7 @@ export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
   fountains: ["poi-fountain"],
   benches: ["poi-bench"],
+  trees: [TREES.density, TREES.canopy, TREES.trunk],
 } as const;
 
 /**
@@ -112,11 +136,17 @@ const ROADS: { id: string; classes: string[]; widths: [number, number] }[] = [
 export type BuildStyleOptions = {
   colors: MapColors;
   lang: Lang;
+  /**
+   * The tree tiles' URL template (treeTilesUrl). Without it the map has
+   * no trees, as in tests and printed maps.
+   */
+  treeTiles?: string;
 };
 
 export function buildMapStyle({
   colors,
   lang,
+  treeTiles,
 }: BuildStyleOptions): StyleSpecification {
   const name = nameExpression(lang);
   const halo = colors.land;
@@ -166,6 +196,17 @@ export function buildMapStyle({
         url: TILES_URL,
         attribution: ATTRIBUTION,
       },
+      ...(treeTiles
+        ? {
+            [TREES.source]: {
+              type: "vector" as const,
+              tiles: [treeTiles],
+              minzoom: 13,
+              maxzoom: 15,
+              attribution: TREES_ATTRIBUTION,
+            },
+          }
+        : {}),
       [OVERLAY.linesSource]: emptySource(),
       [OVERLAY.markersSource]: emptySource(),
       [OVERLAY.userSource]: emptySource(),
@@ -252,6 +293,9 @@ export function buildMapStyle({
       // Streets: white on warm land, casings underneath.
       ...roadCasings,
       ...roads,
+
+      // Street trees, over the streets their crowns shade.
+      ...(treeTiles ? treeLayers(colors) : []),
 
       // Our data, drawn above the streets and under the labels.
       {
@@ -490,6 +534,109 @@ export function buildMapStyle({
       },
     ],
   };
+}
+
+/**
+ * The trees: a faint wash where they are dense from zoom 13, then each
+ * tree's crown to scale from zoom 15, and from 17 a ring at its trunk, as
+ * the pins in the Figma (surveyed trees "in the database", darker; trees
+ * found only from the air, "worth updating", lighter).
+ */
+function treeLayers(colors: MapColors): LayerSpecification[] {
+  const surveyed: ExpressionSpecification = ["==", ["get", "source"], "survey"];
+  // The crown's radius in metres, from its area; 2.5 m if it is not known.
+  const radiusM: ExpressionSpecification = [
+    "sqrt",
+    ["/", ["coalesce", ["get", "canopy"], 20], Math.PI],
+  ];
+  // Metres to pixels at Israel's latitude: 4.05 m a pixel at zoom 15,
+  // halving with every zoom after.
+  const crownPx = (zoom: number): ExpressionSpecification => [
+    "max",
+    1.5,
+    ["*", radiusM, 2 ** (zoom - 15) / 4.05],
+  ];
+  return [
+    {
+      id: TREES.density,
+      type: "heatmap",
+      source: TREES.source,
+      "source-layer": "density",
+      maxzoom: 15,
+      paint: {
+        "heatmap-weight": ["min", 1, ["/", ["get", "n"], 12]],
+        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 13, 6, 15, 18],
+        "heatmap-intensity": 0.8,
+        "heatmap-color": [
+          "interpolate",
+          ["linear"],
+          ["heatmap-density"],
+          0,
+          "rgba(0, 0, 0, 0)",
+          0.2,
+          colors.park,
+          1,
+          colors.park,
+        ],
+        "heatmap-opacity": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          13,
+          0.25,
+          14.5,
+          0.3,
+          15,
+          0,
+        ],
+      },
+    },
+    {
+      id: TREES.canopy,
+      type: "circle",
+      source: TREES.source,
+      "source-layer": "trees",
+      minzoom: 15,
+      paint: {
+        // The shaded-street green: the park green is too quiet in dark mode.
+        "circle-color": colors.shade,
+        "circle-radius": [
+          "interpolate",
+          ["exponential", 2],
+          ["zoom"],
+          15,
+          crownPx(15),
+          20,
+          crownPx(20),
+        ],
+        "circle-opacity": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          15,
+          ["case", surveyed, 0.4, 0.25],
+          16,
+          ["case", surveyed, 0.6, 0.4],
+        ],
+        "circle-pitch-alignment": "map",
+      },
+    },
+    {
+      id: TREES.trunk,
+      type: "circle",
+      source: TREES.source,
+      "source-layer": "trees",
+      minzoom: 17,
+      paint: {
+        "circle-color": colors.land,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 17, 2.5, 19, 4],
+        "circle-stroke-color": colors["label-park"],
+        "circle-stroke-width": 1.5,
+        "circle-opacity": ["case", surveyed, 1, 0.6],
+        "circle-stroke-opacity": ["case", surveyed, 1, 0.4],
+      },
+    },
+  ];
 }
 
 function emptySource() {

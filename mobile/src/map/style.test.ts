@@ -30,6 +30,20 @@ describe("splitStyle", () => {
       if (beforeId) expect(baseIds).toContain(beforeId);
   });
 
+  it("hands back the street trees as a filter, over their own tiles", () => {
+    const { base, overlay } = splitStyle(
+      "light",
+      "he",
+      "https://greenpath.org.il/api/tiles/trees/{z}/{x}/{y}",
+    );
+    expect(base.sources.trees).toMatchObject({ type: "vector" });
+    expect(
+      overlay.toggleable
+        .filter((t) => t.filter === "trees")
+        .map((t) => t.layer.id),
+    ).toEqual(["trees-density", "trees-canopy", "trees-trunk"]);
+  });
+
   it("paints the dark land colour in dark mode", () => {
     const land = splitStyle("dark", "en").base.layers.find(
       (l) => l.type === "background",

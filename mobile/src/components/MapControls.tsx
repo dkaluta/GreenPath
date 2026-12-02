@@ -65,7 +65,7 @@ const THEMES: { value: ThemeSetting; label: string }[] = [
 ];
 
 /** What the map menu can show and hide; the web's filter chips. */
-const FILTERS: MapFilter[] = ["parks", "fountains", "benches"];
+const FILTERS: MapFilter[] = ["trees", "parks", "fountains", "benches"];
 
 /** One button's slot in the capsule, in points. */
 const SLOT = { width: 52, height: 48 };

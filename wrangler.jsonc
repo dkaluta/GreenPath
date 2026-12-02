@@ -41,6 +41,12 @@
 
   "observability": { "enabled": true },
 
+  // The map's street trees: one PMTiles file (trees.pmtiles), built by
+  // `npm run country:tree-tiles` and served by server/routes/tiles.ts.
+  // Create the bucket and upload the file before deploying: see
+  // docs/09-tree-tiles.markdown.
+  "r2_buckets": [{ "binding": "TREE_TILES", "bucket_name": "greenpath-trees" }],
+
   // The app's own domain, besides the workers.dev address. Cloudflare makes
   // the DNS records and the certificate on deploy; the zone must be on this
   // account and Active (see docs/07-country-routing.markdown).

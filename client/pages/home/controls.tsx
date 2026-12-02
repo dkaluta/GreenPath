@@ -148,7 +148,13 @@ function LoopIcon() {
   );
 }
 
-const FILTERS: MapFilter[] = ["shade", "parks", "fountains", "benches"];
+const FILTERS: MapFilter[] = [
+  "shade",
+  "trees",
+  "parks",
+  "fountains",
+  "benches",
+];
 
 export function FilterChips({
   filters,
