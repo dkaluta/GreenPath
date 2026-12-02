@@ -53,3 +53,18 @@ describe("the discovery route's line", () => {
     );
   });
 });
+
+describe("formatShade", () => {
+  it("names the hour whose building shadows are in the share", () => {
+    const he = routeWords("he", STRINGS.he);
+    expect(he.formatShade(0.78)).toBe("78% צל");
+    expect(he.formatShade(0.78, 16)).toBe("78% צל ב־16:00");
+    expect(he.formatShade(0.78, null)).toBe("78% צל");
+    expect(routeWords("en", STRINGS.en).formatShade(0.5, 8)).toBe(
+      "50% shade at 08:00",
+    );
+    expect(routeWords("ar", STRINGS.ar).formatShade(0.5, 8)).toMatch(
+      /ظل عند الساعة/,
+    );
+  });
+});

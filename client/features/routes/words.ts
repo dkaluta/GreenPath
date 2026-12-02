@@ -81,9 +81,29 @@ export function routeWords(lang: Lang, t: Strings) {
       : kilometres.format(m / 1000);
   }
 
-  /** "78% צל" */
-  function formatShade(share: number) {
-    return t.route.shadeShare.replace("{percent}", percent.format(share));
+  const clock = new Intl.DateTimeFormat(lang, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  });
+
+  /** A clock hour, "16:00", in the language's digits. */
+  function formatHour(hour: number) {
+    return clock.format(Date.UTC(2000, 0, 1, hour));
+  }
+
+  /**
+   * "78% צל", or "78% צל ב־16:00" when `hour` says which hour's building
+   * shadows the share includes (RoutesResponse.shade_hour).
+   */
+  function formatShade(share: number, hour?: number | null) {
+    if (hour === undefined || hour === null)
+      return fill(t.route.shadeShare, { percent: percent.format(share) });
+    return fill(t.route.shadeShareAt, {
+      percent: percent.format(share),
+      time: formatHour(hour),
+    });
   }
 
   /** "עלייה 24 מ׳ · ירידה 10 מ׳", or "כמעט בלי עליות". */

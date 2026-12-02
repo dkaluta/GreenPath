@@ -43,6 +43,8 @@ export type ServiceRoutes = {
   /** The town the walk starts in, when it starts in one. */
   town?: CityRef | null;
   routes: Route[];
+  /** The hour whose building shadows are in the shade; null: trees only. */
+  shade_hour?: number | null;
   /**
    * Free walks only, and only when the service has trees.bin: per route id,
    * the trees within 15 m whose species the data names.
@@ -86,6 +88,9 @@ export function answerRoute(
       `The destination is more than ${MAX_WALK_KM} km from the start.`,
     );
   const countTrees = trees ? (route: Route) => trees.countNear(route) : () => 0;
+  const { shade, hour } = graph.shadeAt(
+    request.at ? new Date(request.at) : new Date(),
+  );
   try {
     const routes =
       request.kind === "destination"
@@ -95,6 +100,7 @@ export function answerRoute(
             request.to,
             countTrees,
             request.hills,
+            shade,
           )
         : freeWalk(
             graph,
@@ -102,8 +108,15 @@ export function answerRoute(
             request.target,
             countTrees,
             request.hills,
+            shade,
           );
-    const body: ServiceRoutes = { area: graph.area, built, town, routes };
+    const body: ServiceRoutes = {
+      area: graph.area,
+      built,
+      town,
+      routes,
+      shade_hour: hour,
+    };
     if (trees && request.kind === "free")
       body.checkable = Object.fromEntries(
         routes.map((route) => [route.id, trees.checkableNear(route)]),

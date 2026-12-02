@@ -101,6 +101,7 @@ export async function routeRemotely(
         area: body.area,
         city: body.town ?? COUNTRY,
         routes: body.routes,
+        shade_hour: body.shade_hour ?? null,
       },
       checkable: body.checkable,
     };

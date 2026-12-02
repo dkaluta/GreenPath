@@ -28,6 +28,7 @@ import {
 } from "node:http";
 import { placesQuerySchema } from "@shared/schemas/places";
 import { routeRequestSchema, type RouteRequest } from "@shared/schemas/route";
+import { israelHour, sunHourIndex } from "@shared/sun";
 import { PlaceIndex, type PlacesFile } from "../../server/lib/places/search";
 import { TownIndex, type TownsFile } from "../../server/lib/places/towns";
 import { PackedTrees } from "../../server/lib/routing/packed-trees";
@@ -90,9 +91,12 @@ function cacheKey(request: RouteRequest) {
   const p = (point: { lat: number; lng: number }) =>
     `${point.lat.toFixed(4)},${point.lng.toFixed(4)}`;
   const hills = request.hills ?? "avoid";
+  const hour = sunHourIndex(
+    israelHour(request.at ? new Date(request.at) : new Date()),
+  );
   return request.kind === "destination"
-    ? `d|${hills}|${p(request.from)}|${p(request.to)}`
-    : `f|${hills}|${p(request.from)}|${request.target.unit}|${request.target.value}`;
+    ? `d|${hills}|${hour}|${p(request.from)}|${p(request.to)}`
+    : `f|${hills}|${hour}|${p(request.from)}|${request.target.unit}|${request.target.value}`;
 }
 
 /** The HTTP server. Call `.listen(port)` on it. */

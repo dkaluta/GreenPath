@@ -747,13 +747,17 @@ export class TreeIndex {
   }
 }
 
-export function shadeOf(
+/**
+ * Calls `visit` with every point a street piece is scored at: every
+ * SAMPLE_STEP_M along it, on the line for a footpath, else on both
+ * pavements, PAVEMENT_OFFSET_M either side of the centre line.
+ */
+export function forEachSample(
   a: LngLat,
   b: LngLat,
   footpath: boolean,
-  canopy: CanopyGrid,
-  trees: TreeIndex,
   mPerDegLng: number,
+  visit: (lng: number, lat: number) => void,
 ) {
   const length = distanceM(a, b, mPerDegLng);
   const steps = Math.max(1, Math.round(length / SAMPLE_STEP_M));
@@ -764,23 +768,38 @@ export function shadeOf(
   const nLng = -dyM / norm / mPerDegLng;
   const nLat = dxM / norm / M_PER_DEG_LAT;
   const offsets = footpath ? [0] : [-PAVEMENT_OFFSET_M, PAVEMENT_OFFSET_M];
-
-  let shaded = 0;
-  let total = 0;
   for (let s = 0; s <= steps; s++) {
     const t = s / steps;
     const lng = a[0] + (b[0] - a[0]) * t;
     const lat = a[1] + (b[1] - a[1]) * t;
-    for (const offset of offsets) {
-      const pLng = lng + nLng * offset;
-      const pLat = lat + nLat * offset;
-      total++;
-      if (
-        canopy.at(pLng, pLat) >= CANOPY_MIN_HEIGHT_M ||
-        trees.covers(pLng, pLat)
-      )
-        shaded++;
-    }
+    for (const offset of offsets)
+      visit(lng + nLng * offset, lat + nLat * offset);
   }
+}
+
+/** Whether a point is under a tree: CHMv2 canopy, or a יע"ד crown. */
+export function treeShaded(
+  lng: number,
+  lat: number,
+  canopy: CanopyGrid,
+  trees: TreeIndex,
+) {
+  return canopy.at(lng, lat) >= CANOPY_MIN_HEIGHT_M || trees.covers(lng, lat);
+}
+
+export function shadeOf(
+  a: LngLat,
+  b: LngLat,
+  footpath: boolean,
+  canopy: CanopyGrid,
+  trees: TreeIndex,
+  mPerDegLng: number,
+) {
+  let shaded = 0;
+  let total = 0;
+  forEachSample(a, b, footpath, mPerDegLng, (lng, lat) => {
+    total++;
+    if (treeShaded(lng, lat, canopy, trees)) shaded++;
+  });
   return shaded / total;
 }

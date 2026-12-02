@@ -18,7 +18,8 @@ import { searchState, withPenalty, type EdgePenalty } from "./search";
  *     hillLength × (1 + β × (1 − shade)) × penalty
  *
  * β = 0 is the plain shortest route; a bigger β walks further to stay in the
- * shade. `penalty` makes already-used streets dearer, so alternatives and
+ * shade. `shade` is the trees-only score, or an hour's with building
+ * shadows (Graph.shadeAt). `penalty` makes already-used streets dearer, so alternatives and
  * loops find other streets.
  *
  * `hillLength` is the length as the legs feel it, and depends on which way
@@ -115,6 +116,7 @@ export function findPath(
   beta: number,
   penalty?: Float32Array,
   hills: Hills = "avoid",
+  shade: ArrayLike<number> = graph.shade,
 ): Path | null {
   if (start === goal) return { nodes: [start], edges: [] };
   // Reused between searches; see search.ts.
@@ -140,7 +142,7 @@ export function findPath(
         here +
         edgeCost(
           hillLength(graph.length[e], height[next] - height[node], hills),
-          graph.shade[e],
+          shade[e],
           beta,
           penalty ? penalty[e] : 1,
         );
@@ -162,12 +164,16 @@ export function findPath(
 }
 
 /** Length and length-weighted shade of a path. */
-export function measure(graph: Graph, path: Path) {
+export function measure(
+  graph: Graph,
+  path: Path,
+  shade: ArrayLike<number> = graph.shade,
+) {
   let length = 0;
   let shaded = 0;
   for (const e of path.edges) {
     length += graph.length[e];
-    shaded += graph.length[e] * graph.shade[e];
+    shaded += graph.length[e] * shade[e];
   }
   return { length, shade: length > 0 ? shaded / length : 0 };
 }
@@ -221,13 +227,14 @@ export function routeToDestination(
   to: LatLng,
   countTrees: (route: Route) => number = () => 0,
   hills: Hills = "avoid",
+  shade: ArrayLike<number> = graph.shade,
 ): Route[] {
   const start = snap(graph, from);
   const goal = snap(graph, to);
   const found: Path[] = [];
 
   for (const beta of DESTINATION_BETAS) {
-    const path = findPath(graph, start, goal, beta, undefined, hills);
+    const path = findPath(graph, start, goal, beta, undefined, hills, shade);
     if (
       path &&
       path.edges.length > 0 &&
@@ -243,20 +250,31 @@ export function routeToDestination(
   withPenalty(graph, (penalty) => {
     for (let tries = 0; found.length < 2 && tries < 3; tries++) {
       for (const path of found) addPenalty(penalty, path, ALTERNATIVE_PENALTY);
-      const path = findPath(graph, start, goal, 2, penalty.factors, hills);
+      const path = findPath(
+        graph,
+        start,
+        goal,
+        2,
+        penalty.factors,
+        hills,
+        shade,
+      );
       if (path && isNew(graph, found, path, SAME_ROUTE_OVERLAP))
         found.push(path);
     }
   });
 
-  const measured = found.map((path) => ({ path, ...measure(graph, path) }));
+  const measured = found.map((path) => ({
+    path,
+    ...measure(graph, path, shade),
+  }));
   const fastest = measured.reduce((a, b) => (b.length < a.length ? b : a));
   measured.sort((a, b) => b.shade - a.shade || a.length - b.length);
 
   return measured.map((m, i) => {
     const kind: RouteKind =
       i === 0 ? "shadiest" : m === fastest ? "fastest" : "balanced";
-    return toRoute(graph, m.path, kind, `d${i}`, countTrees);
+    return toRoute(graph, m.path, kind, `d${i}`, countTrees, shade);
   });
 }
 
@@ -274,6 +292,7 @@ export function freeWalk(
   target: WalkTarget,
   countTrees: (route: Route) => number = () => 0,
   hills: Hills = "avoid",
+  shade: ArrayLike<number> = graph.shade,
 ): Route[] {
   const start = snap(graph, from);
   const wanted = targetToMeters(target);
@@ -284,9 +303,9 @@ export function freeWalk(
     // Streets are not straight lines: about 1.2 × the straight distance.
     let side = wanted / 3.6;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const loop = triangle(graph, start, bearing, side, hills);
+      const loop = triangle(graph, start, bearing, side, hills, shade);
       if (!loop) break;
-      const m = measure(graph, loop);
+      const m = measure(graph, loop, shade);
       const ratio = wanted / m.length;
       if (Math.abs(1 - ratio) <= LOOP_TOLERANCE) {
         candidates.push({ path: loop, ...m });
@@ -309,7 +328,7 @@ export function freeWalk(
   }
   if (chosen.length === 0) throw new NoRouteError();
   return chosen.map((path, i) =>
-    toRoute(graph, path, "loop", `w${i}`, countTrees),
+    toRoute(graph, path, "loop", `w${i}`, countTrees, shade),
   );
 }
 
@@ -339,6 +358,7 @@ function triangle(
   bearing: number,
   side: number,
   hills: Hills,
+  shade: ArrayLike<number>,
 ) {
   const corner = (angle: number) => {
     const lng = graph.lng[start] + (Math.sin(angle) * side) / graph.mPerDegLng;
@@ -356,7 +376,15 @@ function triangle(
       [a, b],
       [b, start],
     ]) {
-      const leg = findPath(graph, p, q, LOOP_BETA, penalty.factors, hills);
+      const leg = findPath(
+        graph,
+        p,
+        q,
+        LOOP_BETA,
+        penalty.factors,
+        hills,
+        shade,
+      );
       if (!leg) return null;
       addPenalty(penalty, leg, LOOP_PENALTY);
       found.push(leg);
@@ -376,8 +404,9 @@ function toRoute(
   kind: RouteKind,
   id: string,
   countTrees: (route: Route) => number,
+  shadeOf: ArrayLike<number>,
 ): Route {
-  const { length, shade } = measure(graph, path);
+  const { length, shade } = measure(graph, path, shadeOf);
   const { ascent, descent } = climb(graph, path);
   const route: Route = {
     id,
@@ -392,7 +421,7 @@ function toRoute(
     distance_m: Math.round(length),
     duration_s: Math.round(length / WALK_SPEED_MPS),
     shade: Math.round(shade * 100) / 100,
-    segment_shade: path.edges.map((e) => graph.shade[e]),
+    segment_shade: path.edges.map((e) => shadeOf[e]),
     trees: 0,
     ascent_m: Math.round(ascent),
     descent_m: Math.round(descent),

@@ -2,7 +2,7 @@ import { PILOT_AREA, targetToMeters, type Route } from "@shared/schemas/route";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Graph, type RawGraph } from "./graph";
 import { findCityConfig } from "@shared/cities";
-import { cityGraph, cityTrees } from "./cities";
+import { cityGraph, cityTrees, SUPPORTED_CITIES } from "./cities";
 import {
   climb,
   CLIMB_COST_M,
@@ -277,6 +277,49 @@ describe("the Givatayim pilot graph", () => {
     expect(routes[0].trees).toBeGreaterThan(0);
   });
 
+  it("has building shadows for six hours, never less than the trees'", () => {
+    expect(graph.sunHours).toEqual([8, 10, 12, 14, 16, 18]);
+    // 8:00 in July, Israel summer time.
+    const { shade, hour } = graph.shadeAt(new Date("2026-07-15T05:00:00Z"));
+    expect(hour).toBe(8);
+    let trees = 0;
+    let withBuildings = 0;
+    for (let e = 0; e < graph.edgeCount; e++) {
+      expect(shade[e]).toBeGreaterThanOrEqual(graph.shade[e] - 1e-6);
+      trees += graph.shade[e] * graph.length[e];
+      withBuildings += shade[e] * graph.length[e];
+    }
+    // Low morning sun: the buildings' shadows add a lot.
+    expect(withBuildings).toBeGreaterThan(1.5 * trees);
+  });
+
+  it("routes on trees only at night", () => {
+    const night = graph.shadeAt(new Date("2026-07-15T20:00:00Z"));
+    expect(night.hour).toBeNull();
+    expect(night.shade).toBe(graph.shade);
+  });
+
+  it("routes on the hour's shade when given one", () => {
+    const trip = [
+      { lat: 32.0647, lng: 34.8074 },
+      { lat: 32.0776, lng: 34.8142 },
+    ] as const;
+    const trees = routeToDestination(graph, ...trip, countTrees);
+    const { shade } = graph.shadeAt(new Date("2026-07-15T15:00:00Z")); // 18:00
+    const evening = routeToDestination(
+      graph,
+      ...trip,
+      countTrees,
+      "avoid",
+      shade,
+    );
+    expect(evening[0].shade).toBeGreaterThan(trees[0].shade);
+    for (const route of evening)
+      expect(route.segment_shade.length).toBe(
+        route.geometry.coordinates.length - 1,
+      );
+  });
+
   it("finds loops close to the asked length", () => {
     const target = { unit: "minutes" as const, value: 30 };
     const routes = freeWalk(graph, PILOT_AREA.center, target);
@@ -289,6 +332,19 @@ describe("the Givatayim pilot graph", () => {
       );
       const coords = route.geometry.coordinates;
       expect(coords[0]).toEqual(coords.at(-1));
+    }
+  });
+});
+
+describe("every bundled city", () => {
+  it("has building shadows for the six hours", async () => {
+    for (const city of SUPPORTED_CITIES) {
+      const graph = await cityGraph(city);
+      expect(graph.sunHours, city.id).toEqual([8, 10, 12, 14, 16, 18]);
+      expect(
+        graph.shadeAt(new Date("2026-07-15T05:00:00Z")).hour,
+        city.id,
+      ).toBe(8);
     }
   });
 });

@@ -6,6 +6,7 @@ import {
   type RouteRequest,
   type RoutesResponse,
 } from "@shared/schemas/route";
+import { israelHour, sunHourIndex } from "@shared/sun";
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
@@ -34,7 +35,11 @@ import { routeRemotely, routerFetch } from "../lib/routing/remote";
  *   { "kind": "destination", "from": {lat, lng}, "to": {lat, lng} }
  *   { "kind": "free", "from": {lat, lng}, "target": {"unit": "minutes", "value": 30} }
  *
- * Either may add "hills": "avoid" (the default), "seek" or "ignore".
+ * Either may add "hills": "avoid" (the default), "seek" or "ignore", and
+ * "at": when the walk starts (ISO 8601 with an offset; default now). The
+ * shade is the hour's nearest that time, with building shadows where the
+ * city's graph has them; `shade_hour` in the answer says which hour, or null
+ * for trees only. See shared/sun.ts.
  *
  * Free-walk loops also carry treesToVerify and treesForChallenge, read from
  * tree_verifications (see lib/routing/verify.ts). The loop passing the most
@@ -54,13 +59,15 @@ import { routeRemotely, routerFetch } from "../lib/routing/remote";
 const cache = new Map<string, RoutesResponse>();
 const CACHE_SIZE = 200;
 
-function cacheKey(request: RouteRequest) {
+function cacheKey(request: RouteRequest, at: Date) {
   const p = (point: { lat: number; lng: number }) =>
     `${point.lat.toFixed(4)},${point.lng.toFixed(4)}`;
   const hills = request.hills ?? "avoid";
+  // Walks in the same shade hour get the same answer.
+  const hour = sunHourIndex(israelHour(at));
   return request.kind === "destination"
-    ? `d|${hills}|${p(request.from)}|${p(request.to)}`
-    : `f|${hills}|${p(request.from)}|${request.target.unit}|${request.target.value}`;
+    ? `d|${hills}|${hour}|${p(request.from)}|${p(request.to)}`
+    : `f|${hills}|${hour}|${p(request.from)}|${request.target.unit}|${request.target.value}`;
 }
 
 /**
@@ -104,7 +111,8 @@ export const routes = new Hono<AppEnv>().post(
         `The destination is more than ${MAX_WALK_KM} km from the start.`,
       );
     const headers = { "X-Data-Sources": encodeURI(DATA_SOURCES) };
-    const key = cacheKey(request);
+    const at = request.at ? new Date(request.at) : new Date();
+    const key = cacheKey(request, at);
     const hit = cache.get(key);
     if (hit) return c.json(hit, 200, headers);
 
@@ -115,6 +123,7 @@ export const routes = new Hono<AppEnv>().post(
         cityTrees(city),
       ]);
       const countTrees = trees.countNear.bind(trees);
+      const { shade, hour } = graph.shadeAt(at);
       try {
         const found =
           request.kind === "destination"
@@ -124,6 +133,7 @@ export const routes = new Hono<AppEnv>().post(
                 request.to,
                 countTrees,
                 request.hills,
+                shade,
               )
             : freeWalk(
                 graph,
@@ -131,6 +141,7 @@ export const routes = new Hono<AppEnv>().post(
                 request.target,
                 countTrees,
                 request.hills,
+                shade,
               );
         // A free walk's loops also count the unchecked trees they pass,
         // and the one that passes the most becomes מסלול הגילוי.
@@ -144,6 +155,7 @@ export const routes = new Hono<AppEnv>().post(
           area: city.id,
           city: cityRef(city),
           routes,
+          shade_hour: hour,
         };
         if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
         cache.set(key, body);
@@ -162,7 +174,10 @@ export const routes = new Hono<AppEnv>().post(
     // Not in a bundled city (or no route there): ask the country's graph.
     const service = routerFetch(c.env ?? {});
     if (service) {
-      const remote = await routeRemotely(service, request);
+      const remote = await routeRemotely(service, {
+        ...request,
+        at: at.toISOString(),
+      });
       if (remote?.ok) {
         const checkable = remote.checkable;
         if (request.kind === "free" && checkable)

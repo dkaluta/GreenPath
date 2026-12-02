@@ -24,7 +24,10 @@
  *      margins, which is how the Givatayim pilot was first built), and
  *   6. writes server/data/<id>-graph.json, server/data/<id>-trees.json,
  *      supabase/seed-trees/<id>.sql and the city's entry in
- *      server/data/cities.json (its boundary and sizes).
+ *      server/data/cities.json (its boundary and sizes), and
+ *   7. adds the building shadows per hour to the graph (scripts/pilot/sun.ts),
+ *      when the OSM extract of Israel is in scripts/country/.cache/ (or
+ *      given with --pbf); without it the graph has trees-only shade.
  *
  * Everything downloaded is kept in scripts/pilot/.cache/ (git-ignored), so a
  * second run is offline and quick. Delete a file there to fetch it again.
@@ -56,6 +59,7 @@ import {
   type LngLat,
   type Tree,
 } from "./shade.ts";
+import { addSun, DEFAULT_PBF } from "./sun.ts";
 import { FOOTPATHS, isWalkable } from "./walkable.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -580,7 +584,9 @@ function kb(bytes: number) {
 async function main() {
   const args = process.argv.slice(2);
   const bboxOnly = args.includes("--bbox-only");
-  const ids = args.filter((arg) => !arg.startsWith("--"));
+  const ids = args.filter(
+    (arg, i) => !arg.startsWith("--") && args[i - 1] !== "--pbf",
+  );
   const cities: CityConfig[] = ids.length
     ? ids.map((id) => {
         const city = CITIES.find((c) => c.id === id);
@@ -605,12 +611,21 @@ async function main() {
         cities: Record<string, CityIndexEntry>;
       })
     : { cities: {} };
+  const pbfFlag = args.indexOf("--pbf");
+  const pbf = pbfFlag >= 0 ? args[pbfFlag + 1] : DEFAULT_PBF;
   for (const city of cities) {
     index.cities[city.id] = await buildCity(
       city,
       trees.get(city.id)!,
       bboxOnly,
     );
+    if (existsSync(pbf)) await addSun(city.id, pbf);
+    else
+      console.log(
+        `No OSM extract at ${pbf}: ${city.id} has no building shadows. ` +
+          `Download it (about 120 MB) with\n  curl -o ${pbf} https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf\n` +
+          `then run: npm run pilot:sun -- ${city.id}`,
+      );
   }
   // Keep the order of shared/cities.ts, and only cities still listed there.
   const ordered: Record<string, CityIndexEntry> = {};
