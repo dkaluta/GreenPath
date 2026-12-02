@@ -202,15 +202,18 @@ across open country, with neither trees nor buildings; in Givatayim they match
 the city build (above).
 
 **Memory in the service.** `Graph.shadeAt` makes a 32-bit array per hour on
-first use: 13 MB each, 78 MB if all six are asked for, so the router stays
-around 400 MB, well inside the 1 GiB `basic` container. Reading the bytes
-directly in the search (dividing by 100) would save that, but is not needed.
+first use: 13 MB each, 78 MB if all six are asked for. Measured in the
+`linux/amd64` image (under emulation on an arm64 Mac), with trees and places
+loaded: 775 MB after two hours' routes and 830 MB at its peak with all six and a
+free walk, inside the 1 GiB `basic` container but with under 200 MB to spare. If
+the container runs short, read the bytes directly in the search (dividing
+by 100) instead of making the 32-bit arrays.
 
-**Not done yet: deploying it.** A new `graph.bin` in R2, a new router image
-built by hand as in [Building it](#building-it), and the image pinned in
-`wrangler.jsonc`. That needs the go-ahead. Until then the service runs on the
-trees-only graph, its answers have `shade_hour: null`, and the apps show the
-trees-only share without an hour.
+**Deployed 2 December 2026** as `greenpath-router:2026-12-02`: the build of 2
+December with building shadows, places, towns and trees
+(`npm run country:trees`). Answers carry `shade_hour` (the hour the walk's shade
+was scored for). To roll back, pin `greenpath-router:2026-12-01d` in
+`wrangler.jsonc` again.
 
 ## Where it runs
 
@@ -387,10 +390,10 @@ The data is the build of 30 November, from the extract of 29 November. The first
 request after the container has slept takes about 7 s; after that, routes take
 about 0.3 s.
 
-To ship new data: `npm run country:build` and `npm run country:places`, then
-`npm run router:image -- <build folder>`; build and push the image as
-`services/router/Dockerfile` says; change `containers.image` in
-`wrangler.jsonc`; deploy.
+To ship new data: `npm run country:build`, `npm run country:places` and
+`npm run country:trees`, then `npm run router:image -- <build folder>`; build
+and push the image as `services/router/Dockerfile` says; change
+`containers.image` in `wrangler.jsonc`; deploy.
 
 ### The domain greenpath.org.il
 

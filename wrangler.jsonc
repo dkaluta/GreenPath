@@ -68,7 +68,7 @@
   "containers": [
     {
       "class_name": "RouterContainer",
-      "image": "registry.cloudflare.com/df306c5e062e6ce749cde37267448203/greenpath-router:2026-12-01d",
+      "image": "registry.cloudflare.com/df306c5e062e6ce749cde37267448203/greenpath-router:2026-12-02",
       "instance_type": "basic",
       "max_instances": 1,
     },
