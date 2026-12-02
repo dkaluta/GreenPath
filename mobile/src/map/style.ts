@@ -44,7 +44,7 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
     park: "#2f5a45",
     water: "#24406b",
     building: "#354443",
-    "building-shadow": "#000000",
+    "building-shadow": "#1c2e22",
     street: "#4a5a5e",
     "street-casing": "#263030",
     label: "#f5f5f5",

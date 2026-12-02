@@ -307,7 +307,7 @@ export function buildMapStyle({
           "fill-extrusion-height": 0.1,
           "fill-extrusion-base": 0,
           "fill-extrusion-vertical-gradient": false,
-          "fill-extrusion-opacity": 0.3,
+          "fill-extrusion-opacity": 0.6,
         },
       },
 

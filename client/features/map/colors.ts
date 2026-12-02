@@ -33,7 +33,7 @@ export const FALLBACK_MAP_COLORS: MapColors = {
   park: "#80af80",
   water: "#d9e7ff",
   building: "#e7e2d7",
-  "building-shadow": "#3e4a5c",
+  "building-shadow": "#5d8655",
   street: "#ffffff",
   "street-casing": "#e2ddd2",
   shade: "#80af80",

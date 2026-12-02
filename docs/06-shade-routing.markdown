@@ -553,8 +553,13 @@ are next to it.
   extrusion, not a fill, because its opacity is the whole layer's: the pieces of
   one shadow, a building cut at a tile edge and two buildings' shadows overlap,
   and a translucent fill would darken them twice. The colour is
-  `--map-building-shadow` at 30%. At a height of exactly 0 MapLibre GL JS drew a
-  blank map.
+  `--map-building-shadow`, the green of the shade marking in the final map
+  design (Figma `0o5WXuCJZgpvKmoM8FypEF`, frame 723:5958 "1 · ניווט · מלא",
+  layer "צל · חד": `#5D8655`), so the shadows read as the designed shade. The
+  design draws it opaque as dots between the streets; a shadow covers the street
+  too, so it is drawn at 60% to keep the streets readable. The layer stays apart
+  from the base map's layers, and frame 723:5832 is the map without it. At a
+  height of exactly 0 MapLibre GL JS drew a blank map.
 - **The switch.** "Building shadows" in "What to show on the map" (the web's
   chips, the phone's map menu), on at first only while the sun is up over
   Givatayim (`startFilters`).

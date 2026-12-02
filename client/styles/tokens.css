@@ -45,7 +45,9 @@
   --map-park: var(--color-leaf);
   --map-water: var(--color-sky);
   --map-building: #e7e2d7;
-  --map-building-shadow: #3e4a5c; /* drawn at 30% over land and streets */
+  /* Building shadows: the shade marking of the final map design (Figma
+     723:5958, "צל · חד"), drawn at 60% so the streets show through. */
+  --map-building-shadow: #5d8655;
   --map-street: #ffffff;
   --map-street-casing: #e2ddd2;
   --map-shade: var(--color-leaf); /* the shaded-street line on top of streets */
@@ -204,7 +206,7 @@
   --map-park: #2f5a45;
   --map-water: #24406b;
   --map-building: #354443;
-  --map-building-shadow: #000000;
+  --map-building-shadow: #1c2e22;
   --map-street: #4a5a5e;
   --map-street-casing: #263030;
   --map-label: #f5f5f5;
