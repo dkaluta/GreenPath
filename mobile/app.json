@@ -51,12 +51,11 @@
       ],
       "expo-sqlite",
       [
-        "expo-camera",
+        "expo-image-picker",
         {
           "cameraPermission": "To photograph a street tree where it stands when you report it.",
-          "microphonePermission": false,
-          "recordAudioAndroid": false,
-          "barcodeScannerEnabled": false
+          "photosPermission": false,
+          "microphonePermission": false
         }
       ],
       [

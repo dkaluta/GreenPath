@@ -53,8 +53,9 @@ import { colors } from "@/theme/colors";
  * from the Live Activity (greenpath://contribute?tree=…), which names the
  * tree the walk asked about: it is chosen for the person when it is near.
  *
- * Four steps, each can be cancelled: the camera (live only, geotagged at
- * the shutter), the place (the photo uploads meanwhile, with progress), the
+ * Four steps, each can be cancelled: the phone's own camera (never the
+ * library; geotagged with a precise fix from within 30 s of the photo), the
+ * place (the photo uploads meanwhile, with progress), the
  * details, and a thank-you.
  */
 
