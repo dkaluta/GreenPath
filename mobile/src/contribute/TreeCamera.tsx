@@ -1,6 +1,5 @@
 import { MAX_PHOTO_ACCURACY_M } from "@shared/schemas/contribution";
 import type { Point } from "@shared/schemas/report";
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { SymbolView } from "expo-symbols";
@@ -16,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
+import { normalizePhoto } from "./treePhoto";
 
 /** A photo taken just now, with where and when. */
 export type Shot = {
@@ -29,9 +29,6 @@ export type Shot = {
 /** A location fix further than this from the photo, in milliseconds, is not used. */
 const MAX_FIX_AGE_MS = 30_000;
 
-/** The longer side, in pixels: enough to tell a species, well under the 5 MB upload limit. */
-const MAX_SIDE_PX = 1920;
-
 type Fix = { point: Point; accuracy: number; timestamp: number };
 
 /** A photo back from the camera, waiting for a precise location. */
@@ -44,6 +41,10 @@ type Phase =
   | "locating"
   /** No precise location came in time: the photo has to be taken again. */
   | "late"
+  /** Writing the JPEG with its geotag. */
+  | "saving"
+  /** The JPEG could not be written: the photo has to be taken again. */
+  | "failed"
   | "noCamera"
   | "noLocation";
 
@@ -51,30 +52,14 @@ function precise(fix: Fix | null): fix is Fix {
   return fix !== null && fix.accuracy <= MAX_PHOTO_ACCURACY_M;
 }
 
-/** Smaller, and without the metadata the camera adds. */
-async function shrink(asset: ImagePicker.ImagePickerAsset): Promise<string> {
-  const landscape = asset.width >= asset.height;
-  const longest = Math.max(asset.width, asset.height);
-  const context = ImageManipulator.manipulate(asset.uri);
-  if (longest > MAX_SIDE_PX)
-    context.resize(
-      landscape ? { width: MAX_SIDE_PX } : { height: MAX_SIDE_PX },
-    );
-  const image = await context.renderAsync();
-  const saved = await image.saveAsync({
-    compress: 0.75,
-    format: SaveFormat.JPEG,
-  });
-  return saved.uri;
-}
-
 /**
  * The camera for reporting a tree: the phone's own camera screen, never
  * the photo library, so every photo is taken there and then. The location
  * is followed from before the camera opens, and the photo is geotagged
  * with a fix precise to 50 m from within 30 s of it; until one comes in,
- * this screen waits. Always dark, like the web's camera
- * (client/features/contributions/TreeCamera.tsx).
+ * this screen waits. The photo is then rewritten as a plain sRGB JPEG
+ * with that geotag in its EXIF (./treePhoto.ts). Always dark, like the
+ * web's camera (client/features/contributions/TreeCamera.tsx).
  */
 export function TreeCamera({
   onCapture,
@@ -86,20 +71,39 @@ export function TreeCamera({
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>("camera");
   const [fix, setFix] = useState<Fix | null>(null);
-  const [held, setHeld] = useState<Held | null>(null);
   const latest = useRef<Fix | null>(null);
   const done = useRef(false);
+  /** A photo waiting for a precise fix, and when it stops waiting. */
+  const held = useRef<{
+    photo: Held;
+    late: ReturnType<typeof setTimeout>;
+  } | null>(null);
   // The latest callbacks, so the camera opens once and not on each render.
   const callbacks = useRef({ onCapture, onCancel });
   useEffect(() => {
     callbacks.current = { onCapture, onCancel };
   });
 
-  const finish = useCallback((photo: Held, at: Fix) => {
+  const finish = useCallback(async (photo: Held, at: Fix) => {
     if (done.current) return;
     done.current = true;
+    setPhase("saving");
+    let uri: string;
+    try {
+      uri = await normalizePhoto(photo.uri, {
+        lat: at.point.lat,
+        lng: at.point.lng,
+        accuracyM: at.accuracy,
+        takenAt: photo.takenAt,
+      });
+    } catch {
+      // Never the camera's own file, with its extra metadata.
+      done.current = false;
+      setPhase("failed");
+      return;
+    }
     callbacks.current.onCapture({
-      uri: photo.uri,
+      uri,
       photoLocation: at.point,
       accuracyM: at.accuracy,
       capturedAt: new Date(photo.takenAt).toISOString(),
@@ -120,7 +124,7 @@ export function TreeCamera({
         cameraType: ImagePicker.CameraType.back,
         allowsEditing: false,
         exif: false,
-        quality: 0.9,
+        quality: 1,
       });
     } catch {
       setPhase("noCamera");
@@ -133,17 +137,18 @@ export function TreeCamera({
     }
     const takenAt = Date.now();
     const near = latest.current;
-    let uri = asset.uri;
-    try {
-      uri = await shrink(asset);
-    } catch {
-      // Keep the camera's own JPEG.
-    }
-    const photo = { uri, takenAt };
+    const photo = { uri: asset.uri, takenAt };
     if (precise(near) && Math.abs(near.timestamp - takenAt) <= MAX_FIX_AGE_MS)
-      finish(photo, near);
+      void finish(photo, near);
     else {
-      setHeld(photo);
+      const late = setTimeout(
+        () => {
+          held.current = null;
+          setPhase("late");
+        },
+        Math.max(0, takenAt + MAX_FIX_AGE_MS - Date.now()),
+      );
+      held.current = { photo, late };
       setPhase("locating");
     }
   }, [finish]);
@@ -176,6 +181,17 @@ export function TreeCamera({
             };
             latest.current = next;
             setFix(next);
+            // A photo waiting for a precise fix takes the first within 30 s.
+            const waiting = held.current;
+            if (
+              waiting &&
+              precise(next) &&
+              next.timestamp <= waiting.photo.takenAt + MAX_FIX_AGE_MS
+            ) {
+              clearTimeout(waiting.late);
+              held.current = null;
+              void finish(waiting.photo, next);
+            }
           },
         );
         if (cancelled) subscription.remove();
@@ -188,23 +204,13 @@ export function TreeCamera({
     return () => {
       cancelled = true;
       stop?.();
+      if (held.current) clearTimeout(held.current.late);
     };
-  }, [open]);
-
-  // A photo waiting for a precise fix: take the first one within 30 s.
-  useEffect(() => {
-    if (!held || phase !== "locating") return;
-    if (precise(fix) && fix.timestamp <= held.takenAt + MAX_FIX_AGE_MS) {
-      finish(held, fix);
-      return;
-    }
-    const wait = held.takenAt + MAX_FIX_AGE_MS - Date.now();
-    const timer = setTimeout(() => setPhase("late"), Math.max(0, wait));
-    return () => clearTimeout(timer);
-  }, [held, phase, fix, finish]);
+  }, [open, finish]);
 
   function retake() {
-    setHeld(null);
+    if (held.current) clearTimeout(held.current.late);
+    held.current = null;
     void open();
   }
 
@@ -263,7 +269,7 @@ export function TreeCamera({
             </Pressable>
           </>
         ) : null}
-        {phase === "camera" || phase === "locating" ? (
+        {phase === "camera" || phase === "locating" || phase === "saving" ? (
           <ActivityIndicator color="#ffffff" />
         ) : null}
         {status ? (
@@ -271,7 +277,7 @@ export function TreeCamera({
             {status}
           </Text>
         ) : null}
-        {phase === "locating" || phase === "late" ? (
+        {phase === "locating" || phase === "late" || phase === "failed" ? (
           <Pressable
             onPress={retake}
             accessibilityRole="button"
