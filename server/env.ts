@@ -35,6 +35,8 @@ export type Bindings = {
    * with ai_status "skipped". See docs/08-tree-contributions.markdown.
    */
   ANTHROPIC_API_KEY?: string;
+  /** The built web app (wrangler.jsonc "assets"), for pages the Worker edits. */
+  ASSETS?: Fetcher;
 };
 
 /** Things our own middleware adds to the request, for handlers to read. */

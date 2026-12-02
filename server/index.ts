@@ -14,7 +14,9 @@ import { leaderboard } from "./routes/leaderboard";
 import { maintenance } from "./routes/maintenance";
 import { me } from "./routes/me";
 import { places } from "./routes/places";
+import { preview } from "./routes/preview";
 import { routes } from "./routes/routes";
+import { sharePage } from "./routes/sharePage";
 import { trees } from "./routes/trees";
 import { reports } from "./routes/reports";
 import { uploads } from "./routes/uploads";
@@ -45,6 +47,9 @@ app.route("/api/cities", cities);
 app.route("/api/coverage", coverage);
 app.route("/api/places", places);
 app.route("/api/where", where);
+// Shared walks' link previews: the page's tags and the map picture.
+app.route("/route", sharePage);
+app.route("/api/preview", preview);
 // Jobs for whoever runs the app: they check the server's key themselves.
 app.route("/api/maintenance", maintenance);
 

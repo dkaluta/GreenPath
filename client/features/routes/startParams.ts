@@ -1,4 +1,9 @@
-import type { Start } from "../places/StartPicker";
+/**
+ * A walk's chosen start, as StartPicker's Start: a point and its name.
+ * Spelled out here so the phone app can make share links without the web's
+ * components.
+ */
+export type Start = { lat: number; lng: number; name: string };
 
 /**
  * A chosen start as /route search parameters ("&from=lat,lng&fromName=…"),

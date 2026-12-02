@@ -10,9 +10,11 @@ import * as Haptics from "expo-haptics";
 import { Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { routeLines } from "@client/features/routes/lines";
-import { API_URL, ApiRequestError, getRoutes } from "@/lib/api";
+import { shareUrl } from "@client/features/routes/share";
+import { SITE_URL } from "@shared/app";
+import { ApiRequestError, getRoutes } from "@/lib/api";
 import { fill, t } from "@/lib/i18n";
-import { parsePoint, parseWalk, pointParam } from "@/lib/params";
+import { parsePoint, parseWalk } from "@/lib/params";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
@@ -232,10 +234,20 @@ export default function RouteScreen() {
           setLeaving("navigate");
         }}
         onShare={
-          to
+          origin && (to || walk)
             ? () =>
+                // The web's link, with this start and the chosen route, so
+                // it opens the same walk and its preview shows it.
                 void Share.share({
-                  url: `${API_URL}/route?to=${pointParam(to)}${name ? `&name=${encodeURIComponent(name)}` : ""}`,
+                  url: shareUrl(SITE_URL, {
+                    to,
+                    name,
+                    walk,
+                    start: null,
+                    origin,
+                    hills: "avoid",
+                    routeId: selected?.id,
+                  }),
                 })
             : undefined
         }
