@@ -10,3 +10,6 @@ export const IOS_BUNDLE_ID = "il.org.greenpath.app";
 
 /** Where the emailed sign-up and recovery link lands; opens the app. */
 export const APP_AUTH_PATH = "/auth/app";
+
+/** The web app's address, for links people share. */
+export const SITE_URL = "https://greenpath.org.il";

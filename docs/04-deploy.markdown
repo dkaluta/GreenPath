@@ -207,6 +207,23 @@ is in Cloudflare under your Worker → **Deployments**.
 
 Secrets and build variables stay set. You only change them if a value changes.
 
+## Link previews
+
+A shared walk's link (`/route?to=…&from=…&route=d1`) shows a preview in
+WhatsApp, Telegram, iMessage and the like: a title naming the place, and a map
+of the walk. These apps read only the HTML they fetch, so the Worker answers
+`/route` first (`run_worker_first` in `wrangler.jsonc`), reads the built page
+through the `ASSETS` binding, and sets its Open Graph tags
+(`server/routes/sharePage.ts`). The picture is
+`/api/preview/route.png?<the same parameters>` (`server/routes/preview.ts`): the
+same routes found again, drawn on OpenFreeMap's tiles, made once per link and
+then served from Cloudflare's cache for a week.
+
+To see what an app will see, paste a shared link into
+[opengraph.xyz](https://www.opengraph.xyz) or open the image URL from the page's
+`og:image` tag. Apps keep their own copy of a preview, so a link already shared
+may show the old one.
+
 ## Before every push to main
 
 Get in the habit of running the built version locally first:

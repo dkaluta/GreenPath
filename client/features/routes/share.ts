@@ -1,6 +1,5 @@
 import type { Hills, LatLng, WalkTarget } from "@shared/schemas/route";
-import type { Start } from "../places/StartPicker";
-import { startParams } from "./startParams";
+import { startParams, type Start } from "./startParams";
 
 /**
  * May the route screen offer turn-by-turn ("יוצאים")? Only on a phone, and
