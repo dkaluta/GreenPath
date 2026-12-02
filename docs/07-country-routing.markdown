@@ -137,7 +137,7 @@ times (5 ms median for a route, 13 ms for a free walk) everywhere.
 
 ### Building shadows for the country
 
-Givatayim has building shadows per hour (see
+Givatayim, Ramat Gan, Akko and Netanya have building shadows per hour (see
 [Building shadows](06-shade-routing.markdown#building-shadows) in doc 6). The
 routing service is ready for them: it reads the request's `at`, and `Graph`
 routes on the hour's shade whenever the graph has one. What is missing is the

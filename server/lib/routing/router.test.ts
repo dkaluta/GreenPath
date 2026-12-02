@@ -2,7 +2,7 @@ import { PILOT_AREA, targetToMeters, type Route } from "@shared/schemas/route";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Graph, type RawGraph } from "./graph";
 import { findCityConfig } from "@shared/cities";
-import { cityGraph, cityTrees } from "./cities";
+import { cityGraph, cityTrees, SUPPORTED_CITIES } from "./cities";
 import {
   climb,
   CLIMB_COST_M,
@@ -332,6 +332,19 @@ describe("the Givatayim pilot graph", () => {
       );
       const coords = route.geometry.coordinates;
       expect(coords[0]).toEqual(coords.at(-1));
+    }
+  });
+});
+
+describe("every bundled city", () => {
+  it("has building shadows for the six hours", async () => {
+    for (const city of SUPPORTED_CITIES) {
+      const graph = await cityGraph(city);
+      expect(graph.sunHours, city.id).toEqual([8, 10, 12, 14, 16, 18]);
+      expect(
+        graph.shadeAt(new Date("2026-07-15T05:00:00Z")).hour,
+        city.id,
+      ).toBe(8);
     }
   });
 });
