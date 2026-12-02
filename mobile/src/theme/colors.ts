@@ -5,6 +5,7 @@ import {
   useColorScheme,
   type ColorValue,
 } from "react-native";
+import { MAP_COLORS } from "@/map/style";
 
 /*
  * Colours. Text, backgrounds and separators are the system's own semantic
@@ -28,6 +29,18 @@ import {
 
 export type Scheme = "light" | "dark";
 
+/** "#afcbaf" at 28%, as "rgba(175, 203, 175, 0.28)". */
+function alpha(hex: string, a: number) {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+/*
+ * What the map draws comes from the map's own colours (MAP_COLORS, the web's
+ * --map-* tokens), so the controls follow when the map's palette changes.
+ */
+const map = MAP_COLORS;
+
 /** The brand colours as plain strings, for APIs that cannot take a dynamic colour. */
 export const palette = {
   light: {
@@ -38,38 +51,37 @@ export const palette = {
     /** Shade, trees and progress: a deeper green than the map's. */
     leaf: "#4f7f4e",
     /** The route's yellow, and its darker edge. A fill only. */
-    sun: "#f1f58d",
-    sunEdge: "#cfd25e",
+    sun: map.light.route,
+    sunEdge: map.light["route-casing"],
     /** Text and icons on the yellow. */
-    onSun: "#584537",
+    onSun: map.light.marker,
     /** Map-anchored labels: "עוד 820 מ׳". */
-    chip: "#584537",
-    onChip: "#f5f5f5",
-    /** The round badges that hold the tree drawings. */
-    badge: "#f6f1df",
-    badgeEdge: "#584537",
-    /** The map's land, for the glass's tint. */
-    land: "#afcbaf",
+    chip: map.light.marker,
+    onChip: map.light["marker-ring"],
+    /** The round badges that hold the tree drawings, and their stamp. */
+    badge: map.light.badge,
+    badgeStamp: map.light["badge-stamp"],
     /** Laid over Liquid Glass: a breath of the map's green. */
-    glass: "rgba(175, 203, 175, 0.28)",
+    glass: alpha(map.light.park, 0.22),
   },
   dark: {
     tint: "#a9c2a8",
     onTint: "#1a2120",
     leaf: "#91a890",
-    sun: "#f1f58d",
-    sunEdge: "#cfd25e",
-    onSun: "#584537",
-    chip: "#584537",
+    sun: map.dark.route,
+    sunEdge: map.dark["route-casing"],
+    onSun: map.dark.marker,
+    chip: map.dark.marker,
     // The dark map writes #91a890 on the brown (3.6:1); a paler sage keeps
     // the chip's words readable at small sizes (5.8:1).
     onChip: "#d3e0d2",
-    badge: "#91a890",
-    badgeEdge: "#584537",
-    land: "#3d4f3d",
-    glass: "rgba(61, 79, 61, 0.35)",
+    badge: map.dark.badge,
+    badgeStamp: map.dark["badge-stamp"],
+    glass: alpha(map.dark.park, 0.3),
   },
-} as const;
+};
+
+export type Palette = (typeof palette)["light"];
 
 /** The old name, kept for the screens that read a single brand colour. */
 export const brand = palette;
@@ -82,7 +94,7 @@ function system(name: string, fallback: string): ColorValue {
   return Platform.OS === "ios" ? PlatformColor(name) : fallback;
 }
 
-function both(key: keyof (typeof palette)["light"]) {
+function both(key: keyof Palette) {
   return dynamic(palette.light[key], palette.dark[key]);
 }
 
@@ -106,7 +118,7 @@ export const colors = {
   chip: both("chip"),
   onChip: both("onChip"),
   badge: both("badge"),
-  badgeEdge: both("badgeEdge"),
+  badgeStamp: both("badgeStamp"),
 } as const;
 
 /** The scheme on screen, for SwiftUI views and glass, which take plain colours. */

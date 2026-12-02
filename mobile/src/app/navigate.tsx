@@ -2,6 +2,7 @@ import type { Route, RouteRequest } from "@shared/schemas/route";
 import { directions, type Step } from "@client/features/routes/directions";
 import { verifyTreeFrom } from "@client/features/map/treesToVerify";
 import { rerouteRequest } from "@client/features/routes/navigation";
+import { stampFor } from "@client/features/map/markerIcons";
 import {
   measureLine,
   OFF_ROUTE_M,
@@ -374,7 +375,15 @@ function Navigation({
           accessibilityLiveRegion="polite"
         >
           {/* The tree to photograph, as the map marks the next one. */}
-          <TreeBadge size="medium" selected />
+          <TreeBadge
+            size="medium"
+            selected
+            stamp={stampFor({
+              latin: prompt.tree.tree.species_en,
+              genus: prompt.tree.tree.genus,
+              hebrew: prompt.tree.tree.species_he,
+            })}
+          />
           <View style={styles.numbers}>
             <Text style={styles.promptTitle}>{t.verify.stop.title}</Text>
             <Text style={styles.detail}>{promptDetail}</Text>

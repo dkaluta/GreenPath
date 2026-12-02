@@ -74,7 +74,10 @@ import {
 } from "@client/features/map/trees";
 import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
-import { colors } from "@/theme/colors";
+import { stampFor } from "@client/features/map/markerIcons";
+import { SymbolView } from "expo-symbols";
+import { TreeBadge } from "@/components/Brand";
+import { colors, radii } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { MARKER_IMAGES } from "./markerImages";
 import { SelectedTree, UserLabel } from "./SelectedTree";
@@ -620,6 +623,8 @@ function TreeCard({
   return (
     <View style={treeStyles.card}>
       <View style={treeStyles.header}>
+        {/* The tree's own drawing, as the map stamps it. */}
+        <TreeBadge stamp={stampFor({ latin: tree.la, hebrew: tree.he })} />
         <Text style={treeStyles.title} numberOfLines={2}>
           {title}
         </Text>
@@ -628,8 +633,13 @@ function TreeCard({
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel={t.map.tree.close}
+          style={treeStyles.close}
         >
-          <Text style={treeStyles.close}>×</Text>
+          <SymbolView
+            name="xmark.circle.fill"
+            size={24}
+            tintColor={colors.tertiaryLabel}
+          />
         </Pressable>
       </View>
       {latin ? <Text style={treeStyles.latin}>{latin}</Text> : null}
@@ -659,11 +669,11 @@ function TreeCard({
 
 const treeStyles = StyleSheet.create({
   card: {
-    width: 240,
+    width: 260,
     gap: 4,
     padding: 12,
     marginBottom: 10,
-    borderRadius: 14,
+    borderRadius: radii.card,
     borderCurve: "continuous",
     backgroundColor: colors.background,
     shadowColor: "#000",
@@ -671,7 +681,7 @@ const treeStyles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
   },
-  header: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  header: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: {
     flex: 1,
     color: colors.label,
@@ -679,7 +689,7 @@ const treeStyles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "left",
   },
-  close: { color: colors.secondaryLabel, fontSize: 20, lineHeight: 20 },
+  close: { minWidth: 28, minHeight: 28, alignItems: "center" },
   latin: {
     color: colors.secondaryLabel,
     fontSize: 13,
@@ -698,7 +708,7 @@ const treeStyles = StyleSheet.create({
   verifyText: { color: "#ffffff", fontSize: 14, fontWeight: "600" },
   link: {
     marginTop: 4,
-    color: colors.leaf,
+    color: colors.tint,
     fontSize: 14,
     fontWeight: "600",
     textAlign: "left",
@@ -744,7 +754,8 @@ const calloutStyles = StyleSheet.create({
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
   },
-  chosen: { backgroundColor: colors.leaf },
+  // The chosen route's label in the map's brown chip.
+  chosen: { backgroundColor: colors.chip },
   title: {
     color: colors.label,
     fontSize: 15,
@@ -757,5 +768,5 @@ const calloutStyles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "left",
   },
-  onChosen: { color: "#ffffff" },
+  onChosen: { color: colors.onChip },
 });

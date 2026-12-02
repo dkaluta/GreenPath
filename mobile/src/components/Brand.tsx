@@ -7,13 +7,16 @@ import {
   Text,
   useWindowDimensions,
   View,
-  type ImageSourcePropType,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { markerColors } from "@client/features/map/colors";
+import { iconNames, type Stamp } from "@client/features/map/markerIcons";
+import { MARKER_IMAGES } from "@/map/markerImages";
+import { MAP_COLORS } from "@/map/style";
 import { useReduceTransparency } from "@/theme/accessibility";
-import { colors, radii, usePalette } from "@/theme/colors";
+import { colors, radii, usePalette, useScheme } from "@/theme/colors";
 
 /*
  * The brand's three shared pieces, so every screen draws them the same way:
@@ -21,8 +24,10 @@ import { colors, radii, usePalette } from "@/theme/colors";
  *   and a solid material under Reduce Transparency or before iOS 26.
  * - MapChip: the dark brown capsule with pale words that the map design
  *   puts beside the location dot ("עוד 820 מ׳").
- * - TreeBadge: a tree drawing in a round cream badge, the size of an SF
- *   Symbol in a list row; yellow behind brown when it is the one chosen.
+ * - TreeBadge: the map's own tree drawing (the species stamp in its round
+ *   badge, markerIcons.ts), the size of an SF Symbol in a list row; the
+ *   yellow disc with the brown stamp when it is the one chosen, as the
+ *   next tree on the route is drawn.
  * Text in them is the system font, and grows with Dynamic Type.
  */
 
@@ -70,13 +75,13 @@ export function MapChip({
 const BADGE = { small: 28, medium: 36, large: 56 } as const;
 
 export function TreeBadge({
-  source,
+  stamp,
   size = "small",
   selected = false,
   accessibilityLabel,
 }: {
-  /** A tree drawing (the map's badge pictures); a leaf symbol without one. */
-  source?: ImageSourcePropType;
+  /** The tree's drawing (stampFor); a tree symbol without one. */
+  stamp?: Stamp;
   size?: keyof typeof BADGE;
   /** The chosen tree: yellow, with the route's darker edge. */
   selected?: boolean;
@@ -84,6 +89,14 @@ export function TreeBadge({
 }) {
   // Scales as text does, up to twice its size at the largest settings.
   const { fontScale } = useWindowDimensions();
+  const scheme = useScheme();
+  const source = stamp
+    ? MARKER_IMAGES[
+        selected
+          ? iconNames.next(stamp)
+          : iconNames.badge(stamp, markerColors(MAP_COLORS[scheme]))
+      ]
+    : undefined;
   const side = Math.round(BADGE[size] * Math.min(2, Math.max(1, fontScale)));
   return (
     <View
@@ -100,7 +113,8 @@ export function TreeBadge({
           height: side,
           borderRadius: side / 2,
           backgroundColor: selected ? colors.sun : colors.badge,
-          borderColor: selected ? colors.sunEdge : "transparent",
+          // The drawings carry their own edge.
+          borderColor: selected && !source ? colors.sunEdge : "transparent",
         },
       ]}
     >
@@ -114,7 +128,7 @@ export function TreeBadge({
         <SymbolView
           name="tree.fill"
           size={side * 0.55}
-          tintColor={colors.onSun}
+          tintColor={selected ? colors.onSun : colors.badgeStamp}
         />
       )}
     </View>
