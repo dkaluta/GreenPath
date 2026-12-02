@@ -9,6 +9,8 @@ import {
 } from "@shared/schemas/contribution";
 import type { Point } from "@shared/schemas/report";
 import type { Tree } from "@shared/schemas/tree";
+import { demoIdentification, demoTreeRecords, isDemoTree } from "@shared/demo";
+import { useDemoMode } from "@client/features/demo/mode";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -72,6 +74,9 @@ const PIN = "pin";
 export default function ContributeScreen() {
   const params = useLocalSearchParams<{ tree?: string }>();
   const preset = typeof params.tree === "string" ? params.tree : null;
+  // Demo mode's made-up tree, chosen on the map (shared/demo.ts).
+  const demo = useDemoMode();
+  const presetDemo = demo && isDemoTree(preset) ? preset : null;
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const { session, ready } = useAuth();
@@ -124,10 +129,12 @@ export default function ContributeScreen() {
   function captured(next: Shot) {
     setShot(next);
     setPin(next.photoLocation);
-    setChoice(null);
+    setChoice(presetDemo);
     setError(null);
     setStep("place");
-    startUpload(next.uri);
+    // In demo mode the photo waits until a real tree is chosen (send()):
+    // a demo tree's photo never leaves the phone.
+    if (!demo) startUpload(next.uri);
   }
 
   function cancel() {
@@ -154,12 +161,20 @@ export default function ContributeScreen() {
   });
   const nearby = useMemo(() => {
     if (!pin || !trees.data) return [];
-    return trees.data.trees
+    // Demo mode adds its made-up trees here, and the one chosen on the
+    // map even if the phone's location is off indoors.
+    const all = demo
+      ? [...trees.data.trees, ...demoTreeRecords()]
+      : trees.data.trees;
+    return all
       .map((tree) => ({ tree, distance: metresBetween(tree, pin) }))
-      .filter((near) => near.distance <= MATCH_RADIUS_M)
+      .filter(
+        (near) =>
+          near.distance <= MATCH_RADIUS_M || near.tree.id === presetDemo,
+      )
       .sort((a, b) => a.distance - b.distance)
       .slice(0, 5);
-  }, [pin, trees.data]);
+  }, [pin, trees.data, demo, presetDemo]);
   // The tree the walk asked about, when it is near the pin.
   const picked =
     choice ??
@@ -209,12 +224,20 @@ export default function ContributeScreen() {
   }
 
   async function send() {
-    if (!shot || !pin || !effectiveChoice || !uploading.current) return;
+    if (!shot || !pin || !effectiveChoice) return;
+    const demoChoice = isDemoTree(effectiveChoice);
+    if (!demoChoice && !uploading.current) startUpload(shot.uri);
+    const pending = uploading.current;
+    if (!demoChoice && !pending) return;
     setError(null);
     setSending(true);
     let photo: UploadedPhoto;
     try {
-      photo = await uploading.current.done;
+      // A demo tree's report is answered on the phone, photo and all.
+      photo =
+        demoChoice || !pending
+          ? { path: "demo", url: null }
+          : await pending.done;
     } catch {
       setSending(false);
       setError(t.contribute.errors.upload);
@@ -236,9 +259,11 @@ export default function ContributeScreen() {
         condition,
         comment,
       });
-      if (treeId) addReported(treeId);
-      if (preset) addReported(preset);
-      void queryClient.invalidateQueries({ queryKey: ["collection"] });
+      if (!demoChoice) {
+        if (treeId) addReported(treeId);
+        if (preset) addReported(preset);
+        void queryClient.invalidateQueries({ queryKey: ["collection"] });
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setStep("done");
     } catch (err) {
@@ -248,7 +273,22 @@ export default function ContributeScreen() {
     }
   }
 
-  if (ready && !session) {
+  // What the photo shows. Only demo trees say, for now: real reports are
+  // recognised on the server after saving.
+  const identified = demoIdentification(effectiveChoice);
+  const identifiedCard = identified ? (
+    <View style={styles.identified} accessibilityRole="summary">
+      <Text style={styles.muted}>{t.contribute.identified}</Text>
+      <Text style={styles.identifiedName}>
+        {LANG === "he" ? identified.he : identified.la}
+      </Text>
+      {LANG === "he" ? (
+        <Text style={[styles.muted, styles.latin]}>{identified.la}</Text>
+      ) : null}
+    </View>
+  ) : null;
+
+  if (ready && !session && !presetDemo) {
     return (
       <View style={[styles.signIn, { paddingTop: insets.top + 24 }]}>
         <Stack.Screen options={{ headerShown: false }} />
@@ -301,10 +341,19 @@ export default function ContributeScreen() {
           <SymbolView name="checkmark" size={28} tintColor="#ffffff" />
         </View>
         <Text style={styles.heading}>{t.contribute.done.title}</Text>
-        <Text style={styles.pending}>{t.contribute.done.status}</Text>
-        <Text style={[styles.muted, styles.centered]}>
-          {t.contribute.done.body}
-        </Text>
+        {identifiedCard}
+        {identified ? (
+          <Text style={[styles.muted, styles.centered]}>
+            {t.contribute.demoSaved}
+          </Text>
+        ) : (
+          <>
+            <Text style={styles.pending}>{t.contribute.done.status}</Text>
+            <Text style={[styles.muted, styles.centered]}>
+              {t.contribute.done.body}
+            </Text>
+          </>
+        )}
         <Button label={t.contribute.done.back} onPress={cancel} />
       </View>
     );
@@ -371,6 +420,7 @@ export default function ContributeScreen() {
     body = (
       <>
         {photoCard}
+        {identifiedCard}
         {chosen ? (
           <View style={styles.group} accessibilityRole="radiogroup">
             <Text style={styles.legend}>{datasetSpecies}</Text>
@@ -754,6 +804,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  identified: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    gap: 2,
+    padding: 12,
+    borderRadius: 14,
+    borderCurve: "continuous",
+    backgroundColor: colors.groupedBackground,
+  },
+  identifiedName: { color: colors.label, fontSize: 20, fontWeight: "700" },
+  latin: { fontStyle: "italic" },
   pending: {
     color: colors.label,
     backgroundColor: colors.sun,

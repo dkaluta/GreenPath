@@ -96,3 +96,22 @@
   font-size: var(--text-sm);
   font-weight: 500;
 }
+
+/* What the photo was identified as (demo mode's trees only, for now). */
+.identified {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-success-subtle);
+  text-align: center;
+}
+
+.identified strong {
+  font-size: var(--text-lg);
+}
+
+.identified [lang="la"] {
+  font-style: italic;
+}

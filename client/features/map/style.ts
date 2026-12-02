@@ -3,6 +3,7 @@ import type {
   LayerSpecification,
   StyleSpecification,
 } from "maplibre-gl";
+import { demoTreesGeoJSON } from "@shared/demo";
 import type { Lang } from "../../lib/i18n/languages";
 import type { MapColors } from "./colors";
 
@@ -36,6 +37,10 @@ export const TREES = {
   density: "trees-density",
   canopy: "trees-canopy",
   trunk: "trees-trunk",
+  /** Demo mode's made-up trees (shared/demo.ts), drawn as the real ones. */
+  demoSource: "demo-trees",
+  demoCanopy: "demo-trees-canopy",
+  demoTrunk: "demo-trees-trunk",
 } as const;
 
 export const TREES_ATTRIBUTION =
@@ -74,8 +79,22 @@ export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
   fountains: ["poi-fountain"],
   benches: ["poi-bench"],
-  trees: [TREES.density, TREES.canopy, TREES.trunk],
+  trees: [
+    TREES.density,
+    TREES.canopy,
+    TREES.trunk,
+    TREES.demoCanopy,
+    TREES.demoTrunk,
+  ],
 } as const;
+
+/** The layers a tap on a tree can land on, real or demo. */
+export const TREE_TAP_LAYERS: readonly string[] = [
+  TREES.canopy,
+  TREES.trunk,
+  TREES.demoCanopy,
+  TREES.demoTrunk,
+];
 
 /**
  * The label text in the current language, falling back to the local name.
@@ -141,12 +160,18 @@ export type BuildStyleOptions = {
    * no trees, as in tests and printed maps.
    */
   treeTiles?: string;
+  /**
+   * Demo mode: add the made-up trees of shared/demo.ts, from the device
+   * itself, never from the tiles. Only with treeTiles.
+   */
+  demoTrees?: boolean;
 };
 
 export function buildMapStyle({
   colors,
   lang,
   treeTiles,
+  demoTrees = false,
 }: BuildStyleOptions): StyleSpecification {
   const name = nameExpression(lang);
   const halo = colors.land;
@@ -205,6 +230,9 @@ export function buildMapStyle({
               maxzoom: 15,
               attribution: TREES_ATTRIBUTION,
             },
+            [TREES.demoSource]: demoTrees
+              ? { type: "geojson" as const, data: demoTreesGeoJSON() }
+              : emptySource(),
           }
         : {}),
       [OVERLAY.linesSource]: emptySource(),
@@ -295,7 +323,7 @@ export function buildMapStyle({
       ...roads,
 
       // Street trees, over the streets their crowns shade.
-      ...(treeTiles ? treeLayers(colors) : []),
+      ...(treeTiles ? withDemoTrees(treeLayers(colors)) : []),
 
       // Our data, drawn above the streets and under the labels.
       {
@@ -637,6 +665,26 @@ function treeLayers(colors: MapColors): LayerSpecification[] {
       },
     },
   ];
+}
+
+/**
+ * The tree layers, then the same crown and trunk layers again for the
+ * demo trees: copies, so the demo trees always look like the real ones.
+ */
+function withDemoTrees(layers: LayerSpecification[]): LayerSpecification[] {
+  const copies = layers.flatMap((layer): LayerSpecification[] => {
+    const id =
+      layer.id === TREES.canopy
+        ? TREES.demoCanopy
+        : layer.id === TREES.trunk
+          ? TREES.demoTrunk
+          : null;
+    if (!id || layer.type !== "circle") return [];
+    const copy = { ...layer, id, source: TREES.demoSource };
+    delete copy["source-layer"];
+    return [copy];
+  });
+  return [...layers, ...copies];
 }
 
 function emptySource() {

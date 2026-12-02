@@ -1,3 +1,4 @@
+import { demoContribution, isDemoTree } from "@shared/demo";
 import {
   collectionSchema,
   type Collection,
@@ -195,10 +196,15 @@ export async function uploadPhoto(
   });
 }
 
-/** POST /api/contributions: a reported tree, saved as pending review. */
+/**
+ * POST /api/contributions: a reported tree, saved as pending review. A
+ * report of demo mode's made-up tree (shared/demo.ts) is answered here
+ * and never sent.
+ */
 export async function createContribution(
   body: CreateContributionInput,
 ): Promise<Contribution> {
+  if (isDemoTree(body.tree_id)) return demoContribution(body);
   return contributionSchema.parse(
     await request("/api/contributions", { method: "POST", body }),
   );

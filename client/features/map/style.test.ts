@@ -1,3 +1,4 @@
+import { demoTreesGeoJSON, PLASTIC_CHAIR_TREE } from "@shared/demo";
 import { describe, expect, it } from "vitest";
 import { FALLBACK_MAP_COLORS, type MapColors } from "./colors";
 import { linesToGeoJSON, markersToGeoJSON, pointToGeoJSON } from "./overlays";
@@ -6,6 +7,7 @@ import {
   nameExpression,
   OVERLAY,
   TOGGLEABLE_LAYERS,
+  TREE_TAP_LAYERS,
   TREES,
   treePageUrl,
   treeTilesUrl,
@@ -174,5 +176,75 @@ describe("street trees", () => {
       url: null,
     });
     expect(treeFromFeature({ name: "a park" }, [0, 0])).toBeNull();
+  });
+});
+
+describe("demo mode's trees", () => {
+  const tiles = treeTilesUrl("https://greenpath.org.il/");
+  const off = buildMapStyle({ colors, lang: "he", treeTiles: tiles });
+  const on = buildMapStyle({
+    colors,
+    lang: "he",
+    treeTiles: tiles,
+    demoTrees: true,
+  });
+  const source = (style: typeof on) =>
+    style.sources[TREES.demoSource] as {
+      type: string;
+      data: { features: { properties: Record<string, unknown> }[] };
+    };
+
+  it("are not there when demo mode is off", () => {
+    expect(source(off).data.features).toEqual([]);
+  });
+
+  it("come from the device, not the tiles, when it is on", () => {
+    expect(source(on).type).toBe("geojson");
+    expect(source(on).data.features).toHaveLength(1);
+    expect(source(on).data.features[0].properties).toMatchObject({
+      id: PLASTIC_CHAIR_TREE.code,
+      demo: true,
+    });
+  });
+
+  it("are drawn as copies of the real trees' layers", () => {
+    const find = (id: string) => on.layers.find((layer) => layer.id === id);
+    for (const [real, demo] of [
+      [TREES.canopy, TREES.demoCanopy],
+      [TREES.trunk, TREES.demoTrunk],
+    ]) {
+      const look: Record<string, unknown> = { ...find(real) };
+      const copy = find(demo) as Record<string, unknown>;
+      expect(look.id).toBe(real);
+      for (const key of ["id", "source", "source-layer"]) delete look[key];
+      expect(copy).toMatchObject({ ...look, source: TREES.demoSource });
+      expect(copy).not.toHaveProperty("source-layer");
+    }
+  });
+
+  it("are tapped and filtered like real trees", () => {
+    expect(TREE_TAP_LAYERS).toEqual(
+      expect.arrayContaining([TREES.demoCanopy, TREES.demoTrunk]),
+    );
+    expect(TOGGLEABLE_LAYERS.trees).toEqual(
+      expect.arrayContaining([TREES.demoCanopy, TREES.demoTrunk]),
+    );
+  });
+
+  it("are not on maps without trees (print, tests)", () => {
+    const plain = buildMapStyle({ colors, lang: "he", demoTrees: true });
+    expect(plain.sources[TREES.demoSource]).toBeUndefined();
+  });
+
+  it("read as trees when tapped, with no database page", () => {
+    const [feature] = demoTreesGeoJSON().features;
+    const tree = treeFromFeature(feature.properties, [
+      PLASTIC_CHAIR_TREE.lng,
+      PLASTIC_CHAIR_TREE.lat,
+    ]);
+    expect(tree).toMatchObject({ id: PLASTIC_CHAIR_TREE.code, demo: true });
+    const card = describeTree(tree!, STRINGS.he.map.tree, "he");
+    expect(card.title).toBe("עץ כיסא פלסטיק");
+    expect(card.url).toBeNull();
   });
 });

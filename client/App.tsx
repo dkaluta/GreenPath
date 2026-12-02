@@ -2,6 +2,7 @@ import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { DemoBadge } from "./features/demo/DemoBadge";
 import { Spinner, ToastProvider, TooltipProvider } from "./components";
 import { AuthProvider, RequireAuth } from "./lib/auth";
 import { DIRECTION, SHOW_DEMOS } from "./lib/config";
@@ -67,6 +68,7 @@ export function App() {
       <DirectionProvider direction={DIRECTION}>
         <TooltipProvider>
           <ToastProvider>
+            <DemoBadge />
             <BrowserRouter>
               <AuthProvider>
                 {/* Shows a spinner while a page downloads. Pages inside

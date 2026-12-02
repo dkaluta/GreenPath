@@ -2,6 +2,7 @@ import type {
   Contribution,
   CreateContributionInput,
 } from "@shared/schemas/contribution";
+import { demoContribution, isDemoTree } from "@shared/demo";
 import { isApiError } from "@shared/index";
 import { useMutation } from "@tanstack/react-query";
 import { api, ApiRequestError } from "../../lib/api";
@@ -68,10 +69,23 @@ export async function uploadPhoto(
   });
 }
 
+/**
+ * Sends a report, except a report of one of demo mode's made-up trees
+ * (shared/demo.ts): that one is answered here and never leaves the device.
+ */
+export function sendContribution(
+  input: CreateContributionInput,
+  post: (input: CreateContributionInput) => Promise<Contribution> = (body) =>
+    api<Contribution>("/api/contributions", { method: "POST", body }),
+): Promise<Contribution> {
+  if (isDemoTree(input.tree_id))
+    return Promise.resolve(demoContribution(input));
+  return post(input);
+}
+
 /** Sends the report, once its photo is uploaded. */
 export function useCreateContribution() {
   return useMutation({
-    mutationFn: (input: CreateContributionInput) =>
-      api<Contribution>("/api/contributions", { method: "POST", body: input }),
+    mutationFn: (input: CreateContributionInput) => sendContribution(input),
   });
 }

@@ -228,12 +228,15 @@ export function RoundMapButton({
   icon,
   label,
   onPress,
+  onLongPress,
   size = 48,
   style,
 }: {
   icon: SFSymbol;
   label: string;
   onPress: () => void;
+  /** Holding it; for hidden gestures, so it has no label of its own. */
+  onLongPress?: () => void;
   size?: number;
   style?: ViewStyle;
 }) {
@@ -253,6 +256,8 @@ export function RoundMapButton({
     >
       <Pressable
         onPress={onPress}
+        onLongPress={onLongPress}
+        delayLongPress={1200}
         accessibilityRole="button"
         accessibilityLabel={label}
         style={styles.fill}
