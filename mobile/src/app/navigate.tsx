@@ -42,6 +42,7 @@ import { takeHandOff, type WalkState } from "@/navigation/handoff";
 import { turnSymbol } from "@/navigation/symbols";
 import { useTreePrompts } from "@/navigation/useTreePrompts";
 import { useWalkActivity } from "@/navigation/useWalkActivity";
+import { WalkPanel } from "@/navigation/WalkPanel";
 import { colors } from "@/theme/colors";
 
 /**
@@ -274,7 +275,10 @@ function Navigation({
         fit={route.geometry.coordinates}
         showsUser
         follow={here.status === "found"}
-        padding={{ top: insets.top + 130, bottom: insets.bottom + 150 }}
+        padding={{
+          top: insets.top + 130,
+          bottom: insets.bottom + panelHeight + 30,
+        }}
       />
 
       <StatusBarBlur />
@@ -405,23 +409,18 @@ function Navigation({
           </View>
         ) : null}
 
-        <View style={styles.row}>
-          {progress.arrived ? (
-            <View style={styles.numbers} />
-          ) : (
-            <View style={styles.numbers}>
-              <Text style={styles.time}>{words.formatDuration(seconds)}</Text>
-              <Text style={styles.detail}>{detail}</Text>
-            </View>
-          )}
-          <GlassButton
-            label={t.actions.finish}
-            onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              router.dismissAll();
-            }}
-          />
-        </View>
+        <WalkPanel
+          seconds={seconds}
+          remaining={remaining}
+          total={line.total}
+          shade={ahead?.shade ?? route.shade}
+          arrived={progress.arrived}
+          loop={route.kind === "loop"}
+          onFinish={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            router.dismissAll();
+          }}
+        />
       </GlassView>
     </View>
   );
@@ -498,12 +497,6 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   numbers: { flex: 1, gap: 2 },
-  time: {
-    color: colors.label,
-    fontSize: 28,
-    fontWeight: "700",
-    textAlign: "left",
-  },
   detail: { color: colors.secondaryLabel, fontSize: 15, textAlign: "left" },
   alert: {
     color: colors.danger,

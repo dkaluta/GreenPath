@@ -17,6 +17,7 @@ import { places } from "./routes/places";
 import { preview } from "./routes/preview";
 import { routes } from "./routes/routes";
 import { sharePage } from "./routes/sharePage";
+import { tiles } from "./routes/tiles";
 import { trees } from "./routes/trees";
 import { reports } from "./routes/reports";
 import { uploads } from "./routes/uploads";
@@ -43,6 +44,7 @@ app.route("/.well-known/apple-app-site-association", appleAppSite);
 // Shade routing and trees: public, so planning a walk needs no account.
 app.route("/api/routes", routes);
 app.route("/api/trees", trees);
+app.route("/api/tiles", tiles);
 app.route("/api/cities", cities);
 app.route("/api/coverage", coverage);
 app.route("/api/places", places);

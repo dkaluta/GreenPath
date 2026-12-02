@@ -1,3 +1,4 @@
+import { TREE_CODE_PATTERN, treeCode } from "@shared/treeCode";
 import {
   boxAround,
   createContributionSchema,
@@ -29,7 +30,7 @@ import { findTrees } from "./trees";
  */
 
 const COLUMNS =
-  "id, kind, tree_id, lat, lng, species, condition, comment, status, ai_status, duplicate_of, created_at";
+  "id, kind, tree_id, tree_code, lat, lng, species, condition, comment, status, ai_status, duplicate_of, created_at";
 
 /** Phone clocks drift: a photo this far in the future still counts. */
 const CLOCK_SKEW_MS = 2 * 60_000;
@@ -137,6 +138,11 @@ export const contributions = new Hono<AppEnv>()
         user_id: userId,
         kind: input.kind,
         tree_id: input.tree_id ?? null,
+        // The מזעץ: the יע"ד tree's own id, or made from the pin.
+        tree_code:
+          input.tree_id && TREE_CODE_PATTERN.test(input.tree_id)
+            ? input.tree_id
+            : treeCode(input.location.lat, input.location.lng),
         dataset_species: datasetSpecies,
         lat: input.location.lat,
         lng: input.location.lng,

@@ -91,9 +91,9 @@ editor:
 
 ```sql
 -- The queue: oldest first, with what recognition thought.
-select id, kind, tree_id, dataset_species, species, condition, comment,
-       ai_species, ai_confidence, ai_matches_dataset, duplicate_of,
-       photo_path, created_at
+select id, kind, tree_code, tree_id, dataset_species, species, condition,
+       comment, ai_species, ai_species_he, ai_confidence, ai_matches_dataset,
+       duplicate_of, photo_path, created_at
 from tree_contributions
 where status = 'pending'
 order by created_at;
@@ -106,6 +106,13 @@ set status = 'approved',            -- or 'rejected'
     review_note = 'optional'
 where id = '...';
 ```
+
+Each row is a record in the national urban forest database's own terms:
+`tree_code` is the tree's מזעץ (its 12-character Plus Code, as in
+`app.digital-forest.org.il/trees/8G4P3QMF+MV8Q`), the dataset tree's own id for
+confirm and update, or made from the pin for a new tree (`shared/treeCode.ts`);
+`ai_species_he` is the species' Hebrew name as that database writes it (מין),
+next to the scientific `ai_species`.
 
 Approved rows are what gets sent on to יע"ד (or merged into the bundled tree
 files) later.

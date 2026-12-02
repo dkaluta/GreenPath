@@ -3,7 +3,7 @@
 How GreenPath finds shaded walking routes, where the tree and shade data come
 from, and why it is built this way. Status: **approved and built**
 (November 2026) for the Givatayim pilot; building shadows added in December
-2026, for Givatayim.
+2026, for the four bundled cities.
 
 ## What the feature needs
 
@@ -333,7 +333,7 @@ to a graph's gzipped size.
 
 ### What stays out of the first version
 
-- Building shadows outside Givatayim (see
+- Building shadows outside the bundled cities (see
   [Building shadows](#building-shadows)), and ShadeMap on the map.
 - Tel Aviv-Yafo and Jerusalem in the deployed app (see below).
 - Turn-by-turn instructions (the navigation screen is another piece of work).
@@ -343,13 +343,13 @@ to a graph's gzipped size.
 
 ## Building shadows
 
-Built December 2026, for Givatayim first. A street in the shadow of a block of
-flats is as cool as one under a tree, and in the morning and evening there is a
-lot more of it. The tree data cannot give it: CHMv2 is a canopy model, which
-masks buildings out, and the canopy map only has trees. So we work the shadows
-out ourselves from building footprints and heights, for a few hours of a summer
-day, and route on the hour of the walk. ShadeMap stays optional, at most for
-drawing shadows on the map.
+Built December 2026, for the four bundled cities. A street in the shadow of a
+block of flats is as cool as one under a tree, and in the morning and evening
+there is a lot more of it. The tree data cannot give it: CHMv2 is a canopy
+model, which masks buildings out, and the canopy map only has trees. So we work
+the shadows out ourselves from building footprints and heights, for a few hours
+of a summer day, and route on the hour of the walk. ShadeMap stays optional, at
+most for drawing shadows on the map.
 
 ### Which building heights (checked 2 December 2026)
 
@@ -427,22 +427,31 @@ Overture's extra footprints, with a default height, where OSM has none.
   shadows are used all year: winter shadows are longer, so the app under-states
   winter shade, which matters less then).
 
-### What it does to Givatayim
+### What it does to the cities
 
-Share of the city's street length in shade (by length), trees only and then with
-buildings:
+Share of each city's street length in shade, trees only and then with buildings:
 
-| Trees only | 8:00 | 10:00 | 12:00 | 14:00 | 16:00 | 18:00 |
-| ---------- | ---- | ----- | ----- | ----- | ----- | ----- |
-| 22%        | 50%  | 34%   | 28%   | 29%   | 36%   | 55%   |
+| City      | Trees only | 8:00 | 10:00 | 12:00 | 14:00 | 16:00 | 18:00 |
+| --------- | ---------- | ---- | ----- | ----- | ----- | ----- | ----- |
+| Givatayim | 22%        | 50%  | 34%   | 28%   | 29%   | 36%   | 55%   |
+| Ramat Gan | 18%        | 39%  | 26%   | 21%   | 23%   | 29%   | 44%   |
+| Akko      | 13%        | 27%  | 18%   | 16%   | 17%   | 21%   | 30%   |
+| Netanya   | 8%         | 24%  | 13%   | 10%   | 10%   | 15%   | 26%   |
 
 From Borochov junction to Givatayim park (about 2 km), the shadiest route is 38%
 shaded by trees alone; with buildings it is 69% at 8:00, 45% at 12:00 and 86% at
 18:00, and the fastest goes from 21% to 44%, 26% and 78%. At 8:00 the low sun
 also gives four different routes to choose from instead of two.
 
-Of Givatayim's 9,371 buildings within 300 m of its streets' box, 103 have a
-`height`, 1,153 `building:levels` and 8,115 a default height.
+Buildings within 300 m of each city's streets, and where their heights came
+from:
+
+| City      | Buildings | `height` | `building:levels` | Default |
+| --------- | --------- | -------- | ----------------- | ------- |
+| Givatayim | 9,371     | 103      | 1,153             | 8,115   |
+| Ramat Gan | 26,122    | 289      | 2,734             | 23,099  |
+| Akko      | 2,960     | 18       | 9                 | 2,933   |
+| Netanya   | 14,849    | 131      | 938               | 13,780  |
 
 ### Building it
 
@@ -458,10 +467,11 @@ reads the city's graph and trees files, the CHMv2 window (cached in
 file `npm run country:build` downloads), the buildings and which street pieces
 are footpaths. It works on the graph as built, so it needs neither the 1.6 GB
 tree CSV nor Overpass: the trees-only part is rebuilt from the city's trees file
-and CHMv2, and comes out within 1.7 points of the graph's own score on average
-in Givatayim (the trees file stops 150 m past the boundary, and 18% of the
-pieces could not be matched to today's OSM ways and count as streets).
-`npm run pilot:build` runs it after writing each city when the extract is there.
+and CHMv2, and comes out close to the graph's own score: on average 1.7 points
+apart in Givatayim, 1.1 in Ramat Gan, 0.6 in Akko and 0.4 in Netanya (the trees
+file stops 150 m past the boundary, and the 9-18% of pieces that could not be
+matched to today's OSM ways count as streets). `npm run pilot:build` runs it
+after writing each city when the extract is there.
 
 The graph JSON gets
 
@@ -469,12 +479,13 @@ The graph JSON gets
 "sun": { "day": "07-15", "hours": [8, 10, 12, 14, 16, 18], "shade": [...] }
 ```
 
-with `shade[h × edges + e]` edge e's shade at `hours[h]`, in percent. It grows
-Givatayim's graph from 90 to 115 KB gzipped, and the Worker from 3,636 KiB to
-3,662 KiB gzipped (by `wrangler deploy --dry-run`; it was already over the free
-plan's 3 MB before this). The other three bundled cities would add about 215 KiB
-more. The packed graph (`server/lib/routing/packed.ts`) carries the same as one
-byte per edge and hour after its 32-bit arrays.
+with `shade[h × edges + e]` edge e's shade at `hours[h]`, in percent. Gzipped,
+the graphs grow from 90 to 115 KB (Givatayim), 294 to 395 KB (Ramat Gan), 150 to
+195 KB (Akko) and 286 to 366 KB (Netanya), and the Worker from 3,636 KiB to
+3,888 KiB (by `wrangler deploy --dry-run`). It was already over the free plan's
+3 MB before this; the paid plan allows 10 MB. The packed graph
+(`server/lib/routing/packed.ts`) carries the same as one byte per edge and hour
+after its 32-bit arrays.
 
 ### Routing on the hour
 

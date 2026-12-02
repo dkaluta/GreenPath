@@ -18,6 +18,7 @@ export function GlassButton({
   accessibilityLabel,
   onPress,
   style,
+  tone,
   children,
 }: {
   icon?: SFSymbol;
@@ -25,9 +26,12 @@ export function GlassButton({
   accessibilityLabel?: string;
   onPress: () => void;
   style?: ViewStyle;
+  /** "danger" colours the icon and label red, for ending something. */
+  tone?: "danger";
   children?: ReactNode;
 }) {
   const round = !label && !children;
+  const ink = tone === "danger" ? colors.danger : colors.label;
   return (
     <GlassView
       isInteractive
@@ -46,14 +50,11 @@ export function GlassButton({
         hitSlop={4}
       >
         {icon ? (
-          <SymbolView
-            name={icon}
-            size={20}
-            tintColor={colors.label}
-            weight="medium"
-          />
+          <SymbolView name={icon} size={20} tintColor={ink} weight="medium" />
         ) : null}
-        {label ? <Text style={styles.label}>{label}</Text> : null}
+        {label ? (
+          <Text style={[styles.label, { color: ink }]}>{label}</Text>
+        ) : null}
         {children}
       </Pressable>
     </GlassView>

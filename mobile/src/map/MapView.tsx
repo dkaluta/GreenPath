@@ -6,6 +6,7 @@ import {
   NativeUserLocation,
   type CameraRef,
   type LayerProps,
+  type MapRef,
   ViewAnnotation,
 } from "@maplibre/maplibre-react-native";
 import {
@@ -17,7 +18,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { StyleSheet, Text, useColorScheme, View } from "react-native";
+import {
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   DEFAULT_CENTER,
@@ -31,8 +39,14 @@ import {
   type MapLine,
   type MapMarker,
 } from "@client/features/map/overlays";
-import { OVERLAY } from "@client/features/map/style";
-import { LANG } from "@/lib/i18n";
+import { OVERLAY, TREES, treeTilesUrl } from "@client/features/map/style";
+import {
+  describeTree,
+  treeFromFeature,
+  type MapTree,
+} from "@client/features/map/trees";
+import { API_URL } from "@/lib/api";
+import { LANG, t } from "@/lib/i18n";
 import { colors } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { splitStyle } from "./style";
@@ -49,7 +63,7 @@ import { splitStyle } from "./style";
  *   padding  room taken by sheets and bars over the map, in points
  *   start    where to open when there is nothing to fit yet (a route's
  *            start); else where the person last was, else Givatayim
- *   filters  which of parks, fountains and benches to show (all by default)
+ *   filters  which of trees, parks, fountains and benches to show (all on)
  *   showsUser  the system location dot (needs location permission)
  */
 
@@ -121,8 +135,14 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   ref,
 ) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  const { base, overlay } = useMemo(() => splitStyle(scheme, LANG), [scheme]);
+  const { base, overlay } = useMemo(
+    () => splitStyle(scheme, LANG, treeTilesUrl(API_URL)),
+    [scheme],
+  );
   const camera = useRef<CameraRef>(null);
+  const map = useRef<MapRef>(null);
+  // The street tree last tapped, shown in a card over it.
+  const [tree, setTree] = useState<MapTree | null>(null);
   // Screens pass the room their own bars and sheets take; the side safe
   // areas are added here, since on the iPhone Duo the status bar can run
   // down a side. Both are physical sides, as MapLibre wants them.
@@ -183,16 +203,40 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         attribution={false}
         compass
         compassPosition={{ top: inset.top, right: safe.right + 12 }}
-        onPress={
-          onPress
-            ? (event) => {
-                // Taps on a source with its own onPress come with features.
-                if ("features" in event.nativeEvent) return;
-                const [lng, lat] = event.nativeEvent.lngLat;
-                onPress([lng, lat]);
-              }
-            : undefined
-        }
+        ref={map}
+        onPress={async (event) => {
+          // Taps on a source with its own onPress come with features.
+          if ("features" in event.nativeEvent) return;
+          const [lng, lat] = event.nativeEvent.lngLat;
+          // A screen that uses taps (placing a pin, say) gets them all;
+          // elsewhere a tap on a street tree says what it is.
+          if (onPress) {
+            onPress([lng, lat]);
+            return;
+          }
+          if (filters?.trees === false) {
+            setTree(null);
+            return;
+          }
+          const [x, y] = event.nativeEvent.point;
+          // Crowns are small from afar: look a finger's width around.
+          const features = await map.current?.queryRenderedFeatures(
+            [
+              [x - 14, y - 14],
+              [x + 14, y + 14],
+            ],
+            { layers: [TREES.canopy, TREES.trunk] },
+          );
+          const hit = features?.find((f) => f.geometry.type === "Point");
+          setTree(
+            hit?.geometry.type === "Point"
+              ? treeFromFeature(
+                  hit.properties,
+                  hit.geometry.coordinates as LngLat,
+                )
+              : null,
+          );
+        }}
       >
         <Camera
           ref={camera}
@@ -251,6 +295,16 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             <Callout callout={callout} />
           </ViewAnnotation>
         ))}
+        {tree ? (
+          <ViewAnnotation
+            key={`tree-${tree.position.join(",")}`}
+            id="tree"
+            lngLat={tree.position}
+            anchor="bottom"
+          >
+            <TreeCard tree={tree} onClose={() => setTree(null)} />
+          </ViewAnnotation>
+        ) : null}
         {showsUser ? (
           <NativeUserLocation mode={follow ? "course" : "default"} />
         ) : null}
@@ -273,6 +327,78 @@ function boundsOf(points: LngLat[]): [number, number, number, number] | null {
   }
   return [west, south, east, north];
 }
+
+/** A tapped street tree: its species, and its page in the national database. */
+function TreeCard({ tree, onClose }: { tree: MapTree; onClose: () => void }) {
+  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+  return (
+    <View style={treeStyles.card}>
+      <View style={treeStyles.header}>
+        <Text style={treeStyles.title} numberOfLines={2}>
+          {title}
+        </Text>
+        <Pressable
+          onPress={onClose}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={t.map.tree.close}
+        >
+          <Text style={treeStyles.close}>×</Text>
+        </Pressable>
+      </View>
+      {latin ? <Text style={treeStyles.latin}>{latin}</Text> : null}
+      <Text style={treeStyles.facts}>{facts}</Text>
+      {url ? (
+        <Pressable
+          onPress={() => void Linking.openURL(url)}
+          accessibilityRole="link"
+          hitSlop={8}
+        >
+          <Text style={treeStyles.link}>{t.map.tree.page}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const treeStyles = StyleSheet.create({
+  card: {
+    width: 240,
+    gap: 4,
+    padding: 12,
+    marginBottom: 10,
+    borderRadius: 14,
+    borderCurve: "continuous",
+    backgroundColor: colors.background,
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  title: {
+    flex: 1,
+    color: colors.label,
+    fontSize: 16,
+    fontWeight: "700",
+    textAlign: "left",
+  },
+  close: { color: colors.secondaryLabel, fontSize: 20, lineHeight: 20 },
+  latin: {
+    color: colors.secondaryLabel,
+    fontSize: 13,
+    fontStyle: "italic",
+    textAlign: "left",
+  },
+  facts: { color: colors.secondaryLabel, fontSize: 13, textAlign: "left" },
+  link: {
+    marginTop: 4,
+    color: colors.leaf,
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "left",
+  },
+});
 
 function Callout({ callout }: { callout: MapCallout }) {
   return (

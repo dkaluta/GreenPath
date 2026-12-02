@@ -31,7 +31,14 @@ import {
   type MapFilters,
   type MapInsets,
 } from "./defaults";
-import { buildMapStyle, OVERLAY, TOGGLEABLE_LAYERS } from "./style";
+import {
+  buildMapStyle,
+  OVERLAY,
+  TOGGLEABLE_LAYERS,
+  TREES,
+  treeTilesUrl,
+} from "./style";
+import { describeTree, treeFromFeature } from "./trees";
 import styles from "./MapView.module.css";
 
 // MapLibre finds its worker next to its own file, which Vite moves when it
@@ -171,7 +178,7 @@ export function MapView({
     const start = lastView();
     const map = new maplibregl.Map({
       container,
-      style: buildMapStyle({ colors: readMapColors(), lang: LANG }),
+      style: liveStyle(),
       center: center ?? start?.center ?? DEFAULT_CENTER,
       zoom: zoom ?? start?.zoom ?? DEFAULT_ZOOM,
       attributionControl: false,
@@ -217,6 +224,44 @@ export function MapView({
     clickable(OVERLAY.markers, "onMarkerClick");
     clickable(OVERLAY.lines, "onLineClick");
 
+    // A tap on a street tree says what it is, unless the screen uses taps
+    // on the map for something else (placing a pin, say).
+    const popup = new maplibregl.Popup({
+      closeButton: true,
+      closeOnClick: true,
+      maxWidth: "18rem",
+      className: styles.treePopup,
+      offset: 8,
+    });
+    for (const layer of [TREES.canopy, TREES.trunk]) {
+      map.on("click", layer, (event: MapLayerMouseEvent) => {
+        if (latest.current.onMapClick) return;
+        const onOverlay = map.queryRenderedFeatures(event.point, {
+          layers: [OVERLAY.markers, OVERLAY.lines].filter((id) =>
+            map.getLayer(id),
+          ),
+        });
+        if (onOverlay.length > 0) return;
+        const feature = event.features?.[0];
+        const tree =
+          feature?.geometry.type === "Point"
+            ? treeFromFeature(
+                feature.properties,
+                feature.geometry.coordinates as LngLat,
+              )
+            : null;
+        if (!tree) return;
+        popup.setLngLat(tree.position).setDOMContent(treeCard(tree)).addTo(map);
+      });
+      map.on("mouseenter", layer, () => {
+        if (!latest.current.onMapClick)
+          map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", layer, () => {
+        map.getCanvas().style.cursor = "";
+      });
+    }
+
     map.on("click", (event) => {
       const handler = latest.current.onMapClick;
       if (!handler) return;
@@ -242,7 +287,7 @@ export function MapView({
     const stopFollowingTheme = subscribeTheme(() => {
       if (currentTheme() === theme) return;
       theme = currentTheme();
-      map.setStyle(buildMapStyle({ colors: readMapColors(), lang: LANG }), {
+      map.setStyle(liveStyle(), {
         diff: true,
       });
       map.once("styledata", redraw);
@@ -353,6 +398,46 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   for (const [filter, layers] of Object.entries(TOGGLEABLE_LAYERS)) {
     for (const layer of layers) show(layer, on(filter as MapFilter));
   }
+}
+
+/** The live map's style: the theme's colours and the street trees. */
+function liveStyle() {
+  return buildMapStyle({
+    colors: readMapColors(),
+    lang: LANG,
+    treeTiles: treeTilesUrl(window.location.origin),
+  });
+}
+
+/** What a tapped tree's popup shows. Built from text nodes only. */
+function treeCard(tree: Parameters<typeof describeTree>[0]) {
+  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+  const card = document.createElement("div");
+  card.className = styles.treeCard;
+  const add = (tag: string, className: string, text: string) => {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    card.append(element);
+    return element;
+  };
+  add("p", styles.treeTitle, title);
+  if (latin) {
+    const element = add("p", styles.treeLatin, latin);
+    element.lang = "la";
+  }
+  add("p", styles.treeFacts, facts);
+  if (url) {
+    const link = add(
+      "a",
+      styles.treeLink,
+      t.map.tree.page,
+    ) as HTMLAnchorElement;
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+  }
+  return card;
 }
 
 /** MapLibre places controls by physical corner; ours are logical. */

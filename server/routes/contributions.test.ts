@@ -1,3 +1,4 @@
+import { treeCode } from "@shared/treeCode";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../env";
@@ -137,6 +138,8 @@ describe("POST /api/contributions", () => {
     expect(inserts()[0]?.payload).toMatchObject({
       kind: "new",
       tree_id: null,
+      // The new tree's מזעץ, made from the pin.
+      tree_code: treeCode(HERE.lat, HERE.lng),
       lat: HERE.lat,
       lng: HERE.lng,
       city: "givatayim",
@@ -210,6 +213,20 @@ describe("POST /api/contributions", () => {
       ).status,
     ).toBe(400);
     expect(calls).toHaveLength(0);
+  });
+
+  it("keeps a יע\"ד tree's own id as its מזעץ", async () => {
+    nearbyTrees = [{ id: "8G4P3R95+6C56", lat: 32.07005, lng: 34.81 }];
+    await post({
+      kind: "confirm",
+      tree_id: "8G4P3R95+6C56",
+      location: HERE,
+      ...photo(),
+    });
+    expect(inserts()[0]?.payload).toMatchObject({
+      tree_id: "8G4P3R95+6C56",
+      tree_code: "8G4P3R95+6C56",
+    });
   });
 
   it("updates a known tree near the pin", async () => {
