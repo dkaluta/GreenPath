@@ -108,6 +108,11 @@ export default function Home() {
             name: placeName(exit.place, LANG),
           },
         });
+      case "point":
+        return router.push({
+          pathname: "/route",
+          params: { to: pointParam(exit.point), name: exit.name },
+        });
     }
   };
 
@@ -118,6 +123,9 @@ export default function Home() {
         showsUser={location.status === "found"}
         filters={filters}
         padding={{ bottom: sheetHeight }}
+        onWalkTo={(point, name) =>
+          leave({ to: "point", point: { lat: point[1], lng: point[0] }, name })
+        }
       />
       <StatusBarBlur />
 

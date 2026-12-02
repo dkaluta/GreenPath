@@ -1,7 +1,7 @@
 /*
  * Builds the map's tree tiles for the whole country: one PMTiles file.
  *
- *     npm run country:tree-tiles -- --trees <trees.csv> [--out trees.pmtiles]
+ *     npm run country:tree-tiles -- --trees <trees.csv> [--osm <extract.osm.pbf>] [--out trees.pmtiles]
  *
  * Reads the national יער עירוני דיגיטלי CSV (see docs/06-shade-routing.markdown),
  * keeps one row per tree id (the city survey's when a tree is listed twice,
@@ -23,6 +23,7 @@ import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { forEachTree, type Tree } from "../pilot/shade.ts";
+import { readAmenities, type Amenity } from "./amenities.ts";
 import { encodeTile, EXTENT, type PointLayer } from "./mvt.ts";
 import { writePmtiles, type TileBytes } from "./pmtiles-write.ts";
 
@@ -47,6 +48,14 @@ const csv =
     join(HERE, "..", "pilot", ".cache", "trees.csv"),
   ].find(existsSync);
 if (!csv) throw new Error("Pass --trees <trees.csv>.");
+const osm =
+  flag("--osm") ??
+  process.env.OSM_PBF ??
+  [join(CACHE, "israel-and-palestine-latest.osm.pbf")].find(existsSync);
+if (!osm)
+  throw new Error(
+    "Pass --osm <extract.osm.pbf> for the fountains and benches (see docs/07-country-routing.markdown).",
+  );
 const out = flag("--out") ?? join(CACHE, "tiles", "trees.pmtiles");
 
 // --- Read -------------------------------------------------------------------
@@ -76,6 +85,12 @@ console.log(
   `${read} rows read, ${trees.length} trees: ${surveyed} surveyed, ${trees.length - surveyed} from the air`,
 );
 
+const amenities = await readAmenities(osm, AREA);
+const fountains = amenities.filter((a) => a.properties.kind === "fountain");
+console.log(
+  `${fountains.length} drinking fountains and ${amenities.length - fountains.length} benches from ${osm}`,
+);
+
 // --- Project ----------------------------------------------------------------
 
 /** Position in tile units at `zoom`, counted from the world's top left. */
@@ -93,27 +108,36 @@ const round1 = (n: number | null) =>
 const tiles: TileBytes[] = [];
 
 function treeTiles() {
-  const byTile = new Map<number, Tree[]>();
   const side = 2 ** TREE_ZOOM;
-  for (const tree of trees) {
-    const [px, py] = project(tree.lng, tree.lat, TREE_ZOOM);
-    const key = Math.floor(px / EXTENT) * side + Math.floor(py / EXTENT);
-    let list = byTile.get(key);
-    if (!list) byTile.set(key, (list = []));
-    list.push(tree);
-  }
-  for (const [key, list] of byTile) {
+  const keyOf = (lng: number, lat: number) => {
+    const [px, py] = project(lng, lat, TREE_ZOOM);
+    return Math.floor(px / EXTENT) * side + Math.floor(py / EXTENT);
+  };
+  const byTile = new Map<number, { trees: Tree[]; amenities: Amenity[] }>();
+  const slot = (key: number) => {
+    let entry = byTile.get(key);
+    if (!entry) byTile.set(key, (entry = { trees: [], amenities: [] }));
+    return entry;
+  };
+  for (const tree of trees) slot(keyOf(tree.lng, tree.lat)).trees.push(tree);
+  for (const amenity of amenities)
+    slot(keyOf(amenity.lng, amenity.lat)).amenities.push(amenity);
+
+  for (const [key, entry] of byTile) {
     const x = Math.floor(key / side);
     const y = key % side;
-    // Big crowns first, so small trees are drawn on top and stay tappable.
-    list.sort((a, b) => (b.canopyM2 ?? 0) - (a.canopyM2 ?? 0));
-    const layer: PointLayer = {
-      name: "trees",
-      features: list.map((tree) => {
-        const [px, py] = project(tree.lng, tree.lat, TREE_ZOOM);
-        return {
-          x: px - x * EXTENT,
-          y: py - y * EXTENT,
+    const at = (lng: number, lat: number) => {
+      const [px, py] = project(lng, lat, TREE_ZOOM);
+      return { x: px - x * EXTENT, y: py - y * EXTENT };
+    };
+    const layers: PointLayer[] = [];
+    if (entry.trees.length > 0) {
+      // Big crowns first, so small trees are drawn on top and stay tappable.
+      entry.trees.sort((a, b) => (b.canopyM2 ?? 0) - (a.canopyM2 ?? 0));
+      layers.push({
+        name: "trees",
+        features: entry.trees.map((tree) => ({
+          ...at(tree.lng, tree.lat),
           properties: {
             id: tree.id.startsWith("idx-") ? null : tree.id,
             he: tree.speciesHe,
@@ -126,10 +150,19 @@ function treeTiles() {
             height: round1(tree.heightM),
             source: tree.source,
           },
-        };
-      }),
-    };
-    tiles.push({ z: TREE_ZOOM, x, y, bytes: encodeTile([layer]) });
+        })),
+      });
+    }
+    if (entry.amenities.length > 0) {
+      layers.push({
+        name: "amenities",
+        features: entry.amenities.map((amenity) => ({
+          ...at(amenity.lng, amenity.lat),
+          properties: amenity.properties,
+        })),
+      });
+    }
+    tiles.push({ z: TREE_ZOOM, x, y, bytes: encodeTile(layers) });
   }
   console.log(`zoom ${TREE_ZOOM}: ${byTile.size} tiles`);
 }
@@ -192,9 +225,11 @@ const file = writePmtiles(tiles, {
   centerZoom: TREE_ZOOM,
   metadata: {
     name: "GreenPath trees",
-    description: "Street trees of Israel, from יער עירוני דיגיטלי.",
+    description:
+      "Street trees of Israel, from יער עירוני דיגיטלי, and drinking fountains and benches from OpenStreetMap.",
     attribution:
-      '<a href="https://app.digital-forest.org.il" target="_blank" rel="noreferrer">יער עירוני דיגיטלי</a> (ODbL)',
+      '<a href="https://app.digital-forest.org.il" target="_blank" rel="noreferrer">יער עירוני דיגיטלי</a> (ODbL), ' +
+      '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>',
     vector_layers: [
       {
         id: "trees",
@@ -207,6 +242,26 @@ const file = writePmtiles(tiles, {
           canopy: "Number",
           height: "Number",
           source: "String",
+        },
+      },
+      {
+        id: "amenities",
+        minzoom: TREE_ZOOM,
+        maxzoom: TREE_ZOOM,
+        fields: {
+          kind: "String",
+          id: "Number",
+          name: "String",
+          "name:en": "String",
+          "name:ar": "String",
+          bottle: "String",
+          seasonal: "String",
+          covered: "String",
+          wheelchair: "String",
+          dog: "String",
+          backrest: "String",
+          seats: "Number",
+          material: "String",
         },
       },
       {

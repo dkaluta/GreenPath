@@ -137,6 +137,11 @@ export default function HomePage() {
       ref={mapRef}
       filters={filters}
       userLocation={position}
+      onWalkTo={([lng, lat], name) =>
+        navigate(
+          `/route?to=${lat.toFixed(6)},${lng.toFixed(6)}&name=${encodeURIComponent(name)}`,
+        )
+      }
       attribution={isDesktop ? "end" : "start"}
       insets={
         isDesktop

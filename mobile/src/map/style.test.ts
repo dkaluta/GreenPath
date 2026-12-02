@@ -19,7 +19,11 @@ describe("splitStyle", () => {
   });
 
   it("hands back the layers the map menu shows and hides", () => {
-    const { base, overlay } = splitStyle("light", "he");
+    const { base, overlay } = splitStyle(
+      "light",
+      "he",
+      "https://greenpath.org.il/api/tiles/trees/{z}/{x}/{y}",
+    );
     const ids = overlay.toggleable.map((t) => t.layer.id);
     expect(ids).toEqual(
       expect.arrayContaining(["park-fill", "poi-fountain", "poi-bench"]),

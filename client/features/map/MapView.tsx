@@ -31,14 +31,15 @@ import {
   type MapFilters,
   type MapInsets,
 } from "./defaults";
+import { describeAmenity, type MapAmenity } from "./amenities";
 import {
   buildMapStyle,
   OVERLAY,
   TOGGLEABLE_LAYERS,
-  TREES,
   treeTilesUrl,
 } from "./style";
-import { describeTree, treeFromFeature } from "./trees";
+import { pickTapped, tappableLayers, type Tapped } from "./tapped";
+import { describeTree, type MapTree } from "./trees";
 import styles from "./MapView.module.css";
 
 // MapLibre finds its worker next to its own file, which Vite moves when it
@@ -99,6 +100,11 @@ export type MapViewProps = {
   onMoveEnd?: (center: LngLat, zoom: number) => void;
   /** A tap on the map itself, not on a marker or line: where it landed. */
   onMapClick?: (point: LngLat) => void;
+  /**
+   * Offers "walk here" on the card of a tapped tree, fountain or bench,
+   * with the name the card shows. Leave out where that makes no sense.
+   */
+  onWalkTo?: (point: LngLat, name: string) => void;
   className?: string;
   ref?: Ref<MapHandle>;
 };
@@ -135,6 +141,7 @@ export function MapView({
   onLineClick,
   onMoveEnd,
   onMapClick,
+  onWalkTo,
   className,
   ref,
 }: MapViewProps) {
@@ -153,6 +160,7 @@ export function MapView({
     onLineClick,
     onMoveEnd,
     onMapClick,
+    onWalkTo,
   });
   useLayoutEffect(() => {
     latest.current = {
@@ -165,6 +173,7 @@ export function MapView({
       onLineClick,
       onMoveEnd,
       onMapClick,
+      onWalkTo,
     };
   });
 
@@ -224,35 +233,36 @@ export function MapView({
     clickable(OVERLAY.markers, "onMarkerClick");
     clickable(OVERLAY.lines, "onLineClick");
 
-    // A tap on a street tree says what it is, unless the screen uses taps
-    // on the map for something else (placing a pin, say).
+    // A tap on a street tree, drinking fountain or bench says what it is,
+    // unless the screen uses taps on the map for something else (placing
+    // a pin, say).
     const popup = new maplibregl.Popup({
       closeButton: true,
-      closeOnClick: true,
+      // Closed below instead, so a tap on another tree swaps the card in
+      // one go rather than only closing this one.
+      closeOnClick: false,
       maxWidth: "18rem",
       className: styles.treePopup,
       offset: 8,
     });
-    for (const layer of [TREES.canopy, TREES.trunk]) {
-      map.on("click", layer, (event: MapLayerMouseEvent) => {
-        if (latest.current.onMapClick) return;
-        const onOverlay = map.queryRenderedFeatures(event.point, {
-          layers: [OVERLAY.markers, OVERLAY.lines].filter((id) =>
-            map.getLayer(id),
-          ),
-        });
-        if (onOverlay.length > 0) return;
-        const feature = event.features?.[0];
-        const tree =
-          feature?.geometry.type === "Point"
-            ? treeFromFeature(
-                feature.properties,
-                feature.geometry.coordinates as LngLat,
-              )
-            : null;
-        if (!tree) return;
-        popup.setLngLat(tree.position).setDOMContent(treeCard(tree)).addTo(map);
-      });
+    const visible = (ids: string[]) => ids.filter((id) => map.getLayer(id));
+    const showCard = (tapped: Tapped) => {
+      const position =
+        tapped.type === "tree" ? tapped.tree.position : tapped.amenity.position;
+      const walkTo = latest.current.onWalkTo;
+      const walk = walkTo
+        ? (name: string) => {
+            popup.remove();
+            walkTo(position, name);
+          }
+        : null;
+      const card =
+        tapped.type === "tree"
+          ? treeCard(tapped.tree, walk)
+          : amenityCard(tapped.amenity, walk);
+      popup.setLngLat(position).setDOMContent(card).addTo(map);
+    };
+    for (const layer of tappableLayers()) {
       map.on("mouseenter", layer, () => {
         if (!latest.current.onMapClick)
           map.getCanvas().style.cursor = "pointer";
@@ -263,15 +273,32 @@ export function MapView({
     }
 
     map.on("click", (event) => {
-      const handler = latest.current.onMapClick;
-      if (!handler) return;
-      const layers = [OVERLAY.markers, OVERLAY.lines].filter((id) =>
-        map.getLayer(id),
-      );
+      const overlays = visible([OVERLAY.markers, OVERLAY.lines]);
       const onOverlay =
-        layers.length > 0 &&
-        map.queryRenderedFeatures(event.point, { layers }).length > 0;
-      if (!onOverlay) handler([event.lngLat.lng, event.lngLat.lat]);
+        overlays.length > 0 &&
+        map.queryRenderedFeatures(event.point, { layers: overlays }).length > 0;
+      popup.remove();
+      if (onOverlay) return;
+      const handler = latest.current.onMapClick;
+      if (handler) {
+        handler([event.lngLat.lng, event.lngLat.lat]);
+        return;
+      }
+      const layers = visible(tappableLayers(latest.current.filters));
+      if (layers.length === 0) return;
+      // Benches and trunks are small: look a few pixels around the pointer.
+      const { x, y } = event.point;
+      const tapped = pickTapped(
+        map.queryRenderedFeatures(
+          [
+            [x - 6, y - 6],
+            [x + 6, y + 6],
+          ],
+          { layers },
+        ),
+        [event.lngLat.lng, event.lngLat.lat],
+      );
+      if (tapped) showCard(tapped);
     });
 
     map.on("moveend", () => {
@@ -409,9 +436,8 @@ function liveStyle() {
   });
 }
 
-/** What a tapped tree's popup shows. Built from text nodes only. */
-function treeCard(tree: Parameters<typeof describeTree>[0]) {
-  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+/** A card for the popup, built from text nodes only. */
+function cardBuilder() {
   const card = document.createElement("div");
   card.className = styles.treeCard;
   const add = (tag: string, className: string, text: string) => {
@@ -421,22 +447,56 @@ function treeCard(tree: Parameters<typeof describeTree>[0]) {
     card.append(element);
     return element;
   };
+  const link = (text: string, url: string) => {
+    const element = add("a", styles.treeLink, text) as HTMLAnchorElement;
+    element.href = url;
+    element.target = "_blank";
+    element.rel = "noreferrer";
+  };
+  const walkButton = (walk: ((name: string) => void) | null, name: string) => {
+    if (!walk) return;
+    const button = add(
+      "button",
+      styles.treeWalk,
+      t.map.walkHere,
+    ) as HTMLButtonElement;
+    button.type = "button";
+    button.addEventListener("click", () => walk(name));
+  };
+  return { card, add, link, walkButton };
+}
+
+/** What a tapped tree's popup shows. */
+function treeCard(tree: MapTree, walk: ((name: string) => void) | null) {
+  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+  const { card, add, link, walkButton } = cardBuilder();
   add("p", styles.treeTitle, title);
   if (latin) {
     const element = add("p", styles.treeLatin, latin);
     element.lang = "la";
   }
   add("p", styles.treeFacts, facts);
-  if (url) {
-    const link = add(
-      "a",
-      styles.treeLink,
-      t.map.tree.page,
-    ) as HTMLAnchorElement;
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noreferrer";
-  }
+  walkButton(walk, title);
+  if (url) link(t.map.tree.page, url);
+  return card;
+}
+
+/** What a tapped drinking fountain or bench's popup shows. */
+function amenityCard(
+  amenity: MapAmenity,
+  walk: ((name: string) => void) | null,
+) {
+  const { title, kind, facts, url } = describeAmenity(
+    amenity,
+    t.map.amenity,
+    LANG,
+  );
+  const { card, add, link, walkButton } = cardBuilder();
+  add("p", styles.treeTitle, title);
+  if (kind) add("p", styles.treeFacts, kind);
+  if (facts) add("p", styles.treeFacts, facts);
+  walkButton(walk, title);
+  if (url) link(t.map.amenity.page, url);
   return card;
 }
 

@@ -38,6 +38,16 @@ export const TREES = {
   trunk: "trees-trunk",
 } as const;
 
+/**
+ * Drinking fountains and benches, from OpenStreetMap: the tree tiles'
+ * `amenities` layer (scripts/country/amenities.ts), since the base map's
+ * tiles have no benches and nothing about either.
+ */
+export const AMENITIES = {
+  fountain: "poi-fountain",
+  bench: "poi-bench",
+} as const;
+
 export const TREES_ATTRIBUTION =
   '<a href="https://app.digital-forest.org.il" target="_blank" rel="noreferrer">יער עירוני דיגיטלי</a>';
 
@@ -72,8 +82,8 @@ export const OVERLAY = {
  */
 export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
-  fountains: ["poi-fountain"],
-  benches: ["poi-bench"],
+  fountains: [AMENITIES.fountain],
+  benches: [AMENITIES.bench],
   trees: [TREES.density, TREES.canopy, TREES.trunk],
 } as const;
 
@@ -334,40 +344,7 @@ export function buildMapStyle({
       },
 
       // Points of interest: few, and only the ones a walker needs.
-      {
-        id: "poi-fountain",
-        type: "circle",
-        source: "openmaptiles",
-        "source-layer": "poi",
-        minzoom: 15,
-        filter: [
-          "match",
-          ["get", "subclass"],
-          ["drinking_water", "fountain", "water_point"],
-          true,
-          false,
-        ],
-        paint: {
-          "circle-color": colors.water,
-          "circle-stroke-color": colors.poi,
-          "circle-stroke-width": 1.5,
-          "circle-radius": widthByZoom([15, 3], [18, 6]),
-        },
-      },
-      {
-        id: "poi-bench",
-        type: "circle",
-        source: "openmaptiles",
-        "source-layer": "poi",
-        minzoom: 16,
-        filter: ["==", ["get", "subclass"], "bench"],
-        paint: {
-          "circle-color": colors.land,
-          "circle-stroke-color": colors.poi,
-          "circle-stroke-width": 1.5,
-          "circle-radius": widthByZoom([16, 2.5], [18, 4]),
-        },
-      },
+      ...(treeTiles ? amenityLayers(colors) : []),
 
       // Labels.
       {
@@ -634,6 +611,40 @@ function treeLayers(colors: MapColors): LayerSpecification[] {
         "circle-stroke-width": 1.5,
         "circle-opacity": ["case", surveyed, 1, 0.6],
         "circle-stroke-opacity": ["case", surveyed, 1, 0.4],
+      },
+    },
+  ];
+}
+
+/** Fountains from zoom 15 and benches from 16, as small rings. */
+function amenityLayers(colors: MapColors): LayerSpecification[] {
+  return [
+    {
+      id: AMENITIES.fountain,
+      type: "circle",
+      source: TREES.source,
+      "source-layer": "amenities",
+      minzoom: 15,
+      filter: ["==", ["get", "kind"], "fountain"],
+      paint: {
+        "circle-color": colors.water,
+        "circle-stroke-color": colors.poi,
+        "circle-stroke-width": 1.5,
+        "circle-radius": widthByZoom([15, 3], [18, 6]),
+      },
+    },
+    {
+      id: AMENITIES.bench,
+      type: "circle",
+      source: TREES.source,
+      "source-layer": "amenities",
+      minzoom: 16,
+      filter: ["==", ["get", "kind"], "bench"],
+      paint: {
+        "circle-color": colors.land,
+        "circle-stroke-color": colors.poi,
+        "circle-stroke-width": 1.5,
+        "circle-radius": widthByZoom([16, 2.5], [18, 4]),
       },
     },
   ];

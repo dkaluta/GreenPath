@@ -43,6 +43,7 @@ import { brand } from "@/theme/colors";
 import { showMapCredits } from "./MapControls";
 import { ProfileAvatar } from "./ProfileAvatar";
 import type { Rank } from "@client/features/collection/progress";
+import type { LatLng } from "@shared/schemas/route";
 
 /*
  * Home's sheet, as Apple Maps': small, it is the search bar with the
@@ -74,7 +75,9 @@ export type HomeExit =
   | { to: "collection" }
   | { to: "walk" }
   | { to: "contribute" }
-  | { to: "place"; place: Place };
+  | { to: "place"; place: Place }
+  /** "Walk here" on a tapped tree, fountain or bench. */
+  | { to: "point"; point: LatLng; name: string };
 
 export function HomeSheet({
   presented,
