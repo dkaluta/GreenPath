@@ -101,6 +101,8 @@ export const contributionSchema = z.object({
   id: z.string(),
   kind: contributionKindSchema,
   tree_id: z.string().nullable(),
+  /** The tree's מזעץ in the national database (shared/treeCode.ts). */
+  tree_code: z.string().nullable(),
   lat: z.number(),
   lng: z.number(),
   species: z.string().nullable(),

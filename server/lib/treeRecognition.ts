@@ -34,6 +34,11 @@ export const recognitionSchema = z.object({
   is_tree: z.boolean(),
   /** The scientific name, or null when it cannot tell. */
   species: z.string().trim().min(1).max(200).nullable(),
+  /**
+   * The same species' Hebrew name as Israel's urban forest database names
+   * it (מין: "זית אירופי"), or null.
+   */
+  species_he: z.string().trim().min(1).max(200).nullable(),
   /** How sure it is of the species, 0 to 1. */
   confidence: z.number().min(0).max(1).nullable(),
   /** Whether it looks like the dataset's species; null for a new tree. */
@@ -97,6 +102,7 @@ const SYSTEM_PROMPT = `You help review photos of street trees that people report
 Look at the photo and answer:
 - is_tree: does it show a tree (or a palm)? False for anything else, such as a bush, a person, a wall or a blurred image.
 - species: the tree's scientific name (genus and species, for example "Ficus microcarpa"), or only the genus if that is all you can tell, or null if you cannot tell. Street trees in Israel are often Ficus, Melia, Jacaranda, Delonix, Tipuana, Washingtonia, Phoenix, Platanus, Morus, Ceratonia, Olea, Quercus, Pinus, Eucalyptus, Brachychiton, Koelreuteria and Celtis, but do not assume.
+- species_he: the same species' common Hebrew name, as Israel's national urban forest database (יער עירוני דיגיטלי) and municipal tree surveys write it, spelled as they spell it, for example "זית אירופי" (Olea europaea), "פיקוס השדרות" (Ficus microcarpa), "ברכיכיטון צפצפתי" (Brachychiton populneum), "חרוב מצוי" (Ceratonia siliqua), "מכנף נאה" (Tipuana tipu), "אזדרכת מצויה" (Melia azedarach), "ושינגטוניה חסונה" (Washingtonia robusta); for a genus only, the genus' Hebrew name ("פיקוס"). Null when species is null.
 - confidence: how sure you are of the species, from 0 to 1; null when species is null.
 - matches_dataset: only when the database's species is given: "yes" if the photo looks like that species (or at least its genus when the database gives only a genus), "no" if it clearly is something else, "unsure" if you cannot tell. Null when no database species is given.
 - condition: "healthy", "stressed" (sparse or yellowing leaves, dieback), "damaged" (broken limbs, wounds, leaning dangerously) or "dead"; null if the photo does not show enough.
@@ -235,6 +241,7 @@ export async function recognizeContribution(
         ai_status: "done",
         ai_is_tree: answer.is_tree,
         ai_species: answer.species,
+        ai_species_he: answer.species_he,
         ai_confidence: answer.confidence,
         ai_matches_dataset: row.tree_id ? answer.matches_dataset : null,
         ai_condition: answer.condition,

@@ -92,6 +92,7 @@ describe("recognizeContribution", () => {
     const r = recognizer({
       is_tree: true,
       species: "Ficus microcarpa",
+      species_he: "פיקוס השדרות",
       confidence: 0.9,
       matches_dataset: "yes",
       condition: "healthy",
@@ -105,6 +106,7 @@ describe("recognizeContribution", () => {
     expect(updates[0]).toMatchObject({
       ai_status: "done",
       ai_species: "Ficus microcarpa",
+      ai_species_he: "פיקוס השדרות",
       ai_matches_dataset: "yes",
       ai_model: "test-model",
     });
@@ -115,6 +117,7 @@ describe("recognizeContribution", () => {
     const r = recognizer({
       is_tree: true,
       species: null,
+      species_he: null,
       confidence: null,
       matches_dataset: "yes",
       condition: null,
@@ -135,6 +138,7 @@ describe("recognizeContribution", () => {
 const ANSWER: Recognition = {
   is_tree: true,
   species: "Ficus microcarpa",
+  species_he: "פיקוס השדרות",
   confidence: 0.8,
   matches_dataset: "yes",
   condition: "healthy",
