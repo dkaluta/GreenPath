@@ -42,6 +42,7 @@ import { fill, LANG, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
 import { addReported } from "@/navigation/reported";
+import { TreeBadge } from "@/components/Brand";
 import { colors } from "@/theme/colors";
 
 /*
@@ -292,7 +293,7 @@ export default function ContributeScreen() {
     return (
       <View style={[styles.signIn, { paddingTop: insets.top + 24 }]}>
         <Stack.Screen options={{ headerShown: false }} />
-        <SymbolView name="tree.fill" size={44} tintColor={colors.leaf} />
+        <TreeBadge size="large" />
         <Text style={styles.heading}>{t.verify.signInTitle}</Text>
         <Text style={styles.muted}>{t.verify.signInBody}</Text>
         <Button
@@ -338,7 +339,7 @@ export default function ContributeScreen() {
     body = (
       <View style={styles.done}>
         <View style={styles.doneIcon}>
-          <SymbolView name="checkmark" size={28} tintColor="#ffffff" />
+          <SymbolView name="checkmark" size={28} tintColor={colors.onTint} />
         </View>
         <Text style={styles.heading}>{t.contribute.done.title}</Text>
         {identifiedCard}
@@ -815,8 +816,9 @@ const styles = StyleSheet.create({
   },
   identifiedName: { color: colors.label, fontSize: 20, fontWeight: "700" },
   latin: { fontStyle: "italic" },
+  // The route's yellow, behind the brown, as the waiting trees are drawn.
   pending: {
-    color: colors.label,
+    color: colors.onSun,
     backgroundColor: colors.sun,
     fontSize: 13,
     fontWeight: "700",

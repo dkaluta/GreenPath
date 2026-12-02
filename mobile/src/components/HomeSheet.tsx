@@ -39,7 +39,7 @@ import type { SFSymbol } from "expo-symbols";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { LANG, t } from "@/lib/i18n";
-import { brand } from "@/theme/colors";
+import { radii, usePalette } from "@/theme/colors";
 import { showMapCredits } from "./MapControls";
 import { ProfileAvatar } from "./ProfileAvatar";
 import type { Rank } from "@client/features/collection/progress";
@@ -59,12 +59,11 @@ export const HOME_SHEET_LOW = 92;
 
 const LOW: PresentationDetent = { height: HOME_SHEET_LOW };
 const DETENTS: PresentationDetent[] = [LOW, "medium", "large"];
-const GREEN = brand.light.leaf;
 
 const card = background(
   { type: "hierarchical", style: "quinary" },
   shapes.roundedRectangle({
-    cornerRadius: 22,
+    cornerRadius: radii.card,
     roundedCornerStyle: "continuous",
   }),
 );
@@ -96,6 +95,7 @@ export function HomeSheet({
   /** The sheet's top edge on screen, on every frame of a drag. */
   onTopChange?: (y: number) => void;
 }) {
+  const brand = usePalette();
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   const low =
     typeof detent === "object" &&
@@ -131,7 +131,7 @@ export function HomeSheet({
             onGeometryChange((frame) => onTopChange?.(frame.y)),
             presentationDragIndicator("visible"),
             interactiveDismissDisabled(),
-            tint(GREEN),
+            tint(brand.tint),
           ]}
         >
           {/* Back at the search bar, the list starts again from the top, as
@@ -150,7 +150,11 @@ export function HomeSheet({
                     padding({ horizontal: 14, vertical: 11 }),
                     frame({ maxWidth: Infinity, alignment: "leading" }),
                     glassEffect({
-                      glass: { variant: "regular", interactive: true },
+                      glass: {
+                        variant: "regular",
+                        interactive: true,
+                        tint: brand.glass,
+                      },
                       shape: "capsule",
                     }),
                     onTapGesture(() => onLeave({ to: "search" })),
@@ -226,7 +230,7 @@ export function HomeSheet({
                             <Image
                               systemName="mappin.circle.fill"
                               size={34}
-                              color="#FF375F"
+                              color={brand.tint}
                             />
                             <VStack alignment="leading" spacing={2}>
                               <Text
@@ -287,6 +291,7 @@ function Shortcut({
   label: string;
   onPress: () => void;
 }) {
+  const brand = usePalette();
   return (
     <VStack
       spacing={8}
@@ -295,10 +300,10 @@ function Shortcut({
       <Image
         systemName={icon}
         size={30}
-        color="white"
+        color={brand.onTint}
         modifiers={[
           frame({ width: 72, height: 72 }),
-          background(GREEN, shapes.circle()),
+          background(brand.tint, shapes.circle()),
         ]}
       />
       <Text modifiers={[font({ textStyle: "subheadline", weight: "medium" })]}>

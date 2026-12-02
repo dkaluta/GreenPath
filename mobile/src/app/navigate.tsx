@@ -16,7 +16,6 @@ import {
 } from "@client/features/routes/progress";
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { GlassView } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { router, Stack } from "expo-router";
@@ -24,6 +23,7 @@ import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BrandGlass, TreeBadge } from "@/components/Brand";
 import { GlassButton } from "@/components/GlassButton";
 import { MapControls } from "@/components/MapControls";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
@@ -43,7 +43,7 @@ import { turnSymbol } from "@/navigation/symbols";
 import { useTreePrompts } from "@/navigation/useTreePrompts";
 import { useWalkActivity } from "@/navigation/useWalkActivity";
 import { WalkPanel } from "@/navigation/WalkPanel";
-import { colors } from "@/theme/colors";
+import { colors, radii } from "@/theme/colors";
 
 /**
  * Wireframe 100:141, navigation: turn by turn along the route chosen on
@@ -330,7 +330,7 @@ function Navigation({
           right: 12 + sideInsets(insets).right,
         }}
       />
-      <GlassView
+      <BrandGlass
         style={[
           styles.banner,
           {
@@ -359,10 +359,10 @@ function Navigation({
             </Text>
           ) : null}
         </View>
-      </GlassView>
+      </BrandGlass>
 
       {prompt ? (
-        <GlassView
+        <BrandGlass
           style={[
             styles.prompt,
             {
@@ -373,12 +373,8 @@ function Navigation({
           ]}
           accessibilityLiveRegion="polite"
         >
-          <SymbolView
-            name="tree.fill"
-            size={28}
-            tintColor={colors.leaf}
-            style={styles.promptIcon}
-          />
+          {/* The tree to photograph, as the map marks the next one. */}
+          <TreeBadge size="medium" selected />
           <View style={styles.numbers}>
             <Text style={styles.promptTitle}>{t.verify.stop.title}</Text>
             <Text style={styles.detail}>{promptDetail}</Text>
@@ -390,13 +386,14 @@ function Navigation({
           />
           <GlassButton
             icon="camera.fill"
+            tone="accent"
             label={t.verify.stop.photograph}
             onPress={() => photograph(prompt.tree.tree.id)}
           />
-        </GlassView>
+        </BrandGlass>
       ) : null}
 
-      <GlassView
+      <BrandGlass
         style={[
           styles.panel,
           {
@@ -461,7 +458,7 @@ function Navigation({
             router.dismissAll();
           }}
         />
-      </GlassView>
+      </BrandGlass>
     </View>
   );
 }
@@ -504,7 +501,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 12,
     right: 12,
-    borderRadius: 28,
+    borderRadius: radii.floating,
     borderCurve: "continuous",
     padding: 16,
     flexDirection: "row",
@@ -530,7 +527,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 12,
     right: 12,
-    borderRadius: 28,
+    borderRadius: radii.floating,
     borderCurve: "continuous",
     padding: 16,
     gap: 12,
@@ -547,14 +544,13 @@ const styles = StyleSheet.create({
   offRoute: { gap: 8, alignItems: "flex-start" },
   prompt: {
     position: "absolute",
-    borderRadius: 28,
+    borderRadius: radii.floating,
     borderCurve: "continuous",
     padding: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
-  promptIcon: { width: 32, height: 32 },
   promptTitle: {
     color: colors.label,
     fontSize: 17,

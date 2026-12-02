@@ -46,7 +46,7 @@ import { StyleSheet } from "react-native";
 import { fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { turnSymbol } from "@/navigation/symbols";
-import { brand } from "@/theme/colors";
+import { usePalette } from "@/theme/colors";
 
 /*
  * Choosing a route, in a system sheet over the map, laid out like Apple
@@ -65,7 +65,6 @@ const SHEET_MIN = 90;
 const LOW: PresentationDetent = { height: SHEET_LOW };
 const MIN: PresentationDetent = { height: SHEET_MIN };
 const DETENTS: PresentationDetent[] = [MIN, LOW, "large"];
-const GREEN = brand.light.leaf;
 
 export type SheetState =
   | { kind: "loading"; text: string }
@@ -117,6 +116,7 @@ export function RouteSheet({
   /** The sheet's top edge on screen, on every frame of a drag. */
   onTopChange?: (y: number) => void;
 }) {
+  const brand = usePalette();
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   const [details, setDetails] = useState(false);
   const folded =
@@ -153,7 +153,7 @@ export function RouteSheet({
             onGeometryChange((frame) => onTopChange?.(frame.y)),
             presentationDragIndicator("visible"),
             interactiveDismissDisabled(),
-            tint(GREEN),
+            tint(brand.tint),
           ]}
         >
           {details && selected && option ? (
@@ -289,6 +289,7 @@ function Header({
   start?: ReactNode;
   onClose: () => void;
 }) {
+  const brand = usePalette();
   return (
     <HStack>
       {start ?? <Spacer minLength={44} />}
@@ -306,9 +307,9 @@ function Header({
           <Text
             modifiers={[
               font({ textStyle: "subheadline", weight: "semibold" }),
-              foregroundStyle("white"),
+              foregroundStyle(brand.onChip),
               padding({ horizontal: 10, vertical: 2 }),
-              background(GREEN, shapes.capsule()),
+              background(brand.chip, shapes.capsule()),
             ]}
           >
             {chip}
@@ -355,6 +356,7 @@ const card = background(
 
 /** Where the walk starts and where it ends, as Apple Maps' from/to card. */
 function EndsCard({ ends }: { ends: Ends }) {
+  const brand = usePalette();
   return (
     <VStack
       alignment="leading"
@@ -362,19 +364,19 @@ function EndsCard({ ends }: { ends: Ends }) {
       modifiers={[padding({ all: 14 }), card]}
     >
       <HStack spacing={10}>
-        <Image systemName="location.circle.fill" size={26} color="#0A84FF" />
+        <Image systemName="location.circle.fill" size={26} color={brand.leaf} />
         <Text>{ends.from}</Text>
         <Spacer />
       </HStack>
       <Divider />
       <HStack spacing={10}>
         {ends.to ? (
-          <Image systemName="mappin.circle.fill" size={26} color="#FF375F" />
+          <Image systemName="mappin.circle.fill" size={26} color={brand.tint} />
         ) : (
           <Image
             systemName="arrow.counterclockwise.circle.fill"
             size={26}
-            color={GREEN}
+            color={brand.leaf}
           />
         )}
         <Text modifiers={[lineLimit(1)]}>
@@ -400,6 +402,7 @@ function RouteCard({
   onGo: () => void;
   onOpen: () => void;
 }) {
+  const brand = usePalette();
   const { route } = option;
   return (
     <VStack
@@ -438,11 +441,11 @@ function RouteCard({
             })}
           </Text>
           <HStack spacing={6}>
-            <Image systemName="leaf.fill" size={13} color={GREEN} />
+            <Image systemName="leaf.fill" size={13} color={brand.leaf} />
             <Text
               modifiers={[
                 font({ textStyle: "subheadline", weight: "semibold" }),
-                foregroundStyle(GREEN),
+                foregroundStyle(brand.leaf),
               ]}
             >
               {fill(t.route.details.joined, {
@@ -459,7 +462,8 @@ function RouteCard({
             buttonStyle("borderedProminent"),
             buttonBorderShape("roundedRectangle", 18),
             controlSize("large"),
-            tint(GREEN),
+            // The route's yellow, behind the brown, as the route is drawn.
+            tint(brand.sun),
             accessibilityLabel(free ? t.route.goLoop : t.route.go),
           ]}
         >
@@ -468,8 +472,13 @@ function RouteCard({
             spacing={4}
             modifiers={[frame({ minWidth: 76, minHeight: 64 })]}
           >
-            <Image systemName="figure.walk" size={22} color="white" />
-            <Text modifiers={[font({ textStyle: "headline" })]}>
+            <Image systemName="figure.walk" size={22} color={brand.onSun} />
+            <Text
+              modifiers={[
+                font({ textStyle: "headline" }),
+                foregroundStyle(brand.onSun),
+              ]}
+            >
               {free ? t.route.goLoop : t.route.go}
             </Text>
           </VStack>
@@ -521,6 +530,7 @@ function Details({
   onBack: () => void;
   onClose: () => void;
 }) {
+  const brand = usePalette();
   const { route } = option;
   const steps = useMemo(() => directions(route), [route]);
   const secondary = foregroundStyle({
@@ -555,8 +565,8 @@ function Details({
               {words.formatClimb(route.ascent_m, route.descent_m)}
             </Text>
             <HStack spacing={6}>
-              <Image systemName="leaf.fill" size={13} color={GREEN} />
-              <Text modifiers={[foregroundStyle(GREEN)]}>
+              <Image systemName="leaf.fill" size={13} color={brand.leaf} />
+              <Text modifiers={[foregroundStyle(brand.leaf)]}>
                 {fill(t.route.details.joined, {
                   a: t.route.names[option.name],
                   b: words.formatShade(route.shade, shadeHour),
@@ -570,7 +580,7 @@ function Details({
             <Image
               systemName="location.circle.fill"
               size={28}
-              color="#0A84FF"
+              color={brand.leaf}
             />
             <Text modifiers={[font({ weight: "semibold" })]}>{ends.from}</Text>
           </HStack>
@@ -587,7 +597,9 @@ function Details({
                   }
                   size={step.kind === "arrive" ? 28 : 24}
                   color={
-                    step.kind === "arrive" && !step.loop ? "#FF375F" : "primary"
+                    step.kind === "arrive" && !step.loop
+                      ? brand.tint
+                      : "primary"
                   }
                   modifiers={[frame({ width: 30 })]}
                 />
@@ -610,7 +622,7 @@ function Details({
                     <Text
                       modifiers={[
                         font({ textStyle: "footnote" }),
-                        foregroundStyle(GREEN),
+                        foregroundStyle(brand.leaf),
                       ]}
                     >
                       {words.formatShade(before.shade)}

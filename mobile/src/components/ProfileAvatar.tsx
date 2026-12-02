@@ -11,7 +11,7 @@ import {
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import type { SFSymbol } from "expo-symbols";
-import { brand } from "@/theme/colors";
+import { usePalette } from "@/theme/colors";
 
 /*
  * The person's button, as the web's Avatar
@@ -27,11 +27,12 @@ const ICONS: Record<RankKey, SFSymbol> = {
   veteran: "tree.fill",
 };
 
-const GREEN = brand.light.leaf;
-
 export function ProfileAvatar({ rank }: { rank: Rank | null }) {
+  const brand = usePalette();
   if (!rank) {
-    return <Image systemName="person.crop.circle" size={34} color={GREEN} />;
+    return (
+      <Image systemName="person.crop.circle" size={34} color={brand.tint} />
+    );
   }
   return (
     <ZStack
@@ -40,19 +41,21 @@ export function ProfileAvatar({ rank }: { rank: Rank | null }) {
     >
       <Gauge
         value={rank.progress}
-        currentValueLabel={<Image systemName={ICONS[rank.key]} color={GREEN} />}
+        currentValueLabel={
+          <Image systemName={ICONS[rank.key]} color={brand.tint} />
+        }
         modifiers={[
           gaugeStyle("circularCapacity"),
-          tint(GREEN),
+          tint(brand.tint),
           frame({ width: 38, height: 38 }),
         ]}
       />
       <Text
         modifiers={[
           font({ size: 10, weight: "bold" }),
-          foregroundStyle("white"),
+          foregroundStyle(brand.onTint),
           padding({ horizontal: 4, vertical: 1 }),
-          background(GREEN, shapes.capsule()),
+          background(brand.tint, shapes.capsule()),
         ]}
       >
         {String(rank.level)}
