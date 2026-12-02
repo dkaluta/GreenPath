@@ -4,7 +4,6 @@ import { Avatar } from "../../features/collection/Avatar";
 import { useCollection } from "../../features/collection/hooks";
 import { challengeFor, rankFor } from "../../features/collection/progress";
 import {
-  ALL_FILTERS_ON,
   AppMenu,
   BottomSheet,
   MapButton,
@@ -12,6 +11,7 @@ import {
   MapView,
   Rail,
   RailButton,
+  startFilters,
   useLocate,
   type MapFilter,
   type MapFilters,
@@ -66,7 +66,7 @@ export default function HomePage() {
   const walkOpen = location.pathname === "/walk";
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
-  const [filters, setFilters] = useState<MapFilters>(ALL_FILTERS_ON);
+  const [filters, setFilters] = useState<MapFilters>(startFilters);
   /** Phone only: the search sheet, up while searching. */
   const [searching, setSearching] = useState(false);
   const [sheetExpanded, setSheetExpanded] = useState(false);

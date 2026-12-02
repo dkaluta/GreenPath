@@ -53,6 +53,12 @@ export function treePageUrl(id: string) {
   return `https://app.digital-forest.org.il/trees/${path}`;
 }
 
+/** The base map's buildings, whose footprints and heights cast the shadows. */
+export const BUILDINGS = {
+  layer: "building",
+  sourceLayer: "building",
+} as const;
+
 /** The ids of the sources and layers that MapView fills with our own data. */
 export const OVERLAY = {
   linesSource: "gp-lines",
@@ -64,11 +70,15 @@ export const OVERLAY = {
   userSource: "gp-user",
   userAccuracy: "gp-user-accuracy",
   user: "gp-user",
+  /** Building shadows, cast on the device (shadows.ts). */
+  shadowsSource: "gp-shadows",
+  shadows: "gp-shadows",
 } as const;
 
 /**
  * The base-map layers the filter chips switch on and off. The "shade"
- * filter hides the shaded-street overlay lines instead.
+ * filter hides the shaded-street overlay lines instead, and "shadows" the
+ * building shadows (OVERLAY.shadows).
  */
 export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
@@ -207,6 +217,7 @@ export function buildMapStyle({
             },
           }
         : {}),
+      [OVERLAY.shadowsSource]: emptySource(),
       [OVERLAY.linesSource]: emptySource(),
       [OVERLAY.markersSource]: emptySource(),
       [OVERLAY.userSource]: emptySource(),
@@ -277,22 +288,42 @@ export function buildMapStyle({
         },
       },
 
-      // Buildings: a quiet step up from the land, only up close.
+      // Streets: white on warm land, casings underneath.
+      ...roadCasings,
+      ...roads,
+
+      // Building shadows (filled in by MapView from shadows.ts), over the
+      // streets they fall on. An extrusion, though flat, because its
+      // opacity is the whole layer's: where shadows overlap they do not
+      // darken twice, as a fill's would. At a height of exactly 0 MapLibre
+      // GL JS drew a blank map (December 2026), so 10 cm.
       {
-        id: "building",
+        id: OVERLAY.shadows,
+        type: "fill-extrusion",
+        source: OVERLAY.shadowsSource,
+        minzoom: 15,
+        paint: {
+          "fill-extrusion-color": colors["building-shadow"],
+          "fill-extrusion-height": 0.1,
+          "fill-extrusion-base": 0,
+          "fill-extrusion-vertical-gradient": false,
+          "fill-extrusion-opacity": 0.3,
+        },
+      },
+
+      // Buildings: a quiet step up from the land, only up close, over
+      // their own shadows.
+      {
+        id: BUILDINGS.layer,
         type: "fill",
         source: "openmaptiles",
-        "source-layer": "building",
+        "source-layer": BUILDINGS.sourceLayer,
         minzoom: 15,
         paint: {
           "fill-color": colors.building,
           "fill-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 16, 1],
         },
       },
-
-      // Streets: white on warm land, casings underneath.
-      ...roadCasings,
-      ...roads,
 
       // Street trees, over the streets their crowns shade.
       ...(treeTiles ? treeLayers(colors) : []),

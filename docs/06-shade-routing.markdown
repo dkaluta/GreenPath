@@ -512,6 +512,53 @@ after its 32-bit arrays.
   [7. Shade routing for the whole country](07-country-routing.markdown#building-shadows-for-the-country));
   until that graph is deployed the service's answers have `shade_hour: null`.
 
+### Shadows on the map
+
+The router's shadows are 1 m rasters drawn at build time, too heavy to serve, so
+the map draws its own: the web (`client/features/map/MapView.tsx`) and the phone
+(`mobile/src/map/MapView.tsx`) cast them on the device from the building
+footprints and heights in the map's vector tiles (OpenFreeMap, the OpenMapTiles
+`building` layer: `render_height`, `render_min_height`). The geometry is in
+`client/features/map/shadows.ts`, with no browser or native code, and its tests
+are next to it.
+
+- **The shadow.** A building standing from `min` to `h` metres, with the sun at
+  altitude `a`, casts its footprint moved `min / tan(a)` away from the sun,
+  plus, for each wall edge (holes too), the quad from the edge to its copy moved
+  `h / tan(a)`. Nothing with the sun under 2°.
+- **The hour and day.** The same as routing's: 15 July (`SUN_DAY`) at the hour
+  `sunHourIndex` picks for the walk, so 9:00 draws 10:00, 17:00 draws 18:00, and
+  night draws nothing. The route screen draws its routes' `shade_hour` (or,
+  before they arrive, the hour of its `at`; the phone's route screen now takes
+  `?at=` too), so the map shows the shadows behind "49% shade at 10:00". The
+  other screens draw for a walk starting now, checked every minute. Drawing
+  today's sun instead would show shadows that routing does not use; drawing the
+  exact minute of the walk would differ from the hour the shade share names.
+- **The heights.** The tiles give 5 m to a building with neither `height` nor
+  `building:levels` (most of them in Israel); the map takes routing's 9 m for
+  those (`FALLBACK_HEIGHT_M`). Routing also knows the kind of building (12 m for
+  apartments) and counts 3 m a floor where the tiles count 3.66 m, so the map's
+  shadows are close to routing's, not the same. They are buildings only: trees
+  have their own layer.
+- **When.** From zoom 15, as the buildings. The web casts on MapLibre's `idle`
+  (the map stopped and its tiles are in), debounced and skipped when the view
+  and hour are as before; it takes the buildings from the loaded tiles
+  (`querySourceFeatures`), keeping those that start within half a view of it.
+  The phone casts after `onRegionDidChange` and when the map finishes drawing,
+  from `queryRenderedFeatures` on the building layer. A view of Givatayim at
+  zoom 17 has about 750 footprints (the tiles group them into a few dozen
+  MultiPolygons by height).
+- **Drawing.** A `fill-extrusion` layer 10 cm tall over the streets and under
+  the buildings (which now draw over the streets), the trees and the routes. An
+  extrusion, not a fill, because its opacity is the whole layer's: the pieces of
+  one shadow, a building cut at a tile edge and two buildings' shadows overlap,
+  and a translucent fill would darken them twice. The colour is
+  `--map-building-shadow` at 30%. At a height of exactly 0 MapLibre GL JS drew a
+  blank map.
+- **The switch.** "Building shadows" in "What to show on the map" (the web's
+  chips, the phone's map menu), on at first only while the sun is up over
+  Givatayim (`startFilters`).
+
 ## Cities and the Worker's limits
 
 Measured 29 November 2026 (with street heights; Tel Aviv-Yafo and Jerusalem on

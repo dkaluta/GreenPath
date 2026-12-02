@@ -22,6 +22,9 @@ import type { Lang } from "@client/lib/i18n/languages";
  * of the base style and hands their layers back, paint and all, for the
  * components to draw.
  *
+ * The building shadows' layer comes out with the base layer it goes under,
+ * since MapView fills its source from the buildings in view (shadows.ts).
+ *
  * The layers the map menu switches on and off (trees, parks, fountains, benches:
  * TOGGLEABLE_LAYERS, as the web's filter chips) come out too, with the base
  * layer each goes under, so MapView can draw them as <Layer>s and hide
@@ -41,6 +44,7 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
     park: "#2f5a45",
     water: "#24406b",
     building: "#354443",
+    "building-shadow": "#000000",
     street: "#4a5a5e",
     "street-casing": "#263030",
     label: "#f5f5f5",
@@ -51,12 +55,15 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
 };
 
 const OVERLAY_SOURCES: readonly string[] = [
+  OVERLAY.shadowsSource,
   OVERLAY.linesSource,
   OVERLAY.markersSource,
   OVERLAY.userSource,
 ];
 
 export type OverlayLayers = {
+  /** The building shadows, and the base layer they go under (buildings). */
+  shadows: { layer: LayerSpecification; beforeId: string | undefined }[];
   lines: LayerSpecification[];
   markers: LayerSpecification[];
   /** Base-map layers a filter shows and hides, in drawing order. */
@@ -105,6 +112,13 @@ export function splitStyle(
   return {
     base: { ...style, sources, layers },
     overlay: {
+      shadows: style.layers.flatMap((layer, i) => {
+        if (sourceOf(layer) !== OVERLAY.shadowsSource) return [];
+        const next = style.layers
+          .slice(i + 1)
+          .find((after) => layers.includes(after));
+        return [{ layer, beforeId: next?.id }];
+      }),
       lines: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.linesSource,
       ),
