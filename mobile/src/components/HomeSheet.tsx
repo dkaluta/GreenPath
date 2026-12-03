@@ -63,11 +63,11 @@ export const HOME_SHEET_LOW = 92;
  * number, so the circle is never bigger than the field. iOS draws the
  * floating sheet at its lowest height at about 0.87 of its size, so these
  * show on screen as Apple Maps' row does there: a 44 pt field and circle,
- * 4 pt apart, 16 pt in from the sheet's sides. Pulled up, the sheet is
+ * 8 pt apart, 16 pt in from the sheet's sides. Pulled up, the sheet is
  * full size and the row grows with it, as Apple Maps' does.
  */
 const SEARCH_ROW = 50;
-const SEARCH_GAP = 5;
+const SEARCH_GAP = 9;
 
 const LOW: PresentationDetent = { height: HOME_SHEET_LOW };
 const DETENTS: PresentationDetent[] = [LOW, "medium", "large"];

@@ -7,6 +7,7 @@ import {
   foregroundStyle,
   frame,
   gaugeStyle,
+  glassEffect,
   padding,
   scaleEffect,
   shapes,
@@ -22,10 +23,11 @@ import { usePalette } from "@/theme/colors";
  * that fills towards the next rank, with the rank's number on a badge.
  * Signed out, a plain person. SwiftUI: a circular capacity gauge.
  *
- * As Apple Maps' avatar beside its search field, the circle is exactly the
- * field's height (`size`), ring and badge included. The gauge draws at its
- * own size whatever frame it is given (58 pt), so it is scaled down to the
- * circle rather than framed.
+ * As Apple Maps' avatar beside its search field, it sits in a bubble of the
+ * field's own tinted glass, exactly the field's height (`size`), with the
+ * ring and badge a notch smaller inside it. The gauge draws at its own size
+ * whatever frame it is given (58 pt), so it is scaled down rather than
+ * framed.
  */
 
 const ICONS: Record<RankKey, SFSymbol> = {
@@ -35,13 +37,10 @@ const ICONS: Record<RankKey, SFSymbol> = {
   veteran: "tree.fill",
 };
 
-/*
- * The circles SwiftUI draws, in points, measured in the Simulator: the
- * circular gauge's ring, and the person symbol's circle at size 34 (inside
- * a 40 pt box).
- */
+/** The circular gauge's ring as SwiftUI draws it, in points (measured). */
 const GAUGE = 58;
-const PERSON = 33.6;
+/** The ring's share of the bubble, leaving the badge inside its edge. */
+const INSET = 0.74;
 
 export function ProfileAvatar({
   rank,
@@ -52,38 +51,50 @@ export function ProfileAvatar({
   size: number;
 }) {
   const brand = usePalette();
-  if (!rank) {
-    return (
-      <Fit size={size} natural={PERSON}>
-        <Image systemName="person.crop.circle" size={34} color={brand.tint} />
-      </Fit>
-    );
-  }
+  const inner = Math.round(size * INSET);
   return (
     <ZStack
-      alignment="bottomTrailing"
-      modifiers={[frame({ width: size, height: size })]}
+      modifiers={[
+        frame({ width: size, height: size }),
+        glassEffect({
+          glass: { variant: "regular", interactive: true, tint: brand.glass },
+          shape: "circle",
+        }),
+      ]}
     >
-      <Fit size={size} natural={GAUGE}>
-        <Gauge
-          value={rank.progress}
-          currentValueLabel={
-            <Image systemName={ICONS[rank.key]} color={brand.tint} />
-          }
-          modifiers={[gaugeStyle("circularCapacity"), tint(brand.tint)]}
+      {rank ? (
+        <ZStack
+          alignment="bottomTrailing"
+          modifiers={[frame({ width: inner, height: inner })]}
+        >
+          <Fit size={inner} natural={GAUGE}>
+            <Gauge
+              value={rank.progress}
+              currentValueLabel={
+                <Image systemName={ICONS[rank.key]} color={brand.tint} />
+              }
+              modifiers={[gaugeStyle("circularCapacity"), tint(brand.tint)]}
+            />
+          </Fit>
+          {/* Over the ring's lower corner, inside the bubble. */}
+          <Text
+            modifiers={[
+              font({ size: 9, weight: "bold" }),
+              foregroundStyle(brand.onTint),
+              padding({ horizontal: 3.5, vertical: 1 }),
+              background(brand.tint, shapes.capsule()),
+            ]}
+          >
+            {String(rank.level)}
+          </Text>
+        </ZStack>
+      ) : (
+        <Image
+          systemName="person.fill"
+          size={Math.round(size * 0.4)}
+          color={brand.tint}
         />
-      </Fit>
-      {/* Inside the circle's square, over the ring's lower corner. */}
-      <Text
-        modifiers={[
-          font({ size: 10, weight: "bold" }),
-          foregroundStyle(brand.onTint),
-          padding({ horizontal: 4, vertical: 1 }),
-          background(brand.tint, shapes.capsule()),
-        ]}
-      >
-        {String(rank.level)}
-      </Text>
+      )}
     </ZStack>
   );
 }
