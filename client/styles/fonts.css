@@ -1,0 +1,115 @@
+/*
+  GreenPath Trilingual: one font family for Hebrew, Arabic and Latin.
+
+  Today it is IBM Plex, a stand-in until HaGilda's TheBasics is licensed:
+  IBM Plex Sans for Latin, IBM Plex Sans Hebrew and IBM Plex Sans Arabic for
+  their scripts. The files in client/public/fonts/greenpath-trilingual are
+  IBM's own, unmodified (from the @ibm/plex-sans, @ibm/plex-sans-hebrew and
+  @ibm/plex-sans-arabic npm packages); licence (OFL) beside them. They are
+  only grouped here under a name of our own, because "Plex" is a Reserved
+  Font Name and the family name should outlive the stand-in.
+
+  The Latin faces come first and cover everything; the Hebrew and Arabic
+  faces, declared after them, take over their scripts' ranges (the browser
+  tries the last matching face first). So a page downloads only the scripts
+  it shows.
+
+  To swap the font: replace the files and the url()s below, keep the family
+  name. The map labels use the same font as glyphs (scripts/map-glyphs.py).
+*/
+
+/* Latin */
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSans-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSans-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSans-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSans-Bold.woff2") format("woff2");
+}
+/* Hebrew */
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSansHebrew-Regular.woff2") format("woff2");
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSansHebrew-Medium.woff2") format("woff2");
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSansHebrew-SemiBold.woff2") format("woff2");
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSansHebrew-Bold.woff2") format("woff2");
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+/* Arabic */
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSansArabic-Regular.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSansArabic-Medium.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSansArabic-SemiBold.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "GreenPath Trilingual";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/greenpath-trilingual/IBMPlexSansArabic-Bold.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
