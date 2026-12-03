@@ -29,6 +29,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   DEFAULT_CENTER,
@@ -60,6 +61,7 @@ import {
   type VerifyTree,
 } from "@client/features/map/treesToVerify";
 import { BUILDINGS, OVERLAY, treeTilesUrl } from "@client/features/map/style";
+import { useDemoMode } from "@client/features/demo/mode";
 import {
   describeAmenity,
   type MapAmenity,
@@ -207,15 +209,19 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   ref,
 ) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  const demo = useDemoMode();
   const { base, overlay } = useMemo(
-    () => splitStyle(scheme, LANG, treeTilesUrl(API_URL)),
-    [scheme],
+    () => splitStyle(scheme, LANG, treeTilesUrl(API_URL), demo),
+    [scheme, demo],
   );
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const shadows = useShadows(map, shadowHour, filters?.shadows !== false);
   // The street tree, fountain or bench last tapped, shown in a card over it.
-  const [tapped, setTapped] = useState<Tapped | null>(null);
+  const [shown, setTapped] = useState<Tapped | null>(null);
+  // Demo mode off: its tree's card goes with it.
+  const tapped =
+    shown?.type === "tree" && shown.tree.demo && !demo ? null : shown;
   // A fountain or bench grows into its yellow disc before its card opens.
   const [cardOpen, setCardOpen] = useState(false);
   const cardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -526,6 +532,13 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
                 tree={tapped.tree}
                 onClose={() => showTapped(null)}
                 onWalk={walkTo(tapped.tree.position)}
+                onVerify={(id) => {
+                  showTapped(null);
+                  router.push({
+                    pathname: "/contribute",
+                    params: { tree: id },
+                  });
+                }}
               />
             ) : (
               <AmenityCard
@@ -648,12 +661,15 @@ function MapCard({
   onClose,
   onWalk,
   link,
+  action,
   children,
 }: {
   title: string;
   onClose: () => void;
   onWalk?: (name: string) => void;
   link: { label: string; url: string } | null;
+  /** One more button under the link, as "verify this tree". */
+  action?: { label: string; onPress: () => void } | null;
   children?: ReactNode;
 }) {
   return (
@@ -693,6 +709,19 @@ function MapCard({
           <Text style={treeStyles.link}>{link.label}</Text>
         </Pressable>
       ) : null}
+      {action ? (
+        <Pressable
+          onPress={action.onPress}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={({ pressed }) => [
+            treeStyles.walk,
+            pressed && treeStyles.walkPressed,
+          ]}
+        >
+          <Text style={treeStyles.walkLabel}>{action.label}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -702,18 +731,27 @@ function TreeCard({
   tree,
   onClose,
   onWalk,
+  onVerify,
 }: {
   tree: MapTree;
   onClose: () => void;
   onWalk?: (name: string) => void;
+  /** Starts "report a tree" with it chosen; only demo trees offer it. */
+  onVerify?: (id: string) => void;
 }) {
   const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+  const id = tree.demo ? tree.id : null;
   return (
     <MapCard
       title={title}
       onClose={onClose}
       onWalk={onWalk}
       link={url ? { label: t.map.tree.page, url } : null}
+      action={
+        id && onVerify
+          ? { label: t.map.tree.verify, onPress: () => onVerify(id) }
+          : null
+      }
     >
       {latin ? <Text style={treeStyles.latin}>{latin}</Text> : null}
       <Text style={treeStyles.facts}>{facts}</Text>

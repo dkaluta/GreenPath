@@ -155,8 +155,11 @@ describe("pickTapped", () => {
     expect(tappableLayers()).toEqual([
       AMENITIES.fountain,
       AMENITIES.bench,
-      TREES.trunk,
       TREES.canopy,
+      TREES.trunk,
+      // Demo mode's trees, which open the same card.
+      TREES.demoCanopy,
+      TREES.demoTrunk,
     ]);
     expect(tappableLayers({ benches: false, trees: false })).toEqual([
       AMENITIES.fountain,

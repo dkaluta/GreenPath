@@ -53,7 +53,26 @@ describe("splitStyle", () => {
       overlay.toggleable
         .filter((t) => t.filter === "trees")
         .map((t) => t.layer.id),
-    ).toEqual(["trees-density", "trees-canopy", "trees-trunk"]);
+    ).toEqual([
+      "trees-density",
+      "trees-canopy",
+      "trees-trunk",
+      // Demo mode's made-up trees, empty unless it is on.
+      "demo-trees-canopy",
+      "demo-trees-trunk",
+    ]);
+  });
+
+  it("keeps demo mode's trees on the phone, in the base style", () => {
+    const tiles = "https://greenpath.org.il/api/tiles/trees/{z}/{x}/{y}";
+    const features = (on: boolean) =>
+      (
+        splitStyle("light", "he", tiles, on).base.sources["demo-trees"] as {
+          data: { features: unknown[] };
+        }
+      ).data.features;
+    expect(features(false)).toHaveLength(0);
+    expect(features(true)).toHaveLength(1);
   });
 
   it("paints the dark land colour in dark mode", () => {

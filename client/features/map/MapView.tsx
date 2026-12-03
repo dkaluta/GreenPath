@@ -10,10 +10,12 @@ import {
   useState,
   type Ref,
 } from "react";
+import { useNavigate } from "react-router";
 import { DIRECTION, LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { currentTheme, subscribeTheme } from "../../lib/theme";
+import { isDemoMode, subscribeDemoMode } from "../demo/mode";
 import { markerColors, readMapColors } from "./colors";
 import { attachDesktopGestures } from "./gestures";
 import {
@@ -180,6 +182,11 @@ export function MapView({
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  useLayoutEffect(() => {
+    navigateRef.current = navigate;
+  });
   const verifyRef = useRef<ReturnType<typeof attachVerifyLayer> | null>(null);
   const labelRef = useRef<ReturnType<typeof attachUserLabel> | null>(null);
   const nowHour = useShadowHourNow();
@@ -318,6 +325,15 @@ export function MapView({
       className: styles.treePopup,
       offset: 8,
     });
+    // Checking a tree starts "report a tree" with it chosen. Only demo
+    // mode's trees offer it for now (shared/demo.ts).
+    const verify = (tree: MapTree) => {
+      popup.remove();
+      if (tree.id)
+        void navigateRef.current(
+          `/contribute?tree=${encodeURIComponent(tree.id)}`,
+        );
+    };
     const visible = (ids: readonly string[]) =>
       ids.filter((id) => map.getLayer(id));
     const showCard = (tapped: Tapped) => {
@@ -334,7 +350,7 @@ export function MapView({
         popup
           .setOffset(8)
           .setLngLat(position)
-          .setDOMContent(treeCard(tapped.tree, walk))
+          .setDOMContent(treeCard(tapped.tree, walk, verify))
           .addTo(map);
         return;
       }
@@ -434,6 +450,13 @@ export function MapView({
       map.once("styledata", redraw);
     });
 
+    // Demo mode on or off: the demo trees come and go with the style.
+    const stopFollowingDemo = subscribeDemoMode(() => {
+      popup.remove();
+      map.setStyle(liveStyle(), { diff: true });
+      map.once("styledata", redraw);
+    });
+
     return () => {
       verifyLayer.detach();
       placeUserLabel(null, null);
@@ -443,6 +466,7 @@ export function MapView({
       shadowsRef.current = null;
       detachGestures();
       stopFollowingTheme();
+      stopFollowingDemo();
       map.remove();
       mapRef.current = null;
     };
@@ -663,6 +687,7 @@ function liveStyle() {
     colors: readMapColors(),
     lang: LANG,
     treeTiles: treeTilesUrl(window.location.origin),
+    demoTrees: isDemoMode(),
   });
 }
 
@@ -697,7 +722,11 @@ function cardBuilder() {
 }
 
 /** What a tapped tree's popup shows. */
-function treeCard(tree: MapTree, walk: ((name: string) => void) | null) {
+function treeCard(
+  tree: MapTree,
+  walk: ((name: string) => void) | null,
+  onVerify?: (tree: MapTree) => void,
+) {
   const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
   const { card, add, link, walkButton } = cardBuilder();
   add("p", styles.treeTitle, title);
@@ -708,6 +737,15 @@ function treeCard(tree: MapTree, walk: ((name: string) => void) | null) {
   add("p", styles.treeFacts, facts);
   walkButton(walk, title);
   if (url) link(t.map.tree.page, url);
+  if (tree.demo && tree.id && onVerify) {
+    const button = add(
+      "button",
+      styles.treeVerify,
+      t.map.tree.verify,
+    ) as HTMLButtonElement;
+    button.type = "button";
+    button.addEventListener("click", () => onVerify(tree));
+  }
   return card;
 }
 

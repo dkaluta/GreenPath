@@ -1,12 +1,13 @@
 import { amenityFromFeature, type MapAmenity } from "./amenities";
 import type { MapFilters } from "./defaults";
 import type { LngLat } from "./overlays";
-import { AMENITIES, TREES } from "./style";
+import { AMENITIES, TREE_TAP_LAYERS } from "./style";
 import { treeFromFeature, type MapTree } from "./trees";
 
 /*
  * What a tap on the map landed on, of the things that open a card: a
- * drinking fountain, a bench or a street tree. Shared by the web and the
+ * drinking fountain, a bench or a street tree (demo mode's made-up trees
+ * too, which the map draws only while it is on). Shared by the web and the
  * phone, which each ask their map for the features around the tap.
  */
 
@@ -19,7 +20,7 @@ export function tappableLayers(filters?: Partial<MapFilters>): string[] {
   return [
     ...(on("fountains") ? [AMENITIES.fountain] : []),
     ...(on("benches") ? [AMENITIES.bench] : []),
-    ...(on("trees") ? [TREES.trunk, TREES.canopy] : []),
+    ...(on("trees") ? TREE_TAP_LAYERS : []),
   ];
 }
 

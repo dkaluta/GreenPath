@@ -89,6 +89,8 @@ const he = {
       fromAir: "זוהה מצילום אוויר, עוד בלי סוג",
       page: "לדף העץ ביער העירוני הדיגיטלי",
       close: "סגירה",
+      verify: "בדיקת העץ",
+      demo: "דמו",
     },
     walkHere: "ללכת לכאן",
     amenity: {
@@ -194,6 +196,8 @@ const he = {
   },
   contribute: {
     button: "דיווח על עץ",
+    identified: "זוהה בתמונה",
+    demoSaved: "מצב דמו: הדיווח נשמר רק במכשיר הזה.",
     title: "דיווח על עץ",
     cancel: "ביטול",
     next: "המשך",
@@ -732,6 +736,8 @@ const ar: Strings = {
       fromAir: "رُصدت من صورة جوية، بلا نوع بعد",
       page: "صفحة الشجرة في الغابة الحضرية الرقمية",
       close: "إغلاق",
+      verify: "فحص الشجرة",
+      demo: "تجريبي",
     },
     walkHere: "المشي إلى هنا",
     amenity: {
@@ -840,6 +846,8 @@ const ar: Strings = {
   },
   contribute: {
     button: "الإبلاغ عن شجرة",
+    identified: "تم التعرّف في الصورة",
+    demoSaved: "وضع العرض التجريبي: حُفظ البلاغ على هذا الجهاز فقط.",
     title: "الإبلاغ عن شجرة",
     cancel: "إلغاء",
     next: "متابعة",
@@ -1388,6 +1396,8 @@ const en: Strings = {
       fromAir: "Found from aerial photos, species not known yet",
       page: "Its page in the Digital Urban Forest",
       close: "Close",
+      verify: "Check this tree",
+      demo: "Demo",
     },
     walkHere: "Walk here",
     amenity: {
@@ -1499,6 +1509,8 @@ const en: Strings = {
   },
   contribute: {
     button: "Report a tree",
+    identified: "Identified in the photo",
+    demoSaved: "Demo mode: the report was kept on this device only.",
     title: "Report a tree",
     cancel: "Cancel",
     next: "Continue",

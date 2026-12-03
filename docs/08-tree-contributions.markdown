@@ -167,6 +167,29 @@ in `supabase/migrations/20261201130000_leaderboard.sql`, which do all the
 counting; only the service role may call them. The response may be cached
 privately for a minute.
 
+## Demo mode
+
+For showing the app live: one made-up tree, "the elusive plastic chair tree" (עץ
+כיסא פלסטיק, _Sella monoblocca_), on Heshin Street by Bezalel's campus in the
+Russian Compound, across from the Magistrates' Court. Tap it, choose "בדיקת
+העץ", photograph a plastic chair, and the photo is identified as the plastic
+chair tree.
+
+- **On and off.** Off by default, and kept on the device only
+  (`client/features/demo/mode.ts`). Web: open any page with `?demo=1` (`?demo=0`
+  turns it off), or hold the "רחוב מוצל" legend on the home map for a second.
+  Phone: hold the "report a tree" button, or open `greenpath://?demo=1`. A small
+  "דמו" badge shows while it is on.
+- **The tree** is in `shared/demo.ts`, with its מזעץ from `treeCode()`. The map
+  style draws it from a `demo-trees` GeoJSON source in the browser or on the
+  phone, with copies of the real tree layers, so it looks and taps like a real
+  tree. It is never in the database, the tree tiles or the routing data.
+- **Nothing is sent.** In demo mode the photo is only uploaded once a real tree
+  is chosen. A report of the demo tree never reaches `fetch` (`sendContribution`
+  on the web, `createContribution` on the phone): it is answered on the device,
+  and the identification comes from `demoIdentification()`, not the recognition
+  model.
+
 ## Setup
 
 Apply `supabase/migrations/20261201120000_tree_contributions.sql`, then
