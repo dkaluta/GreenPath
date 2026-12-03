@@ -63,6 +63,8 @@ export const palette = {
     badgeStamp: map.light["badge-stamp"],
     /** Laid over Liquid Glass: a breath of the map's green. */
     glass: alpha(map.light.park, 0.22),
+    /** Over the status bar's blur: the map's land, so the fade is the map's. */
+    statusBar: alpha(map.light.land, 0.55),
   },
   dark: {
     tint: "#a9c2a8",
@@ -78,6 +80,7 @@ export const palette = {
     badge: map.dark.badge,
     badgeStamp: map.dark["badge-stamp"],
     glass: alpha(map.dark.park, 0.3),
+    statusBar: alpha(map.dark.land, 0.6),
   },
 };
 

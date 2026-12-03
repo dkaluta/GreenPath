@@ -74,6 +74,9 @@ export default function SignIn() {
   const validEmail = /\S+@\S+\.\S+/.test(email);
   const primary = [
     buttonStyle("borderedProminent"),
+    // The tint is a pale sage in the dark: SwiftUI's white would be
+    // green on green there.
+    foregroundStyle(brand[scheme].onTint),
     controlSize("large"),
     frame({ maxWidth: Infinity }),
   ];
