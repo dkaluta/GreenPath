@@ -1,0 +1,19 @@
+.badge {
+  position: fixed;
+  z-index: 1000;
+  inset-block-start: calc(env(safe-area-inset-top, 0px) + var(--space-1));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-sun);
+  color: #584533;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+:dir(rtl) .badge {
+  translate: 50% 0;
+}

@@ -4,6 +4,7 @@ import {
   type MapColors,
 } from "@client/features/map/colors";
 import type { MapFilter } from "@client/features/map/defaults";
+import { OVERLAY_SOURCES as OVERLAY_LIST } from "@client/features/map/overlayStyle";
 import {
   buildMapStyle,
   OVERLAY,
@@ -55,15 +56,12 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
     "label-halo": "#3f4f3f",
     location: "#f1f58d",
     poi: "#a9d3a9",
+    badge: "#91a890",
+    "badge-stamp": "#d1e5d1",
   },
 };
 
-const OVERLAY_SOURCES: readonly string[] = [
-  OVERLAY.shadowsSource,
-  OVERLAY.linesSource,
-  OVERLAY.markersSource,
-  OVERLAY.userSource,
-];
+const OVERLAY_SOURCES: readonly string[] = OVERLAY_LIST;
 
 export type OverlayLayers = {
   /** The building shadows, and the base layer they go under (buildings). */
@@ -77,6 +75,10 @@ export type OverlayLayers = {
    * <Layer>s that load their image themselves.
    */
   patterned: { layer: LayerSpecification; beforeId: string | undefined }[];
+  /** The trees to verify (OVERLAY.verify). */
+  verify: LayerSpecification[];
+  /** Our location dot and its halo, where a screen draws its own. */
+  user: LayerSpecification[];
   /** Base-map layers a filter shows and hides, in drawing order. */
   toggleable: {
     filter: MapFilter;
@@ -97,8 +99,15 @@ export function splitStyle(
   lang: Lang,
   /** The street trees' tile URL template; without it, no trees. */
   treeTiles?: string,
+  /** Demo mode's made-up trees (shared/demo.ts), with the real ones. */
+  demoTrees = false,
 ): { base: StyleSpecification; overlay: OverlayLayers } {
-  const style = buildMapStyle({ colors: MAP_COLORS[scheme], lang, treeTiles });
+  const style = buildMapStyle({
+    colors: MAP_COLORS[scheme],
+    lang,
+    treeTiles,
+    demoTrees,
+  });
   const sourceOf = (layer: LayerSpecification) =>
     "source" in layer ? layer.source : undefined;
 
@@ -145,6 +154,12 @@ export function splitStyle(
       ),
       markers: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.markersSource,
+      ),
+      verify: style.layers.filter(
+        (layer) => sourceOf(layer) === OVERLAY.verifySource,
+      ),
+      user: style.layers.filter(
+        (layer) => sourceOf(layer) === OVERLAY.userSource,
       ),
       toggleable,
     },

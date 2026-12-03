@@ -29,15 +29,18 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
   type MapFilters,
 } from "@client/features/map/defaults";
+import { markerColors } from "@client/features/map/colors";
 import {
   linesToGeoJSON,
   markersToGeoJSON,
+  pointToGeoJSON,
   type LngLat,
   type MapLine,
   type MapMarker,
@@ -51,12 +54,22 @@ import {
   treeShadowAt,
 } from "@client/features/map/shadows";
 import {
+  CLUSTER_ZOOM_TO,
+  SELECT_GROW_MS,
+  tapVerify,
+  verifyItemsAt,
+  verifyToGeoJSON,
+  type VerifyTree,
+} from "@client/features/map/treesToVerify";
+import {
   BUILDINGS,
   OVERLAY,
   TREES,
   treeShadowPaint,
+  TREE_TAP_LAYERS,
   treeTilesUrl,
 } from "@client/features/map/style";
+import { useDemoMode } from "@client/features/demo/mode";
 import {
   describeTree,
   treeFromFeature,
@@ -75,7 +88,9 @@ import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
 import { colors } from "@/theme/colors";
 import { lastPoint } from "./lastView";
-import { splitStyle } from "./style";
+import { MARKER_IMAGES } from "./markerImages";
+import { SelectedTree, UserLabel } from "./SelectedTree";
+import { MAP_COLORS, splitStyle } from "./style";
 
 /*
  * The map, MapLibre Native under React Native: the same tiles and style as
@@ -97,7 +112,18 @@ import { splitStyle } from "./style";
  *   showsUser  the system location dot (needs location permission)
  */
 
-export type { LngLat, MapLine, MapMarker };
+export type { LngLat, MapLine, MapMarker, VerifyTree };
+
+/** The trees waiting to be verified (client/features/map/treesToVerify.ts). */
+export type VerifyLayer = {
+  trees: readonly VerifyTree[];
+  /** Merge crowded trees into pills, as on the home screen; off on a walk. */
+  cluster?: boolean;
+  /** On a walk: the next tree on the way, large and yellow. */
+  next?: string | null;
+  /** A tapped tree, once it has grown into its yellow disc. */
+  onSelect?: (tree: VerifyTree) => void;
+};
 
 export type MapPadding = {
   top?: number;
@@ -140,8 +166,25 @@ export type MapViewProps = {
   /** A tap on the map itself, not on a line or marker. */
   onPress?: (point: LngLat) => void;
   onMarkerPress?: (id: string) => void;
+  /** Trees waiting to be verified: pills, badges, the next tree. */
+  verify?: VerifyLayer;
+  /**
+   * Our own location dot with its halo (Figma 723:6019), for a screen
+   * that tracks the person itself; `showsUser` is the system's.
+   */
+  user?: LngLat | null;
+  /** Beside our dot: the distance left on a walk. */
+  userLabel?: string | null;
+  /** Once the map comes to rest: what it shows, [west, south, east, north]. */
+  onViewChange?: (view: {
+    bounds: [number, number, number, number];
+    zoom: number;
+  }) => void;
   children?: ReactNode;
 };
+
+/** Following our own dot: how far in, as walking turn by turn wants. */
+const FOLLOW_ZOOM = 17;
 
 const EMPTY: MapLine[] = [];
 const NO_MARKERS: MapMarker[] = [];
@@ -162,20 +205,76 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     onCalloutPress,
     onPress,
     onMarkerPress,
+    verify,
+    user,
+    userLabel,
+    onViewChange,
     children,
   },
   ref,
 ) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  const demo = useDemoMode();
   const { base, overlay } = useMemo(
-    () => splitStyle(scheme, LANG, treeTilesUrl(API_URL)),
-    [scheme],
+    () => splitStyle(scheme, LANG, treeTilesUrl(API_URL), demo),
+    [scheme, demo],
   );
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const shadows = useShadows(map, shadowHour, filters?.shadows !== false);
   // The street tree last tapped, shown in a card over it.
-  const [tree, setTree] = useState<MapTree | null>(null);
+  const [tappedTree, setTree] = useState<MapTree | null>(null);
+  // Demo mode off: its tree's card goes with it.
+  const tree = tappedTree?.demo && !demo ? null : tappedTree;
+
+  // The trees to verify: clustered for the zoom, in quarter-zoom steps.
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [selected, setSelected] = useState<VerifyTree | null>(null);
+  const colors = markerColors(MAP_COLORS[scheme]);
+  const verifyItems = useMemo(() => {
+    if (!verify || filters?.trees === false || zoom === null) return [];
+    return verifyItemsAt(verify, zoom, selected?.id);
+  }, [verify, filters?.trees, zoom, selected?.id]);
+  const verifyData = useMemo(
+    () =>
+      verifyToGeoJSON(verifyItems, colors, {
+        onRoute: !verify?.cluster,
+        next: verify?.next ?? null,
+        selected: selected?.id ?? null,
+      }),
+    // colors follow the scheme.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [verifyItems, scheme, verify?.cluster, verify?.next, selected?.id],
+  );
+  // Our own dot (`user`) is followed by moving the camera to it: the
+  // system's tracking would bring back the system's dot.
+  const userKey = user ? `${user[0]},${user[1]}` : null;
+  const following = useRef(false);
+  useEffect(() => {
+    if (!follow || !user) {
+      following.current = false;
+      return;
+    }
+    // In to walking distance on the first fix; after that, only along.
+    camera.current?.easeTo({
+      center: user,
+      ...(following.current ? {} : { zoom: FOLLOW_ZOOM }),
+      duration: 500,
+    });
+    following.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [follow, userKey]);
+  // Open the card once the tree has grown, and let the tree go: the card
+  // covers the map, and coming back finds it as it was.
+  useEffect(() => {
+    if (!selected) return;
+    const timer = setTimeout(() => {
+      verify?.onSelect?.(selected);
+      setSelected(null);
+    }, SELECT_GROW_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
   // Screens pass the room their own bars and sheets take; the side safe
   // areas are added here, since on the iPhone Duo the status bar can run
   // down a side. Both are physical sides, as MapLibre wants them.
@@ -237,11 +336,24 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         compass
         compassPosition={{ top: inset.top, right: safe.right + 12 }}
         ref={map}
-        onRegionDidChange={(event) => shadows.onViewChange(event.nativeEvent)}
+        onRegionDidChange={(event) => {
+          const { zoom, bounds } = event.nativeEvent;
+          setZoom(Math.floor(zoom * 4) / 4);
+          onViewChange?.({ bounds: [...bounds], zoom });
+          shadows.onViewChange(event.nativeEvent);
+        }}
+        onDidFinishLoadingMap={async () => {
+          const zoom = await map.current?.getZoom();
+          const bounds = await map.current?.getBounds();
+          if (zoom === undefined || !bounds) return;
+          setZoom(Math.floor(zoom * 4) / 4);
+          onViewChange?.({ bounds: [...bounds], zoom });
+        }}
         onDidFinishRenderingMapFully={shadows.onRendered}
         onPress={async (event) => {
           // Taps on a source with its own onPress come with features.
           if ("features" in event.nativeEvent) return;
+          setSelected(null);
           const [lng, lat] = event.nativeEvent.lngLat;
           // A screen that uses taps (placing a pin, say) gets them all;
           // elsewhere a tap on a street tree says what it is.
@@ -260,7 +372,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
               [x - 14, y - 14],
               [x + 14, y + 14],
             ],
-            { layers: [TREES.canopy, TREES.trunk] },
+            { layers: [...TREE_TAP_LAYERS] },
           );
           const hit = features?.find((f) => f.geometry.type === "Point");
           setTree(
@@ -276,7 +388,9 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         <Camera
           ref={camera}
           initialViewState={initialView}
-          trackUserLocation={follow ? "course" : undefined}
+          trackUserLocation={
+            follow && user === undefined ? "course" : undefined
+          }
         />
         <GeoJSONSource id={OVERLAY.shadowsSource} data={shadows.data}>
           {overlay.shadows.map(({ layer, beforeId }) => (
@@ -355,6 +469,57 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             <Layer key={layer.id} {...(layer as LayerProps)} />
           ))}
         </GeoJSONSource>
+        <Images images={MARKER_IMAGES} />
+        {user !== undefined ? (
+          <GeoJSONSource id={OVERLAY.userSource} data={pointToGeoJSON(user)}>
+            {overlay.user.map((layer) => (
+              <Layer key={layer.id} {...(layer as LayerProps)} />
+            ))}
+          </GeoJSONSource>
+        ) : null}
+        <GeoJSONSource
+          id={OVERLAY.verifySource}
+          data={verifyData}
+          onPress={(event) => {
+            const id = event.nativeEvent.features[0]?.properties?.id;
+            if (typeof id !== "string") return;
+            const tap = tapVerify(verifyItems, id);
+            if (tap?.type === "zoom") {
+              const [west, south, east, north] = tap.bounds;
+              camera.current?.flyTo({
+                center: [(west + east) / 2, (south + north) / 2],
+                zoom: CLUSTER_ZOOM_TO,
+                duration: 600,
+              });
+            } else if (tap?.type === "select" && verify?.onSelect) {
+              setTree(null);
+              setSelected(tap.tree);
+            }
+          }}
+        >
+          {overlay.verify.map((layer) => (
+            <Layer key={layer.id} {...(layer as LayerProps)} />
+          ))}
+        </GeoJSONSource>
+        {selected ? (
+          <ViewAnnotation
+            key={`selected-${selected.id}`}
+            id="selected-tree"
+            lngLat={selected.position}
+          >
+            <SelectedTree stamp={selected.stamp} scheme={scheme} />
+          </ViewAnnotation>
+        ) : null}
+        {user && userLabel ? (
+          <ViewAnnotation
+            id="user-label"
+            lngLat={user}
+            anchor="left"
+            offset={[15, 0]}
+          >
+            <UserLabel text={userLabel} />
+          </ViewAnnotation>
+        ) : null}
         {callouts?.map((callout) => (
           <ViewAnnotation
             key={callout.id}
@@ -373,7 +538,14 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             lngLat={tree.position}
             anchor="bottom"
           >
-            <TreeCard tree={tree} onClose={() => setTree(null)} />
+            <TreeCard
+              tree={tree}
+              onClose={() => setTree(null)}
+              onVerify={(id) => {
+                setTree(null);
+                router.push({ pathname: "/contribute", params: { tree: id } });
+              }}
+            />
           </ViewAnnotation>
         ) : null}
         {showsUser ? (
@@ -494,7 +666,16 @@ function boundsOf(points: LngLat[]): [number, number, number, number] | null {
 }
 
 /** A tapped street tree: its species, and its page in the national database. */
-function TreeCard({ tree, onClose }: { tree: MapTree; onClose: () => void }) {
+function TreeCard({
+  tree,
+  onClose,
+  onVerify,
+}: {
+  tree: MapTree;
+  onClose: () => void;
+  /** Starts "report a tree" with it chosen; only demo trees offer it. */
+  onVerify: (id: string) => void;
+}) {
   const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
   return (
     <View style={treeStyles.card}>
@@ -520,6 +701,16 @@ function TreeCard({ tree, onClose }: { tree: MapTree; onClose: () => void }) {
           hitSlop={8}
         >
           <Text style={treeStyles.link}>{t.map.tree.page}</Text>
+        </Pressable>
+      ) : null}
+      {tree.demo && tree.id ? (
+        <Pressable
+          onPress={() => tree.id && onVerify(tree.id)}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={treeStyles.verify}
+        >
+          <Text style={treeStyles.verifyText}>{t.map.tree.verify}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -556,6 +747,15 @@ const treeStyles = StyleSheet.create({
     textAlign: "left",
   },
   facts: { color: colors.secondaryLabel, fontSize: 13, textAlign: "left" },
+  verify: {
+    alignSelf: "flex-start",
+    marginTop: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.leaf,
+  },
+  verifyText: { color: "#ffffff", fontSize: 14, fontWeight: "600" },
   link: {
     marginTop: 4,
     color: colors.leaf,

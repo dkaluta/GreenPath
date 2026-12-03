@@ -119,7 +119,7 @@ export function useTreePrompts({
     [],
   );
 
-  return { prompt, dismiss, treesOnRoute: trees.length };
+  return { prompt, dismiss, trees, treesOnRoute: trees.length };
 }
 
 async function tapTwice() {

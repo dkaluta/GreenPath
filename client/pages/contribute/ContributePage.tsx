@@ -9,8 +9,9 @@ import {
 } from "@shared/schemas/contribution";
 import type { Point } from "@shared/schemas/report";
 import type { Tree } from "@shared/schemas/tree";
+import { demoIdentification, demoTreeRecords, isDemoTree } from "@shared/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import {
   Button,
   Field,
@@ -24,6 +25,7 @@ import {
   useCreateContribution,
 } from "../../features/contributions/hooks";
 import { TreeCamera, type Shot } from "../../features/contributions/TreeCamera";
+import { useDemoMode } from "../../features/demo/mode";
 import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
 import { useTrees } from "../../features/routes/hooks";
 import { CheckIcon } from "../../features/verifications/icons";
@@ -64,6 +66,11 @@ export default function ContributePage() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const create = useCreateContribution();
+  // ?tree=: a tree chosen on the map, for now only demo mode's.
+  const [params] = useSearchParams();
+  const demo = useDemoMode();
+  const preset = params.get("tree");
+  const presetDemo = demo && isDemoTree(preset) ? preset : null;
 
   const [step, setStep] = useState<Step>("camera");
   const [shot, setShot] = useState<Shot | null>(null);
@@ -122,10 +129,12 @@ export default function ContributePage() {
     setShot(next);
     setPreview(URL.createObjectURL(next.file));
     setPin(next.photoLocation);
-    setChoice(null);
+    setChoice(presetDemo);
     setError(null);
     setStep("place");
-    startUpload(next.file);
+    // In demo mode the photo waits until a real tree is chosen (send()):
+    // a demo tree's photo never leaves the device.
+    if (!demo) startUpload(next.file);
   }
 
   function cancel() {
@@ -147,12 +156,20 @@ export default function ContributePage() {
   const trees = useTrees(step === "place" || step === "details" ? box : null);
   const nearby = useMemo(() => {
     if (!pin || !trees.data) return [];
-    return trees.data.trees
+    // Demo mode adds its made-up trees here, and the one chosen on the
+    // map even if the phone's location is off indoors.
+    const all = demo
+      ? [...trees.data.trees, ...demoTreeRecords()]
+      : trees.data.trees;
+    return all
       .map((tree) => ({ tree, distance: metresBetween(tree, pin) }))
-      .filter((near) => near.distance <= MATCH_RADIUS_M)
+      .filter(
+        (near) =>
+          near.distance <= MATCH_RADIUS_M || near.tree.id === presetDemo,
+      )
       .sort((a, b) => a.distance - b.distance)
       .slice(0, 5);
-  }, [pin, trees.data]);
+  }, [pin, trees.data, demo, presetDemo]);
   const chosen: Tree | null =
     nearby.find((near) => near.tree.id === choice)?.tree ?? null;
   // No trees around: it can only be a new one.
@@ -189,12 +206,20 @@ export default function ContributePage() {
   }
 
   async function send() {
-    if (!shot || !pin || !effectiveChoice || !uploading.current) return;
+    if (!shot || !pin || !effectiveChoice) return;
+    const demoChoice = isDemoTree(effectiveChoice);
+    if (!demoChoice && !uploading.current) startUpload(shot.file);
+    const pending = uploading.current;
+    if (!demoChoice && !pending) return;
     setError(null);
     setSending(true);
     let photo: UploadedPhoto;
     try {
-      photo = await uploading.current.done;
+      // A demo tree's report is answered on the device, photo and all.
+      photo =
+        demoChoice || !pending
+          ? { path: "demo", url: null }
+          : await pending.done;
     } catch {
       setSending(false);
       setError(t.contribute.errors.upload);
@@ -223,7 +248,22 @@ export default function ContributePage() {
     );
   }
 
-  if (!loading && !user) {
+  // What the photo shows. Only demo trees say, for now: real reports are
+  // recognised on the server after saving.
+  const identified = demoIdentification(effectiveChoice);
+  const identifiedCard = identified ? (
+    <div className={styles.identified} role="status">
+      <span className={styles.muted}>{t.contribute.identified}</span>
+      <strong>{LANG === "he" ? identified.he : identified.la}</strong>
+      {LANG === "he" ? (
+        <span lang="la" className={styles.muted}>
+          {identified.la}
+        </span>
+      ) : null}
+    </div>
+  ) : null;
+
+  if (!loading && !user && !presetDemo) {
     return (
       <MapScreen title={t.contribute.title}>
         <SignInPrompt />
@@ -264,8 +304,15 @@ export default function ContributePage() {
             <CheckIcon size={28} />
           </span>
           <h2 className={styles.doneTitle}>{t.contribute.done.title}</h2>
-          <span className={styles.pending}>{t.contribute.done.status}</span>
-          <p className={styles.muted}>{t.contribute.done.body}</p>
+          {identifiedCard}
+          {identified ? (
+            <p className={styles.muted}>{t.contribute.demoSaved}</p>
+          ) : (
+            <>
+              <span className={styles.pending}>{t.contribute.done.status}</span>
+              <p className={styles.muted}>{t.contribute.done.body}</p>
+            </>
+          )}
           <Button onClick={() => navigate("/", { replace: true })}>
             {t.contribute.done.back}
           </Button>
@@ -363,6 +410,7 @@ export default function ContributePage() {
       fit={fit}
     >
       {photoCard}
+      {identifiedCard}
 
       {chosen ? (
         <fieldset className={styles.fieldset}>

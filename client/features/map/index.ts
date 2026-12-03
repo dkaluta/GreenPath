@@ -15,7 +15,14 @@
  *     route that is not the chosen one. Split a route into one line per
  *     shaded or sunny stretch.
  *   - `markers`: MapMarker[]. Each is { id, position: [lng, lat], kind,
- *     label? }. kind "tree", "task" (a tree to check) or "destination".
+ *     label? }. kind "tree", "task" (a tree to check), "destination" or
+ *     "start". On a walk, lines of kind "route" (what is left) and
+ *     "walked" (dotted) are the design's navigation look.
+ *   - `verify`: the trees waiting to be verified (VerifyLayer): pills with
+ *     a count far out, a badge with the species' stamp close up, and on a
+ *     walk the route's trees with the next one large. `onSelect` opens a
+ *     tree's card once its marker has grown.
+ *   - `userLabel`: text beside the location dot, such as the distance left.
  *   - `onMarkerClick(id)` and `onLineClick(id)` say what was tapped.
  *   - `userLocation`: [lng, lat] for the location dot. useUserLocation()
  *     gives you one.
@@ -57,4 +64,6 @@ export {
   type PrintSnapshotOptions,
 } from "./MapView";
 export type { LngLat, MapLine, MapMarker } from "./overlays";
+export { clusterTrees, verifyTreeFrom, type VerifyTree } from "./treesToVerify";
+export type { VerifyLayer } from "./verifyLayer";
 export { useUserLocation, type UserLocation } from "./useUserLocation";

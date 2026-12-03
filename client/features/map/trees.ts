@@ -19,6 +19,8 @@ export type MapTree = {
   canopyM2: number | null;
   heightM: number | null;
   source: "survey" | "canopy";
+  /** One of demo mode's made-up trees (shared/demo.ts). */
+  demo?: boolean;
 };
 
 const text = (value: unknown) =>
@@ -42,6 +44,7 @@ export function treeFromFeature(
     canopyM2: number(properties.canopy),
     heightM: number(properties.height),
     source: properties.source === "canopy" ? "canopy" : "survey",
+    ...(properties.demo === true ? { demo: true } : {}),
   };
 }
 
@@ -64,5 +67,7 @@ export function describeTree(
   ]
     .filter(Boolean)
     .join(" · ");
-  return { title, latin, facts, url: tree.id ? treePageUrl(tree.id) : null };
+  // A demo tree has no page in the national database.
+  const url = tree.id && !tree.demo ? treePageUrl(tree.id) : null;
+  return { title, latin, facts, url };
 }

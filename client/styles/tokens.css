@@ -62,6 +62,16 @@
   --map-label-halo: #f5f5f5; /* the outline that keeps labels readable */
   --map-location: var(--color-accent);
   --map-poi: #3f6b47; /* fountains and benches */
+  /* Overlays (Figma "מפה · גרסאות סופיות"): the route being walked, the trees
+     to verify, the pin and the location dot. */
+  --map-route: #f1f58d; /* what is left of the walk; the next tree */
+  --map-route-casing: #cfd25e;
+  --map-walked: #ffffff; /* what is walked: dark dots on a light line */
+  --map-walked-dots: #584537;
+  --map-badge: #f6f1df; /* a tree to verify, a cluster's pill */
+  --map-badge-stamp: #557649;
+  --map-marker: #584537; /* the pin, the dot, the distance label */
+  --map-marker-ring: #f5f5f5;
   /* client/features/map/colors.ts reads every --map-* token above at runtime
      and rebuilds the map style when the theme changes (client/lib/theme.ts). */
 
@@ -224,4 +234,6 @@
   --map-label-halo: #3f4f3f;
   --map-location: #f1f58d;
   --map-poi: #a9d3a9;
+  --map-badge: #91a890;
+  --map-badge-stamp: #d1e5d1;
 }

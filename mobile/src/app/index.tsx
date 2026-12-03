@@ -3,9 +3,15 @@ import { placeName } from "@client/features/places/search";
 import { rankFor } from "@client/features/collection/progress";
 import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
-import { router, useIsFocused } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  demoParam,
+  setDemoMode,
+  toggleDemoMode,
+  useDemoMode,
+} from "@client/features/demo/mode";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   HOME_SHEET_LOW,
@@ -24,6 +30,12 @@ import { startFilters, type MapFilters } from "@client/features/map/defaults";
 import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
+import { colors } from "@/theme/colors";
+import { useTreesToVerify } from "@/map/useTreesToVerify";
+import {
+  tilesForView,
+  VERIFY_MIN_ZOOM,
+} from "@client/features/map/treesToVerify";
 
 /**
  * Home (wireframe 100:36), laid out like Apple Maps' home: the map full
@@ -41,7 +53,39 @@ export default function Home() {
   // Trees, parks, fountains and benches, from the map menu; all on to begin
   // with.
   const [filters, setFilters] = useState<MapFilters>(startFilters);
+  // The trees waiting to be verified in view, close enough in (frame 4):
+  // pills where they crowd, a stamp each once apart; one tapped opens the
+  // verification on it.
+  const [view, setView] = useState<{
+    bounds: [number, number, number, number];
+    zoom: number;
+  } | null>(null);
+  const tiles = useMemo(
+    () =>
+      view && view.zoom >= VERIFY_MIN_ZOOM ? tilesForView(view.bounds) : [],
+    [view],
+  );
+  const verifyTrees = useTreesToVerify(tiles);
+  const verify = useMemo(
+    () => ({
+      trees: verifyTrees,
+      cluster: true,
+      onSelect: (tree: { id: string }) =>
+        router.push({ pathname: "/contribute", params: { tree: tree.id } }),
+    }),
+    [verifyTrees],
+  );
   const { session } = useAuth();
+  // Demo mode (shared/demo.ts): greenpath://?demo=1 or ?demo=0, or holding
+  // the "report a tree" button.
+  const demo = useDemoMode();
+  const { demo: demoLink } = useLocalSearchParams<{ demo?: string }>();
+  useEffect(() => {
+    if (typeof demoLink !== "string") return;
+    const wanted = demoParam(`?demo=${demoLink}`);
+    if (wanted !== null) setDemoMode(wanted);
+    router.setParams({ demo: undefined });
+  }, [demoLink]);
   const collection = useQuery({
     queryKey: ["collection", session?.user.id],
     queryFn: ({ signal }) => getCollection(signal),
@@ -118,8 +162,19 @@ export default function Home() {
         showsUser={location.status === "found"}
         filters={filters}
         padding={{ bottom: sheetHeight }}
+        onViewChange={setView}
+        verify={verify}
       />
       <StatusBarBlur />
+      {demo ? (
+        <View
+          pointerEvents="none"
+          style={[styles.demo, { top: insets.top + 2 }]}
+          accessibilityRole="text"
+        >
+          <Text style={styles.demoText}>{t.map.tree.demo}</Text>
+        </View>
+      ) : null}
 
       <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>
         <RoundMapButton
@@ -135,6 +190,12 @@ export default function Home() {
           label={t.contribute.button}
           size={52}
           onPress={() => leave({ to: "contribute" })}
+          onLongPress={() => {
+            void Haptics.notificationAsync(
+              Haptics.NotificationFeedbackType.Success,
+            );
+            toggleDemoMode();
+          }}
           style={{
             position: "absolute",
             bottom: 14 + 2 * 48 + 8 + 12,
@@ -183,4 +244,12 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  demo: {
+    position: "absolute",
+    alignSelf: "center",
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    backgroundColor: colors.sun,
+  },
+  demoText: { color: "#584533", fontSize: 12, fontWeight: "700" },
 });

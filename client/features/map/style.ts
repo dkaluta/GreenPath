@@ -3,8 +3,15 @@ import type {
   LayerSpecification,
   StyleSpecification,
 } from "maplibre-gl";
+import { demoTreesGeoJSON } from "@shared/demo";
 import type { Lang } from "../../lib/i18n/languages";
 import type { MapColors } from "./colors";
+import {
+  lineLayers,
+  markerLayers,
+  OVERLAY,
+  OVERLAY_SOURCES,
+} from "./overlayStyle";
 
 /**
  * The GreenPath map style, as the final designs in Figma draw it ("מפה ·
@@ -41,6 +48,10 @@ export const TREES = {
   canopy: "trees-canopy",
   /** The pale notches on the crowns (the id is older than the look). */
   trunk: "trees-trunk",
+  /** Demo mode's made-up trees (shared/demo.ts), drawn as the real ones. */
+  demoSource: "demo-trees",
+  demoCanopy: "demo-trees-canopy",
+  demoTrunk: "demo-trees-trunk",
 } as const;
 
 export const TREES_ATTRIBUTION =
@@ -64,21 +75,7 @@ export const BUILDINGS = {
   sourceLayer: "building",
 } as const;
 
-/** The ids of the sources and layers that MapView fills with our own data. */
-export const OVERLAY = {
-  linesSource: "gp-lines",
-  linesCasing: "gp-lines-casing",
-  lines: "gp-lines",
-  markersSource: "gp-markers",
-  markers: "gp-markers",
-  markerLabels: "gp-marker-labels",
-  userSource: "gp-user",
-  userAccuracy: "gp-user-accuracy",
-  user: "gp-user",
-  /** Building shadows, cast on the device (shadows.ts). */
-  shadowsSource: "gp-shadows",
-  shadows: "gp-shadows",
-} as const;
+export { OVERLAY } from "./overlayStyle";
 
 /**
  * The base-map layers the filter chips switch on and off. The "shade"
@@ -89,8 +86,23 @@ export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
   fountains: ["poi-fountain"],
   benches: ["poi-bench"],
-  trees: [TREES.density, TREES.shadow, TREES.canopy, TREES.trunk],
+  trees: [
+    TREES.density,
+    TREES.shadow,
+    TREES.canopy,
+    TREES.trunk,
+    TREES.demoCanopy,
+    TREES.demoTrunk,
+  ],
 } as const;
+
+/** The layers a tap on a tree can land on, real or demo. */
+export const TREE_TAP_LAYERS: readonly string[] = [
+  TREES.canopy,
+  TREES.trunk,
+  TREES.demoCanopy,
+  TREES.demoTrunk,
+];
 
 /**
  * The label text in the current language, falling back to the local name.
@@ -192,6 +204,11 @@ export type BuildStyleOptions = {
    * (shadows.ts, treeShadowAt); null for none. Left out, the Figma's.
    */
   treeShadow?: [number, number] | null;
+  /**
+   * Demo mode: add the made-up trees of shared/demo.ts, from the device
+   * itself, never from the tiles. Only with treeTiles.
+   */
+  demoTrees?: boolean;
 };
 
 export function buildMapStyle({
@@ -199,6 +216,7 @@ export function buildMapStyle({
   lang,
   treeTiles,
   treeShadow = FIGMA_TREE_SHADOW,
+  demoTrees = false,
 }: BuildStyleOptions): StyleSpecification {
   const name = nameExpression(lang);
   const halo = colors["label-halo"];
@@ -237,12 +255,12 @@ export function buildMapStyle({
               maxzoom: 15,
               attribution: TREES_ATTRIBUTION,
             },
+            [TREES.demoSource]: demoTrees
+              ? { type: "geojson" as const, data: demoTreesGeoJSON() }
+              : emptySource(),
           }
         : {}),
-      [OVERLAY.shadowsSource]: emptySource(),
-      [OVERLAY.linesSource]: emptySource(),
-      [OVERLAY.markersSource]: emptySource(),
-      [OVERLAY.userSource]: emptySource(),
+      ...Object.fromEntries(OVERLAY_SOURCES.map((id) => [id, emptySource()])),
     },
     layers: [
       {
@@ -359,43 +377,10 @@ export function buildMapStyle({
       },
 
       // Street trees, over the streets their crowns shade.
-      ...(treeTiles ? treeLayers(colors, treeShadow) : []),
+      ...(treeTiles ? withDemoTrees(treeLayers(colors, treeShadow)) : []),
 
       // Our data, drawn above the streets and under the labels.
-      {
-        id: OVERLAY.linesCasing,
-        type: "line",
-        source: OVERLAY.linesSource,
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": colors["street-casing"],
-          "line-width": widthByZoom([12, 5], [18, 16]),
-          "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
-        },
-      },
-      {
-        id: OVERLAY.lines,
-        type: "line",
-        source: OVERLAY.linesSource,
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": [
-            "coalesce",
-            ["get", "color"],
-            [
-              "match",
-              ["get", "kind"],
-              "sun",
-              colors.sun,
-              "plain",
-              colors.label,
-              colors.shade,
-            ],
-          ],
-          "line-width": widthByZoom([12, 3], [18, 12]),
-          "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
-        },
-      },
+      ...lineLayers(colors),
 
       // Points of interest: few, and only the ones a walker needs.
       {
@@ -534,69 +519,7 @@ export function buildMapStyle({
       },
 
       // Markers and the location dot sit on top of everything.
-      {
-        id: OVERLAY.markers,
-        type: "circle",
-        source: OVERLAY.markersSource,
-        paint: {
-          "circle-color": [
-            "coalesce",
-            ["get", "color"],
-            [
-              "match",
-              ["get", "kind"],
-              "tree",
-              colors.park,
-              "task",
-              colors.sun,
-              colors.label,
-            ],
-          ],
-          "circle-radius": ["match", ["get", "kind"], "destination", 9, 7],
-          "circle-stroke-color": colors.street,
-          "circle-stroke-width": 2,
-        },
-      },
-      {
-        id: OVERLAY.markerLabels,
-        type: "symbol",
-        source: OVERLAY.markersSource,
-        filter: ["has", "label"],
-        layout: {
-          "text-field": ["get", "label"],
-          "text-font": FONT_BOLD,
-          "text-size": 12,
-          "text-offset": [0, 1.3],
-          "text-anchor": "top",
-          "text-optional": true,
-        },
-        paint: {
-          "text-color": colors.label,
-          "text-halo-color": colors.land,
-          "text-halo-width": 1.5,
-        },
-      },
-      {
-        id: OVERLAY.userAccuracy,
-        type: "circle",
-        source: OVERLAY.userSource,
-        paint: {
-          "circle-color": colors.location,
-          "circle-opacity": 0.15,
-          "circle-radius": 22,
-        },
-      },
-      {
-        id: OVERLAY.user,
-        type: "circle",
-        source: OVERLAY.userSource,
-        paint: {
-          "circle-color": colors.location,
-          "circle-radius": 8,
-          "circle-stroke-color": colors.street,
-          "circle-stroke-width": 3,
-        },
-      },
+      ...markerLayers(colors, { regular: FONT_REGULAR, bold: FONT_BOLD }),
     ],
   };
 }
@@ -806,6 +729,26 @@ function treeLayers(
       paint: { "icon-color": colors.street, "icon-opacity": 0.9 },
     },
   ];
+}
+
+/**
+ * The tree layers, then the same crown and trunk layers again for the
+ * demo trees: copies, so the demo trees always look like the real ones.
+ */
+function withDemoTrees(layers: LayerSpecification[]): LayerSpecification[] {
+  const copies = layers.flatMap((layer): LayerSpecification[] => {
+    const id =
+      layer.id === TREES.canopy
+        ? TREES.demoCanopy
+        : layer.id === TREES.trunk
+          ? TREES.demoTrunk
+          : null;
+    if (!id || layer.type !== "symbol") return [];
+    const copy = { ...layer, id, source: TREES.demoSource };
+    delete copy["source-layer"];
+    return [copy];
+  });
+  return [...layers, ...copies];
 }
 
 function emptySource() {

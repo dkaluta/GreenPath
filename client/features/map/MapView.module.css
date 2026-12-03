@@ -66,9 +66,96 @@
   font-size: var(--text-sm);
 }
 
+.treeVerify {
+  justify-self: start;
+  margin-block-start: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .treeLink {
   margin-block-start: var(--space-1);
   color: var(--color-text);
   font-size: var(--text-sm);
   font-weight: 600;
+}
+
+/*
+ * A tapped tree to verify grows from its light badge into the large
+ * yellow disc (Figma 723:6206), then its card opens. The two pictures
+ * are the map's own (markerIcons.ts), one fading into the other.
+ */
+.selectedTree {
+  /* MapLibre positions the marker (absolutely); its spans fill it. */
+  inline-size: 50px;
+  block-size: 50px;
+  pointer-events: none;
+  animation: grow var(--grow-ms, 260ms) cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.selectedTree > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.selectedTree svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.selectedFrom {
+  animation: fade-out var(--grow-ms, 260ms) ease-out both;
+}
+
+.selectedTo {
+  animation: fade-in var(--grow-ms, 260ms) ease-out both;
+}
+
+@keyframes grow {
+  from {
+    transform: scale(0.56);
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selectedTree,
+  .selectedFrom,
+  .selectedTo {
+    animation-duration: 1ms;
+  }
+}
+
+/* How far is left, beside the location dot (Figma 723:6021). */
+.userLabel {
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--map-marker);
+  color: var(--map-marker-ring);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 13px;
+  white-space: nowrap;
+  pointer-events: none;
 }

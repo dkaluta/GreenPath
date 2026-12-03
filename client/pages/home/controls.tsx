@@ -1,4 +1,6 @@
 import type { Ref } from "react";
+import { toggleDemoMode } from "../../features/demo/mode";
+import { useLongPress } from "../../features/demo/useLongPress";
 import type { MapFilter, MapFilters } from "../../features/map";
 import { CheckIcon, SearchIcon } from "../../features/map/icons";
 import type { Challenge } from "../../features/collection/progress";
@@ -189,9 +191,11 @@ export function FilterChips({
 }
 
 /** The shaded-street key: a leaf-green line and its name. */
+/** Holding it turns demo mode on and off (features/demo/mode.ts). */
 export function Legend({ className }: { className?: string }) {
+  const hold = useLongPress(toggleDemoMode);
   return (
-    <p className={cx(styles.legend, className)}>
+    <p className={cx(styles.legend, className)} {...hold}>
       <span className={styles.legendLine} aria-hidden="true" />
       {t.map.legendShade}
     </p>
