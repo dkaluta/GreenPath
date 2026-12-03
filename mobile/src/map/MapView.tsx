@@ -381,8 +381,11 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             onPress([lng, lat]);
             return;
           }
+          // With a card open, a tap only closes it, as in Apple Maps. A tap
+          // on a card's × or button also reaches the map, at what the card
+          // is about; were it to look there, the card would open again.
           const layers = tappableLayers(filters);
-          if (layers.length === 0) {
+          if (layers.length === 0 || tapped !== null) {
             showTapped(null);
             return;
           }
@@ -661,6 +664,7 @@ function tappedPosition(tapped: Tapped): LngLat {
 /** A card over the map: a title, a close button, and what comes below. */
 function MapCard({
   title,
+  badge,
   onClose,
   onWalk,
   link,
@@ -668,6 +672,8 @@ function MapCard({
   children,
 }: {
   title: string;
+  /** Drawn before the title, as a tree's own drawing. */
+  badge?: ReactNode;
   onClose: () => void;
   onWalk?: (name: string) => void;
   link: { label: string; url: string } | null;
@@ -678,8 +684,7 @@ function MapCard({
   return (
     <View style={treeStyles.card}>
       <View style={treeStyles.header}>
-        {/* The tree's own drawing, as the map stamps it. */}
-        <TreeBadge stamp={stampFor({ latin: tree.la, hebrew: tree.he })} />
+        {badge}
         <Text style={treeStyles.title} numberOfLines={2}>
           {title}
         </Text>
@@ -754,6 +759,10 @@ function TreeCard({
   return (
     <MapCard
       title={title}
+      // The tree's own drawing, as the map stamps it.
+      badge={
+        <TreeBadge stamp={stampFor({ latin: tree.la, hebrew: tree.he })} />
+      }
       onClose={onClose}
       onWalk={onWalk}
       link={url ? { label: t.map.tree.page, url } : null}
