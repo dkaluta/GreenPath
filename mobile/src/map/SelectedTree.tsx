@@ -5,6 +5,7 @@ import {
   BADGE_PX,
   iconNames,
   SELECTED_PX,
+  type AmenityGlyph,
   type Stamp,
 } from "@client/features/map/markerIcons";
 import { SELECT_GROW_MS } from "@client/features/map/treesToVerify";
@@ -12,8 +13,9 @@ import { MAP_COLORS } from "./style";
 import { MARKER_IMAGES } from "./markerImages";
 
 /*
- * Drawn over the map as views, not map layers: a tapped tree growing from
- * its light badge into the large yellow disc (Figma 723:6206), and the
+ * Drawn over the map as views, not map layers: a tapped tree, fountain or
+ * bench growing from its light badge into the large yellow disc (Figma
+ * 723:6206), and the
  * distance left beside the location dot (723:6021).
  */
 
@@ -25,6 +27,34 @@ export function SelectedTree({
   stamp: Stamp;
   scheme: "light" | "dark";
 }) {
+  const colors = markerColors(MAP_COLORS[scheme]);
+  return (
+    <GrowingBadge
+      from={iconNames.badge(stamp, colors)}
+      to={iconNames.next(stamp)}
+    />
+  );
+}
+
+/** A tapped drinking fountain or bench, growing the same way. */
+export function SelectedAmenity({
+  glyph,
+  scheme,
+}: {
+  glyph: AmenityGlyph;
+  scheme: "light" | "dark";
+}) {
+  const colors = markerColors(MAP_COLORS[scheme]);
+  return (
+    <GrowingBadge
+      from={iconNames.amenity(glyph, colors)}
+      to={iconNames.amenityNext(glyph)}
+    />
+  );
+}
+
+/** A light badge (`from`) growing into a yellow disc (`to`), by image name. */
+function GrowingBadge({ from, to }: { from: string; to: string }) {
   const [grow] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(grow, {
@@ -34,7 +64,6 @@ export function SelectedTree({
       useNativeDriver: true,
     }).start();
   }, [grow]);
-  const colors = markerColors(MAP_COLORS[scheme]);
   const scale = grow.interpolate({
     inputRange: [0, 1],
     outputRange: [BADGE_PX / SELECTED_PX, 1],
@@ -45,14 +74,14 @@ export function SelectedTree({
       pointerEvents="none"
     >
       <Animated.Image
-        source={MARKER_IMAGES[iconNames.badge(stamp, colors)]}
+        source={MARKER_IMAGES[from]}
         style={[
           StyleSheet.absoluteFill,
           { opacity: Animated.subtract(1, grow) },
         ]}
       />
       <Animated.Image
-        source={MARKER_IMAGES[iconNames.next(stamp)]}
+        source={MARKER_IMAGES[to]}
         style={[StyleSheet.absoluteFill, { opacity: grow }]}
       />
     </Animated.View>

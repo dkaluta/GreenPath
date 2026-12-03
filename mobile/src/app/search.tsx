@@ -32,6 +32,7 @@ import { getPlaces } from "@/lib/api";
 import { pointParam } from "@/lib/params";
 import { useRecents } from "@/lib/recents";
 import { useLocation } from "@/map/location";
+import { usePalette } from "@/theme/colors";
 
 /**
  * Destination search: the system search bar, then the bundled cities'
@@ -41,6 +42,7 @@ import { useLocation } from "@/map/location";
  * second; it is not logged.
  */
 export default function SearchScreen() {
+  const brand = usePalette();
   const [query, setQuery] = useState("");
   const location = useLocation();
   const near =
@@ -77,7 +79,7 @@ export default function SearchScreen() {
         modifiers={[buttonStyle("plain")]}
       >
         <HStack spacing={12}>
-          <Image systemName="mappin.circle.fill" size={28} color="#80af80" />
+          <Image systemName="mappin.circle.fill" size={28} color={brand.tint} />
           <VStack alignment="leading" spacing={2}>
             <Text
               modifiers={[

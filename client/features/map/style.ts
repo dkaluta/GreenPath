@@ -5,7 +5,8 @@ import type {
 } from "maplibre-gl";
 import { demoTreesGeoJSON } from "@shared/demo";
 import type { Lang } from "../../lib/i18n/languages";
-import type { MapColors } from "./colors";
+import { markerColors, type MapColors } from "./colors";
+import { iconNames, type AmenityGlyph } from "./markerIcons";
 import {
   lineLayers,
   markerLayers,
@@ -67,6 +68,16 @@ export const TREES = {
   demoTrunk: "demo-trees-trunk",
 } as const;
 
+/**
+ * Drinking fountains and benches, from OpenStreetMap: the tree tiles'
+ * `amenities` layer (scripts/country/amenities.ts), since the base map's
+ * tiles have no benches and nothing about either.
+ */
+export const AMENITIES = {
+  fountain: "poi-fountain",
+  bench: "poi-bench",
+} as const;
+
 export const TREES_ATTRIBUTION =
   '<a href="https://app.digital-forest.org.il" target="_blank" rel="noreferrer">יער עירוני דיגיטלי</a>';
 
@@ -97,8 +108,8 @@ export { OVERLAY } from "./overlayStyle";
  */
 export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
-  fountains: ["poi-fountain"],
-  benches: ["poi-bench"],
+  fountains: [AMENITIES.fountain],
+  benches: [AMENITIES.bench],
   trees: [
     TREES.density,
     TREES.shadow,
@@ -402,40 +413,7 @@ export function buildMapStyle({
       ...lineLayers(colors),
 
       // Points of interest: few, and only the ones a walker needs.
-      {
-        id: "poi-fountain",
-        type: "circle",
-        source: "openmaptiles",
-        "source-layer": "poi",
-        minzoom: 15,
-        filter: [
-          "match",
-          ["get", "subclass"],
-          ["drinking_water", "fountain", "water_point"],
-          true,
-          false,
-        ],
-        paint: {
-          "circle-color": colors.water,
-          "circle-stroke-color": colors.poi,
-          "circle-stroke-width": 1.5,
-          "circle-radius": widthByZoom([15, 3], [18, 6]),
-        },
-      },
-      {
-        id: "poi-bench",
-        type: "circle",
-        source: "openmaptiles",
-        "source-layer": "poi",
-        minzoom: 16,
-        filter: ["==", ["get", "subclass"], "bench"],
-        paint: {
-          "circle-color": colors.land,
-          "circle-stroke-color": colors.poi,
-          "circle-stroke-width": 1.5,
-          "circle-radius": widthByZoom([16, 2.5], [18, 4]),
-        },
-      },
+      ...(treeTiles ? amenityLayers(colors) : []),
 
       // Labels.
       {
@@ -747,6 +725,37 @@ function treeLayers(
       layout: icon("notch"),
       paint: { "icon-color": colors.street, "icon-opacity": 0.9 },
     },
+  ];
+}
+
+/**
+ * Fountains from zoom 15 and benches from 16, as light badges with their
+ * glyph (markerIcons.ts), the trees to verify's badges: small from afar,
+ * full size from 18. They give way to each other and to the overlays
+ * rather than pile up.
+ */
+function amenityLayers(colors: MapColors): LayerSpecification[] {
+  const c = markerColors(colors);
+  const layer = (
+    id: string,
+    glyph: AmenityGlyph,
+    minzoom: number,
+  ): LayerSpecification => ({
+    id,
+    type: "symbol",
+    source: TREES.source,
+    "source-layer": "amenities",
+    minzoom,
+    filter: ["==", ["get", "kind"], glyph],
+    layout: {
+      "icon-image": iconNames.amenity(glyph, c),
+      "icon-size": ["interpolate", ["linear"], ["zoom"], minzoom, 0.55, 18, 1],
+      "icon-padding": 1,
+    },
+  });
+  return [
+    layer(AMENITIES.fountain, "fountain", 15),
+    layer(AMENITIES.bench, "bench", 16),
   ];
 }
 

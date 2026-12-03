@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { demoTreesGeoJSON, PLASTIC_CHAIR_TREE } from "@shared/demo";
 import { describe, expect, it } from "vitest";
 import { FALLBACK_MAP_COLORS, type MapColors } from "./colors";
@@ -251,6 +250,13 @@ describe("demo mode's trees", () => {
   });
 });
 
+// The glyph files the app serves, listed (not loaded) at build time.
+const glyphFiles = new Set(
+  Object.keys(import.meta.glob("../../public/glyphs/*/*.pbf")).map((path) =>
+    path.replace("../../public/glyphs/", ""),
+  ),
+);
+
 describe("label glyphs", () => {
   const style = buildMapStyle({
     colors,
@@ -274,7 +280,7 @@ describe("label glyphs", () => {
     for (const stack of stacks) {
       for (const range of ["0-255", "1280-1535", "1536-1791", "65024-65279"]) {
         expect(
-          existsSync(`client/public/glyphs/${stack}/${range}.pbf`),
+          glyphFiles.has(`${stack}/${range}.pbf`),
           `${stack}/${range}`,
         ).toBe(true);
       }

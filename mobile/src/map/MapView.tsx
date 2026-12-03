@@ -66,16 +66,20 @@ import {
   OVERLAY,
   TREES,
   treeShadowPaint,
-  TREE_TAP_LAYERS,
   glyphsUrl,
   treeTilesUrl,
 } from "@client/features/map/style";
 import { useDemoMode } from "@client/features/demo/mode";
 import {
-  describeTree,
-  treeFromFeature,
-  type MapTree,
-} from "@client/features/map/trees";
+  describeAmenity,
+  type MapAmenity,
+} from "@client/features/map/amenities";
+import {
+  pickTapped,
+  tappableLayers,
+  type Tapped,
+} from "@client/features/map/tapped";
+import { describeTree, type MapTree } from "@client/features/map/trees";
 import TreeCrownA from "@client/public/map/tree-crown-a.png";
 import TreeNotchA from "@client/public/map/tree-notch-a.png";
 import TreeCrownB from "@client/public/map/tree-crown-b.png";
@@ -87,10 +91,14 @@ import TreeNotchD from "@client/public/map/tree-notch-d.png";
 import LandSpeckles from "@client/public/map/land-speckles.png";
 import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
-import { colors } from "@/theme/colors";
+import { stampFor } from "@client/features/map/markerIcons";
+import { SymbolView } from "expo-symbols";
+import { TreeBadge } from "@/components/Brand";
+import { colors, radii } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { MARKER_IMAGES } from "./markerImages";
-import { SelectedTree, UserLabel } from "./SelectedTree";
+import { SelectedAmenity, SelectedTree, UserLabel } from "./SelectedTree";
+import { SELECTED_PX } from "@client/features/map/markerIcons";
 import { MAP_COLORS, splitStyle } from "./style";
 
 /*
@@ -167,6 +175,11 @@ export type MapViewProps = {
   /** A tap on the map itself, not on a line or marker. */
   onPress?: (point: LngLat) => void;
   onMarkerPress?: (id: string) => void;
+  /**
+   * Offers "walk here" on the card of a tapped tree, fountain or bench,
+   * with the name the card shows.
+   */
+  onWalkTo?: (point: LngLat, name: string) => void;
   /** Trees waiting to be verified: pills, badges, the next tree. */
   verify?: VerifyLayer;
   /**
@@ -206,6 +219,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     onCalloutPress,
     onPress,
     onMarkerPress,
+    onWalkTo,
     verify,
     user,
     userLabel,
@@ -224,10 +238,22 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const shadows = useShadows(map, shadowHour, filters?.shadows !== false);
-  // The street tree last tapped, shown in a card over it.
-  const [tappedTree, setTree] = useState<MapTree | null>(null);
+  // The street tree, fountain or bench last tapped, shown in a card over it.
+  const [shown, setTapped] = useState<Tapped | null>(null);
   // Demo mode off: its tree's card goes with it.
-  const tree = tappedTree?.demo && !demo ? null : tappedTree;
+  const tapped =
+    shown?.type === "tree" && shown.tree.demo && !demo ? null : shown;
+  // A fountain or bench grows into its yellow disc before its card opens.
+  const [cardOpen, setCardOpen] = useState(false);
+  const cardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(cardTimer.current), []);
+  const showTapped = (next: Tapped | null) => {
+    clearTimeout(cardTimer.current);
+    setTapped(next);
+    setCardOpen(next !== null && next.type !== "amenity");
+    if (next?.type === "amenity")
+      cardTimer.current = setTimeout(() => setCardOpen(true), SELECT_GROW_MS);
+  };
 
   // The trees to verify: clustered for the zoom, in quarter-zoom steps.
   const [zoom, setZoom] = useState<number | null>(null);
@@ -298,6 +324,15 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     ],
   );
 
+  const walkTo = (point: LngLat) =>
+    onWalkTo
+      ? (name: string) => {
+          // The card is open, so no timer is waiting.
+          setTapped(null);
+          onWalkTo(point, name);
+        }
+      : undefined;
+
   const fitTo = (points: LngLat[]) => {
     const bounds = boundsOf(points);
     if (!bounds) return;
@@ -358,13 +393,15 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           setSelected(null);
           const [lng, lat] = event.nativeEvent.lngLat;
           // A screen that uses taps (placing a pin, say) gets them all;
-          // elsewhere a tap on a street tree says what it is.
+          // elsewhere a tap on a street tree, fountain or bench says what
+          // it is.
           if (onPress) {
             onPress([lng, lat]);
             return;
           }
-          if (filters?.trees === false) {
-            setTree(null);
+          const layers = tappableLayers(filters);
+          if (layers.length === 0) {
+            showTapped(null);
             return;
           }
           const [x, y] = event.nativeEvent.point;
@@ -374,17 +411,9 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
               [x - 14, y - 14],
               [x + 14, y + 14],
             ],
-            { layers: [...TREE_TAP_LAYERS] },
+            { layers },
           );
-          const hit = features?.find((f) => f.geometry.type === "Point");
-          setTree(
-            hit?.geometry.type === "Point"
-              ? treeFromFeature(
-                  hit.properties,
-                  hit.geometry.coordinates as LngLat,
-                )
-              : null,
-          );
+          showTapped(pickTapped(features, [lng, lat]));
         }}
       >
         <Camera
@@ -494,7 +523,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
                 duration: 600,
               });
             } else if (tap?.type === "select" && verify?.onSelect) {
-              setTree(null);
+              showTapped(null);
               setSelected(tap.tree);
             }
           }}
@@ -533,21 +562,43 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             <Callout callout={callout} />
           </ViewAnnotation>
         ))}
-        {tree ? (
+        {tapped?.type === "amenity" ? (
           <ViewAnnotation
-            key={`tree-${tree.position.join(",")}`}
-            id="tree"
-            lngLat={tree.position}
-            anchor="bottom"
+            key={`selected-${tappedPosition(tapped).join(",")}`}
+            id="selected-amenity"
+            lngLat={tapped.amenity.position}
           >
-            <TreeCard
-              tree={tree}
-              onClose={() => setTree(null)}
-              onVerify={(id) => {
-                setTree(null);
-                router.push({ pathname: "/contribute", params: { tree: id } });
-              }}
-            />
+            <SelectedAmenity glyph={tapped.amenity.kind} scheme={scheme} />
+          </ViewAnnotation>
+        ) : null}
+        {tapped && cardOpen ? (
+          <ViewAnnotation
+            key={`tapped-${tappedPosition(tapped).join(",")}`}
+            id="tapped"
+            lngLat={tappedPosition(tapped)}
+            anchor="bottom"
+            offset={tapped.type === "amenity" ? [0, -SELECTED_PX / 2] : [0, 0]}
+          >
+            {tapped.type === "tree" ? (
+              <TreeCard
+                tree={tapped.tree}
+                onClose={() => showTapped(null)}
+                onWalk={walkTo(tapped.tree.position)}
+                onVerify={(id) => {
+                  showTapped(null);
+                  router.push({
+                    pathname: "/contribute",
+                    params: { tree: id },
+                  });
+                }}
+              />
+            ) : (
+              <AmenityCard
+                amenity={tapped.amenity}
+                onClose={() => showTapped(null)}
+                onWalk={walkTo(tapped.amenity.position)}
+              />
+            )}
           </ViewAnnotation>
         ) : null}
         {showsUser ? (
@@ -667,21 +718,36 @@ function boundsOf(points: LngLat[]): [number, number, number, number] | null {
   return [west, south, east, north];
 }
 
-/** A tapped street tree: its species, and its page in the national database. */
-function TreeCard({
-  tree,
+function tappedPosition(tapped: Tapped): LngLat {
+  return tapped.type === "tree"
+    ? tapped.tree.position
+    : tapped.amenity.position;
+}
+
+/** A card over the map: a title, a close button, and what comes below. */
+function MapCard({
+  title,
+  badge,
   onClose,
-  onVerify,
+  onWalk,
+  link,
+  action,
+  children,
 }: {
-  tree: MapTree;
+  title: string;
+  /** Drawn before the title, as a tree's own drawing. */
+  badge?: ReactNode;
   onClose: () => void;
-  /** Starts "report a tree" with it chosen; only demo trees offer it. */
-  onVerify: (id: string) => void;
+  onWalk?: (name: string) => void;
+  link: { label: string; url: string } | null;
+  /** One more button under the link, as "verify this tree". */
+  action?: { label: string; onPress: () => void } | null;
+  children?: ReactNode;
 }) {
-  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
   return (
     <View style={treeStyles.card}>
       <View style={treeStyles.header}>
+        {badge}
         <Text style={treeStyles.title} numberOfLines={2}>
           {title}
         </Text>
@@ -690,42 +756,126 @@ function TreeCard({
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel={t.map.tree.close}
+          style={treeStyles.close}
         >
-          <Text style={treeStyles.close}>×</Text>
+          <SymbolView
+            name="xmark.circle.fill"
+            size={24}
+            tintColor={colors.tertiaryLabel}
+          />
         </Pressable>
       </View>
-      {latin ? <Text style={treeStyles.latin}>{latin}</Text> : null}
-      <Text style={treeStyles.facts}>{facts}</Text>
-      {url ? (
+      {children}
+      {onWalk ? (
         <Pressable
-          onPress={() => void Linking.openURL(url)}
+          onPress={() => onWalk(title)}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            treeStyles.walk,
+            pressed && treeStyles.walkPressed,
+          ]}
+        >
+          <Text style={treeStyles.walkLabel}>{t.map.walkHere}</Text>
+        </Pressable>
+      ) : null}
+      {link ? (
+        <Pressable
+          onPress={() => void Linking.openURL(link.url)}
           accessibilityRole="link"
           hitSlop={8}
         >
-          <Text style={treeStyles.link}>{t.map.tree.page}</Text>
+          <Text style={treeStyles.link}>{link.label}</Text>
         </Pressable>
       ) : null}
-      {tree.demo && tree.id ? (
+      {action ? (
         <Pressable
-          onPress={() => tree.id && onVerify(tree.id)}
+          onPress={action.onPress}
           accessibilityRole="button"
           hitSlop={8}
-          style={treeStyles.verify}
+          style={({ pressed }) => [
+            treeStyles.walk,
+            pressed && treeStyles.walkPressed,
+          ]}
         >
-          <Text style={treeStyles.verifyText}>{t.map.tree.verify}</Text>
+          <Text style={treeStyles.walkLabel}>{action.label}</Text>
         </Pressable>
       ) : null}
     </View>
   );
 }
 
+/** A tapped street tree: its species, and its page in the national database. */
+function TreeCard({
+  tree,
+  onClose,
+  onWalk,
+  onVerify,
+}: {
+  tree: MapTree;
+  onClose: () => void;
+  onWalk?: (name: string) => void;
+  /** Starts "report a tree" with it chosen; only demo trees offer it. */
+  onVerify?: (id: string) => void;
+}) {
+  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+  const id = tree.demo ? tree.id : null;
+  return (
+    <MapCard
+      title={title}
+      // The tree's own drawing, as the map stamps it.
+      badge={
+        <TreeBadge stamp={stampFor({ latin: tree.la, hebrew: tree.he })} />
+      }
+      onClose={onClose}
+      onWalk={onWalk}
+      link={url ? { label: t.map.tree.page, url } : null}
+      action={
+        id && onVerify
+          ? { label: t.map.tree.verify, onPress: () => onVerify(id) }
+          : null
+      }
+    >
+      {latin ? <Text style={treeStyles.latin}>{latin}</Text> : null}
+      <Text style={treeStyles.facts}>{facts}</Text>
+    </MapCard>
+  );
+}
+
+/** A tapped drinking fountain or bench, with what OpenStreetMap says of it. */
+function AmenityCard({
+  amenity,
+  onClose,
+  onWalk,
+}: {
+  amenity: MapAmenity;
+  onClose: () => void;
+  onWalk?: (name: string) => void;
+}) {
+  const { title, kind, facts, url } = describeAmenity(
+    amenity,
+    t.map.amenity,
+    LANG,
+  );
+  return (
+    <MapCard
+      title={title}
+      onClose={onClose}
+      onWalk={onWalk}
+      link={url ? { label: t.map.amenity.page, url } : null}
+    >
+      {kind ? <Text style={treeStyles.facts}>{kind}</Text> : null}
+      {facts ? <Text style={treeStyles.facts}>{facts}</Text> : null}
+    </MapCard>
+  );
+}
+
 const treeStyles = StyleSheet.create({
   card: {
-    width: 240,
+    width: 260,
     gap: 4,
     padding: 12,
     marginBottom: 10,
-    borderRadius: 14,
+    borderRadius: radii.card,
     borderCurve: "continuous",
     backgroundColor: colors.background,
     shadowColor: "#000",
@@ -733,7 +883,7 @@ const treeStyles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
   },
-  header: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  header: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: {
     flex: 1,
     color: colors.label,
@@ -741,7 +891,7 @@ const treeStyles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "left",
   },
-  close: { color: colors.secondaryLabel, fontSize: 20, lineHeight: 20 },
+  close: { minWidth: 28, minHeight: 28, alignItems: "center" },
   latin: {
     color: colors.secondaryLabel,
     fontSize: 13,
@@ -749,7 +899,7 @@ const treeStyles = StyleSheet.create({
     textAlign: "left",
   },
   facts: { color: colors.secondaryLabel, fontSize: 13, textAlign: "left" },
-  verify: {
+  walk: {
     alignSelf: "flex-start",
     marginTop: 6,
     paddingHorizontal: 14,
@@ -757,15 +907,23 @@ const treeStyles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.leaf,
   },
-  verifyText: { color: "#ffffff", fontSize: 14, fontWeight: "600" },
+  walkPressed: { opacity: 0.7 },
+  walkLabel: { color: "#ffffff", fontSize: 14, fontWeight: "600" },
   link: {
     marginTop: 4,
-    color: colors.leaf,
+    color: colors.tint,
     fontSize: 14,
     fontWeight: "600",
     textAlign: "left",
   },
 });
+
+/*
+ * Labels pinned to the map grow with the text size, but only so far: at the
+ * accessibility sizes they would cover the route they name. The route
+ * sheet carries the same words at full size.
+ */
+const CALLOUT_MAX_SCALE = 1.5;
 
 function Callout({ callout }: { callout: MapCallout }) {
   return (
@@ -777,6 +935,7 @@ function Callout({ callout }: { callout: MapCallout }) {
     >
       <Text
         style={[calloutStyles.title, callout.chosen && calloutStyles.onChosen]}
+        maxFontSizeMultiplier={CALLOUT_MAX_SCALE}
       >
         {callout.title}
       </Text>
@@ -785,6 +944,7 @@ function Callout({ callout }: { callout: MapCallout }) {
           calloutStyles.subtitle,
           callout.chosen && calloutStyles.onChosen,
         ]}
+        maxFontSizeMultiplier={CALLOUT_MAX_SCALE}
         numberOfLines={1}
       >
         {callout.subtitle}
@@ -799,14 +959,16 @@ const calloutStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     borderCurve: "continuous",
-    backgroundColor: colors.background,
+    // White on the light map, a raised grey on the dark one (not black).
+    backgroundColor: colors.cell,
     marginBottom: 6,
     shadowColor: "#000",
     shadowOpacity: 0.18,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
   },
-  chosen: { backgroundColor: colors.leaf },
+  // The chosen route's label in the map's brown chip.
+  chosen: { backgroundColor: colors.chip },
   title: {
     color: colors.label,
     fontSize: 15,
@@ -819,5 +981,5 @@ const calloutStyles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "left",
   },
-  onChosen: { color: "#ffffff" },
+  onChosen: { color: colors.onChip },
 });
