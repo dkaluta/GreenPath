@@ -316,6 +316,8 @@ function Navigation({
         }
         verify={verify}
         follow={here.status === "found"}
+        // Turn-by-turn tilts the map, as walking directions do.
+        solid
         padding={{
           top: insets.top + 130,
           bottom: insets.bottom + panelHeight + 30,

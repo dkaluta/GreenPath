@@ -9,6 +9,7 @@ import {
   MapButton,
   MapControls,
   MapView,
+  View3DButton,
   Rail,
   RailButton,
   startFilters,
@@ -294,6 +295,7 @@ export default function HomePage() {
             >
               <TreeAddIcon />
             </MapButton>
+            <View3DButton />
             <MapButton label={t.map.myLocation} onClick={locate}>
               <LocateIcon />
             </MapButton>

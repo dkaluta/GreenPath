@@ -261,3 +261,49 @@ function closed(ring: LngLat[]): LngLat[] {
   const open = openRing(ring) as LngLat[];
   return open.length > 0 ? [...open, open[0]] : open;
 }
+
+/**
+ * The hour whose sun lights the 3D map when no walk gives one (at night,
+ * say): mid-morning, low enough that the walls facing it stand out.
+ */
+export const DEFAULT_LIGHT_HOUR = 10;
+
+/** The sun's height is drawn between these polar angles (0 is overhead). */
+const LIGHT_POLAR = { min: 25, max: 65 } as const;
+
+/**
+ * The map style's light (MapLibre's `light`) from the sun at a clock hour
+ * of SUN_DAY, over Israel: the walls that face the sun are lit, those
+ * that face the drawn shadows are dark. Anchored to the map, so turning
+ * the map turns the light with it. The sun's height is kept off the
+ * zenith: at a July noon it is nearly overhead, and every wall would be
+ * the same dark.
+ *
+ * `position` is [radial distance, azimuth, polar angle]: the azimuth is
+ * the sun's compass bearing (0° north, clockwise), the polar angle its
+ * distance from straight up.
+ */
+export function sunLight(hour: number | null) {
+  const at = sunAtHour(hour ?? DEFAULT_LIGHT_HOUR, ISRAEL);
+  const sun =
+    at.altitude > MIN_ALTITUDE ? at : sunAtHour(DEFAULT_LIGHT_HOUR, ISRAEL);
+  const deg = 180 / Math.PI;
+  const polar = Math.min(
+    LIGHT_POLAR.max,
+    Math.max(LIGHT_POLAR.min, 90 - sun.altitude * deg),
+  );
+  return {
+    anchor: "map" as const,
+    position: [1.5, round1(sun.azimuth * deg), round1(polar)] as [
+      number,
+      number,
+      number,
+    ],
+    color: "#ffffff",
+    intensity: 0.3,
+  };
+}
+
+function round1(n: number) {
+  return Math.round(n * 10) / 10;
+}

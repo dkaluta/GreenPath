@@ -1,6 +1,7 @@
 import type {
   ExpressionSpecification,
   LayerSpecification,
+  LightSpecification,
   StyleSpecification,
 } from "maplibre-gl";
 import { demoTreesGeoJSON } from "@shared/demo";
@@ -96,10 +97,41 @@ export function treePageUrl(id: string) {
 /** The base map's buildings, whose footprints and heights cast the shadows. */
 export const BUILDINGS = {
   layer: "building",
+  /** The same buildings standing at their height, in 3D. */
+  extrusion: "building-3d",
   sourceLayer: "building",
 } as const;
 
 export { OVERLAY } from "./overlayStyle";
+
+/**
+ * The map in 2D draws the buildings and trees flat, as the Figma does; in
+ * 3D it draws them standing instead. These layers show only in one or the
+ * other (MapView switches them, as it does the filters').
+ */
+export const VIEW_LAYERS = {
+  flat: [
+    BUILDINGS.layer,
+    TREES.canopy,
+    TREES.trunk,
+    TREES.demoCanopy,
+    TREES.demoTrunk,
+  ],
+  solid: [BUILDINGS.extrusion, OVERLAY.canopies],
+} as const satisfies Record<"flat" | "solid", readonly string[]>;
+
+/** Whether `layer` is drawn in this view: 3D (`solid`) or not. */
+export function inView(layer: string, solid: boolean) {
+  const flat: readonly string[] = VIEW_LAYERS.flat;
+  const standing: readonly string[] = VIEW_LAYERS.solid;
+  if (flat.includes(layer)) return !solid;
+  if (standing.includes(layer)) return solid;
+  return true;
+}
+
+/** How far the 3D view tilts the map, and the most a person can tilt it. */
+export const PITCH_3D = 55;
+export const MAX_PITCH = 60;
 
 /**
  * The base-map layers the filter chips switch on and off. The "shade"
@@ -117,6 +149,7 @@ export const TOGGLEABLE_LAYERS = {
     TREES.trunk,
     TREES.demoCanopy,
     TREES.demoTrunk,
+    OVERLAY.canopies,
   ],
 } as const;
 
@@ -238,6 +271,10 @@ export type BuildStyleOptions = {
    * itself, never from the tiles. Only with treeTiles.
    */
   demoTrees?: boolean;
+  /** The 3D view: buildings and trees standing (VIEW_LAYERS). */
+  solid?: boolean;
+  /** What lights the 3D buildings and trees (shadows.ts, sunLight). */
+  light?: LightSpecification;
 };
 
 export function buildMapStyle({
@@ -247,6 +284,8 @@ export function buildMapStyle({
   treeTiles,
   treeShadow = FIGMA_TREE_SHADOW,
   demoTrees = false,
+  solid = false,
+  light,
 }: BuildStyleOptions): StyleSpecification {
   const name = nameExpression(lang);
   const halo = colors["label-halo"];
@@ -266,10 +305,11 @@ export function buildMapStyle({
     },
   }));
 
-  return {
+  const style: StyleSpecification = {
     version: 8,
     name: "GreenPath",
     glyphs,
+    ...(light ? { light } : {}),
     sources: {
       openmaptiles: {
         type: "vector",
@@ -409,6 +449,10 @@ export function buildMapStyle({
       // Street trees, over the streets their crowns shade.
       ...(treeTiles ? withDemoTrees(treeLayers(colors, treeShadow)) : []),
 
+      // In 3D: the buildings at their height, then the trees (canopies.ts,
+      // filled in by MapView), over the shadows on the ground.
+      ...solidLayers(colors),
+
       // Our data, drawn above the streets and under the labels.
       ...lineLayers(colors),
 
@@ -519,6 +563,74 @@ export function buildMapStyle({
       ...markerLayers(colors, { regular: FONT_REGULAR, bold: FONT_BOLD }),
     ],
   };
+  // One view's layers start hidden; MapView switches them after.
+  for (const layer of style.layers) {
+    if (!inView(layer.id, solid)) {
+      layer.layout = { ...layer.layout, visibility: "none" };
+    }
+  }
+  return style;
+}
+
+/**
+ * The 3D view's layers. The buildings, in the 2D view's colour, rise to
+ * their OpenMapTiles `render_height` (OSM's height, or its levels, or a
+ * default) from zoom 14 to 15, as the flat ones fade in; the style's light
+ * shades their walls. The trees are a crown on a trunk each (canopies.ts),
+ * in the flat crowns' colour; the trunks in the markers' brown.
+ */
+function solidLayers(colors: MapColors): LayerSpecification[] {
+  const grow = (value: ExpressionSpecification): ExpressionSpecification => [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    14,
+    0,
+    15,
+    value,
+  ];
+  return [
+    {
+      id: BUILDINGS.extrusion,
+      type: "fill-extrusion",
+      source: "openmaptiles",
+      "source-layer": BUILDINGS.sourceLayer,
+      minzoom: 14,
+      filter: ["!=", ["get", "hide_3d"], true],
+      paint: {
+        "fill-extrusion-color": colors.building,
+        "fill-extrusion-height": grow([
+          "coalesce",
+          ["get", "render_height"],
+          9,
+        ]),
+        "fill-extrusion-base": grow([
+          "coalesce",
+          ["get", "render_min_height"],
+          0,
+        ]),
+        "fill-extrusion-opacity": 0.92,
+      },
+    },
+    {
+      id: OVERLAY.canopies,
+      type: "fill-extrusion",
+      source: OVERLAY.canopiesSource,
+      minzoom: 15,
+      paint: {
+        "fill-extrusion-color": [
+          "match",
+          ["get", "kind"],
+          "trunk",
+          colors.marker,
+          colors.tree,
+        ],
+        "fill-extrusion-height": ["get", "height"],
+        "fill-extrusion-base": ["get", "base"],
+        "fill-extrusion-vertical-gradient": false,
+      },
+    },
+  ];
 }
 
 /**

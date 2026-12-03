@@ -45,6 +45,8 @@ export type MapScreenProps = {
    * (a route's shade_hour), null for none. Leave out for a walk now.
    */
   shadowHour?: number | null;
+  /** 3D whatever the person chose, as turn-by-turn has it: see MapView. */
+  solid?: boolean;
   /** The map moves to show all of these whenever they change. */
   fit?: readonly LngLat[];
   /** Says which line was tapped, by its id. */
@@ -101,6 +103,7 @@ export function MapScreen({
   markers,
   fit,
   shadowHour,
+  solid,
   onLineClick,
   onMarkerClick,
   onMapClick,
@@ -187,6 +190,7 @@ export function MapScreen({
       onMarkerClick={onMarkerClick}
       onMapClick={onMapClick}
       shadowHour={shadowHour}
+      solid={solid}
       userLocation={userLocation === undefined ? position : userLocation}
       userLabel={userLabel}
       verify={verify}

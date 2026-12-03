@@ -261,6 +261,55 @@ allow serving its glyphs from our site. Nothing else changes: the web and the
 phone load the same files from the site. Keep the font files themselves out of
 the repository.
 
+### The map in 3D
+
+Shade comes from height and the sun's angle, so the map can also stand up. A
+2D/3D button beside "my location" (the web's `View3DButton` in
+`client/features/map/chrome.tsx`; a row in the phone's glass capsule,
+`mobile/src/components/MapControls.tsx`) shows the letters of the view it
+switches to, as Apple Maps does, and the choice is kept on the device
+(`client/features/map/view3d.ts`). Turn-by-turn tilts on its own. 2D stays the
+Figma's flat map; the Figma frames are flat, and screenshots of the 3D web view
+are beside them for review ("מפה · תלת־ממד · לבדיקה", section 791:27).
+
+- **Tilt.** 3D tilts to 55°; a person can tilt up to 60° and turn the map (on
+  the web: right-drag or Ctrl-drag; on phones: two fingers). 2D lies flat,
+  facing north, and cannot be tilted (`PITCH_3D`, `MAX_PITCH`).
+- **Buildings.** `fill-extrusion` from OpenFreeMap's `render_height` and
+  `render_min_height` (OSM's height, or its levels, or a default; `hide_3d`
+  outlines are left out), in the 2D buildings' colour, rising from zoom 14
+  to 15. The building shadows stay on the ground under them.
+- **Light.** The style's `light` is the sun of the hour the shadows show
+  (`sunLight` in `client/features/map/shadows.ts`): azimuth the sun's bearing,
+  polar angle its distance from straight up, anchored to the map. So the walls
+  facing the sun are lit and those facing the drawn shadows are dark. The sun is
+  kept between 25° and 65° from the zenith (at a July noon it is nearly
+  overhead, and every wall would be the same dark); with no hour (night) it is
+  the sun at 10:00.
+- **Trees.** Each tree a crown on a trunk (`client/features/map/canopies.ts`): a
+  nine-cornered disc whose corners wobble by the tree's id, as the flat crowns'
+  four shapes do, from 40% of the tree's height to the top, its radius from the
+  crown's area (1.5 to 9 m); a thin trunk below in the markers' brown. The tree
+  tiles have a `height` field, but in December 2026 only Jerusalem's surveyed
+  trees fill it (about a quarter of the trees there; none in Givatayim, Tel Aviv
+  or Haifa), while most trees have a crown area. So a missing height is guessed
+  from the crown: 2 m of trunk plus the crown's width, 4 to 14 m (`treeHeight`);
+  with neither, 6 m and 20 m². Real heights would need a source that has them (a
+  city's own survey, or a canopy height model) in `scripts/country/trees.ts` and
+  new tiles. MapLibre extrudes only polygons, so the device builds the trees:
+  the web from the tree tiles it has loaded, the phone from the crowns it has
+  drawn (native MapLibre finds only drawn features), as the shadows are cast.
+
+Terrain (hills) is left out. It would take a raster-DEM tile source in Terrarium
+or Mapbox encoding: tiles made from the Copernicus GLO-30 heights routing
+already reads (docs/06-shade-routing.markdown), served beside the tree tiles, or
+a free keyless source such as AWS Terrain Tiles. Then the style's `terrain`
+(with an exaggeration of 1 or so), a `hillshade` layer in the land's greens, and
+the 3D view only, since a flat 2D map gains little from it. The building shadows
+would also have to fall on the slope rather than flat ground: `castShadow`
+assumes flat ground, and so does routing's shade. Hills matter in Jerusalem and
+Haifa, much less on the coastal plain.
+
 ## Graphic language
 
 | Token          | Hex       | Use                                     |

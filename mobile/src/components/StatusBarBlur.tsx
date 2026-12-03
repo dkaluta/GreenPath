@@ -4,12 +4,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import type { ComponentType, ReactElement, ReactNode } from "react";
 import { I18nManager, StyleSheet, View, type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { usePalette } from "@/theme/colors";
 
 /*
  * A soft blur behind the status bar over a full-screen map, as Apple Maps
  * does: strongest at the edge and fading to the sharp map, so the time and
- * icons read over street names. A system material (it follows light and
- * dark), masked by a gradient.
+ * icons read over street names. A system material, washed with the map's
+ * own land colour so the fade reads as the map softened rather than as
+ * grey, masked by a gradient.
  *
  * The status bar is not always at the top: on the foldable iPhone Duo it
  * runs down a side, and the safe area there is on the left or right. The
@@ -27,6 +29,7 @@ const FADE = 44;
 
 export function StatusBarBlur() {
   const insets = useSafeAreaInsets();
+  const { statusBar } = usePalette();
   const edge =
     Math.max(insets.left, insets.right) > insets.top
       ? insets.right >= insets.left
@@ -74,6 +77,9 @@ export function StatusBarBlur() {
           style={StyleSheet.absoluteFill}
           tint="systemChromeMaterial"
           intensity={80}
+        />
+        <View
+          style={[StyleSheet.absoluteFill, { backgroundColor: statusBar }]}
         />
       </MaskedView>
     </View>

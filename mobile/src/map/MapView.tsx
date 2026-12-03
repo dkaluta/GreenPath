@@ -51,8 +51,11 @@ import {
   shadowsToGeoJSON,
   SHADOWS_MIN_ZOOM,
   sunAtHour,
+  sunLight,
   treeShadowAt,
 } from "@client/features/map/shadows";
+import { canopiesToGeoJSON } from "@client/features/map/canopies";
+import { useMap3D } from "@client/features/map/view3d";
 import {
   CLUSTER_ZOOM_TO,
   SELECT_GROW_MS,
@@ -63,7 +66,9 @@ import {
 } from "@client/features/map/treesToVerify";
 import {
   BUILDINGS,
+  inView,
   OVERLAY,
+  PITCH_3D,
   TREES,
   treeShadowPaint,
   glyphsUrl,
@@ -119,6 +124,9 @@ import { MAP_COLORS, splitStyle } from "./style";
  *            routing scores (a route's shade_hour), null for none; the
  *            hour of a walk now when left out
  *   showsUser  the system location dot (needs location permission)
+ *   solid    3D: tilted, the buildings and trees standing, lit by the sun
+ *            of shadowHour; left out, the person's choice (the 2D/3D
+ *            button in MapControls); turn-by-turn passes true
  */
 
 export type { LngLat, MapLine, MapMarker, VerifyTree };
@@ -166,6 +174,7 @@ export type MapViewProps = {
   start?: LngLat;
   filters?: Partial<MapFilters>;
   shadowHour?: number | null;
+  solid?: boolean;
   showsUser?: boolean;
   /** Follow the person, turning the map with their heading. */
   follow?: boolean;
@@ -212,6 +221,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     start,
     filters,
     shadowHour,
+    solid: solidProp,
     showsUser = false,
     follow = false,
     onLinePress,
@@ -238,6 +248,22 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const shadows = useShadows(map, shadowHour, filters?.shadows !== false);
+  const chosen3D = useMap3D();
+  const solid = solidProp ?? chosen3D;
+  const canopies = useCanopies(map, solid && filters?.trees !== false);
+  // Tilt for 3D, lie flat for 2D. The first view opens as it should.
+  const firstSolid = useRef(true);
+  useEffect(() => {
+    if (firstSolid.current) {
+      firstSolid.current = false;
+      return;
+    }
+    void camera.current?.setStop({
+      pitch: solid ? PITCH_3D : 0,
+      duration: 600,
+      easing: "ease",
+    });
+  }, [solid]);
   // The street tree, fountain or bench last tapped, shown in a card over it.
   const [shown, setTapped] = useState<Tapped | null>(null);
   // Demo mode off: its tree's card goes with it.
@@ -348,11 +374,12 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   // Open where the map is about to be, so it does not fly in from afar.
   const [initialView] = useState(() => {
     const bounds = fit?.length ? boundsOf(fit) : null;
-    if (bounds) return { bounds, padding: inset };
+    const pitch = solid ? PITCH_3D : 0;
+    if (bounds) return { bounds, padding: inset, pitch };
     const here = lastPoint();
     const center: LngLat =
       start ?? (here ? [here.lng, here.lat] : DEFAULT_CENTER);
-    return { center, zoom: DEFAULT_ZOOM };
+    return { center, zoom: DEFAULT_ZOOM, pitch };
   });
 
   // Move when the points to show change, not on every render.
@@ -372,6 +399,10 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         attribution={false}
         compass
         compassPosition={{ top: inset.top, right: safe.right + 12 }}
+        // Tilting is for 3D; 2D stays flat, as the Figma draws it.
+        touchPitch={solid}
+        // The walls lit from where the drawn shadows fall away from.
+        light={sunLight(shadows.hour)}
         ref={map}
         // The trees to verify regroup while the map zooms, not only once
         // it stops: otherwise they keep their size over a shrinking map,
@@ -384,6 +415,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           setZoom(Math.floor(zoom * 4) / 4);
           onViewChange?.({ bounds: [...bounds], zoom });
           shadows.onViewChange(event.nativeEvent);
+          canopies.update();
         }}
         onDidFinishLoadingMap={async () => {
           const zoom = await map.current?.getZoom();
@@ -392,7 +424,10 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           setZoom(Math.floor(zoom * 4) / 4);
           onViewChange?.({ bounds: [...bounds], zoom });
         }}
-        onDidFinishRenderingMapFully={shadows.onRendered}
+        onDidFinishRenderingMapFully={() => {
+          shadows.onRendered();
+          canopies.update();
+        }}
         onPress={async (event) => {
           // Taps on a source with its own onPress come with features.
           if ("features" in event.nativeEvent) return;
@@ -456,9 +491,14 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           // The trees' shadows fall where the buildings' do, at the same
           // hour, and go with them.
           const treeShadow = layer.id === TREES.shadow;
+          // In 3D the flat crowns stay, unseen, for the 3D trees to be
+          // built from (useCanopies): native MapLibre only finds features
+          // the map has drawn.
+          const crownIn3D = solid && CROWN_LAYERS.includes(layer.id);
           const hidden =
-            filters?.[filter] === false ||
-            (treeShadow && filters?.shadows === false);
+            (filter !== null && filters?.[filter] === false) ||
+            (treeShadow && filters?.shadows === false) ||
+            (!inView(layer.id, solid) && !crownIn3D);
           return (
             <Layer
               key={layer.id}
@@ -477,10 +517,29 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
                       },
                     }
                   : {}),
+                ...(crownIn3D
+                  ? { paint: { ...layer.paint, "icon-opacity": 0 } }
+                  : {}),
               } as LayerProps)}
             />
           );
         })}
+        {/* After the toggleable layers: over the trees' flat shadows. */}
+        <GeoJSONSource id={OVERLAY.canopiesSource} data={canopies.data}>
+          {overlay.canopies.map(({ layer, beforeId }) => (
+            <Layer
+              key={layer.id}
+              {...({
+                ...layer,
+                beforeId,
+                layout: {
+                  visibility:
+                    solid && filters?.trees !== false ? "visible" : "none",
+                },
+              } as LayerProps)}
+            />
+          ))}
+        </GeoJSONSource>
         <GeoJSONSource
           id={OVERLAY.linesSource}
           data={linesToGeoJSON(lines)}
@@ -682,8 +741,11 @@ function useShadows(
         setData((now) => (now.features.length ? NO_SHADOWS : now));
         return;
       }
+      // Flat in 2D, standing in 3D: whichever is drawn.
       const buildings = await map.current
-        ?.queryRenderedFeatures({ layers: [BUILDINGS.layer] })
+        ?.queryRenderedFeatures({
+          layers: [BUILDINGS.layer, BUILDINGS.extrusion],
+        })
         .catch(() => undefined);
       if (!buildings) return;
       // Still the same view and hour as when this started?
@@ -711,6 +773,67 @@ function useShadows(
     /** Tiles that came in after the move have buildings to cast too. */
     onRendered: () => cast(),
   };
+}
+
+/** The flat crowns, which the 3D trees are built from. */
+const CROWN_LAYERS: string[] = [TREES.canopy, TREES.demoCanopy];
+
+/** The whole world: the drawn crowns are already only those in view. */
+const WORLD: [number, number, number, number] = [-180, -90, 180, 90];
+
+const NO_CANOPIES = canopiesToGeoJSON([], WORLD);
+
+/**
+ * The street trees in 3D (client/features/map/canopies.ts), built from the
+ * crowns the map has drawn, a moment after it stops or finishes drawing.
+ */
+function useCanopies(map: React.RefObject<MapRef | null>, on: boolean) {
+  const [data, setData] = useState(NO_CANOPIES);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const builtFrom = useRef("");
+  const latestOn = useRef(on);
+  useLayoutEffect(() => {
+    latestOn.current = on;
+  });
+
+  const update = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      if (!latestOn.current) {
+        builtFrom.current = "";
+        setData((now) => (now.features.length ? NO_CANOPIES : now));
+        return;
+      }
+      const crowns = await map.current
+        ?.queryRenderedFeatures({ layers: CROWN_LAYERS })
+        .catch(() => undefined);
+      if (!crowns || !latestOn.current) return;
+      const trees = crowns.flatMap((feature) =>
+        feature.geometry.type === "Point"
+          ? [
+              {
+                position: feature.geometry.coordinates as LngLat,
+                properties: feature.properties,
+              },
+            ]
+          : [],
+      );
+      const key = trees
+        .map((tree) => tree.position.join())
+        .sort()
+        .join(";");
+      if (key === builtFrom.current) return;
+      builtFrom.current = key;
+      setData(canopiesToGeoJSON(trees, WORLD));
+    }, 150);
+  }, [map]);
+
+  useEffect(() => {
+    update();
+  }, [on, update]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return { data, update };
 }
 
 /** [west, south, east, north] around the points, or null. */

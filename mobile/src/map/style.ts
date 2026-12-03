@@ -6,6 +6,7 @@ import {
 import type { MapFilter } from "@client/features/map/defaults";
 import { OVERLAY_SOURCES as OVERLAY_LIST } from "@client/features/map/overlayStyle";
 import {
+  BUILDINGS,
   buildMapStyle,
   OVERLAY,
   TOGGLEABLE_LAYERS,
@@ -29,7 +30,9 @@ import type { Lang } from "@client/lib/i18n/languages";
  * The layers the map menu switches on and off (trees, parks, fountains, benches:
  * TOGGLEABLE_LAYERS, as the web's filter chips) come out too, with the base
  * layer each goes under, so MapView can draw them as <Layer>s and hide
- * them without reloading the style.
+ * them without reloading the style. So do the buildings, flat and
+ * standing, which the 2D/3D button swaps (VIEW_LAYERS), and the trees in
+ * 3D, whose source MapView fills (canopies.ts).
  */
 
 /**
@@ -66,6 +69,8 @@ const OVERLAY_SOURCES: readonly string[] = OVERLAY_LIST;
 export type OverlayLayers = {
   /** The building shadows, and the base layer they go under (buildings). */
   shadows: { layer: LayerSpecification; beforeId: string | undefined }[];
+  /** The street trees in 3D, which MapView builds (canopies.ts). */
+  canopies: { layer: LayerSpecification; beforeId: string | undefined }[];
   lines: LayerSpecification[];
   markers: LayerSpecification[];
   /**
@@ -79,20 +84,25 @@ export type OverlayLayers = {
   verify: LayerSpecification[];
   /** Our location dot and its halo, where a screen draws its own. */
   user: LayerSpecification[];
-  /** Base-map layers a filter shows and hides, in drawing order. */
+  /**
+   * Base-map layers a filter shows and hides, in drawing order, and the
+   * buildings (no filter), which only the 2D/3D view switches.
+   */
   toggleable: {
-    filter: MapFilter;
+    filter: MapFilter | null;
     layer: LayerSpecification;
     /** The base layer it is drawn under, to keep the style's order. */
     beforeId: string | undefined;
   }[];
 };
 
-const FILTER_OF = new Map<string, MapFilter>(
-  Object.entries(TOGGLEABLE_LAYERS).flatMap(([filter, ids]) =>
+const FILTER_OF = new Map<string, MapFilter | null>([
+  ...Object.entries(TOGGLEABLE_LAYERS).flatMap(([filter, ids]) =>
     ids.map((id): [string, MapFilter] => [id, filter as MapFilter]),
   ),
-);
+  [BUILDINGS.layer, null],
+  [BUILDINGS.extrusion, null],
+]);
 
 export function splitStyle(
   scheme: "light" | "dark",
@@ -133,7 +143,8 @@ export function splitStyle(
     style.layers.slice(i + 1).find((after) => layers.includes(after))?.id;
   const toggleable = style.layers.flatMap((layer, i) => {
     const filter = FILTER_OF.get(layer.id);
-    if (!filter) return [];
+    if (filter === undefined || sourceOf(layer) === OVERLAY.canopiesSource)
+      return [];
     const next = style.layers
       .slice(i + 1)
       .find((after) => layers.includes(after));
@@ -142,13 +153,29 @@ export function splitStyle(
   return {
     base: { ...style, sources, layers },
     overlay: {
-      shadows: style.layers.flatMap((layer, i) => {
-        if (sourceOf(layer) !== OVERLAY.shadowsSource) return [];
-        const next = style.layers
-          .slice(i + 1)
-          .find((after) => layers.includes(after));
-        return [{ layer, beforeId: next?.id }];
-      }),
+      shadows: style.layers.flatMap((layer, i) =>
+        sourceOf(layer) === OVERLAY.shadowsSource
+          ? [{ layer, beforeId: beforeOf(i) }]
+          : [],
+      ),
+      // Drawn after the toggleable layers, so under the next of them or
+      // of the base layers: over the trees' shadows, under the fountains.
+      canopies: style.layers.flatMap((layer, i) =>
+        sourceOf(layer) === OVERLAY.canopiesSource
+          ? [
+              {
+                layer,
+                beforeId: style.layers
+                  .slice(i + 1)
+                  .find(
+                    (after) =>
+                      layers.includes(after) ||
+                      toggleable.some((t) => t.layer === after),
+                  )?.id,
+              },
+            ]
+          : [],
+      ),
       patterned: style.layers.flatMap((layer, i) =>
         isPatterned(layer) ? [{ layer, beforeId: beforeOf(i) }] : [],
       ),

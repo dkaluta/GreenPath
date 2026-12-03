@@ -68,6 +68,9 @@ const he = {
     zoomIn: "התקרבות",
     zoomOut: "התרחקות",
     myLocation: "המיקום שלי",
+    // The 2D/3D button shows the view it switches to, as Apple Maps does.
+    to3d: { text: "3D", label: "הצגה בתלת־ממד" },
+    to2d: { text: "2D", label: "הצגה בדו־ממד" },
     locationDenied: "אין הרשאה למיקום. אפשר/י/ו אותה בהגדרות הדפדפן.",
     locationUnavailable: "לא הצלחנו למצוא את המיקום שלך(ם).",
     layers: "שכבות",
@@ -714,6 +717,8 @@ const ar: Strings = {
     zoomIn: "تكبير",
     zoomOut: "تصغير",
     myLocation: "موقعي",
+    to3d: { text: "3D", label: "عرض ثلاثي الأبعاد" },
+    to2d: { text: "2D", label: "عرض ثنائي الأبعاد" },
     locationDenied:
       "لا يوجد إذن بالوصول إلى الموقع. [فعّله|فعّليه|فعّلوه] في إعدادات المتصفح.",
     locationUnavailable: "لم نتمكن من تحديد موقعك(م).",
@@ -1374,6 +1379,8 @@ const en: Strings = {
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     myLocation: "My location",
+    to3d: { text: "3D", label: "Show in 3D" },
+    to2d: { text: "2D", label: "Show in 2D" },
     locationDenied:
       "Location is turned off for this site. Allow it in your browser settings.",
     locationUnavailable: "We could not find your location.",

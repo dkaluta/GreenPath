@@ -28,6 +28,7 @@ import {
   PlusIcon,
 } from "./icons";
 import type { MapHandle } from "./MapView";
+import { setMap3D, useMap3D } from "./view3d";
 import styles from "./chrome.module.css";
 
 /*
@@ -80,8 +81,28 @@ export function BackChevron({ size = 20 }: { size?: number }) {
 }
 
 /**
- * My location, then zoom in and out: the bottom end corner on desktop, as
- * in Google Maps. `before` goes above them (the home screen's layers).
+ * 2D or 3D, as Apple Maps has it: a round button that says, in letters,
+ * the view it switches to. Pressed (aria-pressed) while the map is in 3D.
+ */
+export function View3DButton({ className }: { className?: string }) {
+  const solid = useMap3D();
+  const to = solid ? t.map.to2d : t.map.to3d;
+  return (
+    <MapButton
+      label={to.label}
+      aria-pressed={solid}
+      className={cx(styles.view3d, className)}
+      onClick={() => setMap3D(!solid)}
+    >
+      <span aria-hidden="true">{to.text}</span>
+    </MapButton>
+  );
+}
+
+/**
+ * 2D/3D, my location, then zoom in and out: the bottom end corner on
+ * desktop, as in Google Maps. `before` goes above them (the home screen's
+ * layers).
  */
 export function MapControls({
   mapRef,
@@ -97,6 +118,7 @@ export function MapControls({
   return (
     <div className={cx(styles.controls, className)}>
       {before}
+      <View3DButton />
       <MapButton label={t.map.myLocation} onClick={onLocate}>
         <LocateIcon />
       </MapButton>
