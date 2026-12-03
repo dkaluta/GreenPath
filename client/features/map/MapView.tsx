@@ -16,7 +16,7 @@ import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { currentTheme, subscribeTheme } from "../../lib/theme";
 import { isDemoMode, subscribeDemoMode } from "../demo/mode";
-import { readMapColors } from "./colors";
+import { markerColors, readMapColors } from "./colors";
 import { attachDesktopGestures } from "./gestures";
 import {
   linesToGeoJSON,
@@ -34,6 +34,7 @@ import {
   type MapFilters,
   type MapInsets,
 } from "./defaults";
+import { describeAmenity, type MapAmenity } from "./amenities";
 import {
   NO_SHADOWS,
   shadowHour as shadowHourAt,
@@ -46,11 +47,13 @@ import {
   BUILDINGS,
   OVERLAY,
   TOGGLEABLE_LAYERS,
-  TREE_TAP_LAYERS,
   treeTilesUrl,
 } from "./style";
+import { pickTapped, tappableLayers, type Tapped } from "./tapped";
+import { describeTree, type MapTree } from "./trees";
 import { addMarkerImages } from "./mapImages";
-import { describeTree, treeFromFeature, type MapTree } from "./trees";
+import { amenityBadgeIcon, amenityNextIcon, SELECTED_PX } from "./markerIcons";
+import { SELECT_GROW_MS } from "./treesToVerify";
 import {
   attachUserLabel,
   attachVerifyLayer,
@@ -129,6 +132,11 @@ export type MapViewProps = {
   onMoveEnd?: (center: LngLat, zoom: number) => void;
   /** A tap on the map itself, not on a marker or line: where it landed. */
   onMapClick?: (point: LngLat) => void;
+  /**
+   * Offers "walk here" on the card of a tapped tree, fountain or bench,
+   * with the name the card shows. Leave out where that makes no sense.
+   */
+  onWalkTo?: (point: LngLat, name: string) => void;
   className?: string;
   ref?: Ref<MapHandle>;
 };
@@ -168,6 +176,7 @@ export function MapView({
   onLineClick,
   onMoveEnd,
   onMapClick,
+  onWalkTo,
   className,
   ref,
 }: MapViewProps) {
@@ -198,6 +207,7 @@ export function MapView({
     onLineClick,
     onMoveEnd,
     onMapClick,
+    onWalkTo,
   });
   useLayoutEffect(() => {
     latest.current = {
@@ -213,6 +223,7 @@ export function MapView({
       onLineClick,
       onMoveEnd,
       onMapClick,
+      onWalkTo,
     };
   });
 
@@ -302,11 +313,14 @@ export function MapView({
     clickable(OVERLAY.destination, "onMarkerClick");
     clickable(OVERLAY.lines, "onLineClick");
 
-    // A tap on a street tree says what it is, unless the screen uses taps
-    // on the map for something else (placing a pin, say).
+    // A tap on a street tree, drinking fountain or bench says what it is,
+    // unless the screen uses taps on the map for something else (placing
+    // a pin, say).
     const popup = new maplibregl.Popup({
       closeButton: true,
-      closeOnClick: true,
+      // Closed below instead, so a tap on another tree swaps the card in
+      // one go rather than only closing this one.
+      closeOnClick: false,
       maxWidth: "18rem",
       className: styles.treePopup,
       offset: 8,
@@ -320,27 +334,58 @@ export function MapView({
           `/contribute?tree=${encodeURIComponent(tree.id)}`,
         );
     };
-    for (const layer of TREE_TAP_LAYERS) {
-      map.on("click", layer, (event: MapLayerMouseEvent) => {
-        if (latest.current.onMapClick) return;
-        const onOverlay = map.queryRenderedFeatures(event.point, {
-          layers: OVERLAY_HITS.filter((id) => map.getLayer(id)),
-        });
-        if (onOverlay.length > 0) return;
-        const feature = event.features?.[0];
-        const tree =
-          feature?.geometry.type === "Point"
-            ? treeFromFeature(
-                feature.properties,
-                feature.geometry.coordinates as LngLat,
-              )
-            : null;
-        if (!tree) return;
+    const visible = (ids: readonly string[]) =>
+      ids.filter((id) => map.getLayer(id));
+    const showCard = (tapped: Tapped) => {
+      const position =
+        tapped.type === "tree" ? tapped.tree.position : tapped.amenity.position;
+      const walkTo = latest.current.onWalkTo;
+      const walk = walkTo
+        ? (name: string) => {
+            popup.remove();
+            walkTo(position, name);
+          }
+        : null;
+      if (tapped.type === "tree") {
         popup
-          .setLngLat(tree.position)
-          .setDOMContent(treeCard(tree, verify))
+          .setOffset(8)
+          .setLngLat(position)
+          .setDOMContent(treeCard(tapped.tree, walk, verify))
           .addTo(map);
-      });
+        return;
+      }
+      // A fountain or bench grows from its badge into the yellow disc, as
+      // a tapped tree to verify does, then its card opens above it.
+      const { kind } = tapped.amenity;
+      const c = markerColors(colors);
+      const element = document.createElement("div");
+      element.className = styles.selectedTree;
+      // Our own SVG strings (markerIcons.ts), not anything from the data.
+      element.innerHTML =
+        `<span class="${styles.selectedFrom}">${amenityBadgeIcon(kind, c).svg}</span>` +
+        `<span class="${styles.selectedTo}">${amenityNextIcon(kind, c).svg}</span>`;
+      element.style.setProperty("--grow-ms", `${SELECT_GROW_MS}ms`);
+      const marker = new maplibregl.Marker({ element })
+        .setLngLat(position)
+        .addTo(map);
+      const timer = setTimeout(() => {
+        popup
+          .setOffset(SELECTED_PX / 2 + 4)
+          .setLngLat(position)
+          .setDOMContent(amenityCard(tapped.amenity, walk))
+          .addTo(map);
+      }, SELECT_GROW_MS);
+      clearSelection = () => {
+        clearTimeout(timer);
+        marker.remove();
+      };
+    };
+    let clearSelection = () => {};
+    popup.on("close", () => {
+      clearSelection();
+      clearSelection = () => {};
+    });
+    for (const layer of tappableLayers()) {
       map.on("mouseenter", layer, () => {
         if (!latest.current.onMapClick)
           map.getCanvas().style.cursor = "pointer";
@@ -351,13 +396,33 @@ export function MapView({
     }
 
     map.on("click", (event) => {
-      const handler = latest.current.onMapClick;
-      if (!handler) return;
-      const layers = OVERLAY_HITS.filter((id) => map.getLayer(id));
+      const overlays = visible(OVERLAY_HITS);
       const onOverlay =
-        layers.length > 0 &&
-        map.queryRenderedFeatures(event.point, { layers }).length > 0;
-      if (!onOverlay) handler([event.lngLat.lng, event.lngLat.lat]);
+        overlays.length > 0 &&
+        map.queryRenderedFeatures(event.point, { layers: overlays }).length > 0;
+      popup.remove();
+      clearSelection();
+      if (onOverlay) return;
+      const handler = latest.current.onMapClick;
+      if (handler) {
+        handler([event.lngLat.lng, event.lngLat.lat]);
+        return;
+      }
+      const layers = visible(tappableLayers(latest.current.filters));
+      if (layers.length === 0) return;
+      // Benches and trunks are small: look a few pixels around the pointer.
+      const { x, y } = event.point;
+      const tapped = pickTapped(
+        map.queryRenderedFeatures(
+          [
+            [x - 6, y - 6],
+            [x + 6, y + 6],
+          ],
+          { layers },
+        ),
+        [event.lngLat.lng, event.lngLat.lat],
+      );
+      if (tapped) showCard(tapped);
     });
 
     // Where the map opened counts as the first move.
@@ -626,9 +691,8 @@ function liveStyle() {
   });
 }
 
-/** What a tapped tree's popup shows. Built from text nodes only. */
-function treeCard(tree: MapTree, onVerify: (tree: MapTree) => void) {
-  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+/** A card for the popup, built from text nodes only. */
+function cardBuilder() {
   const card = document.createElement("div");
   card.className = styles.treeCard;
   const add = (tag: string, className: string, text: string) => {
@@ -638,30 +702,69 @@ function treeCard(tree: MapTree, onVerify: (tree: MapTree) => void) {
     card.append(element);
     return element;
   };
+  const link = (text: string, url: string) => {
+    const element = add("a", styles.treeLink, text) as HTMLAnchorElement;
+    element.href = url;
+    element.target = "_blank";
+    element.rel = "noreferrer";
+  };
+  const walkButton = (walk: ((name: string) => void) | null, name: string) => {
+    if (!walk) return;
+    const button = add(
+      "button",
+      styles.treeWalk,
+      t.map.walkHere,
+    ) as HTMLButtonElement;
+    button.type = "button";
+    button.addEventListener("click", () => walk(name));
+  };
+  return { card, add, link, walkButton };
+}
+
+/** What a tapped tree's popup shows. */
+function treeCard(
+  tree: MapTree,
+  walk: ((name: string) => void) | null,
+  onVerify?: (tree: MapTree) => void,
+) {
+  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+  const { card, add, link, walkButton } = cardBuilder();
   add("p", styles.treeTitle, title);
   if (latin) {
     const element = add("p", styles.treeLatin, latin);
     element.lang = "la";
   }
   add("p", styles.treeFacts, facts);
-  if (url) {
-    const link = add(
-      "a",
-      styles.treeLink,
-      t.map.tree.page,
-    ) as HTMLAnchorElement;
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noreferrer";
-  }
-  if (tree.demo && tree.id) {
-    const button = document.createElement("button");
+  walkButton(walk, title);
+  if (url) link(t.map.tree.page, url);
+  if (tree.demo && tree.id && onVerify) {
+    const button = add(
+      "button",
+      styles.treeVerify,
+      t.map.tree.verify,
+    ) as HTMLButtonElement;
     button.type = "button";
-    button.className = styles.treeVerify;
-    button.textContent = t.map.tree.verify;
     button.addEventListener("click", () => onVerify(tree));
-    card.append(button);
   }
+  return card;
+}
+
+/** What a tapped drinking fountain or bench's popup shows. */
+function amenityCard(
+  amenity: MapAmenity,
+  walk: ((name: string) => void) | null,
+) {
+  const { title, kind, facts, url } = describeAmenity(
+    amenity,
+    t.map.amenity,
+    LANG,
+  );
+  const { card, add, link, walkButton } = cardBuilder();
+  add("p", styles.treeTitle, title);
+  if (kind) add("p", styles.treeFacts, kind);
+  if (facts) add("p", styles.treeFacts, facts);
+  walkButton(walk, title);
+  if (url) link(t.map.amenity.page, url);
   return card;
 }
 
