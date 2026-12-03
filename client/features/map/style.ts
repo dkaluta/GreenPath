@@ -618,11 +618,15 @@ function solidLayers(colors: MapColors): LayerSpecification[] {
       source: OVERLAY.canopiesSource,
       minzoom: 15,
       paint: {
+        // The crowns in the flat crowns' colour, their notches pale as
+        // the flat ones' (canopies.ts, NOTCHES), the trunks brown.
         "fill-extrusion-color": [
           "match",
           ["get", "kind"],
           "trunk",
           colors.marker,
+          "notch",
+          colors.street,
           colors.tree,
         ],
         "fill-extrusion-height": ["get", "height"],

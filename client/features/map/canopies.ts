@@ -34,6 +34,40 @@ const MAX_RADIUS = 9;
 const TRUNK_HALF = 0.25;
 /** Corners on a crown: few, for a faceted, drawn look. */
 const CORNERS = 9;
+/**
+ * The pale notches on a crown's top, as the flat crowns have them
+ * (scripts/map-icons.py, NOTCHES): short thin ticks on its north-west,
+ * each [east, north] of the middle and long as shares of the radius, and
+ * its slant from east in degrees. Thin slabs just above the crown, since
+ * MapLibre cannot draw icons on an extrusion.
+ */
+const NOTCHES: readonly (readonly [number, number, number, number])[][] = [
+  [
+    [-0.42, 0.38, 0.3, 70],
+    [-0.14, 0.46, 0.24, 115],
+    [-0.3, 0.12, 0.22, 35],
+  ],
+  [
+    [-0.36, 0.44, 0.26, 100],
+    [-0.08, 0.36, 0.3, 60],
+    [-0.46, 0.16, 0.22, 140],
+    [-0.2, 0.18, 0.18, 80],
+  ],
+  [
+    [-0.28, 0.5, 0.24, 50],
+    [-0.44, 0.26, 0.28, 95],
+    [-0.1, 0.3, 0.22, 130],
+  ],
+  [
+    [-0.4, 0.34, 0.26, 120],
+    [-0.18, 0.52, 0.22, 75],
+    [-0.24, 0.2, 0.28, 40],
+    [-0.5, 0.06, 0.18, 100],
+  ],
+];
+/** A notch's width as a share of the crown's radius, and its thickness in m. */
+const NOTCH_WIDTH = 0.07;
+const NOTCH_THICKNESS = 0.05;
 
 /** Metres in a degree of latitude. */
 const M_PER_DEG = 111_320;
@@ -98,10 +132,32 @@ function ring(
   return points;
 }
 
+/** A thin rectangle, `length` by `width` metres, centred on `center`. */
+function slab(
+  [lng, lat]: LngLat,
+  length: number,
+  width: number,
+  angle: number,
+): LngLat[] {
+  const perLng = M_PER_DEG * Math.cos((lat * Math.PI) / 180);
+  const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
+  const corners = [
+    [length / 2, width / 2],
+    [-length / 2, width / 2],
+    [-length / 2, -width / 2],
+    [length / 2, -width / 2],
+  ].map(([a, b]): LngLat => {
+    const east = a * ux - b * uy;
+    const north = a * uy + b * ux;
+    return [lng + east / perLng, lat + north / M_PER_DEG];
+  });
+  return [...corners, corners[0]];
+}
+
 /**
  * The crowns and trunks of `trees`, those inside `bbox` ([west, south,
  * east, north]) only, each tree once (tiles overlap at their edges). Every
- * feature has `kind` ("crown" or "trunk"), `base` and `height` in metres,
+ * feature has `kind` ("crown", "notch" or "trunk"), `base` and `height` in metres,
  * for a fill-extrusion layer (style.ts, TREES.solid).
  */
 export function canopiesToGeoJSON(
@@ -135,6 +191,34 @@ export function canopiesToGeoJSON(
       properties: { kind: "crown", base, height },
       geometry: { type: "Polygon", coordinates: [crown] },
     });
+    const perLng = M_PER_DEG * Math.cos((lat * Math.PI) / 180);
+    for (const [east, northOf, length, slant] of NOTCHES[
+      Math.floor(hash(id, 99) * NOTCHES.length)
+    ]) {
+      const at: LngLat = [
+        lng + (east * radius) / perLng,
+        lat + (northOf * radius) / M_PER_DEG,
+      ];
+      features.push({
+        type: "Feature",
+        properties: {
+          kind: "notch",
+          base: height,
+          height: height + NOTCH_THICKNESS,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            slab(
+              at,
+              length * radius,
+              NOTCH_WIDTH * radius,
+              (((slant + turn * 40) * Math.PI) / 180) % (2 * Math.PI),
+            ),
+          ],
+        },
+      });
+    }
     features.push({
       type: "Feature",
       properties: { kind: "trunk", base: 0, height: base },

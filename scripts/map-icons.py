@@ -39,20 +39,40 @@ def polygon(sides, radii, turn):
     ]
 
 
+def tick(cx, cy, length, width, angle, steps=6):
+    """A short stroke with round ends, centred on (cx, cy): a capsule."""
+    ux, uy = math.cos(angle), math.sin(angle)
+    half = length / 2 - width / 2
+    r = width / 2
+    points = []
+    for end, sign in ((1, 1), (-1, -1)):
+        ex, ey = cx + ux * half * end, cy + uy * half * end
+        for k in range(steps + 1):
+            a = angle - sign * math.pi / 2 + sign * math.pi * k / steps
+            points.append((ex + r * math.cos(a), ey + r * math.sin(a)))
+    return points
+
+
+# The notches as the Figma draws them ("trees · חריצים קטנים"): a loose
+# group of short, thin, round-ended ticks on the crown's upper left, each at
+# its own slant - not wedges. (offset along x and y as shares of CROWN_R,
+# length as a share of it, slant in degrees), per crown shape.
+NOTCHES = {
+    "a": [(-0.42, -0.38, 0.30, 70), (-0.14, -0.46, 0.24, 115), (-0.30, -0.12, 0.22, 35)],
+    "b": [(-0.36, -0.44, 0.26, 100), (-0.08, -0.36, 0.30, 60), (-0.46, -0.16, 0.22, 140), (-0.20, -0.18, 0.18, 80)],
+    "c": [(-0.28, -0.50, 0.24, 50), (-0.44, -0.26, 0.28, 95), (-0.10, -0.30, 0.22, 130)],
+    "d": [(-0.40, -0.34, 0.26, 120), (-0.18, -0.52, 0.22, 75), (-0.24, -0.20, 0.28, 40), (-0.50, -0.06, 0.18, 100)],
+}
+NOTCH_W = 4.5  # a tick's width in the image, px (about 1 px on the map at 1x)
+
+
 def notches(key):
-    """Three to four thin wedges at the crown's upper left, as the Figma's."""
+    """The crown's notches: NOTCHES[key] as ticks."""
     c = SIZE / 2
-    seed = ord(key)
-    wedges = []
-    for i in range(3 + seed % 2):
-        angle = math.radians(200 + i * 26 + (seed * 7 % 11))
-        tip = (c + 0.78 * CROWN_R * math.cos(angle), c + 0.78 * CROWN_R * math.sin(angle))
-        base = 0.45 * CROWN_R + (i % 2) * 6
-        mid = (c + base * math.cos(angle), c + base * math.sin(angle))
-        nx, ny = -math.sin(angle), math.cos(angle)
-        w = 5
-        wedges.append([tip, (mid[0] + nx * w, mid[1] + ny * w), (mid[0] - nx * w, mid[1] - ny * w)])
-    return wedges
+    return [
+        tick(c + dx * CROWN_R, c + dy * CROWN_R, length * CROWN_R, NOTCH_W, math.radians(slant))
+        for dx, dy, length, slant in NOTCHES[key]
+    ]
 
 
 def signed_distance(polys):
