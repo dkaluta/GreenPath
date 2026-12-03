@@ -29,6 +29,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   DEFAULT_CENTER,
@@ -62,9 +63,10 @@ import {
 import {
   BUILDINGS,
   OVERLAY,
-  TREES,
+  TREE_TAP_LAYERS,
   treeTilesUrl,
 } from "@client/features/map/style";
+import { useDemoMode } from "@client/features/demo/mode";
 import {
   describeTree,
   treeFromFeature,
@@ -200,15 +202,18 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   ref,
 ) {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  const demo = useDemoMode();
   const { base, overlay } = useMemo(
-    () => splitStyle(scheme, LANG, treeTilesUrl(API_URL)),
-    [scheme],
+    () => splitStyle(scheme, LANG, treeTilesUrl(API_URL), demo),
+    [scheme, demo],
   );
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const shadows = useShadows(map, shadowHour, filters?.shadows !== false);
   // The street tree last tapped, shown in a card over it.
-  const [tree, setTree] = useState<MapTree | null>(null);
+  const [tappedTree, setTree] = useState<MapTree | null>(null);
+  // Demo mode off: its tree's card goes with it.
+  const tree = tappedTree?.demo && !demo ? null : tappedTree;
 
   // The trees to verify: clustered for the zoom, in quarter-zoom steps.
   const [zoom, setZoom] = useState<number | null>(null);
@@ -355,7 +360,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
               [x - 14, y - 14],
               [x + 14, y + 14],
             ],
-            { layers: [TREES.canopy, TREES.trunk] },
+            { layers: [...TREE_TAP_LAYERS] },
           );
           const hit = features?.find((f) => f.geometry.type === "Point");
           setTree(
@@ -490,7 +495,14 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             lngLat={tree.position}
             anchor="bottom"
           >
-            <TreeCard tree={tree} onClose={() => setTree(null)} />
+            <TreeCard
+              tree={tree}
+              onClose={() => setTree(null)}
+              onVerify={(id) => {
+                setTree(null);
+                router.push({ pathname: "/contribute", params: { tree: id } });
+              }}
+            />
           </ViewAnnotation>
         ) : null}
         {showsUser ? (
@@ -594,7 +606,16 @@ function boundsOf(points: LngLat[]): [number, number, number, number] | null {
 }
 
 /** A tapped street tree: its species, and its page in the national database. */
-function TreeCard({ tree, onClose }: { tree: MapTree; onClose: () => void }) {
+function TreeCard({
+  tree,
+  onClose,
+  onVerify,
+}: {
+  tree: MapTree;
+  onClose: () => void;
+  /** Starts "report a tree" with it chosen; only demo trees offer it. */
+  onVerify: (id: string) => void;
+}) {
   const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
   return (
     <View style={treeStyles.card}>
@@ -620,6 +641,16 @@ function TreeCard({ tree, onClose }: { tree: MapTree; onClose: () => void }) {
           hitSlop={8}
         >
           <Text style={treeStyles.link}>{t.map.tree.page}</Text>
+        </Pressable>
+      ) : null}
+      {tree.demo && tree.id ? (
+        <Pressable
+          onPress={() => tree.id && onVerify(tree.id)}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={treeStyles.verify}
+        >
+          <Text style={treeStyles.verifyText}>{t.map.tree.verify}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -656,6 +687,15 @@ const treeStyles = StyleSheet.create({
     textAlign: "left",
   },
   facts: { color: colors.secondaryLabel, fontSize: 13, textAlign: "left" },
+  verify: {
+    alignSelf: "flex-start",
+    marginTop: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.leaf,
+  },
+  verifyText: { color: "#ffffff", fontSize: 14, fontWeight: "600" },
   link: {
     marginTop: 4,
     color: colors.leaf,

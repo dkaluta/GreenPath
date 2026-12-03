@@ -88,8 +88,15 @@ export function splitStyle(
   lang: Lang,
   /** The street trees' tile URL template; without it, no trees. */
   treeTiles?: string,
+  /** Demo mode's made-up trees (shared/demo.ts), with the real ones. */
+  demoTrees = false,
 ): { base: StyleSpecification; overlay: OverlayLayers } {
-  const style = buildMapStyle({ colors: MAP_COLORS[scheme], lang, treeTiles });
+  const style = buildMapStyle({
+    colors: MAP_COLORS[scheme],
+    lang,
+    treeTiles,
+    demoTrees,
+  });
   const sourceOf = (layer: LayerSpecification) =>
     "source" in layer ? layer.source : undefined;
 

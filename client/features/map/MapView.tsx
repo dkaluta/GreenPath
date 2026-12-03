@@ -10,10 +10,12 @@ import {
   useState,
   type Ref,
 } from "react";
+import { useNavigate } from "react-router";
 import { DIRECTION, LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { currentTheme, subscribeTheme } from "../../lib/theme";
+import { isDemoMode, subscribeDemoMode } from "../demo/mode";
 import { readMapColors } from "./colors";
 import { attachDesktopGestures } from "./gestures";
 import {
@@ -44,11 +46,11 @@ import {
   BUILDINGS,
   OVERLAY,
   TOGGLEABLE_LAYERS,
-  TREES,
+  TREE_TAP_LAYERS,
   treeTilesUrl,
 } from "./style";
 import { addMarkerImages } from "./mapImages";
-import { describeTree, treeFromFeature } from "./trees";
+import { describeTree, treeFromFeature, type MapTree } from "./trees";
 import {
   attachUserLabel,
   attachVerifyLayer,
@@ -171,6 +173,11 @@ export function MapView({
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  useLayoutEffect(() => {
+    navigateRef.current = navigate;
+  });
   const verifyRef = useRef<ReturnType<typeof attachVerifyLayer> | null>(null);
   const labelRef = useRef<ReturnType<typeof attachUserLabel> | null>(null);
   const nowHour = useShadowHourNow();
@@ -304,7 +311,16 @@ export function MapView({
       className: styles.treePopup,
       offset: 8,
     });
-    for (const layer of [TREES.canopy, TREES.trunk]) {
+    // Checking a tree starts "report a tree" with it chosen. Only demo
+    // mode's trees offer it for now (shared/demo.ts).
+    const verify = (tree: MapTree) => {
+      popup.remove();
+      if (tree.id)
+        void navigateRef.current(
+          `/contribute?tree=${encodeURIComponent(tree.id)}`,
+        );
+    };
+    for (const layer of TREE_TAP_LAYERS) {
       map.on("click", layer, (event: MapLayerMouseEvent) => {
         if (latest.current.onMapClick) return;
         const onOverlay = map.queryRenderedFeatures(event.point, {
@@ -320,7 +336,10 @@ export function MapView({
               )
             : null;
         if (!tree) return;
-        popup.setLngLat(tree.position).setDOMContent(treeCard(tree)).addTo(map);
+        popup
+          .setLngLat(tree.position)
+          .setDOMContent(treeCard(tree, verify))
+          .addTo(map);
       });
       map.on("mouseenter", layer, () => {
         if (!latest.current.onMapClick)
@@ -366,6 +385,13 @@ export function MapView({
       map.once("styledata", redraw);
     });
 
+    // Demo mode on or off: the demo trees come and go with the style.
+    const stopFollowingDemo = subscribeDemoMode(() => {
+      popup.remove();
+      map.setStyle(liveStyle(), { diff: true });
+      map.once("styledata", redraw);
+    });
+
     return () => {
       verifyLayer.detach();
       placeUserLabel(null, null);
@@ -375,6 +401,7 @@ export function MapView({
       shadowsRef.current = null;
       detachGestures();
       stopFollowingTheme();
+      stopFollowingDemo();
       map.remove();
       mapRef.current = null;
     };
@@ -595,11 +622,12 @@ function liveStyle() {
     colors: readMapColors(),
     lang: LANG,
     treeTiles: treeTilesUrl(window.location.origin),
+    demoTrees: isDemoMode(),
   });
 }
 
 /** What a tapped tree's popup shows. Built from text nodes only. */
-function treeCard(tree: Parameters<typeof describeTree>[0]) {
+function treeCard(tree: MapTree, onVerify: (tree: MapTree) => void) {
   const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
   const card = document.createElement("div");
   card.className = styles.treeCard;
@@ -625,6 +653,14 @@ function treeCard(tree: Parameters<typeof describeTree>[0]) {
     link.href = url;
     link.target = "_blank";
     link.rel = "noreferrer";
+  }
+  if (tree.demo && tree.id) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = styles.treeVerify;
+    button.textContent = t.map.tree.verify;
+    button.addEventListener("click", () => onVerify(tree));
+    card.append(button);
   }
   return card;
 }

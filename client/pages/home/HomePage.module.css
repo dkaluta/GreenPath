@@ -206,6 +206,10 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   box-shadow: var(--shadow-float);
+  /* Held down, it switches demo mode: no text selection or callout. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .legendLine {
