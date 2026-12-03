@@ -46,6 +46,7 @@
   --map-land: #afcbaf; /* the city blocks between the streets */
   --map-park: #9fc29e; /* parks, gardens, woods */
   --map-park-edge: #80af80; /* a park's outline */
+  --map-sand: #cdc7a3; /* the desert: sand, bare rock and scrub */
   --map-water: var(--color-sky);
   --map-building: #bdd5bc;
   /* Building shadows, drawn at 60%: this tone comes out as the Figma's
@@ -224,6 +225,7 @@
   --map-land: #3f4f3f;
   --map-park: #4e654d;
   --map-park-edge: #9fc69f;
+  --map-sand: #4f4c3d;
   --map-water: #24406b;
   --map-building: #677e66;
   --map-building-shadow: #d3f1d2; /* at 60%: the dark design's shade, #98b097 */
