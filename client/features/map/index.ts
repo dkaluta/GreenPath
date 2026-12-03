@@ -51,6 +51,7 @@ export { MapScreen, type MapScreenProps } from "./MapScreen";
 export {
   ALL_FILTERS_ON,
   DEFAULT_CENTER,
+  startFilters,
   DEFAULT_ZOOM,
   type MapFilter,
   type MapFilters,

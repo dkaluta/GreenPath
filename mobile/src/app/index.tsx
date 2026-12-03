@@ -20,7 +20,7 @@ import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { pointParam } from "@/lib/params";
-import { ALL_FILTERS_ON, type MapFilters } from "@client/features/map/defaults";
+import { startFilters, type MapFilters } from "@client/features/map/defaults";
 import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
@@ -45,7 +45,7 @@ export default function Home() {
   const location = useLocation();
   // Trees, parks, fountains and benches, from the map menu; all on to begin
   // with.
-  const [filters, setFilters] = useState<MapFilters>(ALL_FILTERS_ON);
+  const [filters, setFilters] = useState<MapFilters>(startFilters);
   // The trees waiting to be verified in view, close enough in (frame 4):
   // pills where they crowd, a stamp each once apart; one tapped opens the
   // verification on it.

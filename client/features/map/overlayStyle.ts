@@ -35,10 +35,14 @@ export const OVERLAY = {
   userSource: "gp-user",
   userAccuracy: "gp-user-accuracy",
   user: "gp-user",
+  /** Building shadows, cast on the device (shadows.ts). */
+  shadowsSource: "gp-shadows",
+  shadows: "gp-shadows",
 } as const;
 
 /** The overlay sources, each empty until MapView fills it. */
 export const OVERLAY_SOURCES = [
+  OVERLAY.shadowsSource,
   OVERLAY.linesSource,
   OVERLAY.markersSource,
   OVERLAY.verifySource,
