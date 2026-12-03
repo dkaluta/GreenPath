@@ -74,7 +74,10 @@ import {
 import { describeTree, type MapTree } from "@client/features/map/trees";
 import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
-import { colors } from "@/theme/colors";
+import { stampFor } from "@client/features/map/markerIcons";
+import { SymbolView } from "expo-symbols";
+import { TreeBadge } from "@/components/Brand";
+import { colors, radii } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { MARKER_IMAGES } from "./markerImages";
 import { SelectedAmenity, SelectedTree, UserLabel } from "./SelectedTree";
@@ -675,6 +678,8 @@ function MapCard({
   return (
     <View style={treeStyles.card}>
       <View style={treeStyles.header}>
+        {/* The tree's own drawing, as the map stamps it. */}
+        <TreeBadge stamp={stampFor({ latin: tree.la, hebrew: tree.he })} />
         <Text style={treeStyles.title} numberOfLines={2}>
           {title}
         </Text>
@@ -683,8 +688,13 @@ function MapCard({
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel={t.map.tree.close}
+          style={treeStyles.close}
         >
-          <Text style={treeStyles.close}>×</Text>
+          <SymbolView
+            name="xmark.circle.fill"
+            size={24}
+            tintColor={colors.tertiaryLabel}
+          />
         </Pressable>
       </View>
       {children}
@@ -789,11 +799,11 @@ function AmenityCard({
 
 const treeStyles = StyleSheet.create({
   card: {
-    width: 240,
+    width: 260,
     gap: 4,
     padding: 12,
     marginBottom: 10,
-    borderRadius: 14,
+    borderRadius: radii.card,
     borderCurve: "continuous",
     backgroundColor: colors.background,
     shadowColor: "#000",
@@ -801,7 +811,7 @@ const treeStyles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
   },
-  header: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  header: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: {
     flex: 1,
     color: colors.label,
@@ -809,7 +819,7 @@ const treeStyles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "left",
   },
-  close: { color: colors.secondaryLabel, fontSize: 20, lineHeight: 20 },
+  close: { minWidth: 28, minHeight: 28, alignItems: "center" },
   latin: {
     color: colors.secondaryLabel,
     fontSize: 13,
@@ -829,12 +839,19 @@ const treeStyles = StyleSheet.create({
   walkLabel: { color: "#ffffff", fontSize: 14, fontWeight: "600" },
   link: {
     marginTop: 4,
-    color: colors.leaf,
+    color: colors.tint,
     fontSize: 14,
     fontWeight: "600",
     textAlign: "left",
   },
 });
+
+/*
+ * Labels pinned to the map grow with the text size, but only so far: at the
+ * accessibility sizes they would cover the route they name. The route
+ * sheet carries the same words at full size.
+ */
+const CALLOUT_MAX_SCALE = 1.5;
 
 function Callout({ callout }: { callout: MapCallout }) {
   return (
@@ -846,6 +863,7 @@ function Callout({ callout }: { callout: MapCallout }) {
     >
       <Text
         style={[calloutStyles.title, callout.chosen && calloutStyles.onChosen]}
+        maxFontSizeMultiplier={CALLOUT_MAX_SCALE}
       >
         {callout.title}
       </Text>
@@ -854,6 +872,7 @@ function Callout({ callout }: { callout: MapCallout }) {
           calloutStyles.subtitle,
           callout.chosen && calloutStyles.onChosen,
         ]}
+        maxFontSizeMultiplier={CALLOUT_MAX_SCALE}
         numberOfLines={1}
       >
         {callout.subtitle}
@@ -868,14 +887,16 @@ const calloutStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     borderCurve: "continuous",
-    backgroundColor: colors.background,
+    // White on the light map, a raised grey on the dark one (not black).
+    backgroundColor: colors.cell,
     marginBottom: 6,
     shadowColor: "#000",
     shadowOpacity: 0.18,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
   },
-  chosen: { backgroundColor: colors.leaf },
+  // The chosen route's label in the map's brown chip.
+  chosen: { backgroundColor: colors.chip },
   title: {
     color: colors.label,
     fontSize: 15,
@@ -888,5 +909,5 @@ const calloutStyles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "left",
   },
-  onChosen: { color: "#ffffff" },
+  onChosen: { color: colors.onChip },
 });

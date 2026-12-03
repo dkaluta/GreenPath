@@ -13,7 +13,6 @@ import {
   frame,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useState } from "react";
@@ -22,7 +21,6 @@ import {
   Linking,
   Pressable,
   StyleSheet,
-  useColorScheme,
   type ViewStyle,
 } from "react-native";
 import type { MapFilter, MapFilters } from "@client/features/map/defaults";
@@ -31,7 +29,8 @@ import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
-import { brand, colors } from "@/theme/colors";
+import { colors, usePalette } from "@/theme/colors";
+import { BrandGlass } from "./Brand";
 
 /*
  * The map's own buttons, as Apple Maps has them: one glass capsule with
@@ -41,8 +40,6 @@ import { brand, colors } from "@/theme/colors";
  * credits that the OpenStreetMap and OpenMapTiles licences require
  * (MapLibre's own floating "i" is switched off in MapView).
  */
-
-const glass = isLiquidGlassAvailable();
 
 /** The credits for the map tiles and data. Names, so not translated. */
 const CREDITS = "OpenFreeMap\n© OpenMapTiles\n© OpenStreetMap contributors";
@@ -106,20 +103,15 @@ export function MapControls({
     }
     setAddress(address);
   }
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  const brand = usePalette();
   const slot = frame(SLOT);
   const rows = 1 + (onLocate ? 1 : 0) + (credits ? 1 : 0);
   const height = rows * SLOT.height;
 
   return (
-    <GlassView
+    <BrandGlass
       isInteractive
-      style={[
-        styles.capsule,
-        { height: height + 8 },
-        !glass && styles.fallback,
-        style,
-      ]}
+      style={[styles.capsule, { height: height + 8 }, style]}
     >
       {/* One SwiftUI column, so every button sits in the same slot. */}
       {/* No safe area: riding on a full-height sheet, the capsule passes
@@ -199,7 +191,7 @@ export function MapControls({
               <Image
                 systemName="location"
                 size={20}
-                color={brand[scheme].tint}
+                color={brand.tint}
                 modifiers={[slot]}
               />
             </Button>
@@ -225,7 +217,7 @@ export function MapControls({
           ) : null}
         </VStack>
       </Host>
-    </GlassView>
+    </BrandGlass>
   );
 }
 
@@ -247,7 +239,7 @@ export function RoundMapButton({
   style?: ViewStyle;
 }) {
   return (
-    <GlassView
+    <BrandGlass
       isInteractive
       style={[
         {
@@ -256,7 +248,6 @@ export function RoundMapButton({
           borderRadius: size / 2,
           overflow: "hidden",
         },
-        !glass && styles.fallback,
         style,
       ]}
     >
@@ -276,7 +267,7 @@ export function RoundMapButton({
           weight="medium"
         />
       </Pressable>
-    </GlassView>
+    </BrandGlass>
   );
 }
 
@@ -286,13 +277,6 @@ const styles = StyleSheet.create({
     borderRadius: SLOT.width / 2,
     overflow: "hidden",
     paddingVertical: 4,
-  },
-  fallback: {
-    backgroundColor: colors.background,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
   },
   fill: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

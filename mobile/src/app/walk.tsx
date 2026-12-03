@@ -47,7 +47,7 @@ const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
  */
 export default function WalkSetup() {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  const green = brand[scheme].leaf;
+  const green = brand[scheme].tint;
   const [unit, setUnit] = useState<WalkUnit>("minutes");
   const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
   const limits = WALK_LIMITS[unit];
