@@ -349,7 +349,10 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             onPress([lng, lat]);
             return;
           }
-          if (filters?.trees === false) {
+          // With a card open, a tap only closes it, as in Apple Maps. A tap
+          // on the card's × also reaches the map, at the tree; were it to
+          // look for a tree there, the card would open again at once.
+          if (filters?.trees === false || tree !== null) {
             setTree(null);
             return;
           }
