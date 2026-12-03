@@ -137,10 +137,12 @@
     Hebrew and Arabic. Do not remove them.
   */
   --font-body:
-    "Noto Sans Hebrew", "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", "Arial Hebrew",
-    "Geeza Pro", sans-serif;
-  /* Noto Sans Hebrew is loaded from Google Fonts in client/index.html - if you
-     change it here, change that link too. Headings use the same family. */
+    "GreenPath Trilingual", system-ui, -apple-system, "Segoe UI", "Arial Hebrew", "Geeza Pro",
+    sans-serif;
+  /* GreenPath Trilingual is our own name for one family covering Hebrew,
+     Arabic and Latin, declared in client/styles/fonts.css (today IBM Plex, a
+     stand-in until HaGilda's TheBasics is licensed). It matches the map
+     labels. Headings use the same family. */
   --font-titles: var(--font-body);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 

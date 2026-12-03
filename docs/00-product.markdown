@@ -139,7 +139,8 @@ as Hebrew.
   hand-built strings.
 - Text from users, such as reports, can be in any script: use `dir="auto"`.
   Usernames are English words, so show them with `dir="ltr"`.
-- **Noto Sans Hebrew** and **Noto Sans Arabic** are both loaded.
+- One font family, **GreenPath Trilingual**, covers Hebrew, Arabic and Latin
+  (`client/styles/fonts.css`).
 - Hebrew and Arabic address the reader in the plural by default ("חפשו",
   "ابحثوا"). In the app menu (on the phone, the map button's menu) they can pick
   feminine or masculine instead; the choice is kept on the device and, when
@@ -270,10 +271,15 @@ the repository.
 | `--color-sky`  | `#D9E7FF` | water, light highlights                 |
 | `--color-sun`  | `#F1F58D` | the yellow blob behind headings, sun    |
 
-Type is **Noto Sans Hebrew** (the wireframes use it) with **Noto Sans Arabic**
-for Arabic, regular and bold. Buttons and controls are pill-shaped
-(`--radius-pill`), and floating map controls use a soft shadow
-(`--shadow-float`).
+Type is **GreenPath Trilingual**, our own name for one family covering Hebrew,
+Arabic and Latin, in weights 400 to 700. Today it is IBM Plex Sans, Plex Sans
+Hebrew and Plex Sans Arabic, IBM's own files served from
+`client/public/fonts/greenpath-trilingual` (OFL, licence beside them), the same
+font as the map labels. The name is ours because "Plex" is a Reserved Font Name,
+and because it outlives the stand-in. Like the labels, it stands in until
+HaGilda's TheBasics is licensed; the phone app keeps the system font. Buttons
+and controls are pill-shaped (`--radius-pill`), and floating map controls use a
+soft shadow (`--shadow-float`).
 
 ## Technology (from the deck)
 
