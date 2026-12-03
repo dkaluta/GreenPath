@@ -339,14 +339,34 @@ export function buildMapStyle({
         paint: { "background-color": colors.land },
       },
 
+      // The desert: sand, bare rock and scrub in a pale sand, so the Negev
+      // around Beersheba does not read as one green lawn. Only where the
+      // map has them: unmapped desert stays the land's green.
+      {
+        id: "landcover-sand",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "landcover",
+        filter: [
+          "any",
+          ["match", ["get", "class"], ["sand", "rock"], true, false],
+          ["==", ["get", "subclass"], "scrub"],
+        ],
+        paint: { "fill-color": colors.sand, "fill-opacity": 0.8 },
+      },
+
       // Green: parks, grass and woods, a step darker than the green
-      // blocks around them.
+      // blocks around them. Not scrub, which is the desert's (above).
       {
         id: "landcover-green",
         type: "fill",
         source: "openmaptiles",
         "source-layer": "landcover",
-        filter: ["match", ["get", "class"], ["grass", "wood"], true, false],
+        filter: [
+          "all",
+          ["match", ["get", "class"], ["grass", "wood"], true, false],
+          ["!=", ["get", "subclass"], "scrub"],
+        ],
         paint: { "fill-color": colors.park, "fill-opacity": 0.7 },
       },
       {
@@ -381,6 +401,14 @@ export function buildMapStyle({
         },
       },
 
+      // The paper's speckles, over the land and parks and under the water
+      // and streets: water stays smooth, so it reads as water.
+      {
+        id: LAND_SPECKLES,
+        type: "background",
+        paint: { "background-pattern": LAND_SPECKLES },
+      },
+
       // Water.
       {
         id: "water",
@@ -400,14 +428,6 @@ export function buildMapStyle({
           "line-color": colors.water,
           "line-width": widthByZoom([10, 1], [18, 6]),
         },
-      },
-
-      // The paper's speckles, over the land, parks and water and under the
-      // streets, as the Figma lays them.
-      {
-        id: LAND_SPECKLES,
-        type: "background",
-        paint: { "background-pattern": LAND_SPECKLES },
       },
 
       // Streets: white on the green blocks, no casing.
