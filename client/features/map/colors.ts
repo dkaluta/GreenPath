@@ -1,3 +1,5 @@
+import type { MarkerColors } from "./markerIcons";
+
 /**
  * The map's colours, read from the --map-* tokens in client/styles/tokens.css
  * while the app runs, so the map and the UI are always in the same palette.
@@ -19,6 +21,15 @@ export const MAP_COLOR_TOKENS = [
   "label-park",
   "location",
   "poi",
+  // The route, the trees to verify and the markers on top (overlays).
+  "route",
+  "route-casing",
+  "walked",
+  "walked-dots",
+  "badge",
+  "badge-stamp",
+  "marker",
+  "marker-ring",
 ] as const;
 
 export type MapColorToken = (typeof MAP_COLOR_TOKENS)[number];
@@ -42,7 +53,29 @@ export const FALLBACK_MAP_COLORS: MapColors = {
   "label-park": "#3f6b47",
   location: "#584533",
   poi: "#3f6b47",
+  route: "#f1f58d",
+  "route-casing": "#cfd25e",
+  walked: "#ffffff",
+  "walked-dots": "#584537",
+  badge: "#f6f1df",
+  "badge-stamp": "#557649",
+  marker: "#584537",
+  "marker-ring": "#f5f5f5",
 };
+
+/** The colours the marker pictures (markerIcons.ts) are drawn in. */
+export function markerColors(colors: MapColors): MarkerColors {
+  return {
+    badge: colors.badge,
+    badgeStamp: colors["badge-stamp"],
+    route: colors.route,
+    routeCasing: colors["route-casing"],
+    marker: colors.marker,
+    markerRing: colors["marker-ring"],
+  };
+}
+
+export const FALLBACK_MARKER_COLORS = markerColors(FALLBACK_MAP_COLORS);
 
 /**
  * Reads the tokens from the page. A custom property's computed value has its

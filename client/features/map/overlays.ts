@@ -17,9 +17,10 @@ export type MapLine = {
   /**
    * "shade" (the default) is a shaded stretch, thick and leaf green.
    * "sun" is a stretch in the sun. "plain" is the brown text colour, for
-   * anything that is neither.
+   * anything that is neither. On a walk, "route" is what is left (yellow,
+   * with a dark yellow edge) and "walked" what is behind (dotted).
    */
-  kind?: "shade" | "sun" | "plain";
+  kind?: "shade" | "sun" | "plain" | "route" | "walked";
   /** Faded, for a route that is not the selected one. */
   dimmed?: boolean;
   /** Overrides the colour of the kind. Prefer a kind, so dark mode works. */
@@ -31,9 +32,9 @@ export type MapMarker = {
   position: LngLat;
   /**
    * "tree" is green, "task" (a tree to check) is sun yellow, "destination"
-   * is a larger brown dot.
+   * is the dark pin, "start" the small ringed dot where a walk began.
    */
-  kind?: "tree" | "task" | "destination";
+  kind?: "tree" | "task" | "destination" | "start";
   /** Text under the marker, already in the current language. */
   label?: string;
   color?: string;

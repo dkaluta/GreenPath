@@ -47,7 +47,13 @@ import {
   TREES,
   treeTilesUrl,
 } from "./style";
+import { addMarkerImages } from "./mapImages";
 import { describeTree, treeFromFeature } from "./trees";
+import {
+  attachUserLabel,
+  attachVerifyLayer,
+  type VerifyLayer,
+} from "./verifyLayer";
 import styles from "./MapView.module.css";
 
 // MapLibre finds its worker next to its own file, which Vite moves when it
@@ -95,8 +101,15 @@ export type MapViewProps = {
   /** Lines drawn over the streets, such as the stretches of a route. */
   lines?: readonly MapLine[];
   markers?: readonly MapMarker[];
-  /** The blue dot, here in --map-location. Leave out to hide it. */
+  /** The location dot with its halo. Leave out to hide it. */
   userLocation?: LngLat | null;
+  /** Beside the dot, on a walk: how far is left ("עוד 820 מ׳"). */
+  userLabel?: string | null;
+  /**
+   * Trees waiting to be verified: pills and badges far out, the route's
+   * trees on a walk (see verifyLayer.ts and treesToVerify.ts).
+   */
+  verify?: VerifyLayer;
   /** Layers to show. Missing keys count as on. */
   filters?: Partial<MapFilters>;
   /**
@@ -143,6 +156,8 @@ export function MapView({
   lines = NO_LINES,
   markers = NO_MARKERS,
   userLocation = null,
+  userLabel = null,
+  verify,
   filters,
   shadowHour,
   insets,
@@ -156,6 +171,8 @@ export function MapView({
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const verifyRef = useRef<ReturnType<typeof attachVerifyLayer> | null>(null);
+  const labelRef = useRef<ReturnType<typeof attachUserLabel> | null>(null);
   const nowHour = useShadowHourNow();
   const hour = shadowHour === undefined ? nowHour : shadowHour;
 
@@ -165,6 +182,8 @@ export function MapView({
     lines,
     markers,
     userLocation,
+    userLabel,
+    verify,
     filters,
     shadowHour: hour,
     insets,
@@ -178,6 +197,8 @@ export function MapView({
       lines,
       markers,
       userLocation,
+      userLabel,
+      verify,
       filters,
       shadowHour: hour,
       insets,
@@ -220,11 +241,32 @@ export function MapView({
     mapRef.current = map;
     const detachGestures = attachDesktopGestures(map);
 
+    // The trees to verify, and the distance beside the dot.
+    let colors = readMapColors();
+    const verifyLayer = attachVerifyLayer(map, () => ({
+      verify: latest.current.verify,
+      colors,
+      visible: latest.current.filters?.trees !== false,
+      padding: toPadding(latest.current.insets),
+    }));
+    const placeUserLabel = attachUserLabel(map);
+    verifyRef.current = verifyLayer;
+    labelRef.current = placeUserLabel;
+
     const shadows = new ShadowCaster(map);
     shadowsRef.current = shadows;
     const redraw = () => {
       syncOverlays(map, latest.current);
       shadows.update(latest.current, true);
+      verifyLayer.update();
+      placeUserLabel(latest.current.userLocation, latest.current.userLabel);
+      // The badges, pills and pin; symbols waiting for them show once in.
+      void addMarkerImages(map, colors).then(() => {
+        if (map.isStyleLoaded()) {
+          syncOverlays(map, latest.current);
+          verifyLayer.update();
+        }
+      });
     };
     map.on("load", redraw);
     // Once the map has stopped and its tiles are in, cast the shadows of
@@ -250,6 +292,7 @@ export function MapView({
       });
     };
     clickable(OVERLAY.markers, "onMarkerClick");
+    clickable(OVERLAY.destination, "onMarkerClick");
     clickable(OVERLAY.lines, "onLineClick");
 
     // A tap on a street tree says what it is, unless the screen uses taps
@@ -265,9 +308,7 @@ export function MapView({
       map.on("click", layer, (event: MapLayerMouseEvent) => {
         if (latest.current.onMapClick) return;
         const onOverlay = map.queryRenderedFeatures(event.point, {
-          layers: [OVERLAY.markers, OVERLAY.lines].filter((id) =>
-            map.getLayer(id),
-          ),
+          layers: OVERLAY_HITS.filter((id) => map.getLayer(id)),
         });
         if (onOverlay.length > 0) return;
         const feature = event.features?.[0];
@@ -293,15 +334,18 @@ export function MapView({
     map.on("click", (event) => {
       const handler = latest.current.onMapClick;
       if (!handler) return;
-      const layers = [OVERLAY.markers, OVERLAY.lines].filter((id) =>
-        map.getLayer(id),
-      );
+      const layers = OVERLAY_HITS.filter((id) => map.getLayer(id));
       const onOverlay =
         layers.length > 0 &&
         map.queryRenderedFeatures(event.point, { layers }).length > 0;
       if (!onOverlay) handler([event.lngLat.lng, event.lngLat.lat]);
     });
 
+    // Where the map opened counts as the first move.
+    map.once("load", () => {
+      const c = map.getCenter();
+      latest.current.onMoveEnd?.([c.lng, c.lat], map.getZoom());
+    });
     map.on("moveend", () => {
       const c = map.getCenter();
       rememberView({ center: [c.lng, c.lat], zoom: map.getZoom() });
@@ -315,6 +359,7 @@ export function MapView({
     const stopFollowingTheme = subscribeTheme(() => {
       if (currentTheme() === theme) return;
       theme = currentTheme();
+      colors = readMapColors();
       map.setStyle(liveStyle(), {
         diff: true,
       });
@@ -322,6 +367,10 @@ export function MapView({
     });
 
     return () => {
+      verifyLayer.detach();
+      placeUserLabel(null, null);
+      verifyRef.current = null;
+      labelRef.current = null;
       shadows.stop();
       shadowsRef.current = null;
       detachGestures();
@@ -337,8 +386,16 @@ export function MapView({
   const shadowsRef = useRef<ShadowCaster | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.isStyleLoaded()) syncOverlays(map, latest.current);
+    if (map?.getSource(OVERLAY.linesSource)) syncOverlays(map, latest.current);
   }, [lines, markers, userLocation, filters]);
+  // Not gated on isStyleLoaded(), which is false while tiles load (all the
+  // time when following a walker): the source is there once the style is.
+  useEffect(() => {
+    verifyRef.current?.update();
+  }, [verify, filters]);
+  useEffect(() => {
+    labelRef.current?.(userLocation, userLabel);
+  }, [userLocation, userLabel]);
   useEffect(() => {
     shadowsRef.current?.update(latest.current);
   }, [hour, filters?.shadows]);
@@ -404,6 +461,14 @@ export function MapView({
   );
 }
 
+/** Taps on these are the screen's, not a tap on the map or a street tree. */
+const OVERLAY_HITS: string[] = [
+  OVERLAY.markers,
+  OVERLAY.destination,
+  OVERLAY.lines,
+  OVERLAY.verify,
+];
+
 const NO_LINES: readonly MapLine[] = [];
 const NO_MARKERS: readonly MapMarker[] = [];
 
@@ -429,6 +494,7 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   };
   show(OVERLAY.lines, on("shade"));
   show(OVERLAY.linesCasing, on("shade"));
+  show(OVERLAY.walkedDots, on("shade"));
   show(OVERLAY.shadows, on("shadows"));
   for (const [filter, layers] of Object.entries(TOGGLEABLE_LAYERS)) {
     for (const layer of layers) show(layer, on(filter as MapFilter));
@@ -618,9 +684,10 @@ async function printSnapshot(
   document.body.append(container);
   const bounds = new maplibregl.LngLatBounds(fit[0], fit[0]);
   for (const point of fit) bounds.extend(point);
+  const lightColors = readLightMapColors();
   const map = new maplibregl.Map({
     container,
-    style: buildMapStyle({ colors: readLightMapColors(), lang: LANG }),
+    style: buildMapStyle({ colors: lightColors, lang: LANG }),
     bounds,
     fitBoundsOptions: { padding: 32, maxZoom: 17 },
     attributionControl: false,
@@ -632,7 +699,8 @@ async function printSnapshot(
   try {
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("timeout")), 15_000);
-      map.once("load", () => {
+      map.once("load", async () => {
+        await addMarkerImages(map, lightColors);
         syncOverlays(map, overlays);
         map.once("idle", () => {
           clearTimeout(timer);
