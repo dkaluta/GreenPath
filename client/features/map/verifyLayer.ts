@@ -115,11 +115,14 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
   const plain = () => {
     map.getCanvas().style.cursor = "";
   };
+  // Every frame of a zoom, not just its end: otherwise the badges keep
+  // their size while the map shrinks under them, then snap into pills.
+  // update() only redraws when the zoom crosses a quarter step.
   const onZoom = () => update();
   map.on("click", OVERLAY.verify, onClick);
   map.on("mouseenter", OVERLAY.verify, pointer);
   map.on("mouseleave", OVERLAY.verify, plain);
-  map.on("zoomend", onZoom);
+  map.on("zoom", onZoom);
 
   return {
     update: () => update(true),
@@ -134,7 +137,7 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
       map.off("click", OVERLAY.verify, onClick);
       map.off("mouseenter", OVERLAY.verify, pointer);
       map.off("mouseleave", OVERLAY.verify, plain);
-      map.off("zoomend", onZoom);
+      map.off("zoom", onZoom);
     },
   };
 }

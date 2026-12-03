@@ -373,6 +373,12 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         compass
         compassPosition={{ top: inset.top, right: safe.right + 12 }}
         ref={map}
+        // The trees to verify regroup while the map zooms, not only once
+        // it stops: otherwise they keep their size over a shrinking map,
+        // then snap into pills. setZoom only re-renders on a new step.
+        onRegionIsChanging={(event) => {
+          setZoom(Math.floor(event.nativeEvent.zoom * 4) / 4);
+        }}
         onRegionDidChange={(event) => {
           const { zoom, bounds } = event.nativeEvent;
           setZoom(Math.floor(zoom * 4) / 4);
