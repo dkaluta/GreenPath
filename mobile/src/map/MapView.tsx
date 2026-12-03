@@ -295,7 +295,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
               // starts as a blank placeholder, which a background pattern
               // keeps.
               paint: { "background-pattern": LandSpeckles },
-            } as LayerProps)}
+            } as unknown as LayerProps)}
           />
         ))}
         {overlay.toggleable.map(({ filter, layer, beforeId }) => {
