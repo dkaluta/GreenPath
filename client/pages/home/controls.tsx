@@ -150,6 +150,7 @@ function LoopIcon() {
 
 const FILTERS: MapFilter[] = [
   "shade",
+  "shadows",
   "trees",
   "parks",
   "fountains",

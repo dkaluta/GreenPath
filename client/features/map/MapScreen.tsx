@@ -40,6 +40,11 @@ export type MapScreenProps = {
   /** Drawn on the map: see client/features/map/index.ts. */
   lines?: readonly MapLine[];
   markers?: readonly MapMarker[];
+  /**
+   * Whose building shadows to draw: a clock hour on the day routing scores
+   * (a route's shade_hour), null for none. Leave out for a walk now.
+   */
+  shadowHour?: number | null;
   /** The map moves to show all of these whenever they change. */
   fit?: readonly LngLat[];
   /** Says which line was tapped, by its id. */
@@ -95,6 +100,7 @@ export function MapScreen({
   lines,
   markers,
   fit,
+  shadowHour,
   onLineClick,
   onMarkerClick,
   onMapClick,
@@ -180,6 +186,7 @@ export function MapScreen({
       onLineClick={onLineClick}
       onMarkerClick={onMarkerClick}
       onMapClick={onMapClick}
+      shadowHour={shadowHour}
       userLocation={userLocation === undefined ? position : userLocation}
       userLabel={userLabel}
       verify={verify}

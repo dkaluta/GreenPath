@@ -74,6 +74,7 @@ const he = {
     filtersLabel: "מה להראות במפה",
     filters: {
       shade: "צל",
+      shadows: "צל בניינים",
       parks: "פארקים",
       fountains: "ברזיות",
       benches: "ספסלים",
@@ -694,6 +695,7 @@ const ar: Strings = {
     filtersLabel: "ما يظهر على الخريطة",
     filters: {
       shade: "الظل",
+      shadows: "ظل المباني",
       parks: "الحدائق",
       fountains: "برّادات الماء",
       benches: "المقاعد",
@@ -1327,6 +1329,7 @@ const en: Strings = {
     filtersLabel: "What to show on the map",
     filters: {
       shade: "Shade",
+      shadows: "Building shadows",
       parks: "Parks",
       fountains: "Water fountains",
       benches: "Benches",
