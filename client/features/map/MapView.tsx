@@ -41,12 +41,20 @@ import {
   shadowsToGeoJSON,
   SHADOWS_MIN_ZOOM,
   sunAtHour,
+  treeShadowAt,
 } from "./shadows";
 import {
   buildMapStyle,
   BUILDINGS,
   OVERLAY,
   TOGGLEABLE_LAYERS,
+  LAND_SPECKLES,
+  TREE_ICON_PIXEL_RATIO,
+  TREE_ICONS,
+  treeIconUrl,
+  TREES,
+  treeShadowPaint,
+  glyphsUrl,
   treeTilesUrl,
 } from "./style";
 import { pickTapped, tappableLayers, type Tapped } from "./tapped";
@@ -297,6 +305,38 @@ export function MapView({
       credit?.removeAttribute("open");
     });
 
+    // The trees' crown icons (style.ts, TREE_ICONS), loaded when the style
+    // first asks for them (MapLibre waits), and again after a theme change
+    // drops them.
+    map.setMissingStyleImageResolver(async (id) => {
+      if (!TREE_ICONS.includes(id)) return;
+      const { data } = await map
+        .loadImage(treeIconUrl(window.location.origin, id))
+        .catch(() => ({ data: null }));
+      if (data && !map.hasImage(id)) {
+        map.addImage(id, data, {
+          sdf: true,
+          pixelRatio: TREE_ICON_PIXEL_RATIO,
+        });
+      }
+    });
+    // A background's pattern never asks for its image, so the speckles are
+    // loaded up front, and put back if a new style leaves them out.
+    const speckles = map
+      .loadImage(treeIconUrl(window.location.origin, LAND_SPECKLES))
+      .then(({ data }) => data)
+      .catch(() => null);
+    const addSpeckles = () =>
+      speckles.then((data) => {
+        if (data && map.style && !map.hasImage(LAND_SPECKLES)) {
+          map.addImage(LAND_SPECKLES, data, {
+            pixelRatio: TREE_ICON_PIXEL_RATIO,
+          });
+        }
+      });
+    void addSpeckles();
+    map.on("styledata", () => void addSpeckles());
+
     const clickable = (layer: string, key: "onMarkerClick" | "onLineClick") => {
       map.on("click", layer, (event: MapLayerMouseEvent) => {
         const id = event.features?.[0]?.properties?.id;
@@ -489,6 +529,8 @@ export function MapView({
     labelRef.current?.(userLocation, userLabel);
   }, [userLocation, userLabel]);
   useEffect(() => {
+    const map = mapRef.current;
+    if (map?.isStyleLoaded()) syncOverlays(map, latest.current);
     shadowsRef.current?.update(latest.current);
   }, [hour, filters?.shadows]);
 
@@ -537,6 +579,7 @@ export function MapView({
           markers: options.markers ?? latest.current.markers,
           userLocation: options.dot ?? null,
           filters: latest.current.filters,
+          shadowHour: latest.current.shadowHour,
         }),
       getMap: () => mapRef.current,
     }),
@@ -569,6 +612,7 @@ type OverlayState = {
   markers: readonly MapMarker[];
   userLocation: LngLat | null;
   filters?: Partial<MapFilters>;
+  shadowHour: number | null;
 };
 
 function syncOverlays(map: maplibregl.Map, state: OverlayState) {
@@ -590,6 +634,19 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   show(OVERLAY.shadows, on("shadows"));
   for (const [filter, layers] of Object.entries(TOGGLEABLE_LAYERS)) {
     for (const layer of layers) show(layer, on(filter as MapFilter));
+  }
+
+  // The trees' shadows fall where the buildings' do, at the same hour, and
+  // go with them.
+  show(TREES.shadow, on("trees") && on("shadows"));
+  if (map.getLayer(TREES.shadow)) {
+    const paint = treeShadowPaint(treeShadowAt(state.shadowHour));
+    map.setPaintProperty(
+      TREES.shadow,
+      "icon-translate",
+      paint["icon-translate"],
+    );
+    map.setPaintProperty(TREES.shadow, "icon-opacity", paint["icon-opacity"]);
   }
 }
 
@@ -686,6 +743,7 @@ function liveStyle() {
   return buildMapStyle({
     colors: readMapColors(),
     lang: LANG,
+    glyphs: glyphsUrl(window.location.origin),
     treeTiles: treeTilesUrl(window.location.origin),
     demoTrees: isDemoMode(),
   });
@@ -826,7 +884,11 @@ async function printSnapshot(
   const lightColors = readLightMapColors();
   const map = new maplibregl.Map({
     container,
-    style: buildMapStyle({ colors: lightColors, lang: LANG }),
+    style: buildMapStyle({
+      colors: lightColors,
+      lang: LANG,
+      glyphs: glyphsUrl(window.location.origin),
+    }),
     bounds,
     fitBoundsOptions: { padding: 32, maxZoom: 17 },
     attributionControl: false,

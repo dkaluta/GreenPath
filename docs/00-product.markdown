@@ -206,20 +206,34 @@ as Hebrew.
   round.
 - The camera screen is always dark, whatever the theme.
 
-### Maps look like Apple Maps, in our colours
+### The map: the final design in Figma
 
-The map is calm and readable like Apple Maps, in a light and a dark version,
-re-coloured with our palette:
+The base map follows the final map designs on Figma's "שפה גרפית" page (Section
+1, "מפה · גרסאות סופיות · בהירה", frames 723:6740 and around): the city's blocks
+are green, the streets white with no casing, buildings a paler green, and the
+street trees dark crowns (irregular polygons) with pale notches and their shadow
+beside them. Dark mode is the dark variant next to it (736:297), with light
+labels.
 
-| Map layer     | Light                    | Dark                 |
-| ------------- | ------------------------ | -------------------- |
-| Land          | warm off-white `#F3F0E8` | brown-grey `#2E3A3A` |
-| Parks, trees  | `--color-leaf` `#80AF80` | deep green `#2F5A45` |
-| Water         | `--color-sky` `#D9E7FF`  | `#24406B`            |
-| Streets       | white                    | `#4A5A5E`            |
-| Shaded street | leaf green, thick        | leaf green, thick    |
-| Labels        | `--color-text` brown     | `#F5F5F5`            |
-| Your location | `--color-accent` dot     | `--color-sun` dot    |
+| Map layer     | Light                     | Dark      |
+| ------------- | ------------------------- | --------- |
+| Land (blocks) | `#AFCBAF`                 | `#3F4F3F` |
+| Parks         | `#9FC29E`, edge `#80AF80` | `#4E654D` |
+| Buildings     | `#BDD5BC`                 | `#677E66` |
+| Streets       | `#F5F5F5`                 | `#91A890` |
+| Tree crowns   | `#76956E`                 | `#BED9B7` |
+| Tree shadows  | `#93B892`                 | `#98B097` |
+| Water         | `--color-sky` `#D9E7FF`   | `#24406B` |
+| Labels        | `--color-text` brown      | `#F5F5F5` |
+
+Streets keep the Figma's four widths (main 7.5, residential 4.6, service 2.2,
+footpaths 1.6 px at zoom 15) and grow to scale as the map zooms in. The trees'
+shadows fall where the sun puts them at the hour the building shadows show
+(`treeShadowAt` in `client/features/map/shadows.ts`), and go away at night or
+with the shadows filter. The crown icons, and the tile of light and dark
+speckles the land is strewn with, are drawn by `scripts/map-icons.py` into
+`client/public/map/`. The Figma's faint yellow grid and the hatching in parks
+are not drawn.
 
 The values are the `--map-*` tokens in `client/styles/tokens.css`. The map style
 (`client/features/map/style.ts`) reads them while the app runs and rebuilds
@@ -228,6 +242,23 @@ above), so the map and the UI stay in the same palette. Labels are in the app's
 language where OpenStreetMap has the name in it (`name:he`, `name:ar`,
 `name:en`), else the local name. Points of interest stay few: trees, parks,
 water fountains and benches come before shops.
+
+Labels are set in **IBM Plex Sans**, with Hebrew from IBM Plex Sans Hebrew and
+Arabic from IBM Plex Sans Arabic, as glyphs the app serves itself
+(`client/public/glyphs/`, about 1.7 MB for the two weights, made by
+`scripts/map-glyphs.py`; OFL, licence beside them). The fontstacks are
+`labels-regular` and `labels-bold` (`LABEL_FONTS` in
+`client/features/map/style.ts`): they say nothing of the font, and leave out
+"Plex", a Reserved Font Name.
+
+Plex is a stand-in until HaGilda's **TheBasics** is licensed. To swap it in, run
+`scripts/map-glyphs.py` once per weight on the TheBasics files (any .ttf, .otf,
+.woff or .woff2, with `--hebrew` and `--arabic` if those scripts come in
+separate files); it rewrites `labels-regular` and `labels-bold`. Then replace
+`client/public/glyphs/LICENSE.txt` with TheBasics' terms, once they are known to
+allow serving its glyphs from our site. Nothing else changes: the web and the
+phone load the same files from the site. Keep the font files themselves out of
+the repository.
 
 ## Graphic language
 
@@ -274,11 +305,12 @@ mechanism is still being designed.
 - **Map library and tiles** (November 2026): **MapLibre GL JS** (`maplibre-gl`,
   BSD licence) with OpenStreetMap vector tiles from **OpenFreeMap**
   (`tiles.openfreemap.org`, free, no key, OpenMapTiles schema with Hebrew,
-  Arabic and English names and glyphs). The style is built in code from the
-  `--map-*` tokens, so it is fully custom. Hebrew and Arabic labels use
-  MapLibre's right-to-left text plugin, loaded from unpkg the first time one is
-  drawn. The map component is `client/features/map/` (`<MapView />`); its
-  overlay API for routes and markers is described in its `index.ts`.
+  Arabic and English names; the label glyphs are our own, see The map above).
+  The style is built in code from the `--map-*` tokens, so it is fully custom.
+  Hebrew and Arabic labels use MapLibre's right-to-left text plugin, loaded from
+  unpkg the first time one is drawn. The map component is `client/features/map/`
+  (`<MapView />`); its overlay API for routes and markers is described in its
+  `index.ts`.
 - **Phone app map** (November 2026): **MapLibre Native** through
   `@maplibre/maplibre-react-native`, drawing the same style as the web map
   (`client/features/map/style.ts`) rather than Apple Maps or Google Maps, so the

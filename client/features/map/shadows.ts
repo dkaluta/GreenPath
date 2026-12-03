@@ -76,6 +76,35 @@ export function shadowStep(
 }
 
 /**
+ * Street trees cast their shade from their crowns: the shadow of a crown's
+ * middle, this high, is drawn under each crown (style.ts, TREES.shadow).
+ */
+const TREE_CROWN_HEIGHT = 6;
+
+/** Low sun throws shadows far; a crown's is drawn this far at most. */
+const TREE_SHADOW_MAX = 20;
+
+/** Where the trees' sun is worked out: the middle of the country. */
+const ISRAEL: LngLat = [34.85, 31.8];
+
+/**
+ * Where a crown's shadow falls at a clock hour of SUN_DAY, as metres
+ * [east, north] from the crown; null when there are no shadows (no hour,
+ * or the sun too low). One offset for every tree: MapLibre moves a whole
+ * circle layer by one offset, and the sun is the same across the country.
+ */
+export function treeShadowAt(hour: number | null): [number, number] | null {
+  if (hour === null) return null;
+  const sun = sunAtHour(hour, ISRAEL);
+  if (sun.altitude < MIN_ALTITUDE) return null;
+  const length = Math.min(
+    TREE_SHADOW_MAX,
+    TREE_CROWN_HEIGHT / Math.tan(sun.altitude),
+  );
+  return [-Math.sin(sun.azimuth) * length, -Math.cos(sun.azimuth) * length];
+}
+
+/**
  * The shadow of one building on flat ground: the polygons whose union it
  * is. `rings` is a footprint (outer ring, then holes), each ring closed
  * or not. The building stands from `minHeight` to `height` metres.

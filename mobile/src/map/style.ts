@@ -41,15 +41,19 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
   light: FALLBACK_MAP_COLORS,
   dark: {
     ...FALLBACK_MAP_COLORS,
-    land: "#2e3a3a",
-    park: "#2f5a45",
+    land: "#3f4f3f",
+    park: "#4e654d",
+    "park-edge": "#9fc69f",
     water: "#24406b",
-    building: "#354443",
-    "building-shadow": "#1c2e22",
-    street: "#4a5a5e",
+    building: "#677e66",
+    "building-shadow": "#d3f1d2",
+    street: "#91a890",
     "street-casing": "#263030",
+    tree: "#bed9b7",
+    "tree-shadow": "#98b097",
     label: "#f5f5f5",
-    "label-park": "#a9d3a9",
+    "label-park": "#d1e5d1",
+    "label-halo": "#3f4f3f",
     location: "#f1f58d",
     poi: "#a9d3a9",
     badge: "#91a890",
@@ -64,6 +68,13 @@ export type OverlayLayers = {
   shadows: { layer: LayerSpecification; beforeId: string | undefined }[];
   lines: LayerSpecification[];
   markers: LayerSpecification[];
+  /**
+   * Layers filled with a pattern image (the land's speckles). Native
+   * MapLibre does not draw a background pattern whose image comes after the
+   * style (it keeps <Images>' blank placeholder), so MapView adds them as
+   * <Layer>s that load their image themselves.
+   */
+  patterned: { layer: LayerSpecification; beforeId: string | undefined }[];
   /** The trees to verify (OVERLAY.verify). */
   verify: LayerSpecification[];
   /** Our location dot and its halo, where a screen draws its own. */
@@ -90,10 +101,13 @@ export function splitStyle(
   treeTiles?: string,
   /** Demo mode's made-up trees (shared/demo.ts), with the real ones. */
   demoTrees = false,
+  /** The labels' glyphs (glyphsUrl): native MapLibre needs a full URL. */
+  glyphs?: string,
 ): { base: StyleSpecification; overlay: OverlayLayers } {
   const style = buildMapStyle({
     colors: MAP_COLORS[scheme],
     lang,
+    glyphs,
     treeTiles,
     demoTrees,
   });
@@ -105,11 +119,18 @@ export function splitStyle(
       ([id]) => !OVERLAY_SOURCES.includes(id),
     ),
   );
+  const isPatterned = (layer: LayerSpecification) =>
+    layer.type === "background" &&
+    layer.paint?.["background-pattern"] !== undefined;
   const layers = style.layers.filter(
     (layer) =>
       !OVERLAY_SOURCES.includes(sourceOf(layer) ?? "") &&
-      !FILTER_OF.has(layer.id),
+      !FILTER_OF.has(layer.id) &&
+      !isPatterned(layer),
   );
+  // The base layer that comes next, to draw a taken-out layer under.
+  const beforeOf = (i: number) =>
+    style.layers.slice(i + 1).find((after) => layers.includes(after))?.id;
   const toggleable = style.layers.flatMap((layer, i) => {
     const filter = FILTER_OF.get(layer.id);
     if (!filter) return [];
@@ -128,6 +149,9 @@ export function splitStyle(
           .find((after) => layers.includes(after));
         return [{ layer, beforeId: next?.id }];
       }),
+      patterned: style.layers.flatMap((layer, i) =>
+        isPatterned(layer) ? [{ layer, beforeId: beforeOf(i) }] : [],
+      ),
       lines: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.linesSource,
       ),

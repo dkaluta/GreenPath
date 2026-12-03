@@ -51,6 +51,7 @@ import {
   shadowsToGeoJSON,
   SHADOWS_MIN_ZOOM,
   sunAtHour,
+  treeShadowAt,
 } from "@client/features/map/shadows";
 import {
   CLUSTER_ZOOM_TO,
@@ -60,7 +61,14 @@ import {
   verifyToGeoJSON,
   type VerifyTree,
 } from "@client/features/map/treesToVerify";
-import { BUILDINGS, OVERLAY, treeTilesUrl } from "@client/features/map/style";
+import {
+  BUILDINGS,
+  OVERLAY,
+  TREES,
+  treeShadowPaint,
+  glyphsUrl,
+  treeTilesUrl,
+} from "@client/features/map/style";
 import { useDemoMode } from "@client/features/demo/mode";
 import {
   describeAmenity,
@@ -72,6 +80,15 @@ import {
   type Tapped,
 } from "@client/features/map/tapped";
 import { describeTree, type MapTree } from "@client/features/map/trees";
+import TreeCrownA from "@client/public/map/tree-crown-a.png";
+import TreeNotchA from "@client/public/map/tree-notch-a.png";
+import TreeCrownB from "@client/public/map/tree-crown-b.png";
+import TreeNotchB from "@client/public/map/tree-notch-b.png";
+import TreeCrownC from "@client/public/map/tree-crown-c.png";
+import TreeNotchC from "@client/public/map/tree-notch-c.png";
+import TreeCrownD from "@client/public/map/tree-crown-d.png";
+import TreeNotchD from "@client/public/map/tree-notch-d.png";
+import LandSpeckles from "@client/public/map/land-speckles.png";
 import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
 import { stampFor } from "@client/features/map/markerIcons";
@@ -214,7 +231,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const demo = useDemoMode();
   const { base, overlay } = useMemo(
-    () => splitStyle(scheme, LANG, treeTilesUrl(API_URL), demo),
+    () =>
+      splitStyle(scheme, LANG, treeTilesUrl(API_URL), demo, glyphsUrl(API_URL)),
     [scheme, demo],
   );
   const camera = useRef<CameraRef>(null);
@@ -413,19 +431,50 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             <Layer key={layer.id} {...({ ...layer, beforeId } as LayerProps)} />
           ))}
         </GeoJSONSource>
-        {overlay.toggleable.map(({ filter, layer, beforeId }) => (
+        <Images images={TREE_IMAGES} />
+        {overlay.patterned.map(({ layer, beforeId }) => (
           <Layer
             key={layer.id}
             {...({
               ...layer,
               beforeId,
-              layout: {
-                ...("layout" in layer ? layer.layout : undefined),
-                visibility: filters?.[filter] === false ? "none" : "visible",
-              },
-            } as LayerProps)}
+              // The tile itself, not its name: the layer then loads it and
+              // sets the pattern once it is in. A named image from <Images>
+              // starts as a blank placeholder, which a background pattern
+              // keeps.
+              paint: { "background-pattern": LandSpeckles },
+            } as unknown as LayerProps)}
           />
         ))}
+        {overlay.toggleable.map(({ filter, layer, beforeId }) => {
+          // The trees' shadows fall where the buildings' do, at the same
+          // hour, and go with them.
+          const treeShadow = layer.id === TREES.shadow;
+          const hidden =
+            filters?.[filter] === false ||
+            (treeShadow && filters?.shadows === false);
+          return (
+            <Layer
+              key={layer.id}
+              {...({
+                ...layer,
+                beforeId,
+                layout: {
+                  ...("layout" in layer ? layer.layout : undefined),
+                  visibility: hidden ? "none" : "visible",
+                },
+                ...(treeShadow
+                  ? {
+                      paint: {
+                        ...layer.paint,
+                        ...treeShadowPaint(treeShadowAt(shadows.hour)),
+                      },
+                    }
+                  : {}),
+              } as LayerProps)}
+            />
+          );
+        })}
         <GeoJSONSource
           id={OVERLAY.linesSource}
           data={linesToGeoJSON(lines)}
@@ -564,6 +613,22 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   );
 });
 
+/**
+ * The street trees' crown and notch icons (style.ts, TREE_ICONS), drawn
+ * by scripts/map-icons.py
+ * into the web's public folder.
+ */
+const TREE_IMAGES = {
+  "tree-crown-a": { source: TreeCrownA, sdf: true },
+  "tree-notch-a": { source: TreeNotchA, sdf: true },
+  "tree-crown-b": { source: TreeCrownB, sdf: true },
+  "tree-notch-b": { source: TreeNotchB, sdf: true },
+  "tree-crown-c": { source: TreeCrownC, sdf: true },
+  "tree-notch-c": { source: TreeNotchC, sdf: true },
+  "tree-crown-d": { source: TreeCrownD, sdf: true },
+  "tree-notch-d": { source: TreeNotchD, sdf: true },
+};
+
 type ShadowView = { center: LngLat; zoom: number };
 
 /**
@@ -632,6 +697,7 @@ function useShadows(
 
   return {
     data,
+    hour,
     onViewChange: (next: { center: LngLat; zoom: number }) => {
       view.current = { center: next.center, zoom: next.zoom };
       cast();

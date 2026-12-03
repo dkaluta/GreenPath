@@ -55,6 +55,7 @@ describe("splitStyle", () => {
         .map((t) => t.layer.id),
     ).toEqual([
       "trees-density",
+      "trees-shadow",
       "trees-canopy",
       "trees-trunk",
       // Demo mode's made-up trees, empty unless it is on.
@@ -80,7 +81,7 @@ describe("splitStyle", () => {
       (l) => l.type === "background",
     );
     expect(land && "paint" in land ? land.paint : null).toMatchObject({
-      "background-color": "#2e3a3a",
+      "background-color": "#3f4f3f",
     });
   });
 });
