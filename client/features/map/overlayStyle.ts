@@ -66,6 +66,17 @@ function byZoom(
 }
 
 const kind: ExpressionSpecification = ["get", "kind"];
+
+/** The trees to verify's opacity: fading out from zoom 15.4 to 15. */
+const verifyFade: ExpressionSpecification = [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  15,
+  ["match", kind, "next", 1, 0],
+  15.4,
+  1,
+];
 /** `route` for the yellow route of a walk, `other` for every other line. */
 const forRoute = (route: number, other: number): ExpressionSpecification => [
   "match",
@@ -240,7 +251,21 @@ export function markerLayers(
           "interpolate",
           ["linear"],
           ["zoom"],
-          // Far out a single tree is a little smaller (21 px, frame 4).
+          // Far out a single tree is a little smaller (21 px at 16, frame
+          // 4), and keeps shrinking towards 15, where the badges fade out,
+          // so it never stands large over a map zooming out under it.
+          15,
+          [
+            "match",
+            kind,
+            "next",
+            NEXT_PX / SELECTED_PX,
+            "route",
+            16 / BADGE_PX,
+            "tree",
+            16 / BADGE_PX,
+            1,
+          ],
           16,
           [
             "match",
@@ -276,6 +301,11 @@ export function markerLayers(
       },
       paint: {
         "text-color": colors.marker,
+        // Fade out towards VERIFY_MIN_ZOOM (15), where they are taken off
+        // the map, rather than vanish at once; the next tree on a walk,
+        // shown further out too, stays.
+        "icon-opacity": verifyFade,
+        "text-opacity": verifyFade,
       },
     },
     {
