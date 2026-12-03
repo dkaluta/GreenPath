@@ -247,6 +247,16 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   );
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
+  // The land's speckles are a background pattern whose tile loads
+  // asynchronously. If the map draws before the tile is in, the layer keeps
+  // drawing a blank and never takes the tile (native MapLibre), so on a
+  // cold launch the land came out white until the style next reloaded.
+  // So the layer goes in once the style has loaded, and again once the map
+  // has fully rendered, when the tile is in the image loader's cache and
+  // arrives at once, as on a light/dark switch. Each holds the style it
+  // was for, so a new style starts over.
+  const [loaded, setLoaded] = useState<object | null>(null);
+  const [rendered, setRendered] = useState<object | null>(null);
   const shadows = useShadows(map, shadowHour, filters?.shadows !== false);
   const chosen3D = useMap3D();
   const solid = solidProp ?? chosen3D;
@@ -417,6 +427,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           shadows.onViewChange(event.nativeEvent);
           canopies.update();
         }}
+        onDidFinishLoadingStyle={() => setLoaded(base)}
         onDidFinishLoadingMap={async () => {
           const zoom = await map.current?.getZoom();
           const bounds = await map.current?.getBounds();
@@ -425,6 +436,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           onViewChange?.({ bounds: [...bounds], zoom });
         }}
         onDidFinishRenderingMapFully={() => {
+          if (loaded === base && rendered !== base) setRendered(base);
           shadows.onRendered();
           canopies.update();
         }}
@@ -473,20 +485,23 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           ))}
         </GeoJSONSource>
         <Images images={TREE_IMAGES} />
-        {overlay.patterned.map(({ layer, beforeId }) => (
-          <Layer
-            key={layer.id}
-            {...({
-              ...layer,
-              beforeId,
-              // The tile itself, not its name: the layer then loads it and
-              // sets the pattern once it is in. A named image from <Images>
-              // starts as a blank placeholder, which a background pattern
-              // keeps.
-              paint: { "background-pattern": LandSpeckles },
-            } as unknown as LayerProps)}
-          />
-        ))}
+        {(loaded === base ? overlay.patterned : []).map(
+          ({ layer, beforeId }) => (
+            <Layer
+              // A new key adds the layer again (see `loaded`).
+              key={`${layer.id}:${rendered === base ? "again" : "first"}`}
+              {...({
+                ...layer,
+                beforeId,
+                // The tile itself, not its name: the layer then loads it and
+                // sets the pattern once it is in. A named image from <Images>
+                // starts as a blank placeholder, which a background pattern
+                // keeps.
+                paint: { "background-pattern": LandSpeckles },
+              } as unknown as LayerProps)}
+            />
+          ),
+        )}
         {overlay.toggleable.map(({ filter, layer, beforeId }) => {
           // The trees' shadows fall where the buildings' do, at the same
           // hour, and go with them.
