@@ -240,8 +240,13 @@ The values are the `--map-*` tokens in `client/styles/tokens.css`. The map style
 itself when the app's theme switches between light and dark (see Light and dark
 above), so the map and the UI stay in the same palette. Labels are in the app's
 language where OpenStreetMap has the name in it (`name:he`, `name:ar`,
-`name:en`), else the local name. Points of interest stay few: trees, parks,
-water fountains and benches come before shops.
+`name:en`), else the local name. They are set in **IBM Plex Sans**, with Hebrew
+from IBM Plex Sans Hebrew and Arabic from IBM Plex Sans Arabic, as glyphs the
+app serves itself (`client/public/glyphs/`, about 1.7 MB for the two weights,
+made by `scripts/map-glyphs.py`; OFL, licence beside them). The fontstacks are
+`labels-regular` and `labels-bold`, without "Plex", a Reserved Font Name. Points
+of interest stay few: trees, parks, water fountains and benches come before
+shops.
 
 ## Graphic language
 
@@ -288,11 +293,12 @@ mechanism is still being designed.
 - **Map library and tiles** (November 2026): **MapLibre GL JS** (`maplibre-gl`,
   BSD licence) with OpenStreetMap vector tiles from **OpenFreeMap**
   (`tiles.openfreemap.org`, free, no key, OpenMapTiles schema with Hebrew,
-  Arabic and English names and glyphs). The style is built in code from the
-  `--map-*` tokens, so it is fully custom. Hebrew and Arabic labels use
-  MapLibre's right-to-left text plugin, loaded from unpkg the first time one is
-  drawn. The map component is `client/features/map/` (`<MapView />`); its
-  overlay API for routes and markers is described in its `index.ts`.
+  Arabic and English names; the label glyphs are our own, see The map above).
+  The style is built in code from the `--map-*` tokens, so it is fully custom.
+  Hebrew and Arabic labels use MapLibre's right-to-left text plugin, loaded from
+  unpkg the first time one is drawn. The map component is `client/features/map/`
+  (`<MapView />`); its overlay API for routes and markers is described in its
+  `index.ts`.
 - **Phone app map** (November 2026): **MapLibre Native** through
   `@maplibre/maplibre-react-native`, drawing the same style as the web map
   (`client/features/map/style.ts`) rather than Apple Maps or Google Maps, so the

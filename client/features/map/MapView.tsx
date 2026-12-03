@@ -54,6 +54,7 @@ import {
   TREES,
   treeShadowPaint,
   TREE_TAP_LAYERS,
+  glyphsUrl,
   treeTilesUrl,
 } from "./style";
 import { addMarkerImages } from "./mapImages";
@@ -677,6 +678,7 @@ function liveStyle() {
   return buildMapStyle({
     colors: readMapColors(),
     lang: LANG,
+    glyphs: glyphsUrl(window.location.origin),
     treeTiles: treeTilesUrl(window.location.origin),
     demoTrees: isDemoMode(),
   });
@@ -779,7 +781,11 @@ async function printSnapshot(
   const lightColors = readLightMapColors();
   const map = new maplibregl.Map({
     container,
-    style: buildMapStyle({ colors: lightColors, lang: LANG }),
+    style: buildMapStyle({
+      colors: lightColors,
+      lang: LANG,
+      glyphs: glyphsUrl(window.location.origin),
+    }),
     bounds,
     fitBoundsOptions: { padding: 32, maxZoom: 17 },
     attributionControl: false,

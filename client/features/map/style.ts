@@ -28,12 +28,19 @@ import {
  */
 
 export const TILES_URL = "https://tiles.openfreemap.org/planet";
-export const GLYPHS_URL =
-  "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 
-/** OpenFreeMap's glyphs include the Hebrew and Arabic ranges. */
-const FONT_REGULAR = ["Noto Sans Regular"];
-const FONT_BOLD = ["Noto Sans Bold"];
+/**
+ * The labels' glyphs, served with the app (client/public/glyphs, made by
+ * scripts/map-glyphs.py): IBM Plex Sans, taking Hebrew from Plex Sans Hebrew
+ * and Arabic from Plex Sans Arabic, one fontstack per weight. Named without
+ * "Plex", a Reserved Font Name that a converted font may not carry.
+ */
+export function glyphsUrl(origin: string) {
+  return `${origin.replace(/\/$/, "")}/glyphs/{fontstack}/{range}.pbf`;
+}
+
+const FONT_REGULAR = ["labels-regular"];
+const FONT_BOLD = ["labels-bold"];
 
 export const ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> ' +
@@ -195,6 +202,11 @@ export type BuildStyleOptions = {
   colors: MapColors;
   lang: Lang;
   /**
+   * The labels' glyphs' URL template (glyphsUrl). Left out, the page's own
+   * /glyphs, which only a browser can follow.
+   */
+  glyphs?: string;
+  /**
    * The tree tiles' URL template (treeTilesUrl). Without it the map has
    * no trees, as in tests and printed maps.
    */
@@ -214,6 +226,7 @@ export type BuildStyleOptions = {
 export function buildMapStyle({
   colors,
   lang,
+  glyphs = "/glyphs/{fontstack}/{range}.pbf",
   treeTiles,
   treeShadow = FIGMA_TREE_SHADOW,
   demoTrees = false,
@@ -239,7 +252,7 @@ export function buildMapStyle({
   return {
     version: 8,
     name: "GreenPath",
-    glyphs: GLYPHS_URL,
+    glyphs,
     sources: {
       openmaptiles: {
         type: "vector",

@@ -101,10 +101,13 @@ export function splitStyle(
   treeTiles?: string,
   /** Demo mode's made-up trees (shared/demo.ts), with the real ones. */
   demoTrees = false,
+  /** The labels' glyphs (glyphsUrl): native MapLibre needs a full URL. */
+  glyphs?: string,
 ): { base: StyleSpecification; overlay: OverlayLayers } {
   const style = buildMapStyle({
     colors: MAP_COLORS[scheme],
     lang,
+    glyphs,
     treeTiles,
     demoTrees,
   });

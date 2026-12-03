@@ -67,6 +67,7 @@ import {
   TREES,
   treeShadowPaint,
   TREE_TAP_LAYERS,
+  glyphsUrl,
   treeTilesUrl,
 } from "@client/features/map/style";
 import { useDemoMode } from "@client/features/demo/mode";
@@ -216,7 +217,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const demo = useDemoMode();
   const { base, overlay } = useMemo(
-    () => splitStyle(scheme, LANG, treeTilesUrl(API_URL), demo),
+    () =>
+      splitStyle(scheme, LANG, treeTilesUrl(API_URL), demo, glyphsUrl(API_URL)),
     [scheme, demo],
   );
   const camera = useRef<CameraRef>(null);

@@ -1,9 +1,11 @@
+import { existsSync } from "node:fs";
 import { demoTreesGeoJSON, PLASTIC_CHAIR_TREE } from "@shared/demo";
 import { describe, expect, it } from "vitest";
 import { FALLBACK_MAP_COLORS, type MapColors } from "./colors";
 import { linesToGeoJSON, markersToGeoJSON, pointToGeoJSON } from "./overlays";
 import {
   buildMapStyle,
+  glyphsUrl,
   nameExpression,
   OVERLAY,
   TOGGLEABLE_LAYERS,
@@ -246,5 +248,36 @@ describe("demo mode's trees", () => {
     const card = describeTree(tree!, STRINGS.he.map.tree, "he");
     expect(card.title).toBe("עץ כיסא פלסטיק");
     expect(card.url).toBeNull();
+  });
+});
+
+describe("label glyphs", () => {
+  const style = buildMapStyle({
+    colors,
+    lang: "he",
+    glyphs: glyphsUrl("https://greenpath.org.il/"),
+  });
+
+  it("come from the app itself", () => {
+    expect(style.glyphs).toBe(
+      "https://greenpath.org.il/glyphs/{fontstack}/{range}.pbf",
+    );
+  });
+
+  it("are there for every fontstack the labels use, Hebrew and Arabic too", () => {
+    const stacks = new Set(
+      JSON.stringify(style.layers)
+        .match(/"labels-[a-z]+"/g)
+        ?.map((name) => JSON.parse(name) as string),
+    );
+    expect([...stacks].sort()).toEqual(["labels-bold", "labels-regular"]);
+    for (const stack of stacks) {
+      for (const range of ["0-255", "1280-1535", "1536-1791", "65024-65279"]) {
+        expect(
+          existsSync(`client/public/glyphs/${stack}/${range}.pbf`),
+          `${stack}/${range}`,
+        ).toBe(true);
+      }
+    }
   });
 });
