@@ -1,5 +1,6 @@
 import {
   PILOT_AREA,
+  walkTimeSchema,
   type RouteRequest,
   type WalkTarget,
 } from "@shared/schemas/route";
@@ -13,6 +14,7 @@ import { routeLines } from "@client/features/routes/lines";
 import { shareUrl } from "@client/features/routes/share";
 import { SITE_URL } from "@shared/app";
 import { walkTime } from "@shared/sun";
+import { shadowHour } from "@client/features/map/shadows";
 import { ApiRequestError, getRoutes } from "@/lib/api";
 import { fill, t } from "@/lib/i18n";
 import { parsePoint, parseWalk } from "@/lib/params";
@@ -36,7 +38,8 @@ import { RouteSheet, SHEET_LOW, type SheetState } from "@/routes/RouteSheet";
 /**
  * Screen 3, choose a route. Params as on the web: `to` (and `name`) for a
  * destination, or `walk` ("minutes:30") for a free walk; `from`, else the
- * person's location, else the middle of Givatayim.
+ * person's location, else the middle of Givatayim; `at` (ISO 8601 with an
+ * offset) for when the walk starts, else now.
  *
  * The routes are drawn on the map, the chosen one in its shaded and sunny
  * stretches and the others faded; tapping a line or a row chooses it.
@@ -47,6 +50,7 @@ export default function RouteScreen() {
     to?: string;
     walk?: string;
     name?: string;
+    at?: string;
   }>();
   const name = params.name?.trim();
   const from = parsePoint(params.from);
@@ -64,8 +68,13 @@ export default function RouteScreen() {
         ? null
         : PILOT_AREA.center);
 
-  // The shade is for the hour the walk starts: when this screen opened.
-  const [at] = useState(() => walkTime());
+  // The shade is for the hour the walk starts: `at`, else when this screen
+  // opened.
+  const [at] = useState(() =>
+    params.at && walkTimeSchema.safeParse(params.at).success
+      ? params.at
+      : walkTime(),
+  );
   // A new object each render is fine: React Query compares keys by value.
   const request: RouteRequest | null = !origin
     ? null
@@ -171,6 +180,8 @@ export default function RouteScreen() {
         markers={markers}
         fit={fit}
         start={origin ? [origin.lng, origin.lat] : undefined}
+        // The building shadows of the hour routing scores the walk at.
+        shadowHour={query.data?.shade_hour ?? shadowHour(new Date(at))}
         // The cards' height, whatever the sheet's: as in Apple Maps, the
         // map stays still while the sheet moves.
         padding={{ top: insets.top, bottom: SHEET_LOW }}

@@ -4,7 +4,7 @@ import { rankFor } from "@client/features/collection/progress";
 import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import {
   demoParam,
@@ -26,11 +26,16 @@ import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { pointParam } from "@/lib/params";
-import { ALL_FILTERS_ON, type MapFilters } from "@client/features/map/defaults";
+import { startFilters, type MapFilters } from "@client/features/map/defaults";
 import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
 import { colors } from "@/theme/colors";
+import { useTreesToVerify } from "@/map/useTreesToVerify";
+import {
+  tilesForView,
+  VERIFY_MIN_ZOOM,
+} from "@client/features/map/treesToVerify";
 
 /**
  * Home (wireframe 100:36), laid out like Apple Maps' home: the map full
@@ -47,7 +52,29 @@ export default function Home() {
   const location = useLocation();
   // Trees, parks, fountains and benches, from the map menu; all on to begin
   // with.
-  const [filters, setFilters] = useState<MapFilters>(ALL_FILTERS_ON);
+  const [filters, setFilters] = useState<MapFilters>(startFilters);
+  // The trees waiting to be verified in view, close enough in (frame 4):
+  // pills where they crowd, a stamp each once apart; one tapped opens the
+  // verification on it.
+  const [view, setView] = useState<{
+    bounds: [number, number, number, number];
+    zoom: number;
+  } | null>(null);
+  const tiles = useMemo(
+    () =>
+      view && view.zoom >= VERIFY_MIN_ZOOM ? tilesForView(view.bounds) : [],
+    [view],
+  );
+  const verifyTrees = useTreesToVerify(tiles);
+  const verify = useMemo(
+    () => ({
+      trees: verifyTrees,
+      cluster: true,
+      onSelect: (tree: { id: string }) =>
+        router.push({ pathname: "/contribute", params: { tree: tree.id } }),
+    }),
+    [verifyTrees],
+  );
   const { session } = useAuth();
   // Demo mode (shared/demo.ts): greenpath://?demo=1 or ?demo=0, or holding
   // the "report a tree" button.
@@ -135,6 +162,8 @@ export default function Home() {
         showsUser={location.status === "found"}
         filters={filters}
         padding={{ bottom: sheetHeight }}
+        onViewChange={setView}
+        verify={verify}
       />
       <StatusBarBlur />
       {demo ? (

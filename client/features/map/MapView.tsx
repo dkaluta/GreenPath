@@ -7,6 +7,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
   type Ref,
 } from "react";
 import { useNavigate } from "react-router";
@@ -34,13 +35,27 @@ import {
   type MapInsets,
 } from "./defaults";
 import {
+  NO_SHADOWS,
+  shadowHour as shadowHourAt,
+  shadowsToGeoJSON,
+  SHADOWS_MIN_ZOOM,
+  sunAtHour,
+} from "./shadows";
+import {
   buildMapStyle,
+  BUILDINGS,
   OVERLAY,
   TOGGLEABLE_LAYERS,
   TREE_TAP_LAYERS,
   treeTilesUrl,
 } from "./style";
+import { addMarkerImages } from "./mapImages";
 import { describeTree, treeFromFeature, type MapTree } from "./trees";
+import {
+  attachUserLabel,
+  attachVerifyLayer,
+  type VerifyLayer,
+} from "./verifyLayer";
 import styles from "./MapView.module.css";
 
 // MapLibre finds its worker next to its own file, which Vite moves when it
@@ -88,10 +103,23 @@ export type MapViewProps = {
   /** Lines drawn over the streets, such as the stretches of a route. */
   lines?: readonly MapLine[];
   markers?: readonly MapMarker[];
-  /** The blue dot, here in --map-location. Leave out to hide it. */
+  /** The location dot with its halo. Leave out to hide it. */
   userLocation?: LngLat | null;
+  /** Beside the dot, on a walk: how far is left ("עוד 820 מ׳"). */
+  userLabel?: string | null;
+  /**
+   * Trees waiting to be verified: pills and badges far out, the route's
+   * trees on a walk (see verifyLayer.ts and treesToVerify.ts).
+   */
+  verify?: VerifyLayer;
   /** Layers to show. Missing keys count as on. */
   filters?: Partial<MapFilters>;
+  /**
+   * The building shadows drawn: those of this clock hour on the day routing
+   * scores shade for (shared/sun.ts), such as a route's shade_hour; null
+   * for none. Leave out for the hour of a walk starting now.
+   */
+  shadowHour?: number | null;
   /** Space taken by floating panels, so fitTo() and flyTo() avoid them. */
   insets?: MapInsets;
   /** Which bottom corner the OpenStreetMap credit sits in. */
@@ -130,7 +158,10 @@ export function MapView({
   lines = NO_LINES,
   markers = NO_MARKERS,
   userLocation = null,
+  userLabel = null,
+  verify,
   filters,
+  shadowHour,
   insets,
   attribution = "start",
   onMarkerClick,
@@ -147,6 +178,10 @@ export function MapView({
   useLayoutEffect(() => {
     navigateRef.current = navigate;
   });
+  const verifyRef = useRef<ReturnType<typeof attachVerifyLayer> | null>(null);
+  const labelRef = useRef<ReturnType<typeof attachUserLabel> | null>(null);
+  const nowHour = useShadowHourNow();
+  const hour = shadowHour === undefined ? nowHour : shadowHour;
 
   // The latest props, for event handlers and for redrawing after a style
   // change. Refs, so the map is not rebuilt whenever a parent re-renders.
@@ -154,7 +189,10 @@ export function MapView({
     lines,
     markers,
     userLocation,
+    userLabel,
+    verify,
     filters,
+    shadowHour: hour,
     insets,
     onMarkerClick,
     onLineClick,
@@ -166,7 +204,10 @@ export function MapView({
       lines,
       markers,
       userLocation,
+      userLabel,
+      verify,
       filters,
+      shadowHour: hour,
       insets,
       onMarkerClick,
       onLineClick,
@@ -207,8 +248,37 @@ export function MapView({
     mapRef.current = map;
     const detachGestures = attachDesktopGestures(map);
 
-    const redraw = () => syncOverlays(map, latest.current);
+    // The trees to verify, and the distance beside the dot.
+    let colors = readMapColors();
+    const verifyLayer = attachVerifyLayer(map, () => ({
+      verify: latest.current.verify,
+      colors,
+      visible: latest.current.filters?.trees !== false,
+      padding: toPadding(latest.current.insets),
+    }));
+    const placeUserLabel = attachUserLabel(map);
+    verifyRef.current = verifyLayer;
+    labelRef.current = placeUserLabel;
+
+    const shadows = new ShadowCaster(map);
+    shadowsRef.current = shadows;
+    const redraw = () => {
+      syncOverlays(map, latest.current);
+      shadows.update(latest.current, true);
+      verifyLayer.update();
+      placeUserLabel(latest.current.userLocation, latest.current.userLabel);
+      // The badges, pills and pin; symbols waiting for them show once in.
+      void addMarkerImages(map, colors).then(() => {
+        if (map.isStyleLoaded()) {
+          syncOverlays(map, latest.current);
+          verifyLayer.update();
+        }
+      });
+    };
     map.on("load", redraw);
+    // Once the map has stopped and its tiles are in, cast the shadows of
+    // what is in view (skipped when nothing has changed since).
+    map.on("idle", () => shadows.update(latest.current));
     // The credit starts as the small (i) button, not spread over the controls.
     map.once("load", () => {
       const credit = container.querySelector(".maplibregl-ctrl-attrib");
@@ -229,6 +299,7 @@ export function MapView({
       });
     };
     clickable(OVERLAY.markers, "onMarkerClick");
+    clickable(OVERLAY.destination, "onMarkerClick");
     clickable(OVERLAY.lines, "onLineClick");
 
     // A tap on a street tree says what it is, unless the screen uses taps
@@ -253,9 +324,7 @@ export function MapView({
       map.on("click", layer, (event: MapLayerMouseEvent) => {
         if (latest.current.onMapClick) return;
         const onOverlay = map.queryRenderedFeatures(event.point, {
-          layers: [OVERLAY.markers, OVERLAY.lines].filter((id) =>
-            map.getLayer(id),
-          ),
+          layers: OVERLAY_HITS.filter((id) => map.getLayer(id)),
         });
         if (onOverlay.length > 0) return;
         const feature = event.features?.[0];
@@ -284,15 +353,18 @@ export function MapView({
     map.on("click", (event) => {
       const handler = latest.current.onMapClick;
       if (!handler) return;
-      const layers = [OVERLAY.markers, OVERLAY.lines].filter((id) =>
-        map.getLayer(id),
-      );
+      const layers = OVERLAY_HITS.filter((id) => map.getLayer(id));
       const onOverlay =
         layers.length > 0 &&
         map.queryRenderedFeatures(event.point, { layers }).length > 0;
       if (!onOverlay) handler([event.lngLat.lng, event.lngLat.lat]);
     });
 
+    // Where the map opened counts as the first move.
+    map.once("load", () => {
+      const c = map.getCenter();
+      latest.current.onMoveEnd?.([c.lng, c.lat], map.getZoom());
+    });
     map.on("moveend", () => {
       const c = map.getCenter();
       rememberView({ center: [c.lng, c.lat], zoom: map.getZoom() });
@@ -306,6 +378,7 @@ export function MapView({
     const stopFollowingTheme = subscribeTheme(() => {
       if (currentTheme() === theme) return;
       theme = currentTheme();
+      colors = readMapColors();
       map.setStyle(liveStyle(), {
         diff: true,
       });
@@ -320,6 +393,12 @@ export function MapView({
     });
 
     return () => {
+      verifyLayer.detach();
+      placeUserLabel(null, null);
+      verifyRef.current = null;
+      labelRef.current = null;
+      shadows.stop();
+      shadowsRef.current = null;
       detachGestures();
       stopFollowingTheme();
       stopFollowingDemo();
@@ -331,10 +410,22 @@ export function MapView({
   }, []);
 
   // Redraw our data when it changes.
+  const shadowsRef = useRef<ShadowCaster | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.isStyleLoaded()) syncOverlays(map, latest.current);
+    if (map?.getSource(OVERLAY.linesSource)) syncOverlays(map, latest.current);
   }, [lines, markers, userLocation, filters]);
+  // Not gated on isStyleLoaded(), which is false while tiles load (all the
+  // time when following a walker): the source is there once the style is.
+  useEffect(() => {
+    verifyRef.current?.update();
+  }, [verify, filters]);
+  useEffect(() => {
+    labelRef.current?.(userLocation, userLabel);
+  }, [userLocation, userLabel]);
+  useEffect(() => {
+    shadowsRef.current?.update(latest.current);
+  }, [hour, filters?.shadows]);
 
   // Move when the centre or zoom props change (by value, not identity).
   const [lng, lat] = center ?? [];
@@ -397,6 +488,14 @@ export function MapView({
   );
 }
 
+/** Taps on these are the screen's, not a tap on the map or a street tree. */
+const OVERLAY_HITS: string[] = [
+  OVERLAY.markers,
+  OVERLAY.destination,
+  OVERLAY.lines,
+  OVERLAY.verify,
+];
+
 const NO_LINES: readonly MapLine[] = [];
 const NO_MARKERS: readonly MapMarker[] = [];
 
@@ -422,8 +521,98 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   };
   show(OVERLAY.lines, on("shade"));
   show(OVERLAY.linesCasing, on("shade"));
+  show(OVERLAY.walkedDots, on("shade"));
+  show(OVERLAY.shadows, on("shadows"));
   for (const [filter, layers] of Object.entries(TOGGLEABLE_LAYERS)) {
     for (const layer of layers) show(layer, on(filter as MapFilter));
+  }
+}
+
+/**
+ * The hour whose shadows a walk starting now gets, kept up to date: it is
+ * checked every minute, and changes (re-rendering) only on the hour.
+ */
+function useShadowHourNow() {
+  const [hour, setHour] = useState(() => shadowHourAt(new Date()));
+  useEffect(() => {
+    const timer = setInterval(() => setHour(shadowHourAt(new Date())), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return hour;
+}
+
+/** Buildings this far outside the view (in view widths) still cast into it. */
+const SHADOW_MARGIN = 0.5;
+
+/**
+ * Casts the shadows of the buildings in view into OVERLAY.shadowsSource.
+ * Works from the building tiles already loaded, so it needs no data of its
+ * own; skips the work when the view, hour and filter are as last time.
+ */
+class ShadowCaster {
+  private key = "";
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(private map: maplibregl.Map) {}
+
+  update(
+    state: { filters?: Partial<MapFilters>; shadowHour: number | null },
+    force = false,
+  ) {
+    clearTimeout(this.timer);
+    // Debounced, so a burst of events (a move, then tiles loading) casts once.
+    this.timer = setTimeout(() => this.cast(state, force), force ? 0 : 120);
+  }
+
+  stop() {
+    clearTimeout(this.timer);
+  }
+
+  private cast(
+    state: { filters?: Partial<MapFilters>; shadowHour: number | null },
+    force: boolean,
+  ) {
+    const map = this.map;
+    const source = map.getSource<GeoJSONSource>(OVERLAY.shadowsSource);
+    if (!source) return;
+    const hour = state.shadowHour;
+    const zoom = map.getZoom();
+    if (
+      hour === null ||
+      state.filters?.shadows === false ||
+      zoom < SHADOWS_MIN_ZOOM
+    ) {
+      if (this.key !== "none" || force) source.setData(NO_SHADOWS);
+      this.key = "none";
+      return;
+    }
+    const bounds = map.getBounds();
+    const key = `${hour}|${bounds
+      .toArray()
+      .flat()
+      .map((n) => n.toFixed(5))}`;
+    if (key === this.key && !force) return;
+    this.key = key;
+
+    const west = bounds.getWest();
+    const east = bounds.getEast();
+    const south = bounds.getSouth();
+    const north = bounds.getNorth();
+    const dx = (east - west) * SHADOW_MARGIN;
+    const dy = (north - south) * SHADOW_MARGIN;
+    const buildings = map.querySourceFeatures("openmaptiles", {
+      sourceLayer: BUILDINGS.sourceLayer,
+    });
+    const center = map.getCenter();
+    const sun = sunAtHour(hour, [center.lng, center.lat]);
+    source.setData(
+      shadowsToGeoJSON(buildings, sun, center.lat, [
+        west - dx,
+        south - dy,
+        east + dx,
+        north + dy,
+      ]),
+    );
   }
 }
 
@@ -531,9 +720,10 @@ async function printSnapshot(
   document.body.append(container);
   const bounds = new maplibregl.LngLatBounds(fit[0], fit[0]);
   for (const point of fit) bounds.extend(point);
+  const lightColors = readLightMapColors();
   const map = new maplibregl.Map({
     container,
-    style: buildMapStyle({ colors: readLightMapColors(), lang: LANG }),
+    style: buildMapStyle({ colors: lightColors, lang: LANG }),
     bounds,
     fitBoundsOptions: { padding: 32, maxZoom: 17 },
     attributionControl: false,
@@ -545,7 +735,8 @@ async function printSnapshot(
   try {
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("timeout")), 15_000);
-      map.once("load", () => {
+      map.once("load", async () => {
+        await addMarkerImages(map, lightColors);
         syncOverlays(map, overlays);
         map.once("idle", () => {
           clearTimeout(timer);

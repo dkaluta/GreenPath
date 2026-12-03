@@ -45,6 +45,9 @@
   --map-park: var(--color-leaf);
   --map-water: var(--color-sky);
   --map-building: #e7e2d7;
+  /* Building shadows: the shade marking of the final map design (Figma
+     723:5958, "צל · חד"), drawn at 60% so the streets show through. */
+  --map-building-shadow: #5d8655;
   --map-street: #ffffff;
   --map-street-casing: #e2ddd2;
   --map-shade: var(--color-leaf); /* the shaded-street line on top of streets */
@@ -53,6 +56,16 @@
   --map-label-park: #3f6b47; /* park and water names: green text reads on the pale fills */
   --map-location: var(--color-accent);
   --map-poi: #3f6b47; /* fountains and benches */
+  /* Overlays (Figma "מפה · גרסאות סופיות"): the route being walked, the trees
+     to verify, the pin and the location dot. */
+  --map-route: #f1f58d; /* what is left of the walk; the next tree */
+  --map-route-casing: #cfd25e;
+  --map-walked: #ffffff; /* what is walked: dark dots on a light line */
+  --map-walked-dots: #584537;
+  --map-badge: #f6f1df; /* a tree to verify, a cluster's pill */
+  --map-badge-stamp: #557649;
+  --map-marker: #584537; /* the pin, the dot, the distance label */
+  --map-marker-ring: #f5f5f5;
   /* client/features/map/colors.ts reads every --map-* token above at runtime
      and rebuilds the map style when the theme changes (client/lib/theme.ts). */
 
@@ -203,10 +216,13 @@
   --map-park: #2f5a45;
   --map-water: #24406b;
   --map-building: #354443;
+  --map-building-shadow: #1c2e22;
   --map-street: #4a5a5e;
   --map-street-casing: #263030;
   --map-label: #f5f5f5;
   --map-label-park: #a9d3a9;
   --map-location: #f1f58d;
   --map-poi: #a9d3a9;
+  --map-badge: #91a890;
+  --map-badge-stamp: #d1e5d1;
 }

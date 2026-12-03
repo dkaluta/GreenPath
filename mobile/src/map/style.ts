@@ -4,6 +4,7 @@ import {
   type MapColors,
 } from "@client/features/map/colors";
 import type { MapFilter } from "@client/features/map/defaults";
+import { OVERLAY_SOURCES as OVERLAY_LIST } from "@client/features/map/overlayStyle";
 import {
   buildMapStyle,
   OVERLAY,
@@ -21,6 +22,9 @@ import type { Lang } from "@client/lib/i18n/languages";
  * components (<GeoJSONSource> with <Layer>s), so splitStyle takes them out
  * of the base style and hands their layers back, paint and all, for the
  * components to draw.
+ *
+ * The building shadows' layer comes out with the base layer it goes under,
+ * since MapView fills its source from the buildings in view (shadows.ts).
  *
  * The layers the map menu switches on and off (trees, parks, fountains, benches:
  * TOGGLEABLE_LAYERS, as the web's filter chips) come out too, with the base
@@ -41,24 +45,29 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
     park: "#2f5a45",
     water: "#24406b",
     building: "#354443",
+    "building-shadow": "#1c2e22",
     street: "#4a5a5e",
     "street-casing": "#263030",
     label: "#f5f5f5",
     "label-park": "#a9d3a9",
     location: "#f1f58d",
     poi: "#a9d3a9",
+    badge: "#91a890",
+    "badge-stamp": "#d1e5d1",
   },
 };
 
-const OVERLAY_SOURCES: readonly string[] = [
-  OVERLAY.linesSource,
-  OVERLAY.markersSource,
-  OVERLAY.userSource,
-];
+const OVERLAY_SOURCES: readonly string[] = OVERLAY_LIST;
 
 export type OverlayLayers = {
+  /** The building shadows, and the base layer they go under (buildings). */
+  shadows: { layer: LayerSpecification; beforeId: string | undefined }[];
   lines: LayerSpecification[];
   markers: LayerSpecification[];
+  /** The trees to verify (OVERLAY.verify). */
+  verify: LayerSpecification[];
+  /** Our location dot and its halo, where a screen draws its own. */
+  user: LayerSpecification[];
   /** Base-map layers a filter shows and hides, in drawing order. */
   toggleable: {
     filter: MapFilter;
@@ -112,11 +121,24 @@ export function splitStyle(
   return {
     base: { ...style, sources, layers },
     overlay: {
+      shadows: style.layers.flatMap((layer, i) => {
+        if (sourceOf(layer) !== OVERLAY.shadowsSource) return [];
+        const next = style.layers
+          .slice(i + 1)
+          .find((after) => layers.includes(after));
+        return [{ layer, beforeId: next?.id }];
+      }),
       lines: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.linesSource,
       ),
       markers: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.markersSource,
+      ),
+      verify: style.layers.filter(
+        (layer) => sourceOf(layer) === OVERLAY.verifySource,
+      ),
+      user: style.layers.filter(
+        (layer) => sourceOf(layer) === OVERLAY.userSource,
       ),
       toggleable,
     },

@@ -6,6 +6,12 @@ import type {
 import { demoTreesGeoJSON } from "@shared/demo";
 import type { Lang } from "../../lib/i18n/languages";
 import type { MapColors } from "./colors";
+import {
+  lineLayers,
+  markerLayers,
+  OVERLAY,
+  OVERLAY_SOURCES,
+} from "./overlayStyle";
 
 /**
  * The GreenPath map style: calm, like Apple Maps, in our palette.
@@ -58,22 +64,18 @@ export function treePageUrl(id: string) {
   return `https://app.digital-forest.org.il/trees/${path}`;
 }
 
-/** The ids of the sources and layers that MapView fills with our own data. */
-export const OVERLAY = {
-  linesSource: "gp-lines",
-  linesCasing: "gp-lines-casing",
-  lines: "gp-lines",
-  markersSource: "gp-markers",
-  markers: "gp-markers",
-  markerLabels: "gp-marker-labels",
-  userSource: "gp-user",
-  userAccuracy: "gp-user-accuracy",
-  user: "gp-user",
+/** The base map's buildings, whose footprints and heights cast the shadows. */
+export const BUILDINGS = {
+  layer: "building",
+  sourceLayer: "building",
 } as const;
+
+export { OVERLAY } from "./overlayStyle";
 
 /**
  * The base-map layers the filter chips switch on and off. The "shade"
- * filter hides the shaded-street overlay lines instead.
+ * filter hides the shaded-street overlay lines instead, and "shadows" the
+ * building shadows (OVERLAY.shadows).
  */
 export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
@@ -235,9 +237,7 @@ export function buildMapStyle({
               : emptySource(),
           }
         : {}),
-      [OVERLAY.linesSource]: emptySource(),
-      [OVERLAY.markersSource]: emptySource(),
-      [OVERLAY.userSource]: emptySource(),
+      ...Object.fromEntries(OVERLAY_SOURCES.map((id) => [id, emptySource()])),
     },
     layers: [
       {
@@ -305,12 +305,36 @@ export function buildMapStyle({
         },
       },
 
-      // Buildings: a quiet step up from the land, only up close.
+      // Streets: white on warm land, casings underneath.
+      ...roadCasings,
+      ...roads,
+
+      // Building shadows (filled in by MapView from shadows.ts), over the
+      // streets they fall on. An extrusion, though flat, because its
+      // opacity is the whole layer's: where shadows overlap they do not
+      // darken twice, as a fill's would. At a height of exactly 0 MapLibre
+      // GL JS drew a blank map (December 2026), so 10 cm.
       {
-        id: "building",
+        id: OVERLAY.shadows,
+        type: "fill-extrusion",
+        source: OVERLAY.shadowsSource,
+        minzoom: 15,
+        paint: {
+          "fill-extrusion-color": colors["building-shadow"],
+          "fill-extrusion-height": 0.1,
+          "fill-extrusion-base": 0,
+          "fill-extrusion-vertical-gradient": false,
+          "fill-extrusion-opacity": 0.6,
+        },
+      },
+
+      // Buildings: a quiet step up from the land, only up close, over
+      // their own shadows.
+      {
+        id: BUILDINGS.layer,
         type: "fill",
         source: "openmaptiles",
-        "source-layer": "building",
+        "source-layer": BUILDINGS.sourceLayer,
         minzoom: 15,
         paint: {
           "fill-color": colors.building,
@@ -318,48 +342,11 @@ export function buildMapStyle({
         },
       },
 
-      // Streets: white on warm land, casings underneath.
-      ...roadCasings,
-      ...roads,
-
       // Street trees, over the streets their crowns shade.
       ...(treeTiles ? withDemoTrees(treeLayers(colors)) : []),
 
       // Our data, drawn above the streets and under the labels.
-      {
-        id: OVERLAY.linesCasing,
-        type: "line",
-        source: OVERLAY.linesSource,
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": colors["street-casing"],
-          "line-width": widthByZoom([12, 5], [18, 16]),
-          "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
-        },
-      },
-      {
-        id: OVERLAY.lines,
-        type: "line",
-        source: OVERLAY.linesSource,
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": [
-            "coalesce",
-            ["get", "color"],
-            [
-              "match",
-              ["get", "kind"],
-              "sun",
-              colors.sun,
-              "plain",
-              colors.label,
-              colors.shade,
-            ],
-          ],
-          "line-width": widthByZoom([12, 3], [18, 12]),
-          "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
-        },
-      },
+      ...lineLayers(colors),
 
       // Points of interest: few, and only the ones a walker needs.
       {
@@ -497,69 +484,7 @@ export function buildMapStyle({
       },
 
       // Markers and the location dot sit on top of everything.
-      {
-        id: OVERLAY.markers,
-        type: "circle",
-        source: OVERLAY.markersSource,
-        paint: {
-          "circle-color": [
-            "coalesce",
-            ["get", "color"],
-            [
-              "match",
-              ["get", "kind"],
-              "tree",
-              colors.park,
-              "task",
-              colors.sun,
-              colors.label,
-            ],
-          ],
-          "circle-radius": ["match", ["get", "kind"], "destination", 9, 7],
-          "circle-stroke-color": colors.street,
-          "circle-stroke-width": 2,
-        },
-      },
-      {
-        id: OVERLAY.markerLabels,
-        type: "symbol",
-        source: OVERLAY.markersSource,
-        filter: ["has", "label"],
-        layout: {
-          "text-field": ["get", "label"],
-          "text-font": FONT_BOLD,
-          "text-size": 12,
-          "text-offset": [0, 1.3],
-          "text-anchor": "top",
-          "text-optional": true,
-        },
-        paint: {
-          "text-color": colors.label,
-          "text-halo-color": halo,
-          "text-halo-width": 1.5,
-        },
-      },
-      {
-        id: OVERLAY.userAccuracy,
-        type: "circle",
-        source: OVERLAY.userSource,
-        paint: {
-          "circle-color": colors.location,
-          "circle-opacity": 0.15,
-          "circle-radius": 22,
-        },
-      },
-      {
-        id: OVERLAY.user,
-        type: "circle",
-        source: OVERLAY.userSource,
-        paint: {
-          "circle-color": colors.location,
-          "circle-radius": 8,
-          "circle-stroke-color": colors.street,
-          "circle-stroke-width": 3,
-        },
-      },
+      ...markerLayers(colors, { regular: FONT_REGULAR, bold: FONT_BOLD }),
     ],
   };
 }

@@ -4,7 +4,6 @@ import { Avatar } from "../../features/collection/Avatar";
 import { useCollection } from "../../features/collection/hooks";
 import { challengeFor, rankFor } from "../../features/collection/progress";
 import {
-  ALL_FILTERS_ON,
   AppMenu,
   BottomSheet,
   MapButton,
@@ -12,11 +11,22 @@ import {
   MapView,
   Rail,
   RailButton,
+  startFilters,
   useLocate,
   type MapFilter,
   type MapFilters,
+  type LngLat,
   type MapHandle,
 } from "../../features/map";
+import {
+  tilesForView,
+  VERIFY_MIN_ZOOM,
+  viewBounds,
+} from "../../features/map/treesToVerify";
+import {
+  stopTreeFrom,
+  useTreesToVerify,
+} from "../../features/map/useTreesToVerify";
 import { ClockIcon, LocateIcon } from "../../features/map/icons";
 import { useOpenNearby } from "../../features/map/startView";
 import { placeName, type Place } from "../../features/places/search";
@@ -66,13 +76,53 @@ export default function HomePage() {
   const walkOpen = location.pathname === "/walk";
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
-  const [filters, setFilters] = useState<MapFilters>(ALL_FILTERS_ON);
+  const [filters, setFilters] = useState<MapFilters>(startFilters);
   /** Phone only: the search sheet, up while searching. */
   const [searching, setSearching] = useState(false);
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const sheet = walkOpen ? "walk" : searching ? "search" : null;
 
   const { position, locate } = useLocate(mapRef);
+
+  // The trees waiting to be verified around where the map is (Figma
+  // 723:6364): pills far out, each tree close up; a tap opens its card.
+  const [view, setView] = useState<{ center: LngLat; zoom: number } | null>(
+    null,
+  );
+  const tiles = useMemo(
+    () =>
+      view && view.zoom >= VERIFY_MIN_ZOOM
+        ? tilesForView(
+            viewBounds(
+              view.center,
+              view.zoom,
+              window.innerWidth,
+              window.innerHeight,
+            ),
+          )
+        : [],
+    [view],
+  );
+  const toVerify = useTreesToVerify(tiles);
+  const verify = useMemo(
+    () => ({
+      trees: toVerify.trees,
+      cluster: true,
+      onSelect: (tree: { id: string; position: LngLat }) => {
+        const record = toVerify.byId.get(tree.id);
+        if (!record) return;
+        navigate("/navigate/stop", {
+          state: {
+            tree: stopTreeFrom(record, {
+              side: "ahead",
+              metres: position ? metresBetween(position, tree.position) : 0,
+            }),
+          },
+        });
+      },
+    }),
+    [toVerify, navigate, position],
+  );
   useOpenNearby(mapRef);
   const { user } = useAuth();
   const collection = useCollection({ enabled: Boolean(user) });
@@ -137,6 +187,8 @@ export default function HomePage() {
       ref={mapRef}
       filters={filters}
       userLocation={position}
+      verify={verify}
+      onMoveEnd={(center, zoom) => setView({ center, zoom })}
       attribution={isDesktop ? "end" : "start"}
       insets={
         isDesktop
@@ -269,3 +321,11 @@ export default function HomePage() {
 
 /** Rail plus panel plus gaps, in pixels: what the panel covers of the map. */
 const PANEL_INSET = 400;
+
+/** Metres between two points, flat-earth: plenty for a street. */
+function metresBetween([lng1, lat1]: LngLat, [lng2, lat2]: LngLat) {
+  const x =
+    (lng2 - lng1) * 111_320 * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180);
+  const y = (lat2 - lat1) * 111_320;
+  return Math.hypot(x, y);
+}

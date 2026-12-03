@@ -1,6 +1,7 @@
 import {
   Camera,
   GeoJSONSource,
+  Images,
   Layer,
   Map,
   NativeUserLocation,
@@ -11,8 +12,10 @@ import {
 } from "@maplibre/maplibre-react-native";
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -33,14 +36,32 @@ import {
   DEFAULT_ZOOM,
   type MapFilters,
 } from "@client/features/map/defaults";
+import { markerColors } from "@client/features/map/colors";
 import {
   linesToGeoJSON,
   markersToGeoJSON,
+  pointToGeoJSON,
   type LngLat,
   type MapLine,
   type MapMarker,
 } from "@client/features/map/overlays";
 import {
+  NO_SHADOWS,
+  shadowHour as shadowHourAt,
+  shadowsToGeoJSON,
+  SHADOWS_MIN_ZOOM,
+  sunAtHour,
+} from "@client/features/map/shadows";
+import {
+  CLUSTER_ZOOM_TO,
+  SELECT_GROW_MS,
+  tapVerify,
+  verifyItemsAt,
+  verifyToGeoJSON,
+  type VerifyTree,
+} from "@client/features/map/treesToVerify";
+import {
+  BUILDINGS,
   OVERLAY,
   TREE_TAP_LAYERS,
   treeTilesUrl,
@@ -55,7 +76,9 @@ import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
 import { colors } from "@/theme/colors";
 import { lastPoint } from "./lastView";
-import { splitStyle } from "./style";
+import { MARKER_IMAGES } from "./markerImages";
+import { SelectedTree, UserLabel } from "./SelectedTree";
+import { MAP_COLORS, splitStyle } from "./style";
 
 /*
  * The map, MapLibre Native under React Native: the same tiles and style as
@@ -69,11 +92,26 @@ import { splitStyle } from "./style";
  *   padding  room taken by sheets and bars over the map, in points
  *   start    where to open when there is nothing to fit yet (a route's
  *            start); else where the person last was, else Givatayim
- *   filters  which of trees, parks, fountains and benches to show (all on)
+ *   filters  which of building shadows, trees, parks, fountains and benches
+ *            to show (all on)
+ *   shadowHour  whose building shadows to draw: a clock hour on the day
+ *            routing scores (a route's shade_hour), null for none; the
+ *            hour of a walk now when left out
  *   showsUser  the system location dot (needs location permission)
  */
 
-export type { LngLat, MapLine, MapMarker };
+export type { LngLat, MapLine, MapMarker, VerifyTree };
+
+/** The trees waiting to be verified (client/features/map/treesToVerify.ts). */
+export type VerifyLayer = {
+  trees: readonly VerifyTree[];
+  /** Merge crowded trees into pills, as on the home screen; off on a walk. */
+  cluster?: boolean;
+  /** On a walk: the next tree on the way, large and yellow. */
+  next?: string | null;
+  /** A tapped tree, once it has grown into its yellow disc. */
+  onSelect?: (tree: VerifyTree) => void;
+};
 
 export type MapPadding = {
   top?: number;
@@ -106,6 +144,7 @@ export type MapViewProps = {
   padding?: MapPadding;
   start?: LngLat;
   filters?: Partial<MapFilters>;
+  shadowHour?: number | null;
   showsUser?: boolean;
   /** Follow the person, turning the map with their heading. */
   follow?: boolean;
@@ -115,8 +154,25 @@ export type MapViewProps = {
   /** A tap on the map itself, not on a line or marker. */
   onPress?: (point: LngLat) => void;
   onMarkerPress?: (id: string) => void;
+  /** Trees waiting to be verified: pills, badges, the next tree. */
+  verify?: VerifyLayer;
+  /**
+   * Our own location dot with its halo (Figma 723:6019), for a screen
+   * that tracks the person itself; `showsUser` is the system's.
+   */
+  user?: LngLat | null;
+  /** Beside our dot: the distance left on a walk. */
+  userLabel?: string | null;
+  /** Once the map comes to rest: what it shows, [west, south, east, north]. */
+  onViewChange?: (view: {
+    bounds: [number, number, number, number];
+    zoom: number;
+  }) => void;
   children?: ReactNode;
 };
+
+/** Following our own dot: how far in, as walking turn by turn wants. */
+const FOLLOW_ZOOM = 17;
 
 const EMPTY: MapLine[] = [];
 const NO_MARKERS: MapMarker[] = [];
@@ -129,6 +185,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     padding,
     start,
     filters,
+    shadowHour,
     showsUser = false,
     follow = false,
     onLinePress,
@@ -136,6 +193,10 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     onCalloutPress,
     onPress,
     onMarkerPress,
+    verify,
+    user,
+    userLabel,
+    onViewChange,
     children,
   },
   ref,
@@ -148,10 +209,60 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   );
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
+  const shadows = useShadows(map, shadowHour, filters?.shadows !== false);
   // The street tree last tapped, shown in a card over it.
   const [tappedTree, setTree] = useState<MapTree | null>(null);
   // Demo mode off: its tree's card goes with it.
   const tree = tappedTree?.demo && !demo ? null : tappedTree;
+
+  // The trees to verify: clustered for the zoom, in quarter-zoom steps.
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [selected, setSelected] = useState<VerifyTree | null>(null);
+  const colors = markerColors(MAP_COLORS[scheme]);
+  const verifyItems = useMemo(() => {
+    if (!verify || filters?.trees === false || zoom === null) return [];
+    return verifyItemsAt(verify, zoom, selected?.id);
+  }, [verify, filters?.trees, zoom, selected?.id]);
+  const verifyData = useMemo(
+    () =>
+      verifyToGeoJSON(verifyItems, colors, {
+        onRoute: !verify?.cluster,
+        next: verify?.next ?? null,
+        selected: selected?.id ?? null,
+      }),
+    // colors follow the scheme.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [verifyItems, scheme, verify?.cluster, verify?.next, selected?.id],
+  );
+  // Our own dot (`user`) is followed by moving the camera to it: the
+  // system's tracking would bring back the system's dot.
+  const userKey = user ? `${user[0]},${user[1]}` : null;
+  const following = useRef(false);
+  useEffect(() => {
+    if (!follow || !user) {
+      following.current = false;
+      return;
+    }
+    // In to walking distance on the first fix; after that, only along.
+    camera.current?.easeTo({
+      center: user,
+      ...(following.current ? {} : { zoom: FOLLOW_ZOOM }),
+      duration: 500,
+    });
+    following.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [follow, userKey]);
+  // Open the card once the tree has grown, and let the tree go: the card
+  // covers the map, and coming back finds it as it was.
+  useEffect(() => {
+    if (!selected) return;
+    const timer = setTimeout(() => {
+      verify?.onSelect?.(selected);
+      setSelected(null);
+    }, SELECT_GROW_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
   // Screens pass the room their own bars and sheets take; the side safe
   // areas are added here, since on the iPhone Duo the status bar can run
   // down a side. Both are physical sides, as MapLibre wants them.
@@ -213,9 +324,24 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         compass
         compassPosition={{ top: inset.top, right: safe.right + 12 }}
         ref={map}
+        onRegionDidChange={(event) => {
+          const { zoom, bounds } = event.nativeEvent;
+          setZoom(Math.floor(zoom * 4) / 4);
+          onViewChange?.({ bounds: [...bounds], zoom });
+          shadows.onViewChange(event.nativeEvent);
+        }}
+        onDidFinishLoadingMap={async () => {
+          const zoom = await map.current?.getZoom();
+          const bounds = await map.current?.getBounds();
+          if (zoom === undefined || !bounds) return;
+          setZoom(Math.floor(zoom * 4) / 4);
+          onViewChange?.({ bounds: [...bounds], zoom });
+        }}
+        onDidFinishRenderingMapFully={shadows.onRendered}
         onPress={async (event) => {
           // Taps on a source with its own onPress come with features.
           if ("features" in event.nativeEvent) return;
+          setSelected(null);
           const [lng, lat] = event.nativeEvent.lngLat;
           // A screen that uses taps (placing a pin, say) gets them all;
           // elsewhere a tap on a street tree says what it is.
@@ -250,8 +376,15 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         <Camera
           ref={camera}
           initialViewState={initialView}
-          trackUserLocation={follow ? "course" : undefined}
+          trackUserLocation={
+            follow && user === undefined ? "course" : undefined
+          }
         />
+        <GeoJSONSource id={OVERLAY.shadowsSource} data={shadows.data}>
+          {overlay.shadows.map(({ layer, beforeId }) => (
+            <Layer key={layer.id} {...({ ...layer, beforeId } as LayerProps)} />
+          ))}
+        </GeoJSONSource>
         {overlay.toggleable.map(({ filter, layer, beforeId }) => (
           <Layer
             key={layer.id}
@@ -293,6 +426,57 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             <Layer key={layer.id} {...(layer as LayerProps)} />
           ))}
         </GeoJSONSource>
+        <Images images={MARKER_IMAGES} />
+        {user !== undefined ? (
+          <GeoJSONSource id={OVERLAY.userSource} data={pointToGeoJSON(user)}>
+            {overlay.user.map((layer) => (
+              <Layer key={layer.id} {...(layer as LayerProps)} />
+            ))}
+          </GeoJSONSource>
+        ) : null}
+        <GeoJSONSource
+          id={OVERLAY.verifySource}
+          data={verifyData}
+          onPress={(event) => {
+            const id = event.nativeEvent.features[0]?.properties?.id;
+            if (typeof id !== "string") return;
+            const tap = tapVerify(verifyItems, id);
+            if (tap?.type === "zoom") {
+              const [west, south, east, north] = tap.bounds;
+              camera.current?.flyTo({
+                center: [(west + east) / 2, (south + north) / 2],
+                zoom: CLUSTER_ZOOM_TO,
+                duration: 600,
+              });
+            } else if (tap?.type === "select" && verify?.onSelect) {
+              setTree(null);
+              setSelected(tap.tree);
+            }
+          }}
+        >
+          {overlay.verify.map((layer) => (
+            <Layer key={layer.id} {...(layer as LayerProps)} />
+          ))}
+        </GeoJSONSource>
+        {selected ? (
+          <ViewAnnotation
+            key={`selected-${selected.id}`}
+            id="selected-tree"
+            lngLat={selected.position}
+          >
+            <SelectedTree stamp={selected.stamp} scheme={scheme} />
+          </ViewAnnotation>
+        ) : null}
+        {user && userLabel ? (
+          <ViewAnnotation
+            id="user-label"
+            lngLat={user}
+            anchor="left"
+            offset={[15, 0]}
+          >
+            <UserLabel text={userLabel} />
+          </ViewAnnotation>
+        ) : null}
         {callouts?.map((callout) => (
           <ViewAnnotation
             key={callout.id}
@@ -329,6 +513,83 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     </View>
   );
 });
+
+type ShadowView = { center: LngLat; zoom: number };
+
+/**
+ * The building shadows in view, cast from the buildings the map has drawn
+ * (client/features/map/shadows.ts): worked out again, a moment after the
+ * map stops or finishes drawing, and when the hour or the filter changes.
+ */
+function useShadows(
+  map: React.RefObject<MapRef | null>,
+  hourProp: number | null | undefined,
+  on: boolean,
+) {
+  const [nowHour, setNowHour] = useState(() => shadowHourAt(new Date()));
+  useEffect(() => {
+    const timer = setInterval(
+      () => setNowHour(shadowHourAt(new Date())),
+      60_000,
+    );
+    return () => clearInterval(timer);
+  }, []);
+  const hour = hourProp === undefined ? nowHour : hourProp;
+
+  const [data, setData] = useState(NO_SHADOWS);
+  const view = useRef<ShadowView | null>(null);
+  // What the shadows on the map were cast from, so a redraw that changes
+  // nothing (such as the one drawing them) does not cast again.
+  const castFrom = useRef("");
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latest = useRef({ hour, on });
+  useLayoutEffect(() => {
+    latest.current = { hour, on };
+  });
+
+  const cast = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const { hour: h, on: visible } = latest.current;
+      if (!view.current) {
+        const state = await map.current?.getViewState().catch(() => null);
+        if (state) view.current = { center: state.center, zoom: state.zoom };
+      }
+      const here = view.current;
+      if (h === null || !visible || !here || here.zoom < SHADOWS_MIN_ZOOM) {
+        castFrom.current = "";
+        setData((now) => (now.features.length ? NO_SHADOWS : now));
+        return;
+      }
+      const buildings = await map.current
+        ?.queryRenderedFeatures({ layers: [BUILDINGS.layer] })
+        .catch(() => undefined);
+      if (!buildings) return;
+      // Still the same view and hour as when this started?
+      if (view.current !== here || latest.current.hour !== h) return;
+      const key = `${h}|${here.zoom}|${here.center.join()}|${buildings.length}`;
+      if (key === castFrom.current) return;
+      castFrom.current = key;
+      const sun = sunAtHour(h, here.center);
+      setData(shadowsToGeoJSON(buildings, sun, here.center[1]));
+    }, 150);
+  }, [map]);
+
+  useEffect(() => {
+    cast();
+  }, [hour, on, cast]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return {
+    data,
+    onViewChange: (next: { center: LngLat; zoom: number }) => {
+      view.current = { center: next.center, zoom: next.zoom };
+      cast();
+    },
+    /** Tiles that came in after the move have buildings to cast too. */
+    onRendered: () => cast(),
+  };
+}
 
 /** [west, south, east, north] around the points, or null. */
 function boundsOf(points: LngLat[]): [number, number, number, number] | null {

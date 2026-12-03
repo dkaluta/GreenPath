@@ -17,6 +17,7 @@ import { ProfileIcon } from "./icons";
 import { MapView, type MapHandle } from "./MapView";
 import { useOpenNearby } from "./startView";
 import type { LngLat, MapLine, MapMarker } from "./overlays";
+import type { VerifyLayer } from "./verifyLayer";
 import styles from "./MapScreen.module.css";
 
 export type MapScreenProps = {
@@ -39,6 +40,11 @@ export type MapScreenProps = {
   /** Drawn on the map: see client/features/map/index.ts. */
   lines?: readonly MapLine[];
   markers?: readonly MapMarker[];
+  /**
+   * Whose building shadows to draw: a clock hour on the day routing scores
+   * (a route's shade_hour), null for none. Leave out for a walk now.
+   */
+  shadowHour?: number | null;
   /** The map moves to show all of these whenever they change. */
   fit?: readonly LngLat[];
   /** Says which line was tapped, by its id. */
@@ -52,6 +58,10 @@ export type MapScreenProps = {
    * they press "my location"); a screen that follows them passes its own.
    */
   userLocation?: LngLat | null;
+  /** Beside the location dot: how far is left on a walk. */
+  userLabel?: string | null;
+  /** Trees waiting to be verified: see MapView. */
+  verify?: VerifyLayer;
   /** The map keeps this point in view, moving whenever it changes. */
   follow?: LngLat | null;
   /**
@@ -90,10 +100,13 @@ export function MapScreen({
   lines,
   markers,
   fit,
+  shadowHour,
   onLineClick,
   onMarkerClick,
   onMapClick,
   userLocation,
+  userLabel,
+  verify,
   follow,
   banner,
   mapRef: outerMapRef,
@@ -173,7 +186,10 @@ export function MapScreen({
       onLineClick={onLineClick}
       onMarkerClick={onMarkerClick}
       onMapClick={onMapClick}
+      shadowHour={shadowHour}
       userLocation={userLocation === undefined ? position : userLocation}
+      userLabel={userLabel}
+      verify={verify}
       attribution={isDesktop ? "end" : "start"}
       insets={
         isDesktop

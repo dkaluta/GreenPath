@@ -74,6 +74,7 @@ const he = {
     filtersLabel: "מה להראות במפה",
     filters: {
       shade: "צל",
+      shadows: "צל בניינים",
       parks: "פארקים",
       fountains: "ברזיות",
       benches: "ספסלים",
@@ -457,6 +458,8 @@ const he = {
       title: "ניווט",
       noRoute: "עוד לא נבחר מסלול. בחר/י/ו יעד במפה.",
       inDistance: "בעוד {distance}",
+      /** Beside the location dot on the map: the distance left. */
+      left: "עוד {distance}",
       then: "אחר כך: {step}",
       ahead: { destination: "היעד", start: "נקודת ההתחלה" },
       arrival: "הגעה",
@@ -696,6 +699,7 @@ const ar: Strings = {
     filtersLabel: "ما يظهر على الخريطة",
     filters: {
       shade: "الظل",
+      shadows: "ظل المباني",
       parks: "الحدائق",
       fountains: "برّادات الماء",
       benches: "المقاعد",
@@ -1091,6 +1095,7 @@ const ar: Strings = {
       noRoute:
         "لم [تختر|تختاري|تختاروا] مسارًا بعد. [اختر|اختاري|اختاروا] وجهة على الخريطة.",
       inDistance: "بعد {distance}",
+      left: "باقٍ {distance}",
       then: "بعدها: {step}",
       ahead: { destination: "الوجهة", start: "نقطة البداية" },
       arrival: "الوصول",
@@ -1332,6 +1337,7 @@ const en: Strings = {
     filtersLabel: "What to show on the map",
     filters: {
       shade: "Shade",
+      shadows: "Building shadows",
       parks: "Parks",
       fountains: "Water fountains",
       benches: "Benches",
@@ -1728,6 +1734,7 @@ const en: Strings = {
       title: "Navigation",
       noRoute: "No route chosen yet. Pick a destination on the map.",
       inDistance: "In {distance}",
+      left: "{distance} to go",
       then: "Then: {step}",
       ahead: { destination: "Destination", start: "Starting point" },
       arrival: "arrival",
