@@ -137,10 +137,13 @@
     Hebrew and Arabic. Do not remove them.
   */
   --font-body:
-    "Noto Sans Hebrew", "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", "Arial Hebrew",
-    "Geeza Pro", sans-serif;
-  /* Noto Sans Hebrew is loaded from Google Fonts in client/index.html - if you
-     change it here, change that link too. Headings use the same family. */
+    "IBM Plex Sans Hebrew", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI",
+    "Arial Hebrew", "Geeza Pro", sans-serif;
+  /* IBM Plex Sans Hebrew (which carries Plex's Latin too) and IBM Plex Sans
+     Arabic are loaded from Google Fonts in client/index.html - if you change
+     them here, change that link too. They match the map labels, and like them
+     are a stand-in until HaGilda's TheBasics is licensed. Headings use the
+     same family. */
   --font-titles: var(--font-body);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 

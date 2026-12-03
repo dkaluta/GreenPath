@@ -139,7 +139,7 @@ as Hebrew.
   hand-built strings.
 - Text from users, such as reports, can be in any script: use `dir="auto"`.
   Usernames are English words, so show them with `dir="ltr"`.
-- **Noto Sans Hebrew** and **Noto Sans Arabic** are both loaded.
+- **IBM Plex Sans Hebrew** and **IBM Plex Sans Arabic** are both loaded.
 - Hebrew and Arabic address the reader in the plural by default ("חפשו",
   "ابحثوا"). In the app menu (on the phone, the map button's menu) they can pick
   feminine or masculine instead; the choice is kept on the device and, when
@@ -270,10 +270,11 @@ the repository.
 | `--color-sky`  | `#D9E7FF` | water, light highlights                 |
 | `--color-sun`  | `#F1F58D` | the yellow blob behind headings, sun    |
 
-Type is **Noto Sans Hebrew** (the wireframes use it) with **Noto Sans Arabic**
-for Arabic, regular and bold. Buttons and controls are pill-shaped
-(`--radius-pill`), and floating map controls use a soft shadow
-(`--shadow-float`).
+Type is **IBM Plex Sans Hebrew** (with Plex's Latin) and **IBM Plex Sans
+Arabic**, in weights 400 to 700, the same family as the map labels. Like the
+labels, it stands in until HaGilda's TheBasics is licensed; the phone app keeps
+the system font. Buttons and controls are pill-shaped (`--radius-pill`), and
+floating map controls use a soft shadow (`--shadow-float`).
 
 ## Technology (from the deck)
 
