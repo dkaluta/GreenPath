@@ -1,16 +1,15 @@
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, type ViewStyle } from "react-native";
-import { colors } from "@/theme/colors";
+import { colors, radii } from "@/theme/colors";
+import { BrandGlass } from "./Brand";
 
 /*
- * A control that floats over the map: Liquid Glass where the system has it
- * (iOS 26 and later), a plain material elsewhere. Round with only an icon,
- * a pill with a label.
+ * A control that floats over the map: Liquid Glass tinted toward the map's
+ * green where the system has it (iOS 26 and later), a plain material
+ * elsewhere and under Reduce Transparency (BrandGlass). Round with only an
+ * icon, a pill with a label. At least 48 points, past the 44 the HIG asks.
  */
-
-const glass = isLiquidGlassAvailable();
 
 export function GlassButton({
   icon,
@@ -26,21 +25,24 @@ export function GlassButton({
   accessibilityLabel?: string;
   onPress: () => void;
   style?: ViewStyle;
-  /** "danger" colours the icon and label red, for ending something. */
-  tone?: "danger";
+  /**
+   * "danger" colours the icon and label red, for ending something;
+   * "accent" puts them in the app's tint, for the screen's main action.
+   */
+  tone?: "danger" | "accent";
   children?: ReactNode;
 }) {
   const round = !label && !children;
-  const ink = tone === "danger" ? colors.danger : colors.label;
+  const ink =
+    tone === "danger"
+      ? colors.danger
+      : tone === "accent"
+        ? colors.tint
+        : colors.label;
   return (
-    <GlassView
+    <BrandGlass
       isInteractive
-      style={[
-        styles.base,
-        round ? styles.round : styles.pill,
-        !glass && styles.fallback,
-        style,
-      ]}
+      style={[styles.base, round ? styles.round : styles.pill, style]}
     >
       <Pressable
         onPress={onPress}
@@ -57,21 +59,14 @@ export function GlassButton({
         ) : null}
         {children}
       </Pressable>
-    </GlassView>
+    </BrandGlass>
   );
 }
 
 const styles = StyleSheet.create({
   base: { overflow: "hidden" },
   round: { width: 48, height: 48, borderRadius: 24 },
-  pill: { minHeight: 48, borderRadius: 24 },
-  fallback: {
-    backgroundColor: colors.background,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-  },
+  pill: { minHeight: 48, borderRadius: radii.capsule },
   press: {
     flex: 1,
     flexDirection: "row",
