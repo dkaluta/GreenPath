@@ -15,7 +15,9 @@ import { DIRECTION, LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { currentTheme, subscribeTheme } from "../../lib/theme";
+import { demoTreesGeoJSON } from "@shared/demo";
 import { isDemoMode, subscribeDemoMode } from "../demo/mode";
+import { canopiesToGeoJSON, type TreePoint } from "./canopies";
 import { markerColors, readMapColors } from "./colors";
 import { attachDesktopGestures } from "./gestures";
 import {
@@ -41,12 +43,16 @@ import {
   shadowsToGeoJSON,
   SHADOWS_MIN_ZOOM,
   sunAtHour,
+  sunLight,
   treeShadowAt,
 } from "./shadows";
 import {
   buildMapStyle,
   BUILDINGS,
+  inView,
+  MAX_PITCH,
   OVERLAY,
+  PITCH_3D,
   TOGGLEABLE_LAYERS,
   LAND_SPECKLES,
   TREE_ICON_PIXEL_RATIO,
@@ -62,6 +68,7 @@ import { describeTree, type MapTree } from "./trees";
 import { addMarkerImages } from "./mapImages";
 import { amenityBadgeIcon, amenityNextIcon, SELECTED_PX } from "./markerIcons";
 import { SELECT_GROW_MS } from "./treesToVerify";
+import { useMap3D } from "./view3d";
 import {
   attachUserLabel,
   attachVerifyLayer,
@@ -131,6 +138,12 @@ export type MapViewProps = {
    * for none. Leave out for the hour of a walk starting now.
    */
   shadowHour?: number | null;
+  /**
+   * 3D: the map tilted, the buildings and trees standing, lit by the sun of
+   * `shadowHour`. Leave out for the person's own choice (view3d.ts, the
+   * 2D/3D button); a walk's turn-by-turn passes true.
+   */
+  solid?: boolean;
   /** Space taken by floating panels, so fitTo() and flyTo() avoid them. */
   insets?: MapInsets;
   /** Which bottom corner the OpenStreetMap credit sits in. */
@@ -178,6 +191,7 @@ export function MapView({
   verify,
   filters,
   shadowHour,
+  solid: solidProp,
   insets,
   attribution = "start",
   onMarkerClick,
@@ -199,6 +213,8 @@ export function MapView({
   const labelRef = useRef<ReturnType<typeof attachUserLabel> | null>(null);
   const nowHour = useShadowHourNow();
   const hour = shadowHour === undefined ? nowHour : shadowHour;
+  const chosen3D = useMap3D();
+  const solid = solidProp ?? chosen3D;
 
   // The latest props, for event handlers and for redrawing after a style
   // change. Refs, so the map is not rebuilt whenever a parent re-renders.
@@ -210,6 +226,7 @@ export function MapView({
     verify,
     filters,
     shadowHour: hour,
+    solid,
     insets,
     onMarkerClick,
     onLineClick,
@@ -226,6 +243,7 @@ export function MapView({
       verify,
       filters,
       shadowHour: hour,
+      solid,
       insets,
       onMarkerClick,
       onLineClick,
@@ -245,21 +263,19 @@ export function MapView({
     const start = lastView();
     const map = new maplibregl.Map({
       container,
-      style: liveStyle(),
+      style: liveStyle(latest.current),
       center: center ?? start?.center ?? DEFAULT_CENTER,
       zoom: zoom ?? start?.zoom ?? DEFAULT_ZOOM,
+      pitch: latest.current.solid ? PITCH_3D : 0,
       attributionControl: false,
-      // A calm, flat map: no tilting, no turning.
-      maxPitch: 0,
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
+      // A calm, flat map in 2D: no tilting, no turning. The 3D view
+      // tilts, and lets the person tilt and turn it (applyView).
+      maxPitch: MAX_PITCH,
       // Scrolling and pinching are ours, as maps.apple.com does them.
       scrollZoom: false,
       locale: mapLocale(),
     });
-    map.touchZoomRotate.disableRotation();
-    map.keyboard.disableRotation();
+    applyView(map, latest.current.solid, false);
     map.addControl(
       new maplibregl.AttributionControl({ compact: true }),
       physicalCorner(attribution),
@@ -281,9 +297,12 @@ export function MapView({
 
     const shadows = new ShadowCaster(map);
     shadowsRef.current = shadows;
+    const canopies = new CanopyBuilder(map);
+    canopiesRef.current = canopies;
     const redraw = () => {
       syncOverlays(map, latest.current);
       shadows.update(latest.current, true);
+      canopies.update(latest.current, true);
       verifyLayer.update();
       placeUserLabel(latest.current.userLocation, latest.current.userLabel);
       // The badges, pills and pin; symbols waiting for them show once in.
@@ -297,7 +316,10 @@ export function MapView({
     map.on("load", redraw);
     // Once the map has stopped and its tiles are in, cast the shadows of
     // what is in view (skipped when nothing has changed since).
-    map.on("idle", () => shadows.update(latest.current));
+    map.on("idle", () => {
+      shadows.update(latest.current);
+      canopies.update(latest.current);
+    });
     // The credit starts as the small (i) button, not spread over the controls.
     map.once("load", () => {
       const credit = container.querySelector(".maplibregl-ctrl-attrib");
@@ -484,7 +506,7 @@ export function MapView({
       if (currentTheme() === theme) return;
       theme = currentTheme();
       colors = readMapColors();
-      map.setStyle(liveStyle(), {
+      map.setStyle(liveStyle(latest.current), {
         diff: true,
       });
       map.once("styledata", redraw);
@@ -493,7 +515,7 @@ export function MapView({
     // Demo mode on or off: the demo trees come and go with the style.
     const stopFollowingDemo = subscribeDemoMode(() => {
       popup.remove();
-      map.setStyle(liveStyle(), { diff: true });
+      map.setStyle(liveStyle(latest.current), { diff: true });
       map.once("styledata", redraw);
     });
 
@@ -504,6 +526,8 @@ export function MapView({
       labelRef.current = null;
       shadows.stop();
       shadowsRef.current = null;
+      canopies.stop();
+      canopiesRef.current = null;
       detachGestures();
       stopFollowingTheme();
       stopFollowingDemo();
@@ -516,6 +540,7 @@ export function MapView({
 
   // Redraw our data when it changes.
   const shadowsRef = useRef<ShadowCaster | null>(null);
+  const canopiesRef = useRef<CanopyBuilder | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (map?.getSource(OVERLAY.linesSource)) syncOverlays(map, latest.current);
@@ -532,7 +557,29 @@ export function MapView({
     const map = mapRef.current;
     if (map?.isStyleLoaded()) syncOverlays(map, latest.current);
     shadowsRef.current?.update(latest.current);
+    // The walls are lit from where the shadows fall away from. A style
+    // still loading refuses; it was built with this hour's light anyway.
+    try {
+      map?.setLight(sunLight(hour));
+    } catch {
+      // liveStyle() has it.
+    }
   }, [hour, filters?.shadows]);
+
+  // 2D or 3D: tilt (or lay flat) and swap the flat buildings and trees for
+  // standing ones.
+  const firstView = useRef(true);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (firstView.current) {
+      firstView.current = false;
+      return;
+    }
+    applyView(map, solid, true);
+    if (map.style) syncOverlays(map, latest.current);
+    canopiesRef.current?.update(latest.current, true);
+  }, [solid]);
 
   // Move when the centre or zoom props change (by value, not identity).
   const [lng, lat] = center ?? [];
@@ -580,6 +627,7 @@ export function MapView({
           userLocation: options.dot ?? null,
           filters: latest.current.filters,
           shadowHour: latest.current.shadowHour,
+          solid: false,
         }),
       getMap: () => mapRef.current,
     }),
@@ -613,6 +661,7 @@ type OverlayState = {
   userLocation: LngLat | null;
   filters?: Partial<MapFilters>;
   shadowHour: number | null;
+  solid: boolean;
 };
 
 function syncOverlays(map: maplibregl.Map, state: OverlayState) {
@@ -625,9 +674,12 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   const on = (filter: MapFilter) => state.filters?.[filter] !== false;
   const show = (layer: string, visible: boolean) => {
     if (map.getLayer(layer)) {
-      map.setLayoutProperty(layer, "visibility", visible ? "visible" : "none");
+      const shown = visible && inView(layer, state.solid);
+      map.setLayoutProperty(layer, "visibility", shown ? "visible" : "none");
     }
   };
+  show(BUILDINGS.layer, true);
+  show(BUILDINGS.extrusion, true);
   show(OVERLAY.lines, on("shade"));
   show(OVERLAY.linesCasing, on("shade"));
   show(OVERLAY.walkedDots, on("shade"));
@@ -738,14 +790,135 @@ class ShadowCaster {
   }
 }
 
-/** The live map's style: the theme's colours and the street trees. */
-function liveStyle() {
+/**
+ * Tilts the map for 3D and lets the person tilt and turn it, or lays it
+ * flat, facing north, for 2D, where it cannot be tilted or turned.
+ */
+function applyView(map: maplibregl.Map, solid: boolean, animate: boolean) {
+  if (solid) {
+    map.dragRotate.enable();
+    map.touchPitch.enable();
+    map.touchZoomRotate.enableRotation();
+    map.keyboard.enableRotation();
+  } else {
+    map.dragRotate.disable();
+    map.touchPitch.disable();
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+  }
+  map.easeTo({
+    pitch: solid ? PITCH_3D : 0,
+    bearing: solid ? map.getBearing() : 0,
+    duration: animate ? 700 : 0,
+  });
+}
+
+/** Trees this far outside the view (in view widths) are built too. */
+const CANOPY_MARGIN = 0.25;
+
+/**
+ * Builds the street trees in 3D (canopies.ts) into OVERLAY.canopiesSource,
+ * from the tree tiles already loaded, as ShadowCaster does the shadows.
+ * Only in 3D, from zoom 15, with the trees shown.
+ */
+class CanopyBuilder {
+  private key = "";
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(private map: maplibregl.Map) {}
+
+  update(
+    state: { filters?: Partial<MapFilters>; solid: boolean },
+    force = false,
+  ) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.build(state, force), force ? 0 : 120);
+  }
+
+  stop() {
+    clearTimeout(this.timer);
+  }
+
+  private build(
+    state: { filters?: Partial<MapFilters>; solid: boolean },
+    force: boolean,
+  ) {
+    const map = this.map;
+    const source = map.getSource<GeoJSONSource>(OVERLAY.canopiesSource);
+    if (!source) return;
+    if (
+      !state.solid ||
+      state.filters?.trees === false ||
+      map.getZoom() < CANOPIES_MIN_ZOOM ||
+      !map.getSource(TREES.source)
+    ) {
+      if (this.key !== "none" || force) source.setData(NO_SHADOWS);
+      this.key = "none";
+      return;
+    }
+    const bounds = map.getBounds();
+    const demo = isDemoMode();
+    const key = `${demo}|${bounds
+      .toArray()
+      .flat()
+      .map((n) => n.toFixed(5))}`;
+    if (key === this.key && !force) return;
+    this.key = key;
+
+    const trees: TreePoint[] = [];
+    const add = (geometry: GeoJSON.Geometry, properties: unknown) => {
+      if (geometry.type !== "Point") return;
+      const [lng, lat] = geometry.coordinates;
+      trees.push({
+        position: [lng, lat],
+        properties: properties as Record<string, unknown>,
+      });
+    };
+    for (const feature of map.querySourceFeatures(TREES.source, {
+      sourceLayer: "trees",
+    })) {
+      add(feature.geometry, feature.properties);
+    }
+    if (demo) {
+      for (const feature of demoTreesGeoJSON().features) {
+        add(feature.geometry, feature.properties);
+      }
+    }
+    const dx = (bounds.getEast() - bounds.getWest()) * CANOPY_MARGIN;
+    const dy = (bounds.getNorth() - bounds.getSouth()) * CANOPY_MARGIN;
+    source.setData(
+      canopiesToGeoJSON(trees, [
+        bounds.getWest() - dx,
+        bounds.getSouth() - dy,
+        bounds.getEast() + dx,
+        bounds.getNorth() + dy,
+      ]),
+    );
+  }
+}
+
+/** The trees stand up from this zoom, as the flat crowns show. */
+const CANOPIES_MIN_ZOOM = 15;
+
+/**
+ * The live map's style: the theme's colours, the street trees, and the
+ * view and light the map is in.
+ */
+function liveStyle({
+  solid,
+  shadowHour,
+}: {
+  solid: boolean;
+  shadowHour: number | null;
+}) {
   return buildMapStyle({
     colors: readMapColors(),
     lang: LANG,
     glyphs: glyphsUrl(window.location.origin),
     treeTiles: treeTilesUrl(window.location.origin),
     demoTrees: isDemoMode(),
+    solid,
+    light: sunLight(shadowHour),
   });
 }
 

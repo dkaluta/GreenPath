@@ -277,6 +277,8 @@ function Navigation({ state }: { state: NavigationState }) {
       }
       verify={verify}
       follow={here.position}
+      // Turn-by-turn tilts the map, as walking directions do.
+      solid
       banner={banner}
     >
       {progress.arrived ? null : (

@@ -45,6 +45,7 @@ export {
   MapControls,
   Rail,
   RailButton,
+  View3DButton,
 } from "./chrome";
 export { useBack, useLocate } from "./hooks";
 export { MapScreen, type MapScreenProps } from "./MapScreen";

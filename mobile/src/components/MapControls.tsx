@@ -5,11 +5,14 @@ import {
   Image,
   Menu,
   Section,
+  Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
+  font,
+  foregroundStyle,
   frame,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
@@ -24,6 +27,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import type { MapFilter, MapFilters } from "@client/features/map/defaults";
+import { setMap3D, useMap3D } from "@client/features/map/view3d";
 import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
 import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -35,7 +39,8 @@ import { BrandGlass } from "./Brand";
 /*
  * The map's own buttons, as Apple Maps has them: one glass capsule with
  * the map's look (here: system, light or dark, the web menu's choice) over
- * "my location", at the end side of the screen (mirrored in Hebrew and
+ * 2D/3D (the letters of the view it switches to, as Apple Maps writes
+ * them) and "my location", at the end side of the screen (mirrored in Hebrew and
  * Arabic, as Apple Maps is). Screens without the search sheet add the map
  * credits that the OpenStreetMap and OpenMapTiles licences require
  * (MapLibre's own floating "i" is switched off in MapView).
@@ -105,7 +110,9 @@ export function MapControls({
   }
   const brand = usePalette();
   const slot = frame(SLOT);
-  const rows = 1 + (onLocate ? 1 : 0) + (credits ? 1 : 0);
+  const solid = useMap3D();
+  const to = solid ? t.map.to2d : t.map.to3d;
+  const rows = 2 + (onLocate ? 1 : 0) + (credits ? 1 : 0);
   const height = rows * SLOT.height;
 
   return (
@@ -174,6 +181,24 @@ export function MapControls({
               </Section>
             )}
           </Menu>
+          <Divider modifiers={[padding({ horizontal: 12 })]} />
+          <Button
+            onPress={() => {
+              void Haptics.selectionAsync();
+              setMap3D(!solid);
+            }}
+            modifiers={[buttonStyle("plain"), accessibilityLabel(to.label)]}
+          >
+            <Text
+              modifiers={[
+                font({ size: 17, weight: "semibold" }),
+                foregroundStyle({ type: "hierarchical", style: "primary" }),
+                slot,
+              ]}
+            >
+              {to.text}
+            </Text>
+          </Button>
           {onLocate ? (
             <Divider modifiers={[padding({ horizontal: 12 })]} />
           ) : null}
