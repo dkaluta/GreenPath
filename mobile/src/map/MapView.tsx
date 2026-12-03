@@ -715,6 +715,13 @@ const treeStyles = StyleSheet.create({
   },
 });
 
+/*
+ * Labels pinned to the map grow with the text size, but only so far: at the
+ * accessibility sizes they would cover the route they name. The route
+ * sheet carries the same words at full size.
+ */
+const CALLOUT_MAX_SCALE = 1.5;
+
 function Callout({ callout }: { callout: MapCallout }) {
   return (
     <View
@@ -725,6 +732,7 @@ function Callout({ callout }: { callout: MapCallout }) {
     >
       <Text
         style={[calloutStyles.title, callout.chosen && calloutStyles.onChosen]}
+        maxFontSizeMultiplier={CALLOUT_MAX_SCALE}
       >
         {callout.title}
       </Text>
@@ -733,6 +741,7 @@ function Callout({ callout }: { callout: MapCallout }) {
           calloutStyles.subtitle,
           callout.chosen && calloutStyles.onChosen,
         ]}
+        maxFontSizeMultiplier={CALLOUT_MAX_SCALE}
         numberOfLines={1}
       >
         {callout.subtitle}
@@ -747,7 +756,8 @@ const calloutStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     borderCurve: "continuous",
-    backgroundColor: colors.background,
+    // White on the light map, a raised grey on the dark one (not black).
+    backgroundColor: colors.cell,
     marginBottom: 6,
     shadowColor: "#000",
     shadowOpacity: 0.18,

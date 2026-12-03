@@ -12,6 +12,7 @@ import {
   Image,
   List,
   ProgressView,
+  ScrollView,
   Section,
   Spacer,
   TabView,
@@ -24,6 +25,7 @@ import {
   buttonBorderShape,
   buttonStyle,
   controlSize,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
@@ -42,7 +44,7 @@ import {
   type PresentationDetent,
 } from "@expo/ui/swift-ui/modifiers";
 import { useMemo, useState, type ReactNode } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { turnSymbol } from "@/navigation/symbols";
@@ -127,6 +129,8 @@ export function RouteSheet({
     setDetent(next);
     onDetentChange?.(next);
   };
+  const { fontScale } = useWindowDimensions();
+  const large = fontScale >= LARGE_TEXT;
   const selected = state.kind === "routes" ? state.selected : undefined;
   const option =
     state.kind === "routes"
@@ -168,108 +172,113 @@ export function RouteSheet({
               onClose={onClose}
             />
           ) : (
-            <VStack
-              spacing={14}
-              modifiers={[
-                padding({ horizontal: 16, top: 18 }),
-                // Pinned to the top: pulled down, the sheet shows the title
-                // row, and the buttons above follow the sheet's own edge.
-                frame({
-                  maxWidth: Infinity,
-                  minHeight: 0,
-                  maxHeight: Infinity,
-                  alignment: "top",
-                }),
-              ]}
-            >
-              <Header
-                title={title}
-                chip={option ? t.route.names[option.name] : undefined}
-                start={
-                  onShare ? (
-                    <RoundButton
-                      icon="square.and.arrow.up"
-                      label={t.route.share}
-                      onPress={onShare}
-                    />
-                  ) : undefined
-                }
-                onClose={onClose}
-              />
-              {/* Folded, only the title row, as Apple Maps' directions. */}
-              {folded ? null : (
-                <>
-                  <EndsCard ends={ends} />
-                  {state.kind === "loading" ? (
-                    <VStack
-                      spacing={10}
-                      modifiers={[
-                        frame({ maxWidth: Infinity, minHeight: 150 }),
-                      ]}
-                    >
-                      <ProgressView />
-                      <Text
+            <ScrollsWhenLarge on={large}>
+              <VStack
+                spacing={14}
+                modifiers={[
+                  padding({ horizontal: 16, top: 18 }),
+                  // Pinned to the top: pulled down, the sheet shows the title
+                  // row, and the buttons above follow the sheet's own edge.
+                  frame({
+                    maxWidth: Infinity,
+                    minHeight: 0,
+                    maxHeight: Infinity,
+                    alignment: "top",
+                  }),
+                ]}
+              >
+                <Header
+                  title={title}
+                  chip={option ? t.route.names[option.name] : undefined}
+                  start={
+                    onShare ? (
+                      <RoundButton
+                        icon="square.and.arrow.up"
+                        label={t.route.share}
+                        onPress={onShare}
+                      />
+                    ) : undefined
+                  }
+                  onClose={onClose}
+                />
+                {/* Folded, only the title row, as Apple Maps' directions. */}
+                {folded ? null : (
+                  <>
+                    <EndsCard ends={ends} />
+                    {state.kind === "loading" ? (
+                      <VStack
+                        spacing={10}
                         modifiers={[
-                          foregroundStyle({
-                            type: "hierarchical",
-                            style: "secondary",
+                          frame({ maxWidth: Infinity, minHeight: 150 }),
+                        ]}
+                      >
+                        <ProgressView />
+                        <Text
+                          modifiers={[
+                            foregroundStyle({
+                              type: "hierarchical",
+                              style: "secondary",
+                            }),
+                          ]}
+                        >
+                          {state.text}
+                        </Text>
+                      </VStack>
+                    ) : state.kind === "error" ? (
+                      <ContentUnavailableView
+                        title={state.text}
+                        systemImage="sun.max"
+                        actions={
+                          state.onRetry ? (
+                            <Button
+                              label={t.route.retry}
+                              onPress={state.onRetry}
+                            />
+                          ) : undefined
+                        }
+                      />
+                    ) : (
+                      <TabView
+                        selection={state.selected?.id}
+                        onSelectionChange={(id) => {
+                          const next = state.options.find(
+                            (o) => o.route.id === id,
+                          );
+                          if (next) state.onChoose(next.route);
+                        }}
+                        modifiers={[
+                          tabViewStyle({
+                            type: "page",
+                            indexDisplayMode: "always",
+                          }),
+                          indexViewStyle({ backgroundDisplayMode: "always" }),
+                          // Grows with the text, so the card is not cut off.
+                          frame({
+                            height: Math.round(214 * Math.max(1, fontScale)),
                           }),
                         ]}
                       >
-                        {state.text}
-                      </Text>
-                    </VStack>
-                  ) : state.kind === "error" ? (
-                    <ContentUnavailableView
-                      title={state.text}
-                      systemImage="sun.max"
-                      actions={
-                        state.onRetry ? (
-                          <Button
-                            label={t.route.retry}
-                            onPress={state.onRetry}
-                          />
-                        ) : undefined
-                      }
-                    />
-                  ) : (
-                    <TabView
-                      selection={state.selected?.id}
-                      onSelectionChange={(id) => {
-                        const next = state.options.find(
-                          (o) => o.route.id === id,
-                        );
-                        if (next) state.onChoose(next.route);
-                      }}
-                      modifiers={[
-                        tabViewStyle({
-                          type: "page",
-                          indexDisplayMode: "always",
-                        }),
-                        indexViewStyle({ backgroundDisplayMode: "always" }),
-                        frame({ height: 214 }),
-                      ]}
-                    >
-                      {state.options.map((o) => (
-                        <TabView.Tab key={o.route.id} value={o.route.id}>
-                          <RouteCard
-                            option={o}
-                            shadeHour={state.shadeHour}
-                            free={free}
-                            onGo={onGo}
-                            onOpen={() => {
-                              setDetails(true);
-                              changeDetent("large");
-                            }}
-                          />
-                        </TabView.Tab>
-                      ))}
-                    </TabView>
-                  )}
-                </>
-              )}
-              <Spacer />
-            </VStack>
+                        {state.options.map((o) => (
+                          <TabView.Tab key={o.route.id} value={o.route.id}>
+                            <RouteCard
+                              option={o}
+                              shadeHour={state.shadeHour}
+                              free={free}
+                              onGo={onGo}
+                              onOpen={() => {
+                                setDetails(true);
+                                changeDetent("large");
+                              }}
+                            />
+                          </TabView.Tab>
+                        ))}
+                      </TabView>
+                    )}
+                  </>
+                )}
+                <Spacer />
+              </VStack>
+            </ScrollsWhenLarge>
           )}
         </Group>
       </BottomSheet>
@@ -298,7 +307,9 @@ function Header({
         <Text
           modifiers={[
             font({ textStyle: "headline", weight: "bold" }),
-            lineLimit(1),
+            // Wraps rather than cuts off at the larger text sizes.
+            lineLimit(3),
+            fixedSize({ horizontal: false, vertical: true }),
           ]}
         >
           {title}
@@ -308,6 +319,8 @@ function Header({
             modifiers={[
               font({ textStyle: "subheadline", weight: "semibold" }),
               foregroundStyle(brand.onChip),
+              lineLimit(2),
+              fixedSize({ horizontal: false, vertical: true }),
               padding({ horizontal: 10, vertical: 2 }),
               background(brand.chip, shapes.capsule()),
             ]}
@@ -379,7 +392,7 @@ function EndsCard({ ends }: { ends: Ends }) {
             color={brand.leaf}
           />
         )}
-        <Text modifiers={[lineLimit(1)]}>
+        <Text modifiers={[lineLimit(3)]}>
           {ends.to ?? t.directions.arriveLoop}
         </Text>
         <Spacer />
@@ -389,6 +402,39 @@ function EndsCard({ ends }: { ends: Ends }) {
 }
 
 /** One route: its time, length, climb and shade, and a Go button. */
+/*
+ * The accessibility text sizes (AX1 and up) scale the body text by about
+ * 1.6 and more. There the sheet scrolls, and the route card stacks.
+ */
+const LARGE_TEXT = 1.6;
+
+function ScrollsWhenLarge({
+  on,
+  children,
+}: {
+  on: boolean;
+  children: ReactNode;
+}) {
+  return on ? <ScrollView>{children}</ScrollView> : <>{children}</>;
+}
+
+/** The route's facts beside the Go button, or above it at the largest sizes. */
+function FactsRow({
+  stacked,
+  children,
+}: {
+  stacked: boolean;
+  children: ReactNode;
+}) {
+  return stacked ? (
+    <VStack alignment="leading" spacing={12}>
+      {children}
+    </VStack>
+  ) : (
+    <HStack alignment="top">{children}</HStack>
+  );
+}
+
 function RouteCard({
   option,
   shadeHour,
@@ -404,6 +450,9 @@ function RouteCard({
 }) {
   const brand = usePalette();
   const { route } = option;
+  // At the accessibility text sizes the facts take the card's whole width
+  // and the Go button sits below them, as in Apple Maps.
+  const stacked = useWindowDimensions().fontScale >= LARGE_TEXT;
   return (
     <VStack
       alignment="leading"
@@ -424,15 +473,16 @@ function RouteCard({
         ),
       ]}
     >
-      <HStack alignment="top">
+      <FactsRow stacked={stacked}>
         <VStack alignment="leading" spacing={3}>
-          <Text modifiers={[font({ size: 30, weight: "bold" })]}>
+          <Text modifiers={[font({ textStyle: "largeTitle", weight: "bold" })]}>
             {words.formatDuration(route.duration_s)}
           </Text>
           <Text
             modifiers={[
               font({ textStyle: "subheadline" }),
               foregroundStyle({ type: "hierarchical", style: "secondary" }),
+              fixedSize({ horizontal: false, vertical: true }),
             ]}
           >
             {fill(t.route.details.joined, {
@@ -446,6 +496,7 @@ function RouteCard({
               modifiers={[
                 font({ textStyle: "subheadline", weight: "semibold" }),
                 foregroundStyle(brand.leaf),
+                fixedSize({ horizontal: false, vertical: true }),
               ]}
             >
               {fill(t.route.details.joined, {
@@ -483,7 +534,7 @@ function RouteCard({
             </Text>
           </VStack>
         </Button>
-      </HStack>
+      </FactsRow>
       <Spacer />
       {option.lowShade ? (
         <HStack spacing={6}>
@@ -506,7 +557,7 @@ function RouteCard({
           modifiers={[
             font({ textStyle: "footnote" }),
             foregroundStyle({ type: "hierarchical", style: "secondary" }),
-            lineLimit(1),
+            lineLimit(3),
           ]}
         >
           {option.detail}
