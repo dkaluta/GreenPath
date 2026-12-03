@@ -649,6 +649,12 @@ function metresPerPixel(zoom: number) {
 }
 
 /**
+ * The last stop of the trees' zoom curves: past the map's deepest zoom
+ * (MapLibre's 22), so no tile is ever at or beyond it.
+ */
+const TREE_TOP_ZOOM = 24;
+
+/**
  * The paint that puts the trees' shadows `shadow` metres [east, north]
  * from their crowns (shadows.ts, treeShadowAt), or hides them for null.
  * MapView sets it on TREES.shadow when the hour changes.
@@ -666,8 +672,8 @@ export function treeShadowPaint(shadow: [number, number] | null) {
       ["zoom"],
       15,
       at(15),
-      20,
-      at(20),
+      TREE_TOP_ZOOM,
+      at(TREE_TOP_ZOOM),
     ] as ExpressionSpecification,
     "icon-opacity": shadow ? 1 : 0,
   };
@@ -756,14 +762,19 @@ function treeLayers(
   ];
   const icon = (kind: "crown" | "notch") => ({
     "icon-image": ["concat", `tree-${kind}-`, shape] as ExpressionSpecification,
+    // Two stops, the second past the map's deepest zoom (22): the size
+    // doubles with each zoom, so ["exponential", 2] between them is exact.
+    // With a stop at 20, MapLibre held the crowns of a tile from zoom 20
+    // on at their zoom-20 size: they stopped growing past 20, and while
+    // zooming out they stood huge until the next tiles were drawn.
     "icon-size": [
       "interpolate",
       ["exponential", 2],
       ["zoom"],
       15,
       crownSize(15),
-      20,
-      crownSize(20),
+      TREE_TOP_ZOOM,
+      crownSize(TREE_TOP_ZOOM),
     ] as ExpressionSpecification,
     "icon-rotate": turn,
     "icon-rotation-alignment": "map" as const,
