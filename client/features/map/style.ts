@@ -29,18 +29,24 @@ import {
 
 export const TILES_URL = "https://tiles.openfreemap.org/planet";
 
-/**
- * The labels' glyphs, served with the app (client/public/glyphs, made by
- * scripts/map-glyphs.py): IBM Plex Sans, taking Hebrew from Plex Sans Hebrew
- * and Arabic from Plex Sans Arabic, one fontstack per weight. Named without
- * "Plex", a Reserved Font Name that a converted font may not carry.
- */
+/** The labels' glyphs, served with the app (LABEL_FONTS). */
 export function glyphsUrl(origin: string) {
   return `${origin.replace(/\/$/, "")}/glyphs/{fontstack}/{range}.pbf`;
 }
 
-const FONT_REGULAR = ["labels-regular"];
-const FONT_BOLD = ["labels-bold"];
+/**
+ * The labels' fonts: one fontstack per weight, in client/public/glyphs and
+ * made by scripts/map-glyphs.py. The names say nothing of the font, so
+ * changing it only means making those files again. Today they are IBM Plex
+ * Sans, with Plex Sans Hebrew and Plex Sans Arabic, a stand-in until
+ * HaGilda's TheBasics is licensed (docs/00-product.markdown, The map).
+ */
+export const LABEL_FONTS = {
+  regular: ["labels-regular"],
+  bold: ["labels-bold"],
+};
+const FONT_REGULAR = LABEL_FONTS.regular;
+const FONT_BOLD = LABEL_FONTS.bold;
 
 export const ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> ' +

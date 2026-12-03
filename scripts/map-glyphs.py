@@ -3,31 +3,41 @@
 # dependencies = ["fonttools", "brotli", "freetype-py", "numpy", "scipy"]
 # ///
 """
-The map labels' glyphs: IBM Plex Sans, Plex Sans Hebrew and Plex Sans Arabic
-as MapLibre glyph PBFs, in client/public/glyphs/<fontstack>/<range>.pbf.
+The map labels' glyphs: font files made into MapLibre glyph PBFs, in
+client/public/glyphs/<fontstack>/<range>.pbf. One run makes one fontstack:
 
-One fontstack per weight takes each character from the font made for its
-script: Hebrew from Plex Sans Hebrew, Arabic (with the presentation forms
-MapLibre's right-to-left shaping asks for) from Plex Sans Arabic, everything
-else from Plex Sans. All 256 ranges are written, empty ones included, so a
+    uv run scripts/map-glyphs.py <fontstack> <font> [<font>...]
+        [--hebrew <font>] [--arabic <font>]
+
+Each character comes from the first font that has it, except that Hebrew
+and Arabic (with the presentation forms MapLibre's right-to-left shaping asks
+for) come from --hebrew and --arabic first when given. Fonts may be .ttf,
+.otf, .woff or .woff2. All 256 ranges are written, empty ones included, so a
 label never asks for a file that is not there.
+
+The labels use two fontstacks, labels-regular and labels-bold (LABEL_FONTS
+in client/features/map/style.ts). The names say nothing of the font, so a
+new font only needs these files made again. Today they are IBM Plex (OFL),
+a stand-in until HaGilda's TheBasics is licensed:
+
+    npm pack @ibm/plex-sans @ibm/plex-sans-hebrew @ibm/plex-sans-arabic
+    (untar each; the .woff2 files are in package/fonts/complete/woff2)
+    uv run scripts/map-glyphs.py labels-regular IBMPlexSans-Regular.woff2 \
+        --hebrew IBMPlexSansHebrew-Regular.woff2 \
+        --arabic IBMPlexSansArabic-Regular.woff2
+    (and the same with Bold for labels-bold)
+
+Plex's licence is client/public/glyphs/LICENSE.txt; replace it with the new
+font's along with the files. "Plex" is a Reserved Font Name, which a converted
+font may not carry, one more reason the fontstacks have names of their own.
 
 The glyphs are signed distance fields as node-fontnik makes them: 24 px, a
 3 px buffer, radius 8, cutoff 0.25 (the edge at 191/255), with `top` from
 the same 26 px line as OpenFreeMap's Noto Sans, so labels sit where they did.
-
-The fonts are under the SIL Open Font License 1.1, as is what is made from
-them (client/public/glyphs/LICENSE.txt). "Plex" is a Reserved Font Name,
-which a modified font may not carry, so the fontstacks are labels-regular
-and labels-bold. Get them from npm:
-
-    npm pack @ibm/plex-sans @ibm/plex-sans-hebrew @ibm/plex-sans-arabic
-    (untar each, then)
-    uv run scripts/map-glyphs.py <folder with the .woff2 files>
 """
 
+import argparse
 import io
-import sys
 from pathlib import Path
 
 import freetype
@@ -42,8 +52,6 @@ RADIUS = 8
 CUTOFF = 0.25
 BASELINE = 26  # px from the top of the line to the baseline, as Noto's
 SCALE = 8  # oversampling for the distance field
-
-WEIGHTS = ["Regular", "Bold"]
 
 HEBREW = [(0x0590, 0x05FF), (0xFB1D, 0xFB4F)]
 ARABIC = [
@@ -151,29 +159,29 @@ def encode(name, start, glyphs):
     return field(1, stack)
 
 
-def build(src, weight):
-    fonts = {
-        script: load(src / f"IBMPlexSans{script}-{weight}.woff2")
-        for script in ("", "Hebrew", "Arabic")
+def build(name, fonts, hebrew=None, arabic=None):
+    general = [load(path) for path in fonts]
+    by_script = {
+        "hebrew": [load(hebrew)] if hebrew else [],
+        "arabic": [load(arabic)] if arabic else [],
     }
-    # "Plex" is a Reserved Font Name, which a converted font may not carry.
-    name = f"labels-{weight.lower()}"
 
     def pick(code):
-        order = (
-            ["Hebrew", "", "Arabic"]
+        first = (
+            by_script["hebrew"]
             if in_blocks(code, HEBREW)
-            else ["Arabic", "", "Hebrew"]
+            else by_script["arabic"]
             if in_blocks(code, ARABIC)
-            else ["", "Hebrew", "Arabic"]
+            else []
         )
-        for script in order:
-            face, cmap = fonts[script]
+        rest = by_script["hebrew"] + by_script["arabic"]
+        for face, cmap in first + general + rest:
             if code in cmap:
                 return face
         return None
 
-    codes = sorted(set().union(*(cmap.keys() for _, cmap in fonts.values())))
+    every = general + by_script["hebrew"] + by_script["arabic"]
+    codes = sorted(set().union(*(cmap.keys() for _, cmap in every)))
     codes = [c for c in codes if c <= 0xFFFF]
     out = OUT / name
     out.mkdir(parents=True, exist_ok=True)
@@ -191,6 +199,10 @@ def build(src, weight):
 
 
 if __name__ == "__main__":
-    src = Path(sys.argv[1])
-    for weight in WEIGHTS:
-        build(src, weight)
+    args = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    args.add_argument("fontstack", help="e.g. labels-regular")
+    args.add_argument("fonts", nargs="+", help="fonts, first wins")
+    args.add_argument("--hebrew", help="the font for Hebrew, before the rest")
+    args.add_argument("--arabic", help="the font for Arabic, before the rest")
+    a = args.parse_args()
+    build(a.fontstack, a.fonts, a.hebrew, a.arabic)

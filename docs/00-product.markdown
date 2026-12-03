@@ -240,13 +240,25 @@ The values are the `--map-*` tokens in `client/styles/tokens.css`. The map style
 itself when the app's theme switches between light and dark (see Light and dark
 above), so the map and the UI stay in the same palette. Labels are in the app's
 language where OpenStreetMap has the name in it (`name:he`, `name:ar`,
-`name:en`), else the local name. They are set in **IBM Plex Sans**, with Hebrew
-from IBM Plex Sans Hebrew and Arabic from IBM Plex Sans Arabic, as glyphs the
-app serves itself (`client/public/glyphs/`, about 1.7 MB for the two weights,
-made by `scripts/map-glyphs.py`; OFL, licence beside them). The fontstacks are
-`labels-regular` and `labels-bold`, without "Plex", a Reserved Font Name. Points
-of interest stay few: trees, parks, water fountains and benches come before
-shops.
+`name:en`), else the local name. Points of interest stay few: trees, parks,
+water fountains and benches come before shops.
+
+Labels are set in **IBM Plex Sans**, with Hebrew from IBM Plex Sans Hebrew and
+Arabic from IBM Plex Sans Arabic, as glyphs the app serves itself
+(`client/public/glyphs/`, about 1.7 MB for the two weights, made by
+`scripts/map-glyphs.py`; OFL, licence beside them). The fontstacks are
+`labels-regular` and `labels-bold` (`LABEL_FONTS` in
+`client/features/map/style.ts`): they say nothing of the font, and leave out
+"Plex", a Reserved Font Name.
+
+Plex is a stand-in until HaGilda's **TheBasics** is licensed. To swap it in, run
+`scripts/map-glyphs.py` once per weight on the TheBasics files (any .ttf, .otf,
+.woff or .woff2, with `--hebrew` and `--arabic` if those scripts come in
+separate files); it rewrites `labels-regular` and `labels-bold`. Then replace
+`client/public/glyphs/LICENSE.txt` with TheBasics' terms, once they are known to
+allow serving its glyphs from our site. Nothing else changes: the web and the
+phone load the same files from the site. Keep the font files themselves out of
+the repository.
 
 ## Graphic language
 
