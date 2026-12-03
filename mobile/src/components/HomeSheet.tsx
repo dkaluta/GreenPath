@@ -58,6 +58,17 @@ import type { LatLng } from "@shared/schemas/route";
 /** The sheet's lowest height, in points: the search bar. */
 export const HOME_SHEET_LOW = 92;
 
+/*
+ * The search field's height, and the avatar's diameter beside it: one
+ * number, so the circle is never bigger than the field. iOS draws the
+ * floating sheet at its lowest height at about 0.87 of its size, so these
+ * show on screen as Apple Maps' row does there: a 44 pt field and circle,
+ * 4 pt apart, 16 pt in from the sheet's sides. Pulled up, the sheet is
+ * full size and the row grows with it, as Apple Maps' does.
+ */
+const SEARCH_ROW = 50;
+const SEARCH_GAP = 5;
+
 const LOW: PresentationDetent = { height: HOME_SHEET_LOW };
 const DETENTS: PresentationDetent[] = [LOW, "medium", "large"];
 
@@ -143,15 +154,20 @@ export function HomeSheet({
             <VStack
               alignment="leading"
               spacing={22}
-              modifiers={[padding({ horizontal: 16, top: 20, bottom: 24 })]}
+              modifiers={[padding({ horizontal: 18, top: 20, bottom: 24 })]}
             >
               {/* The search bar, which opens the search sheet, and the person. */}
-              <HStack spacing={10}>
+              <HStack spacing={SEARCH_GAP}>
                 <HStack
                   spacing={8}
                   modifiers={[
-                    padding({ horizontal: 14, vertical: 11 }),
-                    frame({ maxWidth: Infinity, alignment: "leading" }),
+                    padding({ horizontal: 14 }),
+                    frame({
+                      maxWidth: Infinity,
+                      minHeight: SEARCH_ROW,
+                      maxHeight: SEARCH_ROW,
+                      alignment: "leading",
+                    }),
                     glassEffect({
                       glass: {
                         variant: "regular",
@@ -181,7 +197,7 @@ export function HomeSheet({
                     accessibilityLabel(t.nav.collection),
                   ]}
                 >
-                  <ProfileAvatar rank={rank} />
+                  <ProfileAvatar rank={rank} size={SEARCH_ROW} />
                 </Button>
               </HStack>
 

@@ -2,15 +2,18 @@ import type { Rank, RankKey } from "@client/features/collection/progress";
 import { Gauge, Image, Text, ZStack } from "@expo/ui/swift-ui";
 import {
   background,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
   gaugeStyle,
   padding,
+  scaleEffect,
   shapes,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import type { SFSymbol } from "expo-symbols";
+import type { ReactNode } from "react";
 import { usePalette } from "@/theme/colors";
 
 /*
@@ -18,6 +21,11 @@ import { usePalette } from "@/theme/colors";
  * (client/features/collection/Avatar.tsx): their rank's icon in a ring
  * that fills towards the next rank, with the rank's number on a badge.
  * Signed out, a plain person. SwiftUI: a circular capacity gauge.
+ *
+ * As Apple Maps' avatar beside its search field, the circle is exactly the
+ * field's height (`size`), ring and badge included. The gauge draws at its
+ * own size whatever frame it is given (58 pt), so it is scaled down to the
+ * circle rather than framed.
  */
 
 const ICONS: Record<RankKey, SFSymbol> = {
@@ -27,29 +35,45 @@ const ICONS: Record<RankKey, SFSymbol> = {
   veteran: "tree.fill",
 };
 
-export function ProfileAvatar({ rank }: { rank: Rank | null }) {
+/*
+ * The circles SwiftUI draws, in points, measured in the Simulator: the
+ * circular gauge's ring, and the person symbol's circle at size 34 (inside
+ * a 40 pt box).
+ */
+const GAUGE = 58;
+const PERSON = 33.6;
+
+export function ProfileAvatar({
+  rank,
+  size,
+}: {
+  rank: Rank | null;
+  /** The circle's diameter, in points: the search field's height. */
+  size: number;
+}) {
   const brand = usePalette();
   if (!rank) {
     return (
-      <Image systemName="person.crop.circle" size={34} color={brand.tint} />
+      <Fit size={size} natural={PERSON}>
+        <Image systemName="person.crop.circle" size={34} color={brand.tint} />
+      </Fit>
     );
   }
   return (
     <ZStack
       alignment="bottomTrailing"
-      modifiers={[frame({ width: 38, height: 38 })]}
+      modifiers={[frame({ width: size, height: size })]}
     >
-      <Gauge
-        value={rank.progress}
-        currentValueLabel={
-          <Image systemName={ICONS[rank.key]} color={brand.tint} />
-        }
-        modifiers={[
-          gaugeStyle("circularCapacity"),
-          tint(brand.tint),
-          frame({ width: 38, height: 38 }),
-        ]}
-      />
+      <Fit size={size} natural={GAUGE}>
+        <Gauge
+          value={rank.progress}
+          currentValueLabel={
+            <Image systemName={ICONS[rank.key]} color={brand.tint} />
+          }
+          modifiers={[gaugeStyle("circularCapacity"), tint(brand.tint)]}
+        />
+      </Fit>
+      {/* Inside the circle's square, over the ring's lower corner. */}
       <Text
         modifiers={[
           font({ size: 10, weight: "bold" }),
@@ -60,6 +84,32 @@ export function ProfileAvatar({ rank }: { rank: Rank | null }) {
       >
         {String(rank.level)}
       </Text>
+    </ZStack>
+  );
+}
+
+/**
+ * Scales `children`, which draw at `natural` points whatever frame they are
+ * given, down to a `size` square. The sizes are fixed rather than measured:
+ * a measurement on screen already includes the scale, and would chase it.
+ */
+function Fit({
+  size,
+  natural,
+  children,
+}: {
+  size: number;
+  natural: number;
+  children: ReactNode;
+}) {
+  return (
+    <ZStack
+      modifiers={[
+        frame({ width: size, height: size }),
+        scaleEffect(size / natural),
+      ]}
+    >
+      <ZStack modifiers={[fixedSize()]}>{children}</ZStack>
     </ZStack>
   );
 }
