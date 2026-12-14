@@ -3,11 +3,16 @@ import type { LngLat } from "./overlays";
 import {
   castShadow,
   isDaytime,
+  liveShadowTime,
   shadowHour,
   shadowStep,
+  shadowStrength,
   shadowsToGeoJSON,
+  shadowTimeKey,
+  sunAt,
   sunAtHour,
   tileHeights,
+  treeShadowAt,
 } from "./shadows";
 
 const DEG = Math.PI / 180;
@@ -241,5 +246,48 @@ describe("tileHeights", () => {
       height: 9,
       minHeight: 0,
     });
+  });
+});
+
+describe("the live sun", () => {
+  const givatayim: LngLat = [34.81, 32.07];
+  const length = (offset: [number, number] | null) =>
+    offset ? Math.hypot(...offset) : 0;
+
+  it("is now, to five minutes", () => {
+    expect(liveShadowTime(new Date("2026-12-14T10:07:42Z")).toISOString()).toBe(
+      "2026-12-14T10:05:00.000Z",
+    );
+    expect(shadowTimeKey(new Date(0))).toBe("at0");
+    expect(shadowTimeKey(16)).toBe("16");
+  });
+
+  it("is the real day's sun, not July's", () => {
+    // A routing hour is mid-July; the same clock time in December is lower.
+    const july = sunAt(12, givatayim);
+    const december = sunAt(new Date("2026-12-14T12:00:00+02:00"), givatayim);
+    expect(july.altitude).toBeCloseTo(sunAtHour(12, givatayim).altitude);
+    expect(december.altitude).toBeLessThan(july.altitude - 40 * DEG);
+  });
+
+  it("casts longer tree shadows in winter, and none after sunset", () => {
+    const winterNoon = treeShadowAt(new Date("2026-12-14T12:00:00+02:00"));
+    expect(length(winterNoon)).toBeGreaterThan(2 * length(treeShadowAt(12)));
+    expect(treeShadowAt(new Date("2026-12-14T17:30:00+02:00"))).toBeNull();
+  });
+});
+
+describe("shadowStrength", () => {
+  it("draws shadows full in sun or unknown weather", () => {
+    expect(shadowStrength(null)).toBe(1);
+    expect(shadowStrength({ mood: "clear", clouds: 0 })).toBe(1);
+    expect(shadowStrength({ mood: "clear", clouds: null })).toBe(1);
+  });
+
+  it("fades them as the clouds close in, and puts them out in rain", () => {
+    expect(shadowStrength({ mood: "clear", clouds: 0.5 })).toBe(0.6);
+    expect(shadowStrength({ mood: "cloudy", clouds: 1 })).toBe(0.2);
+    expect(shadowStrength({ mood: "cloudy", clouds: 3 })).toBe(0.2);
+    expect(shadowStrength({ mood: "rain", clouds: 0.3 })).toBe(0);
   });
 });

@@ -77,19 +77,25 @@ describe("currentWeather", () => {
       vi.fn(async () => Response.json({ currentWeather: now })),
     );
 
-  it("reads the condition, the temperature and the UV index", async () => {
+  it("reads the condition, the temperature, the UV index and the clouds", async () => {
     answer({
       conditionCode: "Clear",
       temperature: 24.5,
       uvIndex: 7,
+      cloudCover: 0.25,
       humidity: 0.4,
     });
     expect(
       await currentWeather(await config(), { lat: 32.1, lng: 34.8 }),
-    ).toEqual({ conditionCode: "Clear", temperature: 24.5, uvIndex: 7 });
+    ).toEqual({
+      conditionCode: "Clear",
+      temperature: 24.5,
+      uvIndex: 7,
+      cloudCover: 0.25,
+    });
   });
 
-  it("does without a UV index", async () => {
+  it("does without a UV index or clouds", async () => {
     answer({ conditionCode: "Cloudy", temperature: 15 });
     expect(
       await currentWeather(await config(), { lat: 32.1, lng: 34.8 }),

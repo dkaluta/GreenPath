@@ -23,9 +23,10 @@ phone.
 
 ## Where the weather comes from
 
-`GET /api/weather` (`server/routes/weather.ts`) answers `{ mood, uv }`: `mood`
-is one of `hot`, `rain`, `cloudy`, `cold`, `clear`, or `null`; `uv` is
-WeatherKit's UV index now, or `null`.
+`GET /api/weather` (`server/routes/weather.ts`) answers `{ mood, uv, clouds }`:
+`mood` is one of `hot`, `rain`, `cloudy`, `cold`, `clear`, or `null`; `uv` is
+WeatherKit's UV index now, and `clouds` its cloud cover (0 to 1), each or
+`null`.
 
 - **Where:** Cloudflare's guess from the IP address, as `/api/where` reads it.
   The apps send no location.
@@ -90,3 +91,12 @@ Apple asks apps that show WeatherKit data to show the Apple Weather mark and a
 link to its data sources (https://weatherkit.apple.com/legal-attribution.html).
 The greeting shows no forecast, only words chosen by it, but the map credits
 should name Apple Weather too once the key is live.
+
+## Shadows on the map
+
+The map's tree and building shadows follow the weather too
+(`client/features/map/shadows.ts`, `shadowStrength`): full in clear sun, fading
+as the cloud cover grows to a fifth of their darkness under a full overcast, and
+none in rain. Unknown weather draws them full; printed maps always do. Away from
+a route, the shadows are the real sun's now, to five minutes (`liveShadowTime`);
+on a route's screens, the routing's hour, so the map matches the route's shade.

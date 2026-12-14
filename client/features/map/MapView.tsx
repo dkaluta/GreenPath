@@ -38,15 +38,20 @@ import {
 } from "./defaults";
 import { describeAmenity, type MapAmenity } from "./amenities";
 import {
+  liveShadowTime,
   NO_SHADOWS,
-  shadowHour as shadowHourAt,
   shadowsToGeoJSON,
   SHADOWS_MIN_ZOOM,
-  sunAtHour,
+  shadowStrength,
+  shadowTimeKey,
+  sunAt,
   sunLight,
   treeShadowAt,
+  type ShadowTime,
 } from "./shadows";
+import { useWeather } from "../weather/useWeather";
 import {
+  BUILDING_SHADOW_OPACITY,
   buildMapStyle,
   BUILDINGS,
   inView,
@@ -133,9 +138,11 @@ export type MapViewProps = {
   /** Layers to show. Missing keys count as on. */
   filters?: Partial<MapFilters>;
   /**
-   * The building shadows drawn: those of this clock hour on the day routing
-   * scores shade for (shared/sun.ts), such as a route's shade_hour; null
-   * for none. Leave out for the hour of a walk starting now.
+   * The shadows drawn: those of this clock hour on the day routing scores
+   * shade for (shared/sun.ts), such as a route's shade_hour, so the map
+   * matches the route's shade; null for none. Leave out for the real sun,
+   * now (shadows.ts, liveShadowTime). Either way they fade under clouds
+   * (GET /api/weather, shadows.ts shadowStrength).
    */
   shadowHour?: number | null;
   /**
@@ -211,8 +218,9 @@ export function MapView({
   });
   const verifyRef = useRef<ReturnType<typeof attachVerifyLayer> | null>(null);
   const labelRef = useRef<ReturnType<typeof attachUserLabel> | null>(null);
-  const nowHour = useShadowHourNow();
-  const hour = shadowHour === undefined ? nowHour : shadowHour;
+  const now = useLiveShadowTime();
+  const hour: ShadowTime = shadowHour === undefined ? now : shadowHour;
+  const strength = shadowStrength(useWeather());
   const chosen3D = useMap3D();
   const solid = solidProp ?? chosen3D;
 
@@ -226,6 +234,7 @@ export function MapView({
     verify,
     filters,
     shadowHour: hour,
+    strength,
     solid,
     insets,
     onMarkerClick,
@@ -243,6 +252,7 @@ export function MapView({
       verify,
       filters,
       shadowHour: hour,
+      strength,
       solid,
       insets,
       onMarkerClick,
@@ -564,7 +574,7 @@ export function MapView({
     } catch {
       // liveStyle() has it.
     }
-  }, [hour, filters?.shadows]);
+  }, [hour, strength, filters?.shadows]);
 
   // 2D or 3D: tilt (or lay flat) and swap the flat buildings and trees for
   // standing ones.
@@ -627,6 +637,8 @@ export function MapView({
           userLocation: options.dot ?? null,
           filters: latest.current.filters,
           shadowHour: latest.current.shadowHour,
+          // On paper the shadows show where the shade is, whatever the sky.
+          strength: 1,
           solid: false,
         }),
       getMap: () => mapRef.current,
@@ -660,7 +672,9 @@ type OverlayState = {
   markers: readonly MapMarker[];
   userLocation: LngLat | null;
   filters?: Partial<MapFilters>;
-  shadowHour: number | null;
+  shadowHour: ShadowTime;
+  /** How dark the shadows are, 0 to 1 (shadows.ts, shadowStrength). */
+  strength: number;
   solid: boolean;
 };
 
@@ -692,7 +706,10 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   // trees. "shadows" is the buildings' alone (OVERLAY.shadows, above).
   show(TREES.shadow, on("trees") && on("shade"));
   if (map.getLayer(TREES.shadow)) {
-    const paint = treeShadowPaint(treeShadowAt(state.shadowHour));
+    const paint = treeShadowPaint(
+      treeShadowAt(state.shadowHour),
+      state.strength,
+    );
     map.setPaintProperty(
       TREES.shadow,
       "icon-translate",
@@ -700,19 +717,28 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
     );
     map.setPaintProperty(TREES.shadow, "icon-opacity", paint["icon-opacity"]);
   }
+  if (map.getLayer(OVERLAY.shadows))
+    map.setPaintProperty(
+      OVERLAY.shadows,
+      "fill-extrusion-opacity",
+      BUILDING_SHADOW_OPACITY * state.strength,
+    );
 }
 
 /**
- * The hour whose shadows a walk starting now gets, kept up to date: it is
- * checked every minute, and changes (re-rendering) only on the hour.
+ * The real moment the shadows follow (shadows.ts, liveShadowTime), kept up
+ * to date: checked every minute, it changes (re-rendering) every five.
  */
-function useShadowHourNow() {
-  const [hour, setHour] = useState(() => shadowHourAt(new Date()));
+function useLiveShadowTime() {
+  const [time, setTime] = useState(() => liveShadowTime());
   useEffect(() => {
-    const timer = setInterval(() => setHour(shadowHourAt(new Date())), 60_000);
+    const timer = setInterval(() => {
+      const next = liveShadowTime();
+      setTime((last) => (last.valueOf() === next.valueOf() ? last : next));
+    }, 60_000);
     return () => clearInterval(timer);
   }, []);
-  return hour;
+  return time;
 }
 
 /** Buildings this far outside the view (in view widths) still cast into it. */
@@ -730,7 +756,7 @@ class ShadowCaster {
   constructor(private map: maplibregl.Map) {}
 
   update(
-    state: { filters?: Partial<MapFilters>; shadowHour: number | null },
+    state: { filters?: Partial<MapFilters>; shadowHour: ShadowTime },
     force = false,
   ) {
     clearTimeout(this.timer);
@@ -743,7 +769,7 @@ class ShadowCaster {
   }
 
   private cast(
-    state: { filters?: Partial<MapFilters>; shadowHour: number | null },
+    state: { filters?: Partial<MapFilters>; shadowHour: ShadowTime },
     force: boolean,
   ) {
     const map = this.map;
@@ -761,7 +787,7 @@ class ShadowCaster {
       return;
     }
     const bounds = map.getBounds();
-    const key = `${hour}|${bounds
+    const key = `${shadowTimeKey(hour)}|${bounds
       .toArray()
       .flat()
       .map((n) => n.toFixed(5))}`;
@@ -778,7 +804,7 @@ class ShadowCaster {
       sourceLayer: BUILDINGS.sourceLayer,
     });
     const center = map.getCenter();
-    const sun = sunAtHour(hour, [center.lng, center.lat]);
+    const sun = sunAt(hour, [center.lng, center.lat]);
     source.setData(
       shadowsToGeoJSON(buildings, sun, center.lat, [
         west - dx,
@@ -909,7 +935,7 @@ function liveStyle({
   shadowHour,
 }: {
   solid: boolean;
-  shadowHour: number | null;
+  shadowHour: ShadowTime;
 }) {
   return buildMapStyle({
     colors: readMapColors(),

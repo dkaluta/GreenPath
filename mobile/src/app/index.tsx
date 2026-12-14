@@ -46,6 +46,7 @@ import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
 import { colors, palette } from "@/theme/colors";
+import { useWeatherNow } from "@/lib/weather";
 import { useTreesToVerify } from "@/map/useTreesToVerify";
 import {
   tilesForView,
@@ -122,6 +123,8 @@ export default function Home() {
   // The button was pressed before the exact location arrived: fly there then.
   const flyWhenFound = useRef(false);
   const found = location.status === "found" ? location.point : null;
+  // The same query as the home sheet's greeting: asked once, for both.
+  const weather = useWeatherNow(found ?? roughPoint);
   useEffect(() => {
     if (found && flyWhenFound.current) {
       flyWhenFound.current = false;
@@ -191,6 +194,7 @@ export default function Home() {
         }
         onViewChange={setView}
         verify={verify}
+        weather={weather}
       />
       <StatusBarBlur />
       {demo ? (

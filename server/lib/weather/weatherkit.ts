@@ -97,5 +97,8 @@ export async function currentWeather(
     conditionCode: now.conditionCode,
     temperature: now.temperature,
     ...(typeof now.uvIndex === "number" ? { uvIndex: now.uvIndex } : {}),
+    ...(typeof now.cloudCover === "number"
+      ? { cloudCover: now.cloudCover }
+      : {}),
   };
 }

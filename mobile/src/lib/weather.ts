@@ -30,13 +30,17 @@ async function weatherAt(
   if (Weather && point) {
     try {
       const now = await Weather.current(point.lat, point.lng);
-      return { mood: moodOf(now), uv: now.uvIndex ?? null };
+      return {
+        mood: moodOf(now),
+        uv: now.uvIndex ?? null,
+        clouds: now.cloudCover ?? null,
+      };
     } catch {
       // No WeatherKit for this build or right now: ask the server instead.
     }
   }
-  const { mood, uv } = await getWeather(signal);
-  return { mood, uv: uv ?? null };
+  const { mood, uv, clouds } = await getWeather(signal);
+  return { mood, uv: uv ?? null, clouds: clouds ?? null };
 }
 
 /**

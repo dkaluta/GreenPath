@@ -20,8 +20,15 @@ type Home = {
   greetingLines: Record<WeatherMood | "night" | "mild", string>;
 };
 
-/** How it is outside: the weather's one word and the UV index, each null when unknown. */
-export type WeatherNow = { mood: WeatherMood | null; uv: number | null };
+/**
+ * How it is outside: the weather's one word, the UV index and the cloud
+ * cover (0 to 1, for the map's shadows), each null when unknown.
+ */
+export type WeatherNow = {
+  mood: WeatherMood | null;
+  uv: number | null;
+  clouds?: number | null;
+};
 
 /** Where the sun is reckoned when the person's point is not known: the middle of the country. */
 const ISRAEL = { lat: 31.8, lng: 34.9 };
