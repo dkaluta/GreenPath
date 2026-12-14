@@ -24,7 +24,7 @@ describe("weatherKitToken", () => {
       ["sign", "verify"],
     )) as CryptoKeyPair;
     const pkcs8 = new Uint8Array(
-      await crypto.subtle.exportKey("pkcs8", pair.privateKey),
+      (await crypto.subtle.exportKey("pkcs8", pair.privateKey)) as ArrayBuffer,
     );
     const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...pkcs8))}\n-----END PRIVATE KEY-----`;
     const token = await weatherKitToken(
