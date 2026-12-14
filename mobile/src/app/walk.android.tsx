@@ -1,0 +1,254 @@
+import { WALK_LIMITS, type WalkUnit } from "@shared/schemas/route";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import { SymbolView, type SFSymbol } from "expo-symbols";
+import { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text } from "@/theme/type";
+import { LANG, t } from "@/lib/i18n";
+import { walkParam } from "@/lib/params";
+import { words } from "@/lib/words";
+import { m3, shape } from "@/android/m3";
+
+const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
+  { unit: "minutes", icon: "clock" },
+  { unit: "meters", icon: "ruler" },
+  { unit: "steps", icon: "shoeprints.fill" },
+];
+
+/**
+ * Walk setup on Android, in the sheet the stack presents (formSheet): the
+ * brown pane, time, distance or steps as an M3 Expressive connected
+ * button group (the chosen one full round in the sun), the length large
+ * between − and +, and the main button. The limits are the web's.
+ */
+export default function WalkSetup() {
+  const insets = useSafeAreaInsets();
+  const [unit, setUnit] = useState<WalkUnit>("minutes");
+  const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
+  const limits = WALK_LIMITS[unit];
+  const shown = words.formatWalkValue(unit, value);
+  const canLess = value - limits.step >= limits.min;
+  const canMore = value + limits.step <= limits.max;
+
+  const step = (direction: 1 | -1) => {
+    const next = value + direction * limits.step;
+    if (next < limits.min || next > limits.max) return;
+    void Haptics.selectionAsync();
+    setValue(next);
+  };
+
+  return (
+    <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={styles.header}>
+        <View style={styles.titles}>
+          <Text style={styles.title} accessibilityRole="header">
+            {t.screens.walk.title}
+          </Text>
+          <Text style={styles.subtitle}>{t.walk.question}</Text>
+        </View>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel={t.map.sheetClose}
+          android_ripple={{ borderless: true, radius: 24 }}
+          style={styles.close}
+        >
+          <SymbolView name="xmark" size={24} tintColor={m3.onPane} />
+        </Pressable>
+      </View>
+
+      <View style={styles.group} accessibilityRole="radiogroup">
+        {UNITS.map(({ unit: u, icon }, i) => {
+          const chosen = u === unit;
+          const first = i === 0;
+          const last = i === UNITS.length - 1;
+          return (
+            <Pressable
+              key={u}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                setUnit(u);
+                setValue(WALK_LIMITS[u].initial);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: chosen }}
+              android_ripple={{ color: "rgba(245, 245, 245, 0.12)" }}
+              style={[
+                styles.segment,
+                chosen
+                  ? { backgroundColor: m3.sun, borderRadius: shape.full }
+                  : {
+                      backgroundColor: m3.paneRaised,
+                      borderTopStartRadius: first ? shape.full : 8,
+                      borderBottomStartRadius: first ? shape.full : 8,
+                      borderTopEndRadius: last ? shape.full : 8,
+                      borderBottomEndRadius: last ? shape.full : 8,
+                    },
+              ]}
+            >
+              <SymbolView
+                name={icon}
+                size={20}
+                tintColor={chosen ? m3.onSun : m3.onPane}
+              />
+              <Text
+                style={[
+                  styles.segmentText,
+                  { color: chosen ? m3.onSun : m3.onPane },
+                ]}
+              >
+                {t.walk.units[u]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.stepper}>
+        <RoundButton
+          icon="minus"
+          label={t.walk.decrease}
+          enabled={canLess}
+          onPress={() => step(-1)}
+        />
+        <View style={styles.value} accessible accessibilityLiveRegion="polite">
+          <Text style={styles.number}>{shown.number}</Text>
+          <Text style={styles.unit}>{shown.unit}</Text>
+        </View>
+        <RoundButton
+          icon="plus"
+          label={t.walk.increase}
+          enabled={canMore}
+          onPress={() => step(1)}
+        />
+      </View>
+
+      <View style={styles.from}>
+        <SymbolView
+          name="location.fill"
+          size={18}
+          tintColor={m3.onPaneAccent}
+        />
+        <Text style={styles.fromText}>
+          {t.walk.startFrom}
+          {LANG === "he" ? "" : " "}
+          <Text style={styles.fromStrong}>{t.walk.yourLocation}</Text>
+        </Text>
+      </View>
+
+      <Pressable
+        onPress={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          router.replace({
+            pathname: "/route",
+            params: { walk: walkParam({ unit, value }) },
+          });
+        }}
+        accessibilityRole="button"
+        android_ripple={{ color: "rgba(88, 69, 55, 0.16)" }}
+        style={styles.go}
+      >
+        <SymbolView name="figure.walk" size={22} tintColor={m3.onAction} />
+        <Text style={styles.goText}>{t.walk.findRoute}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function RoundButton({
+  icon,
+  label,
+  enabled,
+  onPress,
+}: {
+  icon: SFSymbol;
+  label: string;
+  enabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!enabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !enabled }}
+      android_ripple={{ borderless: true, radius: 28 }}
+      style={[styles.round, !enabled && styles.disabled]}
+    >
+      <SymbolView name={icon} size={24} tintColor={m3.onPaneAccent} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: m3.pane,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    gap: 22,
+  },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  titles: { flex: 1, gap: 4 },
+  title: {
+    color: m3.onPaneAccent,
+    fontSize: 28,
+    lineHeight: 36,
+    fontWeight: "500",
+    textAlign: "left",
+  },
+  subtitle: { color: m3.onPaneMuted, fontSize: 16, textAlign: "left" },
+  close: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  group: { flexDirection: "row", gap: 2 },
+  segment: {
+    flex: 1,
+    minHeight: 64,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    overflow: "hidden",
+  },
+  segmentText: { fontSize: 14, fontWeight: "600" },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: m3.paneRaised,
+    borderRadius: shape.sheet,
+    padding: 12,
+  },
+  round: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: m3.pane,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  disabled: { opacity: 0.38 },
+  value: { flexDirection: "row", alignItems: "baseline", gap: 6 },
+  number: { color: m3.onPane, fontSize: 45, fontWeight: "500" },
+  unit: { color: m3.onPaneMuted, fontSize: 20 },
+  from: { flexDirection: "row", alignItems: "center", gap: 8 },
+  fromText: { color: m3.onPaneMuted, fontSize: 14, textAlign: "left" },
+  fromStrong: { color: m3.onPane, fontWeight: "600" },
+  go: {
+    height: 56,
+    borderRadius: shape.full,
+    backgroundColor: m3.action,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    overflow: "hidden",
+  },
+  goText: { color: m3.onAction, fontSize: 16, fontWeight: "600" },
+});

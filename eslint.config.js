@@ -33,6 +33,12 @@ export default tseslint.config(
     files: ["scripts/**/*.{js,mjs}", "*.config.{js,ts}", "services/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
+  // Metro reads its config as CommonJS.
+  {
+    files: ["mobile/metro.config.js"],
+    languageOptions: { globals: globals.node, sourceType: "commonjs" },
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
 
   // ---------------------------------------------------------------------
   // Browser code.
