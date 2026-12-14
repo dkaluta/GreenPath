@@ -93,5 +93,9 @@ export async function currentWeather(
     typeof now.temperature !== "number"
   )
     return null;
-  return { conditionCode: now.conditionCode, temperature: now.temperature };
+  return {
+    conditionCode: now.conditionCode,
+    temperature: now.temperature,
+    ...(typeof now.uvIndex === "number" ? { uvIndex: now.uvIndex } : {}),
+  };
 }

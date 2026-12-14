@@ -9,14 +9,23 @@ another. One is picked per visit from:
 - the ones for the time of day: morning, evening, night;
 - by day, the ones for the weather: hot, rain, cold.
 
-The line under it (`home.greetingLines`) goes by the weather, and says night
-after dark. The picking is in `client/lib/i18n/greetings.ts`, shared by the web
-and the phone.
+The line under it (`home.greetingLines`) goes by the sun and the weather:
+
+- **Night** once the sun is down where the person is (mid-Israel on the web), by
+  the sun's height from `shared/sun.ts`, not at a set hour.
+- **The weather's line** for hot, rain, cloudy and cold.
+- **In clear weather,** "the sun is strong" only while it is: a UV index of 3 or
+  more. Without a UV index, while the sun is 35° or more above the horizon,
+  about where a clear sky reaches 3. Otherwise a milder line (`mild`).
+
+The picking is in `client/lib/i18n/greetings.ts`, shared by the web and the
+phone.
 
 ## Where the weather comes from
 
-`GET /api/weather` (`server/routes/weather.ts`) answers `{ mood }`: one of
-`hot`, `rain`, `cloudy`, `cold`, `clear`, or `null`.
+`GET /api/weather` (`server/routes/weather.ts`) answers `{ mood, uv }`: `mood`
+is one of `hot`, `rain`, `cloudy`, `cold`, `clear`, or `null`; `uv` is
+WeatherKit's UV index now, or `null`.
 
 - **Where:** Cloudflare's guess from the IP address, as `/api/where` reads it.
   The apps send no location.
@@ -28,7 +37,7 @@ and the phone.
   to 12 °C `cold`; mostly cloudy, fog or haze `cloudy`; the rest `clear`.
 
 Without the secrets below, or when there is no guess or no answer, `mood` is
-`null` and the greeting goes by the hour alone.
+`null` and the greeting goes by the hour and the sun alone.
 
 ## On the iPhone
 

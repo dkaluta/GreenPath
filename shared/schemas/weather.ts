@@ -20,6 +20,11 @@ export type WeatherMood = z.infer<typeof weatherMoodSchema>;
 
 export const weatherResponseSchema = z.object({
   mood: weatherMoodSchema.nullable(),
+  /**
+   * WeatherKit's UV index now, for whether the sun is strong. Optional, as
+   * servers before it sent none (and old apps drop it).
+   */
+  uv: z.number().nullable().optional(),
 });
 
 export type WeatherResponse = z.infer<typeof weatherResponseSchema>;
