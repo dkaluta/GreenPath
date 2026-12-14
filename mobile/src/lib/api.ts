@@ -21,6 +21,10 @@ import {
   type RouteRequest,
   type RoutesResponse,
 } from "@shared/schemas/route";
+import {
+  coverageResponseSchema,
+  type CoverageResponse,
+} from "@shared/schemas/coverage";
 import { whereResponseSchema, type WhereResponse } from "@shared/schemas/where";
 import { treesResponseSchema, type TreesResponse } from "@shared/schemas/tree";
 import {
@@ -70,6 +74,15 @@ export async function getCities(signal?: AbortSignal): Promise<CitiesResponse> {
 }
 
 /** POST /api/routes: two to four shaded routes, shadiest first. */
+/** Where shaded routes can be found: the cities, or the whole country. */
+export async function getCoverage(
+  signal?: AbortSignal,
+): Promise<CoverageResponse> {
+  return coverageResponseSchema.parse(
+    await request("/api/coverage", { signal }),
+  );
+}
+
 export async function getRoutes(
   body: RouteRequest,
   signal?: AbortSignal,
