@@ -173,6 +173,9 @@ export const routes = new Hono<AppEnv>().post(
 
     // Not in a bundled city (or no route there): ask the country's graph.
     const service = routerFetch(c.env ?? {});
+    // Set when the routing service is on but does not answer: then only the
+    // bundled cities have routes, whatever the coverage says.
+    let serviceDown = false;
     if (service) {
       const remote = await routeRemotely(service, {
         ...request,
@@ -194,9 +197,17 @@ export const routes = new Hono<AppEnv>().post(
       }
       if (remote && !noRoute)
         return fail(c, remote.status, remote.code, remote.message);
+      serviceDown = remote === null;
     }
 
     if (noRoute) return fail(c, 404, "no_route", "No walking route was found.");
+    if (serviceDown)
+      return fail(
+        c,
+        422,
+        "outside_cities",
+        "Routes outside the bundled cities are not available right now.",
+      );
     // The code keeps its pilot-era name: the screens already know it.
     return fail(c, 422, "outside_pilot_area", outsideMessage());
   },

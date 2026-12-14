@@ -40,7 +40,7 @@ import { RouteEnds } from "../../features/routes/RouteEnds";
 import { ClockIcon, ShadeIcon } from "../../features/routes/RouteIcons";
 import { useHills } from "../../features/routes/hills";
 import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
-import { outsideText } from "../../features/routes/outside";
+import { OUTSIDE_CODES, outsideText } from "../../features/routes/outside";
 import type { NavigationState } from "../../features/routes/navigation";
 import { routeLines } from "../../features/routes/lines";
 import { shareUrl } from "../../features/routes/share";
@@ -386,7 +386,12 @@ export default function RouteChoicePage() {
             </p>
           ) : isOutside(query.error) ? (
             <p className={styles.error} role="alert">
-              {outsideText(t.route, request, coverage)}
+              {outsideText(
+                t.route,
+                request,
+                coverage,
+                (query.error as ApiRequestError).code,
+              )}
             </p>
           ) : (
             <>
@@ -643,9 +648,7 @@ function isCode(error: Error, code: string) {
 }
 
 function isOutside(error: Error) {
-  return (
-    error instanceof ApiRequestError && error.code === "outside_pilot_area"
-  );
+  return error instanceof ApiRequestError && OUTSIDE_CODES.includes(error.code);
 }
 
 /** "32.07,34.81" -> { lat, lng }, or null. */

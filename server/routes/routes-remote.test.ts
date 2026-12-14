@@ -144,7 +144,7 @@ describe("routes outside the bundled cities", () => {
     });
   });
 
-  it("are outside the area when the service is down", async () => {
+  it("are outside the bundled cities when the service is down", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
@@ -159,7 +159,20 @@ describe("routes outside the bundled cities", () => {
     );
     expect(res.status).toBe(422);
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
-      "outside_pilot_area",
+      "outside_cities",
+    );
+  });
+
+  it("are outside the bundled cities when the service answers 500", async () => {
+    service(500, {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await post(
+      { ...JERUSALEM, from: { lat: 31.7811, lng: 35.2211 } },
+      ENV,
+    );
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "outside_cities",
     );
   });
 
