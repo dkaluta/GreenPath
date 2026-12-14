@@ -5,7 +5,16 @@ import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { Text } from "@/theme/type";
+import { SymbolView } from "expo-symbols";
+import { BrandGlass } from "@/components/Brand";
 import {
   demoParam,
   setDemoMode,
@@ -21,16 +30,18 @@ import {
 import { AboveSheet, useSheetTop } from "@/components/AboveSheet";
 import { MapControls, RoundMapButton } from "@/components/MapControls";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
+import { useLaunched } from "@/components/LaunchIntro";
 import { getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { pointParam } from "@/lib/params";
 import { startFilters, type MapFilters } from "@client/features/map/defaults";
+import { useTakeView } from "@/map/handoff";
 import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
-import { colors } from "@/theme/colors";
+import { colors, palette } from "@/theme/colors";
 import { useTreesToVerify } from "@/map/useTreesToVerify";
 import {
   tilesForView,
@@ -48,7 +59,10 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const sides = sideInsets(insets);
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const map = useRef<MapHandle>(null);
+  // Back from the routes: the map shows what theirs did (handoff.ts).
+  useTakeView((bounds) => map.current?.showBounds(bounds));
   const location = useLocation();
   // Trees, parks, fountains and benches, from the map menu; all on to begin
   // with.
@@ -75,7 +89,7 @@ export default function Home() {
     }),
     [verifyTrees],
   );
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   // Demo mode (shared/demo.ts): greenpath://?demo=1 or ?demo=0, or holding
   // the "report a tree" button.
   const demo = useDemoMode();
@@ -114,6 +128,7 @@ export default function Home() {
   // The sheet is shown once this screen is in front, and taken down before
   // any other screen opens (iOS opens none under a sheet).
   const focused = useIsFocused();
+  const launched = useLaunched();
   const [settled, setSettled] = useState(false);
   const [leaving, setLeaving] = useState<HomeExit | null>(null);
   useEffect(() => {
@@ -185,13 +200,29 @@ export default function Home() {
       ) : null}
 
       <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>
-        <RoundMapButton
-          icon="figure.walk"
-          label={t.home.freeWalkPill}
-          size={56}
+        {/* Free walk: the Figma's sky blue pill (Ready for dev 1058:973),
+            as a sky-tinted glass capsule over the map. */}
+        <Pressable
+          accessibilityRole="button"
           onPress={() => leave({ to: "walk" })}
           style={{ position: "absolute", bottom: 14, left: 16 + sides.left }}
-        />
+        >
+          <BrandGlass
+            isInteractive
+            tone="light"
+            tintColor={palette.light.sky}
+            solidColor={palette[scheme].skySolid}
+            style={styles.pill}
+          >
+            <Text style={styles.pillText}>{t.home.freeWalkPill}</Text>
+            <SymbolView
+              name="chevron.forward"
+              size={13}
+              weight="semibold"
+              tintColor={colors.tint}
+            />
+          </BrandGlass>
+        </Pressable>
         {/* Report a tree: above "my location", at the end side. */}
         <RoundMapButton
           icon="tree"
@@ -229,8 +260,9 @@ export default function Home() {
       </AboveSheet>
 
       <HomeSheet
-        presented={focused && settled && !leaving}
+        presented={focused && settled && !leaving && launched}
         rank={collection.data ? rankFor(collection.data.trees_verified) : null}
+        username={profile?.username ?? null}
         recents={recents}
         onLeave={leave}
         onTopChange={sheetTop.onTopChange}
@@ -253,6 +285,15 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+  },
+  pillText: { color: colors.tint, fontSize: 16, fontWeight: "600" },
   demo: {
     position: "absolute",
     alignSelf: "center",

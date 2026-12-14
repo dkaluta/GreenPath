@@ -25,10 +25,10 @@ import {
   Linking,
   Pressable,
   StyleSheet,
-  Text,
   useColorScheme,
   View,
 } from "react-native";
+import { Text } from "@/theme/type";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -164,6 +164,8 @@ export type MapHandle = {
   flyTo: (center: LngLat, zoom?: number) => void;
   /** Fits the points in view. */
   fitTo: (points: LngLat[]) => void;
+  /** Shows exactly this area, at once: another screen's map, taken over. */
+  showBounds: (bounds: [number, number, number, number]) => void;
 };
 
 export type MapViewProps = {
@@ -379,6 +381,11 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     flyTo: (center, zoom = 16) =>
       camera.current?.flyTo({ center, zoom, duration: 800 }),
     fitTo,
+    showBounds: (bounds) =>
+      camera.current?.fitBounds(bounds, {
+        padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        duration: 0,
+      }),
   }));
 
   // Open where the map is about to be, so it does not fly in from afar.

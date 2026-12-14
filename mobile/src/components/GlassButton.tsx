@@ -1,12 +1,13 @@
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, type ViewStyle } from "react-native";
-import { colors, radii } from "@/theme/colors";
+import { Pressable, StyleSheet, type ViewStyle } from "react-native";
+import { Text } from "@/theme/type";
+import { colors, glassPalette, radii } from "@/theme/colors";
 import { BrandGlass } from "./Brand";
 
 /*
- * A control that floats over the map: Liquid Glass tinted toward the map's
- * green where the system has it (iOS 26 and later), a plain material
+ * A control that floats over the map: dark Liquid Glass tinted the brand
+ * brown where the system has it (iOS 26 and later), a plain material
  * elsewhere and under Reduce Transparency (BrandGlass). Round with only an
  * icon, a pill with a label. At least 48 points, past the 44 the HIG asks.
  */
@@ -27,9 +28,11 @@ export function GlassButton({
   style?: ViewStyle;
   /**
    * "danger" colours the icon and label red, for ending something;
-   * "accent" puts them in the app's tint, for the screen's main action.
+   * "accent" puts them in the app's tint, for the screen's main action;
+   * "sun" tints the glass the route's yellow, brown on it, for the one
+   * thing the Figma marks in yellow (checking a tree).
    */
-  tone?: "danger" | "accent";
+  tone?: "danger" | "accent" | "sun";
   children?: ReactNode;
 }) {
   const round = !label && !children;
@@ -38,10 +41,15 @@ export function GlassButton({
       ? colors.danger
       : tone === "accent"
         ? colors.tint
-        : colors.label;
+        : tone === "sun"
+          ? colors.onSun
+          : colors.label;
+  const brand = glassPalette;
   return (
     <BrandGlass
       isInteractive
+      tintColor={tone === "sun" ? brand.sun : undefined}
+      solidColor={tone === "sun" ? colors.sun : undefined}
       style={[styles.base, round ? styles.round : styles.pill, style]}
     >
       <Pressable

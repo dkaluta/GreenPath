@@ -9,6 +9,7 @@ import { collection } from "./routes/collection";
 import { contributions } from "./routes/contributions";
 import { coverage } from "./routes/coverage";
 import { events } from "./routes/events";
+import { fonts } from "./routes/fonts";
 import { health } from "./routes/health";
 import { leaderboard } from "./routes/leaderboard";
 import { maintenance } from "./routes/maintenance";
@@ -51,6 +52,8 @@ app.route("/api/places", places);
 app.route("/api/where", where);
 // Shared walks' link previews: the page's tags and the map picture.
 app.route("/route", sharePage);
+// The brand font, unlocked for the site's own pages (routes/fonts.ts).
+app.route("/fonts/brand", fonts);
 app.route("/api/preview", preview);
 // Jobs for whoever runs the app: they check the server's key themselves.
 app.route("/api/maintenance", maintenance);

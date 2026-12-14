@@ -1,156 +1,211 @@
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Spinner } from "../../components";
+import {
+  countByKind,
+  foundTrees,
+  kindsToFind,
+} from "../../features/collection/gardenTrees";
+import {
+  Chevron,
+  Garden,
+  KindTabs,
+  TreeList,
+} from "../../features/collection/Garden";
 import { useCollection } from "../../features/collection/hooks";
+import type { TreeKind } from "../../features/collection/kinds";
 import { challengeFor, rankFor } from "../../features/collection/progress";
 import { RankIcon } from "../../features/collection/RankIcon";
-import { CATALOGUE, speciesName } from "../../features/collection/species";
-import { MapScreen } from "../../features/map";
+import { BackChevron, MapScreen, useBack } from "../../features/map";
+
 import actions from "../../features/verifications/actions.module.css";
-import { TreeIcon } from "../../features/verifications/icons";
-import { TreePicture } from "../../features/verifications/TreePicture";
-import { fill, formatNumber } from "../../features/walks/format";
+import { fill, formatNumber, plural } from "../../features/walks/format";
 import { t } from "../../lib/i18n";
+import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import styles from "./CollectionPage.module.css";
 
 /**
- * Wireframe 644:28397, "המגדיר שלי" (until 28.11 "האוסף שלי"): how many of
- * the city's kinds the person has found, their rank (sprout to old tree,
- * like Waze's levels) and the month's challenge, then a page for each kind
- * found and a silhouette for each still to find. A full page on phones;
- * the floating panel over the map on desktop.
+ * Figma "Ready for dev" 1058:984, "הגינה שלי": the trees the person has
+ * checked, grown into a garden that scrolls sideways with the kinds still
+ * to find drawn as dashed outlines; a tab for each kind of tree with how
+ * many of it they have; and one row per tree, newest first, to its kind's
+ * page. Below, their rank and the month's challenge.
+ *
+ * On phones the Figma's own page (back chevron and title, no map); on
+ * desktop the floating panel over the map, in the same look.
  */
 export default function CollectionPage() {
   const collection = useCollection();
+  const [kind, setKind] = useState<TreeKind | null>(null);
+  const trees = useMemo(
+    () => (collection.data ? foundTrees(collection.data) : []),
+    [collection.data],
+  );
+  const counts = useMemo(() => countByKind(trees), [trees]);
 
   if (collection.isPending) {
     return (
-      <MapScreen title={t.collection.title} phone="page">
-        <Spinner />
-      </MapScreen>
+      <Frame>
+        <div className={styles.message}>
+          <Spinner />
+        </div>
+      </Frame>
     );
   }
 
   if (collection.isError) {
     return (
-      <MapScreen title={t.collection.title} phone="page">
-        <p role="alert" className={actions.error}>
-          {t.collection.failed}
-        </p>
-        <button
-          type="button"
-          className={actions.secondary}
-          onClick={() => void collection.refetch()}
-        >
-          {t.collection.retry}
-        </button>
-      </MapScreen>
+      <Frame>
+        <div className={styles.message}>
+          <p role="alert" className={actions.error}>
+            {t.collection.failed}
+          </p>
+          <button
+            type="button"
+            className={actions.secondary}
+            onClick={() => void collection.refetch()}
+          >
+            {t.collection.retry}
+          </button>
+        </div>
+      </Frame>
     );
   }
 
   const data = collection.data;
-  const { species } = data;
-  const found = new Set(species.map((s) => speciesName(s.species)));
-  const notYet = CATALOGUE.filter(
-    (entry) => !found.has(t.collection.species[entry.key]),
-  );
-  const total = species.length + notYet.length;
+  const count = plural(t.collection.garden.count, trees.length);
+  const shown = kind ? trees.filter((tree) => tree.kind === kind) : trees;
   const rank = rankFor(data.trees_verified);
   const challenge = challengeFor(data);
   const challengeWords = t.progress.challenges[challenge.key];
 
   return (
-    <MapScreen title={t.collection.title} phone="page">
-      <p className={styles.subtitle}>
-        {fill(t.collection.found, {
-          count: formatNumber(species.length),
-          total: formatNumber(total),
-        })}
-      </p>
-      <progress
-        className={styles.bar}
-        max={total}
-        value={species.length}
-        aria-label={t.collection.foundLabel}
+    <Frame subtitle={count}>
+      <Garden trees={trees} toFind={kindsToFind(counts)} label={count} />
+      <KindTabs
+        total={trees.length}
+        counts={counts}
+        selected={kind}
+        onSelect={setKind}
       />
 
-      <section className={styles.rank}>
-        <span className={styles.rankIcon}>
-          <RankIcon rank={rank.key} />
-        </span>
-        <div>
-          <p className={styles.rankName}>
-            {fill(t.progress.rankLine, {
-              level: formatNumber(rank.level),
-              rank: t.progress.ranks[rank.key],
+      {trees.length === 0 ? (
+        <div className={styles.message}>
+          <p className={styles.muted}>{t.collection.empty}</p>
+          <Link to="/" className={actions.primary}>
+            {t.actions.backToMap}
+          </Link>
+        </div>
+      ) : shown.length === 0 ? (
+        <div className={styles.message}>
+          <p className={styles.muted}>{t.collection.garden.toFind}</p>
+        </div>
+      ) : (
+        <TreeList trees={shown} />
+      )}
+
+      <section className={styles.progress}>
+        <p className={styles.streets}>
+          {plural(t.collection.streetsCount, data.streets_helped)}
+        </p>
+
+        <div className={styles.card}>
+          <span className={styles.rankIcon}>
+            <RankIcon rank={rank.key} />
+          </span>
+          <div className={styles.cardText}>
+            <p className={styles.cardTitle}>
+              {fill(t.progress.rankLine, {
+                level: formatNumber(rank.level),
+                rank: t.progress.ranks[rank.key],
+              })}
+            </p>
+            <p className={styles.cardDetail}>
+              {rank.next
+                ? fill(t.progress.toNext, {
+                    count: formatNumber(rank.next.remaining),
+                    rank: t.progress.ranks[rank.next.key],
+                  })
+                : t.progress.top}
+            </p>
+          </div>
+        </div>
+
+        <div className={`${styles.card} ${styles.challenge}`}>
+          <p className={styles.cardTitle}>
+            {fill(t.progress.challengePill, {
+              title: challengeWords.title,
+              done: formatNumber(challenge.done),
+              goal: formatNumber(challenge.goal),
             })}
           </p>
-          <p className={styles.muted}>
-            {rank.next
-              ? fill(t.progress.toNext, {
-                  count: formatNumber(rank.next.remaining),
-                  rank: t.progress.ranks[rank.next.key],
-                })
-              : t.progress.top}
+          <p className={styles.cardDetail}>
+            {fill(challengeWords.body, { goal: formatNumber(challenge.goal) })}
           </p>
+          <progress
+            className={styles.bar}
+            max={challenge.goal}
+            value={challenge.done}
+            aria-label={challengeWords.title}
+          />
         </div>
-      </section>
 
-      <section className={styles.challenge}>
-        <p className={styles.challengeTitle}>
-          {fill(t.progress.challengePill, {
-            title: challengeWords.title,
-            done: formatNumber(challenge.done),
-            goal: formatNumber(challenge.goal),
-          })}
-        </p>
-        <p className={styles.muted}>
-          {fill(challengeWords.body, { goal: formatNumber(challenge.goal) })}
-        </p>
-        <progress
-          className={styles.bar}
-          max={challenge.goal}
-          value={challenge.done}
-          aria-label={challengeWords.title}
-        />
-      </section>
-
-      <Link to="/leaderboard" className={actions.secondary}>
-        {t.leaderboard.link}
-      </Link>
-
-      <ul className={styles.grid}>
-        {species.map((entry) => {
-          const name = speciesName(entry.species);
-          return (
-            <li key={entry.species}>
-              <Link
-                to={`/collection/${encodeURIComponent(entry.species)}`}
-                className={styles.slot}
-                aria-label={fill(t.collection.page, { species: name })}
-              >
-                <TreePicture src={entry.photo_url} alt="" />
-                <span className={styles.name} dir="auto">
-                  {name}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-        {notYet.map((entry) => (
-          <li key={entry.scientific} className={styles.slot}>
-            <div className={styles.unknown} aria-hidden="true">
-              <TreeIcon size={32} />
-            </div>
-            <span className={styles.notYet}>{t.collection.notYet}</span>
-          </li>
-        ))}
-      </ul>
-
-      {species.length === 0 ? (
-        <Link to="/" className={actions.primary}>
-          {t.actions.backToMap}
+        <Link to="/leaderboard" className={styles.card}>
+          <span className={styles.cardTitle}>{t.leaderboard.link}</span>
+          <Chevron />
         </Link>
-      ) : null}
-    </MapScreen>
+      </section>
+    </Frame>
+  );
+}
+
+/**
+ * The page around the garden. Phones: the Figma's page, a back chevron
+ * before the title and the count under it. Desktop: the map's floating
+ * panel, with the count first in it.
+ */
+function Frame({
+  subtitle,
+  children,
+}: {
+  subtitle?: string;
+  children: ReactNode;
+}) {
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const titleId = useId();
+  const goBack = useBack("/");
+
+  const sub = subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null;
+
+  if (isDesktop) {
+    return (
+      <MapScreen title={t.collection.title}>
+        <div className={styles.panel}>
+          {sub}
+          {children}
+        </div>
+      </MapScreen>
+    );
+  }
+
+  return (
+    <main className={styles.page} aria-labelledby={titleId}>
+      <header className={styles.header}>
+        <button
+          type="button"
+          className={styles.back}
+          aria-label={t.nav.back}
+          title={t.nav.back}
+          onClick={goBack}
+        >
+          <BackChevron size={26} />
+        </button>
+        <h1 id={titleId} className={styles.title}>
+          {t.collection.title}
+        </h1>
+      </header>
+      {sub}
+      {children}
+    </main>
   );
 }

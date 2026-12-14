@@ -6,13 +6,16 @@ import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Linking,
   Pressable,
   StyleSheet,
-  Text,
+  useWindowDimensions,
   View,
 } from "react-native";
+import { Text } from "@/theme/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Art } from "@/art/TreeArt";
 import { fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { normalizePhoto } from "./treePhoto";
@@ -71,6 +74,9 @@ export function TreeCamera({
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>("camera");
   const [fix, setFix] = useState<Fix | null>(null);
+  /** The photo just taken, shown darkened while it waits and is saved. */
+  const [taken, setTaken] = useState<string | null>(null);
+  const { height } = useWindowDimensions();
   const latest = useRef<Fix | null>(null);
   const done = useRef(false);
   /** A photo waiting for a precise fix, and when it stops waiting. */
@@ -112,6 +118,7 @@ export function TreeCamera({
 
   const open = useCallback(async () => {
     setPhase("camera");
+    setTaken(null);
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
       setPhase("noCamera");
@@ -136,6 +143,7 @@ export function TreeCamera({
       return;
     }
     const takenAt = Date.now();
+    setTaken(asset.uri);
     const near = latest.current;
     const photo = { uri: asset.uri, takenAt };
     if (precise(near) && Math.abs(near.timestamp - takenAt) <= MAX_FIX_AGE_MS)
@@ -224,6 +232,22 @@ export function TreeCamera({
 
   return (
     <View style={styles.screen}>
+      {/* The photo just taken, darkened, with the dashed tree over it
+          (Figma "Ready for dev", 1058:816: "החשכת תמונה שצולמה"). */}
+      {taken ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Image
+            source={{ uri: taken }}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+          />
+          <View style={[StyleSheet.absoluteFill, styles.scrim]} />
+          <View style={styles.guide}>
+            <Art name="camera-guide" height={height * 0.5} color="#ffffff" />
+          </View>
+        </View>
+      ) : null}
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <Text style={styles.title} accessibilityRole="header">
           {t.contribute.camera.title}
@@ -239,7 +263,13 @@ export function TreeCamera({
         </Pressable>
       </View>
 
-      <View style={[styles.middle, { paddingBottom: insets.bottom + 24 }]}>
+      <View
+        style={[
+          styles.middle,
+          taken ? styles.bottom : null,
+          { paddingBottom: insets.bottom + 24 },
+        ]}
+      >
         {phase === "noLocation" ? (
           <Pressable
             onPress={() => void Linking.openSettings()}
@@ -294,6 +324,17 @@ export function TreeCamera({
 const styles = StyleSheet.create({
   // Always dark, whatever the theme.
   screen: { flex: 1, backgroundColor: "#000000" },
+  scrim: { backgroundColor: "rgba(0, 0, 0, 0.55)" },
+  guide: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bottom: { justifyContent: "flex-end" },
   top: {
     flexDirection: "row",
     alignItems: "center",

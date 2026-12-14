@@ -2,8 +2,7 @@ import type { Ref } from "react";
 import { toggleDemoMode } from "../../features/demo/mode";
 import { useLongPress } from "../../features/demo/useLongPress";
 import type { MapFilter, MapFilters } from "../../features/map";
-import { CheckIcon, SearchIcon } from "../../features/map/icons";
-import type { Challenge } from "../../features/collection/progress";
+import { CheckIcon } from "../../features/map/icons";
 import { PlaceList } from "../../features/places/PlaceList";
 import type { Place } from "../../features/places/search";
 import { cx } from "../../lib/cx";
@@ -43,7 +42,28 @@ export function SearchBox({
       }}
     >
       <button type="submit" className={styles.searchButton}>
-        <SearchIcon />
+        {/* Figma Ready for dev, home (1058:970) */}
+        <svg
+          width={22}
+          height={22}
+          viewBox="0 0 22 22"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle
+            cx="9"
+            cy="9"
+            r="5.7"
+            strokeWidth="2.6"
+            stroke="currentColor"
+          />
+          <path
+            d="M14.5 14.5L19.5 19.5"
+            strokeWidth="3"
+            strokeLinecap="round"
+            stroke="currentColor"
+          />
+        </svg>
         <span className={styles.visuallyHidden}>{t.home.search}</span>
       </button>
       <input
@@ -98,34 +118,10 @@ export function FreeWalkPill({
   }
   return (
     <button type="button" className={styles.pill} onClick={onOpen}>
-      <LoopIcon />
       {t.home.freeWalkPill}
       <span aria-hidden="true" className={styles.pillChevron}>
         ›
       </span>
-    </button>
-  );
-}
-
-/** "אתגר החודש: שקדיות פורחות · 2/5", leading to the guide. */
-export function ChallengePill({
-  challenge,
-  onClick,
-}: {
-  challenge: Challenge;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={cx(styles.pill, styles.pillQuiet)}
-      onClick={onClick}
-    >
-      {fill(t.progress.challengePill, {
-        title: t.progress.challenges[challenge.key].short,
-        done: challenge.done,
-        goal: challenge.goal,
-      })}
     </button>
   );
 }
@@ -187,6 +183,29 @@ export function FilterChips({
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * The brown panel along the bottom of home (Figma Ready for dev 1058:926):
+ * "שלום איתי," in yellow and a line about the sun. Holding it turns demo
+ * mode on and off (features/demo/mode.ts), as the legend does on desktop.
+ */
+export function Greeting({ name }: { name: string | null }) {
+  const hold = useLongPress(toggleDemoMode);
+  return (
+    <section className={styles.greeting} {...hold}>
+      <h1 className={styles.greetingTitle}>
+        {name ? (
+          <>
+            {fill(t.home.greetingNamed, { name: "\u2068" + name + "\u2069" })}
+          </>
+        ) : (
+          t.home.greeting
+        )}
+      </h1>
+      <p className={styles.greetingLine}>{t.home.greetingLine}</p>
+    </section>
   );
 }
 

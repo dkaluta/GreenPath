@@ -224,9 +224,13 @@ const round = (n: number, places = 3) => Number(n.toFixed(places));
 const svg = (width: number, height: number, body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`;
 
-/** A tree to verify: a light disc with its species' stamp. */
+/**
+ * A tree to verify: a light disc with a dashed brown edge and its species'
+ * stamp (Figma Ready for dev, home 1058:875).
+ */
 export function badgeIcon(stamp: Stamp, c: MarkerColors): MarkerIcon {
   const d = BADGE_PX;
+  const edge = d * 0.036;
   return {
     name: iconNames.badge(stamp, c),
     width: d,
@@ -234,7 +238,7 @@ export function badgeIcon(stamp: Stamp, c: MarkerColors): MarkerIcon {
     svg: svg(
       d,
       d,
-      `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2}" fill="${c.badge}"/>` +
+      `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2 - edge / 2}" fill="${c.badge}" stroke="${c.badgeStamp}" stroke-width="${edge}" stroke-dasharray="${edge * 2.5} ${edge * 1.5}"/>` +
         stampSvg(stamp, d * 0.56, d / 2, d / 2, c.badgeStamp),
     ),
   };

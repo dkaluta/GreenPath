@@ -1,0 +1,165 @@
+/*
+ * Figma 1058:685: the brown panel across the bottom of the map, 256px tall
+ * on a 393px-wide phone, its words at the end side and a dashed tree drawn
+ * at the start side, cut by the panel's edge. Logical properties only, so it
+ * mirrors in left-to-right.
+ */
+
+.panel {
+  /* Brown with light words, as the Figma; dark: a dark panel, light words. */
+  --panel-bg: var(--color-text);
+  --panel-ink: var(--color-bg);
+  --panel-cta-ink: var(--color-text);
+
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-block-size: 16rem; /* 256px */
+  /* 35px above, 34px below; the words end 31px from the end edge and keep
+     117px clear at the start for the tree. */
+  padding-block: 2.1875rem calc(2.125rem + env(safe-area-inset-bottom));
+  padding-inline: 7.3125rem 1.9375rem;
+  overflow: hidden;
+  border-start-start-radius: 1.9156rem; /* 30.65px */
+  border-start-end-radius: 1.9156rem;
+  background-color: var(--panel-bg);
+  color: var(--panel-ink);
+  outline: none;
+  animation: rise var(--duration-base) var(--ease-out);
+}
+
+:global(:root[data-theme="dark"]) .panel {
+  --panel-bg: var(--color-surface);
+  --panel-ink: var(--color-text);
+  --panel-cta-ink: var(--color-bg);
+
+  box-shadow: var(--shadow-lg);
+}
+
+/* The dashed tree: the Figma's drawing, in the panel's ink. */
+.outline {
+  position: absolute;
+  inset-block-start: 1.8125rem; /* 29px */
+  inset-inline-start: -3.3125rem; /* 53px past the edge */
+  inline-size: 8.3125rem; /* 133px */
+  block-size: 14.3125rem; /* 229px */
+  background-color: var(--panel-ink);
+  mask: url("./assets/tree-outline.png") no-repeat center / 100% 100%;
+  pointer-events: none;
+}
+
+.words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5625rem; /* 9px */
+  text-align: start;
+}
+
+/* Figma "כותרת גדולה": 30/31, medium. */
+.title {
+  margin: 0;
+  font-family: var(--font-titles);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
+}
+
+/* Figma "טקסט רץ": 18/20, regular. */
+.body {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+}
+
+.actions {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.8125rem; /* 13px */
+  inline-size: 9.9375rem; /* 159px */
+}
+
+/* Figma "כפתור CTA גדול": 16/1.4, medium, on the yellow. */
+.verify {
+  inline-size: 100%;
+  padding: 0.625rem; /* 10px */
+  border: 0;
+  border-radius: 0.675rem; /* 10.8px */
+  background-color: var(--color-sun-strong);
+  color: var(--panel-cta-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.verify:hover {
+  background-color: color-mix(in oklab, var(--color-sun-strong), #000 6%);
+}
+
+/* Figma "כפתור קטן": 16/1.09, regular. */
+.later {
+  position: relative;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--panel-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.09;
+  cursor: pointer;
+}
+
+/* A finger-sized target without moving the words. */
+.later::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem 0;
+}
+
+.later:hover {
+  text-decoration: underline;
+}
+
+.verify:focus-visible,
+.later:focus-visible {
+  outline: var(--focus-ring-width) solid var(--panel-ink);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Desktop: the same panel, floating in the bottom end corner of the map. */
+@media (min-width: 56rem) {
+  .panel {
+    inset-inline: auto var(--space-4);
+    inset-block-end: var(--space-4);
+    inline-size: 24.5625rem; /* 393px, the phone's width */
+    padding-block-end: 2.125rem;
+    border-radius: 1.9156rem;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

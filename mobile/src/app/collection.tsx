@@ -1,22 +1,30 @@
+import { speciesNameIn } from "@client/features/collection/catalogue";
 import {
-  Button,
-  ContentUnavailableView,
-  Form,
-  Host,
-  HStack,
-  ProgressView,
-  Section,
-  Spacer,
-  Text,
-} from "@expo/ui/swift-ui";
-import { foregroundStyle, tint } from "@expo/ui/swift-ui/modifiers";
+  KINDS,
+  kindFor,
+  type TreeKind,
+} from "@client/features/collection/kinds";
+import { Button, ContentUnavailableView, Host } from "@expo/ui/swift-ui";
+import type { Collection } from "@shared/schemas/verification";
 import { useQuery } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { Linking, useColorScheme } from "react-native";
+import { SymbolView, type SFSymbol } from "expo-symbols";
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { font, Text } from "@/theme/type";
+import { TreeArt } from "@/art/TreeArt";
 import { getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fill, LANG, LANGUAGES, t } from "@/lib/i18n";
-import { brand } from "@/theme/colors";
+import { colors, radii } from "@/theme/colors";
 
 const count = new Intl.NumberFormat(LANG);
 
@@ -26,24 +34,75 @@ function plural(forms: { one: string; other: string }, n: number) {
 }
 
 /**
- * Screen 9, the collection and the person (wireframe 100:321): the
- * pseudonymous username, the species collected, and the app menu's
- * account items. Signed out, it asks to sign in.
+ * "14.11", in the language's digits. Built by hand rather than with
+ * Hermes's dates, as the walk panel's clock is.
+ */
+function shortDate(iso: string) {
+  const date = new Date(iso);
+  const day = count.format(date.getDate());
+  const month = count.format(date.getMonth() + 1);
+  return LANG === "en" ? `${day}/${month}` : `${day}.${month}`;
+}
+
+/** One tree the person checked: a row of the list, a tree in the garden. */
+type Found = {
+  key: string;
+  name: string;
+  kind: TreeKind;
+  at: string;
+  street: string | null;
+};
+
+/** Every confirmation, newest first, with its species' name and kind. */
+function foundTrees(data: Collection): Found[] {
+  return data.species
+    .flatMap((species) =>
+      species.verifications.map((verification, index) => ({
+        key: `${species.species}-${index}-${verification.at}`,
+        name: speciesNameIn(t.collection.species, species.species),
+        kind: kindFor({ latin: species.species }),
+        at: verification.at,
+        street: verification.street,
+      })),
+    )
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/**
+ * Screen 9, "הגינה שלי" (Figma "Ready for dev", 1058:984): the trees the
+ * person has checked, grown into a garden that scrolls sideways, with the
+ * kinds still to find drawn as dashed outlines; tabs for each kind of tree
+ * with how many of it they have; and one row per tree, newest first. Below,
+ * the account: the pseudonymous username, a passkey, the language and
+ * signing out. A system modal with an inline title, its list in the
+ * system's inset grouped style. Signed out, it asks to sign in.
  */
 export default function CollectionScreen() {
   const auth = useAuth();
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const signedIn = auth.session !== null;
   const collection = useQuery({
     queryKey: ["collection", auth.session?.user.id],
     queryFn: ({ signal }) => getCollection(signal),
     enabled: signedIn,
   });
+  const [kind, setKind] = useState<TreeKind | null>(null);
+  const trees = useMemo(
+    () => (collection.data ? foundTrees(collection.data) : []),
+    [collection.data],
+  );
+  const counts = useMemo(() => {
+    const byKind = new Map<TreeKind, number>();
+    for (const tree of trees)
+      byKind.set(tree.kind, (byKind.get(tree.kind) ?? 0) + 1);
+    return byKind;
+  }, [trees]);
 
   if (!signedIn) {
     return (
       <Host style={{ flex: 1 }}>
         <ContentUnavailableView
+          // Text without a font of its own: TheBasics, not SF.
+          modifiers={[font({ textStyle: "body" })]}
           title={t.collection.title}
           systemImage="leaf"
           description={t.verify.signInBody}
@@ -58,81 +117,416 @@ export default function CollectionScreen() {
     );
   }
 
-  const data = collection.data;
+  const shown = kind ? trees.filter((tree) => tree.kind === kind) : trees;
+
   return (
-    <Host style={{ flex: 1 }}>
-      <Form modifiers={[tint(brand[scheme].tint)]}>
-        <Section title={t.auth.signedInAs}>
-          {/* Usernames are English words; shown as they are. */}
-          <Text>{auth.profile?.username ?? ""}</Text>
-        </Section>
+    <ScrollView
+      style={styles.screen}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.content}
+    >
+      <Text style={styles.subtitle}>
+        {plural(t.collection.garden.count, trees.length)}
+      </Text>
 
-        <Section
-          title={t.collection.title}
-          footer={
-            data ? (
-              <Text>
-                {plural(t.collection.streetsCount, data.streets_helped)}
-              </Text>
-            ) : undefined
-          }
-        >
-          {collection.isPending ? (
-            <ProgressView />
-          ) : collection.isError ? (
-            <Button
-              label={t.collection.retry}
-              onPress={() => void collection.refetch()}
-            />
-          ) : data && data.species.length > 0 ? (
-            data.species.map((species) => (
-              <HStack key={species.species}>
-                <Text>{species.species}</Text>
-                <Spacer />
-                <Text
-                  modifiers={[
-                    foregroundStyle({
-                      type: "hierarchical",
-                      style: "secondary",
-                    }),
-                  ]}
-                >
-                  {count.format(species.count)}
-                </Text>
-              </HStack>
-            ))
-          ) : (
-            <Text
-              modifiers={[
-                foregroundStyle({ type: "hierarchical", style: "secondary" }),
-              ]}
-            >
-              {t.collection.empty}
+      {collection.isPending ? (
+        <ActivityIndicator style={styles.loading} />
+      ) : collection.isError ? (
+        <View style={styles.message}>
+          <Text style={styles.secondary}>{t.collection.failed}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void collection.refetch()}
+          >
+            <Text style={styles.link}>{t.collection.retry}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <>
+          <Garden trees={trees} counts={counts} />
+          <KindTabs
+            total={trees.length}
+            counts={counts}
+            selected={kind}
+            onSelect={(next) => {
+              void Haptics.selectionAsync();
+              setKind(next);
+            }}
+          />
+          {shown.length === 0 ? (
+            <Text style={[styles.secondary, styles.message]}>
+              {trees.length === 0
+                ? t.collection.empty
+                : t.collection.garden.toFind}
             </Text>
+          ) : (
+            // The Figma's rows (Ready for dev 1058:984): each tree its own
+            // sky blue card. Content, so no glass on them.
+            <View style={styles.cards}>
+              {shown.map((tree) => (
+                <TreeRow key={tree.key} tree={tree} />
+              ))}
+            </View>
           )}
-        </Section>
+          {collection.data ? (
+            <Text style={[styles.footnote, styles.inset]}>
+              {plural(
+                t.collection.streetsCount,
+                collection.data.streets_helped,
+              )}
+            </Text>
+          ) : null}
+        </>
+      )}
 
-        <Section>
-          <Button
-            label={t.auth.addPasskey}
-            systemImage="person.badge.key"
-            onPress={() => void auth.registerPasskey().catch(() => {})}
+      <Text style={[styles.header, styles.inset]}>
+        {t.collection.garden.account}
+      </Text>
+      <View style={styles.group}>
+        <View style={[styles.row, styles.cell]}>
+          <SymbolView
+            name="person.crop.circle"
+            size={22}
+            tintColor={colors.tint}
           />
-          <Button
-            label={`${t.language}: ${LANGUAGES[LANG].name}`}
-            systemImage="globe"
-            onPress={() => void Linking.openSettings()}
-          />
-        </Section>
-
-        <Section>
-          <Button
-            label={t.nav.signOut}
-            role="destructive"
-            onPress={() => void auth.signOut()}
-          />
-        </Section>
-      </Form>
-    </Host>
+          <Text style={styles.cellLabel}>{t.auth.signedInAs}</Text>
+          {/* Usernames are English words; shown as they are. */}
+          <Text style={styles.username} numberOfLines={1}>
+            {auth.profile?.username ?? ""}
+          </Text>
+        </View>
+        <ActionRow
+          icon="person.badge.key"
+          label={t.auth.addPasskey}
+          onPress={() => void auth.registerPasskey().catch(() => {})}
+        />
+        <ActionRow
+          icon="globe"
+          label={`${t.language}: ${LANGUAGES[LANG].name}`}
+          onPress={() => void Linking.openSettings()}
+        />
+      </View>
+      <View style={styles.group}>
+        <ActionRow
+          label={t.nav.signOut}
+          destructive
+          first
+          onPress={() => void auth.signOut()}
+        />
+      </View>
+    </ScrollView>
   );
 }
+
+/** A tree's height in the garden, varied a little so it looks grown. */
+function gardenHeight(index: number) {
+  return 140 + ((index * 37) % 5) * 8;
+}
+
+/**
+ * The garden: a tree for each one found, then the kinds still to find as
+ * dashed outlines, standing on the brown ground line. It scrolls sideways,
+ * from the start side, as the Figma's does.
+ */
+function Garden({
+  trees,
+  counts,
+}: {
+  trees: Found[];
+  counts: Map<TreeKind, number>;
+}) {
+  const missing = KINDS.filter((kind) => !counts.has(kind));
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={plural(t.collection.garden.count, trees.length)}
+    >
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.garden}
+      >
+        {trees.map((tree, index) => (
+          <TreeArt
+            key={tree.key}
+            kind={tree.kind}
+            height={gardenHeight(index)}
+            color={colors.tint}
+          />
+        ))}
+        {missing.map((kind, index) => (
+          <TreeArt
+            key={kind}
+            kind={kind}
+            dashed
+            height={gardenHeight(trees.length + index)}
+            color={colors.secondaryLabel}
+          />
+        ))}
+      </ScrollView>
+      <View style={styles.ground} />
+    </View>
+  );
+}
+
+/**
+ * Tabs for each kind of tree, as the Figma's: "all" with the number of
+ * trees, then each kind's drawing with a yellow badge of how many, in the
+ * app's tint once found and grey until then. They scroll sideways.
+ */
+function KindTabs({
+  total,
+  counts,
+  selected,
+  onSelect,
+}: {
+  total: number;
+  counts: Map<TreeKind, number>;
+  selected: TreeKind | null;
+  onSelect: (kind: TreeKind | null) => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.tabs}
+      accessibilityRole="tablist"
+      accessibilityLabel={t.collection.garden.kindsLabel}
+    >
+      <Tab
+        label={t.collection.garden.all}
+        selected={selected === null}
+        onPress={() => onSelect(null)}
+      >
+        <Text style={styles.total}>{count.format(total)}</Text>
+      </Tab>
+      {KINDS.map((kind) => {
+        const n = counts.get(kind) ?? 0;
+        return (
+          <Tab
+            key={kind}
+            label={t.collection.kinds[kind]}
+            count={n}
+            selected={selected === kind}
+            onPress={() => onSelect(kind)}
+          >
+            <TreeArt
+              kind={kind}
+              height={30}
+              color={n > 0 ? colors.tint : colors.tertiaryLabel}
+            />
+            {n > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{count.format(n)}</Text>
+              </View>
+            ) : null}
+          </Tab>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function Tab({
+  label,
+  count: n,
+  selected,
+  onPress,
+  children,
+}: {
+  label: string;
+  count?: number;
+  selected: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      accessibilityLabel={
+        n === undefined ? label : `${label}, ${count.format(n)}`
+      }
+      style={styles.tab}
+    >
+      <View style={styles.tabIcon}>{children}</View>
+      <Text
+        style={[styles.tabLabel, n === 0 && styles.tabLabelEmpty]}
+        numberOfLines={2}
+      >
+        {label}
+      </Text>
+      <View style={[styles.underline, selected && styles.underlineOn]} />
+    </Pressable>
+  );
+}
+
+function TreeRow({ tree }: { tree: Found }) {
+  const date = shortDate(tree.at);
+  const detail = tree.street
+    ? fill(t.collection.garden.verified, { date, street: tree.street })
+    : fill(t.collection.garden.verifiedNoStreet, { date });
+  return (
+    <View
+      style={[styles.row, styles.treeRow, styles.card]}
+      accessible
+      accessibilityLabel={`${tree.name}, ${detail}`}
+    >
+      <View style={styles.rowIcon}>
+        <TreeArt kind={tree.kind} height={42} color={colors.tint} />
+      </View>
+      <View style={styles.rowText}>
+        <Text style={styles.name} numberOfLines={1}>
+          {tree.name}
+        </Text>
+        <Text style={styles.detail} numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function ActionRow({
+  icon,
+  label,
+  destructive = false,
+  first = false,
+  onPress,
+}: {
+  icon?: SFSymbol;
+  label: string;
+  destructive?: boolean;
+  first?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.row,
+        styles.cell,
+        !first && styles.separator,
+        pressed && styles.pressed,
+      ]}
+    >
+      {icon ? (
+        <SymbolView name={icon} size={22} tintColor={colors.tint} />
+      ) : null}
+      <Text
+        style={[
+          styles.cellLabel,
+          destructive ? styles.destructive : styles.action,
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.groupedBackground },
+  content: { paddingBottom: 40 },
+  inset: { marginHorizontal: 36 },
+  subtitle: {
+    color: colors.secondaryLabel,
+    fontSize: 17,
+    textAlign: "left",
+    marginHorizontal: 20,
+    marginTop: 4,
+  },
+  loading: { marginTop: 40 },
+  message: { marginHorizontal: 20, marginTop: 24, gap: 8 },
+  secondary: { color: colors.secondaryLabel, fontSize: 15, textAlign: "left" },
+  link: { color: colors.tint, fontSize: 17, fontWeight: "600" },
+  garden: {
+    alignItems: "flex-end",
+    gap: 4,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+  },
+  ground: { height: 4, backgroundColor: colors.tint },
+  tabs: { paddingHorizontal: 12, paddingTop: 14, gap: 4 },
+  tab: { width: 70, alignItems: "center", gap: 4 },
+  tabIcon: { height: 32, justifyContent: "flex-end", alignItems: "center" },
+  total: {
+    color: colors.tint,
+    fontSize: 26,
+    fontWeight: "500",
+    fontVariant: ["tabular-nums"],
+  },
+  badge: {
+    position: "absolute",
+    top: -4,
+    right: -12,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 8.5,
+    paddingHorizontal: 4,
+    backgroundColor: colors.sun,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: { color: colors.onSun, fontSize: 11, fontWeight: "700" },
+  tabLabel: {
+    color: colors.label,
+    fontSize: 11,
+    textAlign: "center",
+    minHeight: 28,
+  },
+  tabLabelEmpty: { color: colors.tertiaryLabel },
+  underline: { width: 28, height: 2.5, borderRadius: 1.25 },
+  underlineOn: { backgroundColor: colors.tint },
+  group: {
+    marginHorizontal: 16,
+    marginTop: 18,
+    borderRadius: radii.card,
+    borderCurve: "continuous",
+    backgroundColor: colors.cell,
+    overflow: "hidden",
+  },
+  cards: { marginHorizontal: 16, marginTop: 18, gap: 8 },
+  card: {
+    borderRadius: 14,
+    borderCurve: "continuous",
+    backgroundColor: colors.sky,
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: 14 },
+  treeRow: { paddingHorizontal: 16, paddingVertical: 10, minHeight: 64 },
+  separator: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.separator,
+  },
+  rowIcon: { width: 40, alignItems: "center" },
+  rowText: { flex: 1, gap: 2 },
+  name: {
+    color: colors.tint,
+    fontSize: 17,
+    fontWeight: "600",
+    textAlign: "left",
+  },
+  detail: { color: colors.tint, opacity: 0.8, fontSize: 15, textAlign: "left" },
+  footnote: {
+    color: colors.secondaryLabel,
+    fontSize: 13,
+    textAlign: "left",
+    marginTop: 8,
+  },
+  header: {
+    color: colors.secondaryLabel,
+    fontSize: 13,
+    textAlign: "left",
+    marginTop: 28,
+    marginBottom: -10,
+  },
+  cell: { paddingHorizontal: 16, minHeight: 50 },
+  cellLabel: { flex: 1, color: colors.label, fontSize: 17, textAlign: "left" },
+  action: { color: colors.tint },
+  destructive: { color: colors.danger, textAlign: "center" },
+  username: { color: colors.secondaryLabel, fontSize: 17, flexShrink: 1 },
+  pressed: { backgroundColor: colors.fill },
+});

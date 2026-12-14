@@ -11,11 +11,11 @@ import {
 import {
   accessibilityLabel,
   buttonStyle,
-  font,
   foregroundStyle,
   frame,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
+import { font } from "@/theme/type";
 import * as Haptics from "expo-haptics";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useState } from "react";
@@ -33,7 +33,7 @@ import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
-import { colors, usePalette } from "@/theme/colors";
+import { colors, glassPalette } from "@/theme/colors";
 import { BrandGlass } from "./Brand";
 
 /*
@@ -108,7 +108,7 @@ export function MapControls({
     }
     setAddress(address);
   }
-  const brand = usePalette();
+  const brand = glassPalette;
   const slot = frame(SLOT);
   const solid = useMap3D();
   const to = solid ? t.map.to2d : t.map.to3d;

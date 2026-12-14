@@ -9,6 +9,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
+import { LaunchIntro } from "@/components/LaunchIntro";
 import { AuthProvider } from "@/lib/auth";
 import { applyTheme, readTheme } from "@/lib/theme";
 import { directionReady, fixDirection } from "@/lib/direction";
@@ -89,6 +90,7 @@ export default function RootLayout() {
               }}
             />
           </Stack>
+          <LaunchIntro />
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>

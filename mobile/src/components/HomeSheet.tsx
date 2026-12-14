@@ -19,7 +19,6 @@ import {
   accessibilityLabel,
   background,
   buttonStyle,
-  font,
   foregroundStyle,
   frame,
   glassEffect,
@@ -34,12 +33,15 @@ import {
   shapes,
   tint,
   type PresentationDetent,
+  preferredColorScheme,
+  environment,
+  opacity,
 } from "@expo/ui/swift-ui/modifiers";
-import type { SFSymbol } from "expo-symbols";
+import { font } from "@/theme/type";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
-import { LANG, t } from "@/lib/i18n";
-import { radii, usePalette } from "@/theme/colors";
+import { fill, LANG, t } from "@/lib/i18n";
+import { GLASS_SCHEME, glassPalette, radii } from "@/theme/colors";
 import { showMapCredits } from "./MapControls";
 import { ProfileAvatar } from "./ProfileAvatar";
 import type { Rank } from "@client/features/collection/progress";
@@ -56,7 +58,7 @@ import type { LatLng } from "@shared/schemas/route";
  */
 
 /** The sheet's lowest height, in points: the search bar. */
-export const HOME_SHEET_LOW = 92;
+export const HOME_SHEET_LOW = 168;
 
 /*
  * The search field's height, and the avatar's diameter beside it: one
@@ -92,6 +94,7 @@ export type HomeExit =
 export function HomeSheet({
   presented,
   rank,
+  username,
   recents,
   onLeave,
   onDismiss,
@@ -101,6 +104,8 @@ export function HomeSheet({
   presented: boolean;
   /** The signed-in person's rank, or null when signed out. */
   rank: Rank | null;
+  /** The signed-in person's pseudonymous username, for the greeting. */
+  username: string | null;
   recents: Place[];
   onLeave: (exit: HomeExit) => void;
   /** After the sheet is down, so the next screen can open. */
@@ -109,7 +114,7 @@ export function HomeSheet({
   /** The sheet's top edge on screen, on every frame of a drag. */
   onTopChange?: (y: number) => void;
 }) {
-  const brand = usePalette();
+  const brand = glassPalette;
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   const low =
     typeof detent === "object" &&
@@ -145,7 +150,18 @@ export function HomeSheet({
             onGeometryChange((frame) => onTopChange?.(frame.y)),
             presentationDragIndicator("visible"),
             interactiveDismissDisabled(),
+            // Dark glass, as every pane over the map (glassPalette).
+            preferredColorScheme(GLASS_SCHEME),
+            foregroundStyle(brand.text),
+            frame({
+              maxWidth: Infinity,
+              maxHeight: Infinity,
+              alignment: "top",
+            }),
+            background(brand.sheet),
             tint(brand.tint),
+            // Text without a font of its own: TheBasics, not SF.
+            font({ textStyle: "body" }),
           ]}
         >
           {/* Back at the search bar, the list starts again from the top, as
@@ -153,10 +169,35 @@ export function HomeSheet({
           <ScrollView key={low ? "low" : "up"}>
             <VStack
               alignment="leading"
-              spacing={22}
-              modifiers={[padding({ horizontal: 18, top: 20, bottom: 24 })]}
+              spacing={18}
+              modifiers={[padding({ horizontal: 18, top: 22, bottom: 24 })]}
             >
-              {/* The search bar, which opens the search sheet, and the person. */}
+              {/* The greeting: the Figma's brown panel along the bottom of
+                  home (Ready for dev 1058:926), as brown glass, in its
+                  yellow and sizes (1058:931). By the username (English
+                  words), or plain when signed out. */}
+              <VStack alignment="leading" spacing={9}>
+                <Text
+                  modifiers={[
+                    font({ size: 34, weight: "medium" }),
+                    foregroundStyle(brand.tint),
+                    lineLimit(1),
+                  ]}
+                >
+                  {username
+                    ? fill(t.home.greetingNamed, { name: username })
+                    : t.home.greeting}
+                </Text>
+                <Text
+                  modifiers={[foregroundStyle(brand.tint), font({ size: 18 })]}
+                >
+                  {t.home.greetingLine}
+                </Text>
+              </VStack>
+
+              {/* The search bar, which opens the search sheet, and the person.
+                  The bar is the Figma's light pane (1058:968), as light
+                  glass: brown words, "לאן?" at 60%. */}
               <HStack spacing={SEARCH_GAP}>
                 <HStack
                   spacing={8}
@@ -168,11 +209,13 @@ export function HomeSheet({
                       maxHeight: SEARCH_ROW,
                       alignment: "leading",
                     }),
+                    environment({ key: "colorScheme", value: "light" }),
+                    foregroundStyle(brand.ink),
                     glassEffect({
                       glass: {
                         variant: "regular",
                         interactive: true,
-                        tint: brand.glass,
+                        tint: brand.pane,
                       },
                       shape: "capsule",
                     }),
@@ -183,9 +226,15 @@ export function HomeSheet({
                   <Image
                     systemName="magnifyingglass"
                     size={18}
-                    color="secondary"
+                    color={brand.ink}
                   />
-                  <Text modifiers={[secondary, font({ size: 17 })]}>
+                  <Text
+                    modifiers={[
+                      foregroundStyle(brand.ink),
+                      opacity(0.6),
+                      font({ size: 18 }),
+                    ]}
+                  >
                     {t.home.searchPlaceholder}
                   </Text>
                   <Spacer />
@@ -204,21 +253,6 @@ export function HomeSheet({
               {/* At the search bar alone, nothing else peeks out below it. */}
               {low ? null : (
                 <>
-                  {/* Shortcuts, as Apple Maps' row of places. */}
-                  <HStack spacing={18}>
-                    <Shortcut
-                      icon="figure.walk"
-                      label={t.actions.freeWalk}
-                      onPress={() => onLeave({ to: "walk" })}
-                    />
-                    <Shortcut
-                      icon="leaf.fill"
-                      label={t.actions.myCollection}
-                      onPress={() => onLeave({ to: "collection" })}
-                    />
-                    <Spacer />
-                  </HStack>
-
                   <VStack alignment="leading" spacing={10}>
                     <Text
                       modifiers={[
@@ -298,37 +332,6 @@ export function HomeSheet({
         </Group>
       </BottomSheet>
     </Host>
-  );
-}
-
-function Shortcut({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: SFSymbol;
-  label: string;
-  onPress: () => void;
-}) {
-  const brand = usePalette();
-  return (
-    <VStack
-      spacing={8}
-      modifiers={[onTapGesture(onPress), accessibilityLabel(label)]}
-    >
-      <Image
-        systemName={icon}
-        size={30}
-        color={brand.onTint}
-        modifiers={[
-          frame({ width: 72, height: 72 }),
-          background(brand.tint, shapes.circle()),
-        ]}
-      />
-      <Text modifiers={[font({ textStyle: "subheadline", weight: "medium" })]}>
-        {label}
-      </Text>
-    </VStack>
   );
 }
 

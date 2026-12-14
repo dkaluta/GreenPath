@@ -13,15 +13,16 @@
   overflow: hidden;
 }
 
+/* Figma Ready for dev, home (1058:951): 32px in from the sides. */
 .phoneTop {
   position: absolute;
-  inset-block-start: calc(env(safe-area-inset-top) + var(--space-4));
-  inset-inline: var(--space-4);
+  inset-block-start: calc(env(safe-area-inset-top) + var(--space-6));
+  inset-inline: 2rem;
   z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: 0.5625rem;
   pointer-events: none; /* the gaps between pills let the map through */
 }
 
@@ -32,7 +33,7 @@
 .searchRow {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 1.75rem;
   inline-size: 100%;
 }
 
@@ -40,31 +41,80 @@
   flex: 1;
 }
 
-.searchRow .profile {
-  inline-size: 3.5rem;
-  block-size: 3.5rem;
+/* Figma Ready for dev, home (1058:951): the avatar at the end, bare. */
+.profile {
+  display: inline-flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
 }
 
-.phoneBottom {
+.profile:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* My location: a brown 48px circle above the greeting, at the end side. */
+.locate {
   position: absolute;
-  inset-block-end: calc(env(safe-area-inset-bottom) + var(--space-8) + var(--space-4));
-  inset-inline: var(--space-4);
+  inset-block-end: calc(8.1875rem + 1.625rem);
+  inset-inline-end: 1.9375rem;
   z-index: 1;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  pointer-events: none;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 1.5rem;
+  background-color: var(--color-text);
+  color: var(--color-sun);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.1);
+  cursor: pointer;
 }
 
-.phoneBottom > * {
-  pointer-events: auto;
+.locate:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
 }
 
-/* Report a tree above my location, at the start side. */
-.phoneButtons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+/* The brown panel along the bottom (1058:926), 131px of it showing. */
+.greeting {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 1;
+  min-block-size: calc(8.1875rem + env(safe-area-inset-bottom));
+  padding: 1.875rem 2rem calc(var(--space-6) + env(safe-area-inset-bottom));
+  border-start-start-radius: 1.625rem;
+  border-start-end-radius: 1.625rem;
+  background-color: var(--color-text);
+  color: var(--color-sun);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.greetingTitle {
+  margin: 0 0 0.5625rem;
+  overflow: hidden;
+  color: inherit;
+  font-family: var(--font-titles);
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.greetingLine {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.25rem;
 }
 
 /* === DESKTOP ============================================================ */
@@ -125,15 +175,15 @@
 
 /* === SHARED CONTROLS ==================================================== */
 
+/* Figma Ready for dev, home (1058:968): a light rounded box, no shadow. */
 .search {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  block-size: 3.5rem;
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-pill);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-float);
+  gap: 0.625rem;
+  block-size: 3.25rem;
+  padding-inline: 1.0625rem 1rem;
+  border-radius: 0.875rem;
+  background-color: var(--color-bg);
 }
 
 .search:focus-within {
@@ -157,12 +207,14 @@
   background: none;
   color: var(--color-text);
   font: inherit;
-  font-size: var(--text-lg);
+  font-size: 1.125rem;
+  line-height: 1.25rem;
   outline: none;
 }
 
 .searchInput::placeholder {
-  color: var(--color-text-muted);
+  color: var(--color-text);
+  opacity: 0.6;
 }
 
 /* The browser's own clear button does not mirror; ours is the text. */
@@ -258,23 +310,24 @@
   gap: var(--space-2);
 }
 
+/* Free walk (Figma 1058:973): sky blue, 10.8px corners, the chevron after. */
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
+  gap: var(--space-1);
+  padding: 0.625rem;
   border: 0;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-surface);
+  border-radius: 0.675rem;
+  background-color: var(--color-sky);
   color: var(--color-text);
-  box-shadow: var(--shadow-float);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: 1rem;
+  line-height: 1.09;
   cursor: pointer;
 }
 
 .pill:hover {
-  background-color: var(--color-surface-hover);
+  background-color: color-mix(in oklab, var(--color-sky), var(--color-text) 6%);
 }
 
 .pillActive,
@@ -288,13 +341,10 @@
   font-size: var(--text-xs);
 }
 
+/* "›" in every language, as the Figma draws it and the phone's
+   chevron.forward shows: not mirrored in RTL. */
 .pillChevron {
-  color: var(--color-text-muted);
-}
-
-/* The chevron points onwards: to the end side, so it mirrors in RTL. */
-:dir(rtl) .pillChevron {
-  transform: scaleX(-1);
+  color: inherit;
 }
 
 .pillClose {
@@ -306,11 +356,6 @@
 .pill:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
-}
-
-.panel .pill {
-  box-shadow: none;
-  background-color: var(--color-bg);
 }
 
 .panel .pillActive {

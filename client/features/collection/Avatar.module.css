@@ -1,11 +1,12 @@
+/* Figma Ready for dev, home (1058:955): 56px, light ring, brown arc. */
 .avatar {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 100%;
-  block-size: 100%;
-  color: var(--color-accent);
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  color: var(--color-text);
 }
 
 .ring {
@@ -20,16 +21,15 @@
 .track,
 .fill {
   fill: none;
-  stroke-width: 3;
+  stroke-width: 3.92;
 }
 
 .track {
-  stroke: var(--color-border);
+  stroke: var(--color-bg);
 }
 
 .fill {
-  stroke: var(--color-accent);
-  stroke-linecap: round;
+  stroke: var(--color-text);
   transition: stroke-dashoffset 0.4s ease;
 }
 
@@ -38,20 +38,29 @@
   transform: rotate(-90deg) scaleY(-1);
 }
 
+.blob {
+  position: absolute;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  fill: var(--color-bg);
+}
+
+.tree {
+  display: inline-flex;
+  position: relative;
+}
+
 .badge {
   position: absolute;
   inset-block-end: -0.125rem;
-  inset-inline-start: -0.125rem;
-  min-inline-size: 1.25rem;
-  block-size: 1.25rem;
-  padding-inline: 0.25rem;
-  border-radius: var(--radius-pill);
+  inset-inline-start: -0.25rem;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 0.875rem;
   background-color: var(--color-text);
-  color: var(--color-bg);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.25rem;
-  text-align: center;
+  color: var(--color-sun);
+  font-size: 0.875rem;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

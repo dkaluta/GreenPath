@@ -1,8 +1,9 @@
 import { MAX_PHOTO_ACCURACY_M } from "@shared/schemas/contribution";
 import type { Point } from "@shared/schemas/report";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useUserLocation } from "../map";
-import { CloseIcon } from "../verifications/icons";
+import guide from "../verifications/art/camera-guide.svg";
+import { BackIcon } from "../verifications/icons";
 import { frameToJpeg } from "../verifications/photo";
 import { fill, formatDistance } from "../walks/format";
 import { t } from "../../lib/i18n";
@@ -119,52 +120,47 @@ export function TreeCamera({
         hidden={camera !== "live"}
       />
 
-      <div className={styles.top}>
-        <span className={styles.step}>{t.contribute.camera.title}</span>
-        <button
-          type="button"
-          className={styles.close}
-          aria-label={t.contribute.cancel}
-          onClick={onCancel}
-        >
-          <CloseIcon size={20} />
-        </button>
-      </div>
+      <span
+        className={styles.guide}
+        style={{ "--art": `url("${guide}")` } as CSSProperties}
+        aria-hidden="true"
+      />
 
-      <div className={styles.frame} aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
+      <h1 className={styles.visuallyHidden}>{t.contribute.camera.title}</h1>
+      <button
+        type="button"
+        className={styles.back}
+        aria-label={t.contribute.cancel}
+        onClick={onCancel}
+      >
+        <BackIcon size={26} strokeWidth={2.2} className={styles.flipInRtl} />
+      </button>
 
-      <div className={styles.middle}>
+      <div className={styles.notes}>
         {camera === "unavailable" ? (
           <p role="alert" className={styles.message}>
             {t.contribute.camera.noCamera}
           </p>
         ) : null}
-        <p className={styles.hint}>{t.contribute.camera.hint}</p>
-      </div>
-
-      <div className={styles.bottom}>
+        <p className={styles.visuallyHidden}>{t.contribute.camera.hint}</p>
         <p
           role={error === "denied" ? "alert" : "status"}
           className={error === "denied" ? styles.error : styles.status}
         >
           {status}
         </p>
-        <button
-          type="button"
-          className={styles.shutter}
-          aria-label={t.contribute.camera.shutter}
-          disabled={camera !== "live" || !precise || busy}
-          aria-busy={busy}
-          onClick={() => void shoot()}
-        >
-          <span className={styles.shutterInner} />
-        </button>
       </div>
+
+      <button
+        type="button"
+        className={styles.shutter}
+        aria-label={t.contribute.camera.shutter}
+        disabled={camera !== "live" || !precise || busy}
+        aria-busy={busy}
+        onClick={() => void shoot()}
+      >
+        <span className={styles.shutterInner} />
+      </button>
     </div>
   );
 }

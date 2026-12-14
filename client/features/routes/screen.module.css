@@ -129,22 +129,44 @@
 .options {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0.625rem; /* 10px */
   margin: 0;
   padding: 0;
   border: 0;
 }
 
+/*
+  The Figma's route cards (1058:603): 14px corners, 23px above and below,
+  18.6px at the sides, 18/20 type. The chosen one yellow with dark text in
+  both themes; the others the page's colours. Ten pixels apart.
+*/
 .option {
+  /* The card's background, which the icons' details are cut in. */
+  --card-bg: var(--color-bg);
+  --icon-detail: var(--card-bg);
+
+  position: relative;
+  /* One line as in the Figma; where the words are too long for it (as in
+     English), the numbers go under the name. */
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background-color: var(--color-surface);
+  gap: var(--space-2) var(--space-4);
+  padding: 1.4375rem 1.16rem; /* 23px 18.56px */
+  border-radius: 0.875rem; /* 14px */
+  background-color: var(--card-bg);
+  color: var(--color-text);
+  font-size: 1.125rem;
+  line-height: 1.25rem;
   cursor: pointer;
+}
+
+.option:has(input:checked) {
+  --card-bg: var(--color-sun);
+
+  /* The marker's brown stays dark in the dark theme, so it reads on yellow. */
+  color: var(--map-marker);
 }
 
 .option input {
@@ -153,14 +175,146 @@
   pointer-events: none;
 }
 
-.option:has(input:checked) {
-  border: 2px solid var(--color-text);
-  padding: calc(var(--space-3) - 1px) calc(var(--space-4) - 1px);
-}
-
 .option:has(input:focus-visible) {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
+}
+
+.option .kind {
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.option:has(input:checked) .kind {
+  font-weight: 500;
+}
+
+/* The detail and the climb: read out on phones, shown on desktop. */
+.optionDetail {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.option .kindRow {
+  white-space: nowrap;
+}
+
+/* The shade and the time, 142px across in the Figma. */
+.metrics {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 8.875rem;
+}
+
+.metric {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.metric svg {
+  flex: none;
+}
+
+/* The green route's numbers are in the street trees' green. */
+.option[data-route="green"]:not(:has(input:checked)) .metrics {
+  color: var(--map-tree);
+}
+
+/* Over the map on phones, the screen's other words sit on cards. */
+.status,
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: 0.875rem;
+  background-color: var(--color-bg);
+}
+
+/* "יוצאים" and sharing: 50px, like the fields. */
+.actions {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.go,
+.action {
+  min-block-size: 3.125rem;
+  padding-inline: var(--space-6);
+  border: 0;
+  border-radius: 0.875rem;
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.go {
+  flex: 1;
+  background-color: var(--color-text);
+  color: var(--color-bg);
+  font-weight: 500;
+}
+
+.action {
+  flex: 1;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+.go + .action {
+  flex: none;
+}
+
+:is(.go, .action):hover {
+  filter: brightness(0.97);
+}
+
+:is(.go, .action):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (width >= 56rem) {
+  .optionDetail {
+    position: static;
+    order: 1;
+    flex-basis: 100%;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    opacity: 0.8;
+  }
+
+  .option {
+    row-gap: var(--space-1);
+    padding-block: 1.125rem;
+  }
+
+  .option .kindRow {
+    white-space: normal;
+  }
+
+  /* In the panel, the cards sit on its surface. */
+  .status,
+  .more {
+    padding: 0;
+    background: none;
+  }
 }
 
 .optionName {
@@ -206,6 +360,16 @@
   color: var(--color-text-muted);
 }
 
+/* While routes load: the trees melting into one another, the words under them. */
+.morphing {
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.morphing p {
+  margin: 0;
+}
+
 /* Read by screen readers, not shown. */
 .visuallyHidden {
   position: absolute;
@@ -249,12 +413,6 @@
 }
 
 /* --- Route choice: share and print, and the printed page ------------------ */
-
-.actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-}
 
 /* Shown only in print (RouteChoicePage's PrintSheet, a child of <body>). */
 .printSheet {
@@ -359,4 +517,9 @@
   .printSheet .credits {
     color: #444;
   }
+}
+
+/* The climbs switch on the light card under the routes. */
+.more .segmented {
+  background-color: var(--color-border);
 }

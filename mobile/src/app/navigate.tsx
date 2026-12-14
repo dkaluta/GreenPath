@@ -22,7 +22,8 @@ import { useKeepAwake } from "expo-keep-awake";
 import { router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { Text } from "@/theme/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandGlass, TreeBadge } from "@/components/Brand";
 import { GlassButton } from "@/components/GlassButton";
@@ -333,7 +334,10 @@ function Navigation({
           right: 12 + sideInsets(insets).right,
         }}
       />
+      {/* The turn: the Figma's light pane (Ready for dev 1058:809), as
+          light glass, its words brown. */}
       <BrandGlass
+        tone="light"
         style={[
           styles.banner,
           {
@@ -347,7 +351,7 @@ function Navigation({
         <SymbolView
           name={turnSymbol(step)}
           size={40}
-          tintColor={colors.label}
+          tintColor={colors.tint}
           weight="semibold"
           style={styles.turnIcon}
         />
@@ -376,28 +380,33 @@ function Navigation({
           ]}
           accessibilityLiveRegion="polite"
         >
-          {/* The tree to photograph, as the map marks the next one. */}
-          <TreeBadge
-            size="medium"
-            selected
-            stamp={stampFor({
-              latin: prompt.tree.tree.species_en,
-              genus: prompt.tree.tree.genus,
-              hebrew: prompt.tree.tree.species_he,
-            })}
-          />
-          <View style={styles.numbers}>
-            <Text style={styles.promptTitle}>{t.verify.stop.title}</Text>
-            <Text style={styles.detail}>{promptDetail}</Text>
+          {/* "עץ לאימות" (Figma "Ready for dev", 1058:685): the tree, why
+              it matters, and checking it in yellow; "not now" is the ×. */}
+          <View style={styles.row}>
+            {/* The tree to photograph, as the map marks the next one. */}
+            <TreeBadge
+              size="medium"
+              selected
+              stamp={stampFor({
+                latin: prompt.tree.tree.species_en,
+                genus: prompt.tree.tree.genus,
+                hebrew: prompt.tree.tree.species_he,
+              })}
+            />
+            <View style={styles.numbers}>
+              <Text style={styles.promptTitle}>{t.verify.stop.title}</Text>
+              <Text style={styles.detail}>{promptDetail}</Text>
+            </View>
+            <GlassButton
+              icon="xmark"
+              accessibilityLabel={t.verify.stop.later}
+              onPress={trees.dismiss}
+            />
           </View>
-          <GlassButton
-            icon="xmark"
-            accessibilityLabel={t.verify.stop.later}
-            onPress={trees.dismiss}
-          />
+          <Text style={styles.promptBody}>{t.verify.stop.body}</Text>
           <GlassButton
             icon="camera.fill"
-            tone="accent"
+            tone="sun"
             label={t.verify.stop.photograph}
             onPress={() => photograph(prompt.tree.tree.id)}
           />
@@ -522,18 +531,18 @@ const styles = StyleSheet.create({
   turnIcon: { width: 48, height: 48 },
   instruction: { flex: 1, gap: 2 },
   countdown: {
-    color: colors.secondaryLabel,
+    color: colors.tint,
     fontSize: 17,
     fontWeight: "600",
     textAlign: "left",
   },
   turn: {
-    color: colors.label,
+    color: colors.tint,
     fontSize: 26,
     fontWeight: "700",
     textAlign: "left",
   },
-  then: { color: colors.secondaryLabel, fontSize: 15, textAlign: "left" },
+  then: { color: colors.tint, opacity: 0.7, fontSize: 15, textAlign: "left" },
   panel: {
     position: "absolute",
     left: 12,
@@ -557,10 +566,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     borderRadius: radii.floating,
     borderCurve: "continuous",
-    padding: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+    padding: 14,
+    gap: 12,
+  },
+  promptBody: {
+    color: colors.secondaryLabel,
+    fontSize: 15,
+    textAlign: "left",
   },
   promptTitle: {
     color: colors.label,

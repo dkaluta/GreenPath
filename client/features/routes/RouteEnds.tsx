@@ -2,12 +2,14 @@ import { useState } from "react";
 import type { LatLng } from "@shared/schemas/route";
 import { t } from "../../lib/i18n";
 import { PlaceSearch, type ChosenPlace } from "../places/PlaceSearch";
+import { PinIcon, StartDotIcon } from "./RouteIcons";
 import styles from "./RouteEnds.module.css";
 
 /**
- * Where a walk goes from and to, as Apple Maps shows directions: two rows,
- * the start (a green dot) and the destination (a pin), each of which opens
- * a search to change it, and a button that swaps them.
+ * Where a walk goes from and to, as the Figma's route suggestions (1058:525)
+ * draw it: two fields, the start light with a yellow dot and the
+ * destination dark with a pin. Each opens a search to change it; a small
+ * round button in their end corner swaps them.
  *
  * `start` null is the person's own location, shown as `here`.
  */
@@ -66,37 +68,32 @@ export function RouteEnds({
 
   return (
     <div className={styles.card}>
-      <div className={styles.rows}>
-        <button
-          type="button"
-          className={styles.row}
-          onClick={() => setEditing("start")}
-        >
-          <span className={styles.startDot} aria-hidden="true" />
-          <span className={styles.text}>
-            <span className={styles.label}>{t.walk.startFrom}</span>
-            <span className={styles.place} dir="auto">
-              {start?.name ?? here}
-            </span>
-          </span>
-        </button>
-        <span className={styles.divider} aria-hidden="true" />
-        <button
-          type="button"
-          className={styles.row}
-          onClick={() => setEditing("destination")}
-        >
-          <span className={styles.pin} aria-hidden="true">
-            <PinIcon />
-          </span>
-          <span className={styles.text}>
-            <span className={styles.label}>{t.route.destinationLabel}</span>
-            <span className={styles.place} dir="auto">
-              {destination.name}
-            </span>
-          </span>
-        </button>
-      </div>
+      <button
+        type="button"
+        className={`${styles.row} ${styles.start}`}
+        onClick={() => setEditing("start")}
+      >
+        <span className={styles.icon}>
+          <StartDotIcon />
+        </span>
+        <span className={styles.label}>{t.walk.startFrom}</span>
+        <span className={styles.place} dir="auto">
+          {start?.name ?? here}
+        </span>
+      </button>
+      <button
+        type="button"
+        className={`${styles.row} ${styles.destination}`}
+        onClick={() => setEditing("destination")}
+      >
+        <span className={styles.icon}>
+          <PinIcon />
+        </span>
+        <span className={styles.label}>{t.route.destinationLabel}</span>
+        <span className={styles.place} dir="auto">
+          {destination.name}
+        </span>
+      </button>
       <button
         type="button"
         className={styles.swap}
@@ -111,20 +108,12 @@ export function RouteEnds({
   );
 }
 
-function PinIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
-    </svg>
-  );
-}
-
 /** Up and down arrows: a real swap of two rows, so it does not flip in RTL. */
 function SwapIcon() {
   return (
     <svg
-      width="20"
-      height="20"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

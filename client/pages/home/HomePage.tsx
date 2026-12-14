@@ -2,14 +2,12 @@ import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Avatar } from "../../features/collection/Avatar";
 import { useCollection } from "../../features/collection/hooks";
-import { challengeFor, rankFor } from "../../features/collection/progress";
+import { rankFor } from "../../features/collection/progress";
 import {
   AppMenu,
   BottomSheet,
-  MapButton,
   MapControls,
   MapView,
-  View3DButton,
   Rail,
   RailButton,
   startFilters,
@@ -28,13 +26,12 @@ import {
   stopTreeFrom,
   useTreesToVerify,
 } from "../../features/map/useTreesToVerify";
-import { ClockIcon, LocateIcon } from "../../features/map/icons";
+import { ClockIcon } from "../../features/map/icons";
 import { useOpenNearby } from "../../features/map/startView";
 import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
 import { useServerPlaces } from "../../features/places/useServerPlaces";
 import { useOrigin } from "../../features/routes/hooks";
-import { TreeAddIcon } from "../../features/verifications/icons";
 import { WalkSetup } from "../../features/routes/WalkSetup";
 import { LANG } from "../../lib/config";
 import { useAuth } from "../../lib/auth";
@@ -42,9 +39,9 @@ import { fill } from "../../features/walks/format";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import {
-  ChallengePill,
   FilterChips,
   FreeWalkPill,
+  Greeting,
   Legend,
   Recents,
   SearchBox,
@@ -125,10 +122,9 @@ export default function HomePage() {
     [toVerify, navigate, position],
   );
   useOpenNearby(mapRef);
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const collection = useCollection({ enabled: Boolean(user) });
   const rank = rankFor(collection.data?.trees_verified ?? 0);
-  const challenge = challengeFor(collection.data);
 
   // Search the streets as the person types, the ones near where the walk
   // will start first: the person's location (or the middle of Givatayim
@@ -214,13 +210,7 @@ export default function HomePage() {
   );
 
   const pills = (
-    <>
-      <FreeWalkPill open={walkOpen} onOpen={openWalk} onClose={closeWalk} />
-      <ChallengePill
-        challenge={challenge}
-        onClick={() => navigate("/collection")}
-      />
-    </>
+    <FreeWalkPill open={walkOpen} onOpen={openWalk} onClose={closeWalk} />
   );
 
   if (isDesktop) {
@@ -271,15 +261,16 @@ export default function HomePage() {
           {searchBox}
           <AppMenu
             trigger={
-              <MapButton
-                label={fill(t.progress.avatarLabel, {
+              <button
+                type="button"
+                className={styles.profile}
+                aria-label={fill(t.progress.avatarLabel, {
                   level: rank.level,
                   rank: t.progress.ranks[rank.key],
                 })}
-                className={styles.profile}
               >
                 <Avatar rank={rank} />
-              </MapButton>
+              </button>
             }
           />
         </div>
@@ -287,21 +278,28 @@ export default function HomePage() {
       </div>
 
       {sheet ? null : (
-        <div className={styles.phoneBottom}>
-          <div className={styles.phoneButtons}>
-            <MapButton
-              label={t.contribute.button}
-              onClick={() => navigate("/contribute")}
-            >
-              <TreeAddIcon />
-            </MapButton>
-            <View3DButton />
-            <MapButton label={t.map.myLocation} onClick={locate}>
-              <LocateIcon />
-            </MapButton>
-          </div>
-          <Legend />
-        </div>
+        <>
+          <button
+            type="button"
+            className={styles.locate}
+            aria-label={t.map.myLocation}
+            title={t.map.myLocation}
+            onClick={locate}
+          >
+            <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true">
+              <circle
+                cx="8"
+                cy="8"
+                r="7"
+                fill="none"
+                strokeWidth="2"
+                stroke="currentColor"
+              />
+              <circle cx="8" cy="8" r="3" fill="currentColor" />
+            </svg>
+          </button>
+          <Greeting name={profile?.username ?? null} />
+        </>
       )}
 
       {sheet ? (

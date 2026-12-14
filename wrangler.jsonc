@@ -29,10 +29,13 @@
     // Anything matching these patterns goes to the Worker FIRST, instead of being
     // treated as a missing static file.
     // /route: the Worker sets a shared walk's link preview tags in the page.
+    // /fonts/brand/*: the brand font is unlocked and checked by
+    // server/routes/fonts.ts before it is handed over.
     "run_worker_first": [
       "/api/*",
       "/.well-known/apple-app-site-association",
       "/route",
+      "/fonts/brand/*",
     ],
 
     // Lets the Worker read the built page (server/routes/sharePage.ts).

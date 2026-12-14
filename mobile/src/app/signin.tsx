@@ -31,6 +31,7 @@ import { useColorScheme } from "react-native";
 import { useAuth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { brand } from "@/theme/colors";
+import { font } from "@/theme/type";
 
 /*
  * Sign in, sign up and recovery, in a sheet: a native form, one step at a
@@ -84,7 +85,7 @@ export default function SignIn() {
   if (!auth.enabled) {
     return (
       <Host style={{ flex: 1 }}>
-        <Form>
+        <Form modifiers={[font({ textStyle: "body" })]}>
           <Section title={t.auth.notSetUpTitle}>
             <Text>{t.auth.notSetUpBody}</Text>
           </Section>
@@ -95,7 +96,7 @@ export default function SignIn() {
 
   return (
     <Host style={{ flex: 1 }}>
-      <Form modifiers={[tint(brand[scheme].tint)]}>
+      <Form modifiers={[tint(brand[scheme].tint), font({ textStyle: "body" })]}>
         {error ? (
           <Section>
             <Text modifiers={[foregroundStyle("#c0362c")]}>{error}</Text>

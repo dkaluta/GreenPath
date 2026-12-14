@@ -37,6 +37,7 @@ import {
 import { StartPicker, type Start } from "../../features/places/StartPicker";
 import { HillsChoice } from "../../features/routes/HillsChoice";
 import { RouteEnds } from "../../features/routes/RouteEnds";
+import { ClockIcon, ShadeIcon } from "../../features/routes/RouteIcons";
 import { useHills } from "../../features/routes/hills";
 import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
 import type { NavigationState } from "../../features/routes/navigation";
@@ -44,6 +45,7 @@ import { routeLines } from "../../features/routes/lines";
 import { mayNavigate, shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
 import styles from "../../features/routes/screen.module.css";
+import { TreeMorph } from "../../features/routes/TreeMorph";
 import { ApiRequestError } from "../../lib/api";
 import { LANG } from "../../lib/config";
 import { canNavigateHere } from "../../lib/device";
@@ -71,8 +73,12 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * as in Apple Maps: either can be changed, and they can be swapped.
  *
  * The routes are drawn on the map: the chosen one in shaded (green) and
- * sunny stretches, the others faded; tapping one chooses it. The list is a
- * bottom sheet on phones and the floating panel on desktop.
+ * sunny stretches, the others faded; tapping one chooses it. On phones the
+ * screen is the Figma's route suggestions (1058:525): the start and
+ * destination float across the top of the map and the route cards at the
+ * bottom, with "יוצאים" peeking under them and the rest (sharing, the climbs
+ * switch, the credits) scrolling up from below. On desktop it is all in
+ * the floating panel.
  *
  * "יוצאים" (turn-by-turn) shows only on a phone walking from where it is
  * (features/routes/share.ts). Otherwise the screen offers sharing a link
@@ -316,83 +322,81 @@ export default function RouteChoicePage() {
     [routes],
   );
 
+  // The start and destination: across the top of the map on phones.
+  const ends = destination ? (
+    <RouteEnds
+      start={start}
+      here={here}
+      destination={destination}
+      near={origin?.point ?? null}
+      canSwap={canSwap}
+      onStart={(next) =>
+        changeEnds(
+          // Starting from here again while the end is here: no swap.
+          toHere && next === null ? { from: null } : { from: next },
+        )
+      }
+      onDestination={(next) => changeEnds({ to: next, toHere: false })}
+      onSwap={swap}
+    />
+  ) : wanted ? (
+    <StartPicker value={start} onChange={changeStart} here={here} />
+  ) : undefined;
+
   return (
     <MapScreen
       title={title}
       mapRef={mapRef}
       back={walk ? "/walk" : "/"}
-      expanded
+      phone="float"
       lines={lines}
       markers={markers}
       fit={fit}
       shadowHour={mapShadowHour}
+      banner={ends}
       onLineClick={(id) => {
         const route = routes.find((r) => id.startsWith(`${r.id}:`));
         if (route) setChosenId(route.id);
       }}
     >
-      {destination ? (
-        <>
-          <RouteEnds
-            start={start}
-            here={here}
-            destination={destination}
-            near={origin?.point ?? null}
-            canSwap={canSwap}
-            onStart={(next) =>
-              changeEnds(
-                // Starting from here again while the end is here: no swap.
-                toHere && next === null ? { from: null } : { from: next },
-              )
-            }
-            onDestination={(next) => changeEnds({ to: next, toHere: false })}
-            onSwap={swap}
-          />
-          <HillsChoice />
-        </>
-      ) : wanted ? (
-        <>
-          <StartPicker value={start} onChange={changeStart} here={here} />
-          <HillsChoice />
-        </>
-      ) : null}
       {!wanted ? (
-        <>
+        <div className={styles.status}>
           <p className={styles.subtitle}>{t.route.noDestination}</p>
           <Link to={EXAMPLE}>{t.route.example}</Link>
-        </>
+        </div>
       ) : !origin ? (
-        <p className={styles.loading}>
+        <p className={`${styles.status} ${styles.loading}`}>
           <Spinner /> {t.route.locating}
         </p>
       ) : query.isPending ? (
-        <p className={styles.loading}>
-          <Spinner /> {t.route.loading}
-        </p>
+        <div className={`${styles.status} ${styles.morphing}`}>
+          <TreeMorph />
+          <p>{t.route.loading}</p>
+        </div>
       ) : query.isError ? (
-        isCode(query.error, "too_far") ? (
-          <p className={styles.error} role="alert">
-            {t.route.tooFar}
-          </p>
-        ) : isOutside(query.error) ? (
-          <p className={styles.error} role="alert">
-            {country ? t.route.outsideCountry : t.route.outsideArea}
-          </p>
-        ) : (
-          <>
+        <div className={styles.status}>
+          {isCode(query.error, "too_far") ? (
             <p className={styles.error} role="alert">
-              {t.route.error}
+              {t.route.tooFar}
             </p>
-            <Button variant="secondary" onClick={() => void query.refetch()}>
-              {t.route.retry}
-            </Button>
-          </>
-        )
+          ) : isOutside(query.error) ? (
+            <p className={styles.error} role="alert">
+              {country ? t.route.outsideCountry : t.route.outsideArea}
+            </p>
+          ) : (
+            <>
+              <p className={styles.error} role="alert">
+                {t.route.error}
+              </p>
+              <Button variant="secondary" onClick={() => void query.refetch()}>
+                {t.route.retry}
+              </Button>
+            </>
+          )}
+          <HillsChoice />
+        </div>
       ) : (
         <>
-          {city ? (
-            <p className={styles.subtitle}>{fill(t.route.inCity, { city })}</p>
-          ) : null}
           {origin.fallback ? (
             <p className={styles.note}>
               {origin.rough
@@ -402,7 +406,9 @@ export default function RouteChoicePage() {
                   : t.route.pilotStart}
             </p>
           ) : null}
-          <fieldset className={styles.options}>
+          {/* On phones the cards show, as in the Figma, with "יוצאים" just
+              under them; the rest scrolls up from below. */}
+          <fieldset className={styles.options} data-peek-end>
             <legend className={styles.visuallyHidden}>{t.route.options}</legend>
             {described.map((option) => (
               <RouteOption
@@ -414,11 +420,11 @@ export default function RouteChoicePage() {
               />
             ))}
           </fieldset>
-          {canGo ? (
-            <>
-              <Button
-                size="lg"
-                className={styles.primary}
+          <div className={styles.actions}>
+            {canGo ? (
+              <button
+                type="button"
+                className={styles.go}
                 onClick={() =>
                   navigate("/navigate", {
                     state: {
@@ -429,25 +435,37 @@ export default function RouteChoicePage() {
                 }
               >
                 {walk ? t.route.goLoop : t.route.go}
-              </Button>
-              <Button variant="secondary" onClick={() => void share()}>
-                {t.route.share}
-              </Button>
-            </>
-          ) : (
-            <>
-              <div className={styles.actions}>
-                <Button variant="secondary" onClick={() => void share()}>
-                  {t.route.share}
-                </Button>
-                <Button variant="secondary" onClick={() => void print()}>
-                  {t.route.print}
-                </Button>
-              </div>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={styles.action}
+              onClick={() => void share()}
+            >
+              {t.route.share}
+            </button>
+            {canGo ? null : (
+              <button
+                type="button"
+                className={styles.action}
+                onClick={() => void print()}
+              >
+                {t.route.print}
+              </button>
+            )}
+          </div>
+          <div className={styles.more}>
+            <HillsChoice />
+            {city ? (
+              <p className={styles.subtitle}>
+                {fill(t.route.inCity, { city })}
+              </p>
+            ) : null}
+            {canGo ? null : (
               <p className={styles.subtitle}>{t.route.navigateHint}</p>
-            </>
-          )}
-          <p className={styles.credits}>{t.route.credits}</p>
+            )}
+            <p className={styles.credits}>{t.route.credits}</p>
+          </div>
           {chosen
             ? createPortal(
                 <PrintSheet
@@ -466,6 +484,11 @@ export default function RouteChoicePage() {
   );
 }
 
+/**
+ * A route as the Figma's cards draw it (1058:603): its name at the start,
+ * its share of shade and its time at the end, the chosen one yellow. The
+ * longer detail and the climb are read out, and shown on desktop only.
+ */
 function RouteOption({
   option,
   shadeHour,
@@ -479,7 +502,7 @@ function RouteOption({
 }) {
   const { route } = option;
   return (
-    <label className={styles.option}>
+    <label className={styles.option} data-route={option.name}>
       <input
         type="radio"
         name="route"
@@ -487,22 +510,32 @@ function RouteOption({
         checked={checked}
         onChange={onChoose}
       />
-      <span className={styles.optionName}>
-        <span className={styles.kindRow}>
-          <span className={styles.kind}>{t.route.names[option.name]}</span>
-          {option.lowShade ? (
-            <span className={styles.tag}>{t.route.lowShade}</span>
-          ) : null}
-        </span>
-        <span className={styles.detail}>{option.detail}</span>
-        <span className={styles.detail}>
-          {formatClimb(route.ascent_m, route.descent_m)}
-        </span>
+      <span className={styles.kindRow}>
+        <span className={styles.kind}>{t.route.names[option.name]}</span>
+        {option.lowShade ? (
+          <span className={styles.tag}>{t.route.lowShade}</span>
+        ) : null}
       </span>
-      <span className={styles.optionNumbers}>
-        <span className={styles.time}>{formatDuration(route.duration_s)}</span>
-        <span className={styles.shade}>
-          {formatShade(route.shade, shadeHour)}
+      <span className={styles.optionDetail}>
+        {fill(t.route.details.joined, {
+          a: option.detail,
+          b: formatClimb(route.ascent_m, route.descent_m),
+        })}
+        {shadeHour === null ? null : (
+          <>
+            {" · "}
+            {formatShade(route.shade, shadeHour)}
+          </>
+        )}
+      </span>
+      <span className={styles.metrics}>
+        <span className={styles.metric}>
+          <ShadeIcon />
+          {formatShade(route.shade)}
+        </span>
+        <span className={styles.metric}>
+          <ClockIcon />
+          {formatDuration(route.duration_s)}
         </span>
       </span>
     </label>

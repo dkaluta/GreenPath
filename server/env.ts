@@ -43,6 +43,12 @@ export type Bindings = {
   TREE_TILES?: R2Bucket;
   /** The built web app (wrangler.jsonc "assets"), for pages the Worker edits. */
   ASSETS?: Fetcher;
+  /**
+   * Unlocks the brand font, TheBasics (routes/fonts.ts, scripts/fonts.mjs).
+   * Optional: without it the font answers 404 and pages fall back to IBM
+   * Plex.
+   */
+  FONTS_KEY?: string;
 };
 
 /** Things our own middleware adds to the request, for handlers to read. */

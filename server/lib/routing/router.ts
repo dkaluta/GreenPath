@@ -60,6 +60,16 @@ const LOOP_BETA = 4;
 const LOOP_BEARINGS = 6;
 /** A free walk may be this much shorter or longer than asked. */
 const LOOP_TOLERANCE = 0.2;
+/** ...or this much, when no loop comes closer. */
+const LOOP_FALLBACK_TOLERANCE = 0.5;
+/** Tries per direction, each resizing the triangle by how far off it was. */
+const LOOP_ATTEMPTS = 3;
+/**
+ * A loop's corner is at most this many times its straight-line distance
+ * from the start, walking: streets wind, but a corner across a valley or a
+ * wall, close by air and far on foot, would make the loop far too long.
+ */
+const CORNER_WINDING = 1.6;
 
 export class OutsideAreaError extends Error {
   constructor() {
@@ -296,14 +306,18 @@ export function freeWalk(
 ): Route[] {
   const start = snap(graph, from);
   const wanted = targetToMeters(target);
+  // A corner further than half the loop on foot cannot be on it.
+  const reach = walkingDistances(graph, start, wanted / 2);
   const candidates: { path: Path; length: number; shade: number }[] = [];
 
+  // The loop closest to the asked length, kept in case none is close enough.
+  let nearest: { path: Path; length: number; shade: number } | null = null;
   for (let k = 0; k < LOOP_BEARINGS; k++) {
     const bearing = (2 * Math.PI * k) / LOOP_BEARINGS;
     // Streets are not straight lines: about 1.2 × the straight distance.
     let side = wanted / 3.6;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const loop = triangle(graph, start, bearing, side, hills, shade);
+    for (let attempt = 0; attempt < LOOP_ATTEMPTS; attempt++) {
+      const loop = triangle(graph, start, reach, bearing, side, hills, shade);
       if (!loop) break;
       const m = measure(graph, loop, shade);
       const ratio = wanted / m.length;
@@ -311,9 +325,23 @@ export function freeWalk(
         candidates.push({ path: loop, ...m });
         break;
       }
+      if (
+        !nearest ||
+        Math.abs(m.length - wanted) < Math.abs(nearest.length - wanted)
+      )
+        nearest = { path: loop, ...m };
       side *= ratio;
     }
   }
+  // Where few streets meet, as in a village on a hillside, no loop may be
+  // close enough: the closest within LOOP_FALLBACK_TOLERANCE is better than
+  // none.
+  if (
+    candidates.length === 0 &&
+    nearest &&
+    Math.abs(1 - nearest.length / wanted) <= LOOP_FALLBACK_TOLERANCE
+  )
+    candidates.push(nearest);
 
   // The closest to the asked length wins ties; then drop near-copies.
   candidates.sort(
@@ -352,18 +380,62 @@ export function pickDiscovery(routes: Route[]): Route[] {
   return [...routes.slice(0, best), ...routes.slice(best + 1), routes[best]];
 }
 
+/**
+ * The walking distance from `start` to each node within `limit` metres of
+ * it along the streets.
+ */
+function walkingDistances(graph: Graph, start: number, limit: number) {
+  const state = searchState(graph);
+  const heap = state.heap;
+  const found = new Map<number, number>();
+  state.begin();
+  state.reach(start, 0, -1, -1);
+  heap.push(start, 0);
+  while (heap.size > 0) {
+    const node = heap.pop();
+    if (state.isClosed(node)) continue;
+    state.close(node);
+    const here = state.cost[node];
+    found.set(node, here);
+    for (let arc = graph.first[node]; arc < graph.first[node + 1]; arc++) {
+      const next = graph.to[arc];
+      if (state.isClosed(next)) continue;
+      const e = graph.edge[arc];
+      const c = here + graph.length[e];
+      if (c <= limit && c < state.costOf(next)) {
+        state.reach(next, c, e, node);
+        heap.push(next, c);
+      }
+    }
+  }
+  return found;
+}
+
 function triangle(
   graph: Graph,
   start: number,
+  reach: ReadonlyMap<number, number>,
   bearing: number,
   side: number,
   hills: Hills,
   shade: ArrayLike<number>,
 ) {
+  // The node closest to the point `side` metres away along `angle`, among
+  // those a short walk away (see CORNER_WINDING) and not right at the start.
   const corner = (angle: number) => {
     const lng = graph.lng[start] + (Math.sin(angle) * side) / graph.mPerDegLng;
     const lat = graph.lat[start] + (Math.cos(angle) * side) / 111_320;
-    return graph.nearest(lng, lat, Math.max(150, side / 3));
+    let best = -1;
+    let bestM = Infinity;
+    for (const [node, walk] of reach) {
+      if (walk > side * CORNER_WINDING || walk < side / 2) continue;
+      const m = graph.metres(graph.lng[node], graph.lat[node], lng, lat);
+      if (m < bestM) {
+        bestM = m;
+        best = node;
+      }
+    }
+    return best;
   };
   const a = corner(bearing);
   const b = corner(bearing + Math.PI / 3);

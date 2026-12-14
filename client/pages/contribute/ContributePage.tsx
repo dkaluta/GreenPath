@@ -24,13 +24,14 @@ import {
   uploadPhoto,
   useCreateContribution,
 } from "../../features/contributions/hooks";
+import { kindFor, type TreeKind } from "../../features/collection/kinds";
 import { TreeCamera, type Shot } from "../../features/contributions/TreeCamera";
 import { useDemoMode } from "../../features/demo/mode";
 import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
 import { useTrees } from "../../features/routes/hooks";
-import { CheckIcon } from "../../features/verifications/icons";
 import type { UploadedPhoto } from "../../features/verifications/hooks";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
+import { VerifiedTree } from "../../features/verifications/VerifiedTree";
 import {
   fill,
   formatDistance,
@@ -85,6 +86,8 @@ export default function ContributePage() {
   const [error, setError] = useState<string | null>(null);
   /** From pressing send until the server answers, upload wait included. */
   const [sending, setSending] = useState(false);
+  /** The kind of tree sent, for the thanks. */
+  const [doneKind, setDoneKind] = useState<TreeKind>("other");
 
   const uploading = useRef<{
     controller: AbortController;
@@ -241,7 +244,10 @@ export default function ContributePage() {
         comment,
       },
       {
-        onSuccess: () => setStep("done"),
+        onSuccess: () => {
+          setDoneKind(reportedKind);
+          setStep("done");
+        },
         onError: (err) => setError(errorMessage(err)),
         onSettled: () => setSending(false),
       },
@@ -291,33 +297,46 @@ export default function ContributePage() {
     </p>
   ) : null;
 
+  // The kind of tree reported, for the yellow tree the thanks settles on.
+  // Worked out at sending: the nearby trees are not loaded on the thanks.
+  const reportedKind: TreeKind = identified
+    ? kindFor({ latin: identified.la, hebrew: identified.he })
+    : chosen
+      ? kindFor({
+          latin: chosen.species_en,
+          genus: chosen.genus,
+          hebrew: chosen.species_he,
+        })
+      : kindFor({ latin: species, hebrew: species });
+
+  // Saved: the photo darkened under the yellow tree, then the thanks
+  // (Figma "Ready for dev", 1058:1179).
   if (step === "done") {
     return (
-      <MapScreen
-        title={t.contribute.title}
-        back={false}
-        markers={markers}
-        fit={fit}
-      >
-        <div className={styles.done}>
-          <span className={styles.doneIcon} aria-hidden="true">
-            <CheckIcon size={28} />
-          </span>
-          <h2 className={styles.doneTitle}>{t.contribute.done.title}</h2>
-          {identifiedCard}
-          {identified ? (
-            <p className={styles.muted}>{t.contribute.demoSaved}</p>
-          ) : (
-            <>
-              <span className={styles.pending}>{t.contribute.done.status}</span>
-              <p className={styles.muted}>{t.contribute.done.body}</p>
-            </>
-          )}
-          <Button onClick={() => navigate("/", { replace: true })}>
-            {t.contribute.done.back}
-          </Button>
-        </div>
-      </MapScreen>
+      <VerifiedTree photo={preview} kind={doneKind}>
+        <h2 className={styles.doneTitle}>{t.contribute.done.title}</h2>
+        {identified ? (
+          <>
+            <p className={styles.doneText}>
+              {t.contribute.identified}:{" "}
+              <strong>{LANG === "he" ? identified.he : identified.la}</strong>
+            </p>
+            <p className={styles.doneText}>{t.contribute.demoSaved}</p>
+          </>
+        ) : (
+          <>
+            <span className={styles.pending}>{t.contribute.done.status}</span>
+            <p className={styles.doneText}>{t.contribute.done.body}</p>
+          </>
+        )}
+        <button
+          type="button"
+          className={styles.doneButton}
+          onClick={() => navigate("/", { replace: true })}
+        >
+          {t.contribute.done.back}
+        </button>
+      </VerifiedTree>
     );
   }
 
@@ -402,111 +421,121 @@ export default function ContributePage() {
   const datasetSpecies = chosen ? treeName(chosen) : null;
 
   return (
-    <MapScreen
-      title={t.contribute.title}
-      back={false}
-      expanded
-      markers={markers}
-      fit={fit}
-    >
-      {photoCard}
-      {identifiedCard}
+    <>
+      <MapScreen
+        title={t.contribute.title}
+        back={false}
+        expanded
+        markers={markers}
+        fit={fit}
+      >
+        {photoCard}
+        {identifiedCard}
 
-      {chosen ? (
-        <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>{datasetSpecies}</legend>
-          <RadioGroup
-            value={kind}
-            onValueChange={(value) => setKind(value as "confirm" | "update")}
+        {chosen ? (
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>{datasetSpecies}</legend>
+            <RadioGroup
+              value={kind}
+              onValueChange={(value) => setKind(value as "confirm" | "update")}
+            >
+              <RadioGroup.Option value="confirm">
+                {t.contribute.details.confirm}
+              </RadioGroup.Option>
+              <RadioGroup.Option value="update">
+                {t.contribute.details.update}
+              </RadioGroup.Option>
+            </RadioGroup>
+          </fieldset>
+        ) : null}
+
+        {askSpecies ? (
+          <Field
+            label={t.contribute.details.species}
+            description={
+              datasetSpecies
+                ? fill(t.contribute.details.speciesInDataset, {
+                    species: datasetSpecies,
+                  })
+                : t.contribute.details.optional
+            }
           >
-            <RadioGroup.Option value="confirm">
-              {t.contribute.details.confirm}
-            </RadioGroup.Option>
-            <RadioGroup.Option value="update">
-              {t.contribute.details.update}
-            </RadioGroup.Option>
+            <Input
+              value={species}
+              maxLength={200}
+              dir="auto"
+              onChange={(event) => setSpecies(event.target.value)}
+            />
+          </Field>
+        ) : null}
+
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.legend}>
+            {t.contribute.details.condition}{" "}
+            <span className={styles.muted}>
+              ({t.contribute.details.optional})
+            </span>
+          </legend>
+          <RadioGroup
+            value={condition ?? ""}
+            onValueChange={(value) => setCondition(value as TreeCondition)}
+          >
+            {TREE_CONDITIONS.map((value) => (
+              <RadioGroup.Option key={value} value={value}>
+                {t.contribute.details.conditions[value]}
+              </RadioGroup.Option>
+            ))}
           </RadioGroup>
         </fieldset>
-      ) : null}
 
-      {askSpecies ? (
         <Field
-          label={t.contribute.details.species}
-          description={
-            datasetSpecies
-              ? fill(t.contribute.details.speciesInDataset, {
-                  species: datasetSpecies,
-                })
-              : t.contribute.details.optional
-          }
+          label={t.contribute.details.comment}
+          description={t.contribute.details.optional}
         >
-          <Input
-            value={species}
-            maxLength={200}
+          <Textarea
+            value={comment}
+            rows={3}
+            maxLength={1000}
             dir="auto"
-            onChange={(event) => setSpecies(event.target.value)}
+            onChange={(event) => setComment(event.target.value)}
           />
         </Field>
-      ) : null}
 
-      <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>
-          {t.contribute.details.condition}{" "}
-          <span className={styles.muted}>
-            ({t.contribute.details.optional})
-          </span>
-        </legend>
-        <RadioGroup
-          value={condition ?? ""}
-          onValueChange={(value) => setCondition(value as TreeCondition)}
-        >
-          {TREE_CONDITIONS.map((value) => (
-            <RadioGroup.Option key={value} value={value}>
-              {t.contribute.details.conditions[value]}
-            </RadioGroup.Option>
-          ))}
-        </RadioGroup>
-      </fieldset>
-
-      <Field
-        label={t.contribute.details.comment}
-        description={t.contribute.details.optional}
-      >
-        <Textarea
-          value={comment}
-          rows={3}
-          maxLength={1000}
-          dir="auto"
-          onChange={(event) => setComment(event.target.value)}
+        {create.isPending ? (
+          <p role="status" className={styles.muted}>
+            {t.contribute.progress.saving}
+          </p>
+        ) : null}
+        {errorLine}
+        <div className={styles.actions}>
+          <Button
+            loading={sending}
+            disabled={sending || upload?.state === "failed"}
+            onClick={() => void send()}
+          >
+            {t.contribute.send}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={sending}
+            onClick={() => setStep("place")}
+          >
+            {t.nav.back}
+          </Button>
+          <Button variant="ghost" onClick={cancel}>
+            {t.contribute.cancel}
+          </Button>
+        </div>
+      </MapScreen>
+      {/* Saving: the photo darkened, the yellow tree changing kind. */}
+      {sending ? (
+        <VerifiedTree
+          photo={preview}
+          kind={null}
+          status={t.contribute.progress.verifying}
         />
-      </Field>
-
-      {create.isPending ? (
-        <p role="status" className={styles.muted}>
-          {t.contribute.progress.saving}
-        </p>
       ) : null}
-      {errorLine}
-      <div className={styles.actions}>
-        <Button
-          loading={sending}
-          disabled={sending || upload?.state === "failed"}
-          onClick={() => void send()}
-        >
-          {t.contribute.send}
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={sending}
-          onClick={() => setStep("place")}
-        >
-          {t.nav.back}
-        </Button>
-        <Button variant="ghost" onClick={cancel}>
-          {t.contribute.cancel}
-        </Button>
-      </div>
-    </MapScreen>
+    </>
   );
 }
 

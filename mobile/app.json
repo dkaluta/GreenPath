@@ -64,6 +64,19 @@
           "frequentUpdates": true,
           "widgets": []
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-light.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#f2f59a",
+          "dark": {
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#3f4f3f"
+          }
+        }
       ]
     ],
     "experiments": {
