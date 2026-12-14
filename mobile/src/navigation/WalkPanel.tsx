@@ -1,6 +1,7 @@
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/theme/type";
 import { GlassButton } from "@/components/GlassButton";
 import { fill, LANG, t } from "@/lib/i18n";
 import { words } from "@/lib/words";

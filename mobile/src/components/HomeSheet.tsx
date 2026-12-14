@@ -19,7 +19,6 @@ import {
   accessibilityLabel,
   background,
   buttonStyle,
-  font,
   foregroundStyle,
   frame,
   glassEffect,
@@ -35,6 +34,7 @@ import {
   tint,
   type PresentationDetent,
 } from "@expo/ui/swift-ui/modifiers";
+import { font } from "@/theme/type";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { fill, LANG, t } from "@/lib/i18n";

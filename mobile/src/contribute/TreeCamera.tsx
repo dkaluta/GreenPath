@@ -10,10 +10,10 @@ import {
   Linking,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
+import { Text } from "@/theme/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Art } from "@/art/TreeArt";
 import { fill, t } from "@/lib/i18n";

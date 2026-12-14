@@ -1,8 +1,8 @@
 /*
   GreenPath Trilingual: one font family for Hebrew, Arabic and Latin.
 
-  Today it is IBM Plex, a stand-in until HaGilda's TheBasics is licensed:
-  IBM Plex Sans for Latin, IBM Plex Sans Hebrew and IBM Plex Sans Arabic for
+  It is IBM Plex, the fallback for TheBasics (declared first, below) and
+  the font of the map labels: IBM Plex Sans for Latin, IBM Plex Sans Hebrew and IBM Plex Sans Arabic for
   their scripts. The files in client/public/fonts/greenpath-trilingual are
   IBM's own, unmodified (from the @ibm/plex-sans, @ibm/plex-sans-hebrew and
   @ibm/plex-sans-arabic npm packages); licence (OFL) beside them. They are
@@ -14,9 +14,31 @@
   tries the last matching face first). So a page downloads only the scripts
   it shows.
 
-  To swap the font: replace the files and the url()s below, keep the family
-  name. The map labels use the same font as glyphs (scripts/map-glyphs.py).
+  The map labels use the same font as glyphs (scripts/map-glyphs.py).
 */
+
+/*
+  TheBasics (HaGilda): the brand font, from the Figma. Its files are locked
+  in the repository; the Worker unlocks them for this site's pages
+  (scripts/fonts.mjs, server/routes/fonts.ts). Two weights: Regular, and
+  Medium for everything bolder, so the browser never draws a fake bold.
+  Without FONTS_KEY they answer 404 and GreenPath Trilingual (below) draws
+  the text instead.
+*/
+@font-face {
+  font-family: "TheBasics";
+  font-style: normal;
+  font-weight: 100 400;
+  font-display: swap;
+  src: url("/fonts/brand/thebasics-regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "TheBasics";
+  font-style: normal;
+  font-weight: 500 900;
+  font-display: swap;
+  src: url("/fonts/brand/thebasics-medium.woff2") format("woff2");
+}
 
 /* Latin */
 @font-face {

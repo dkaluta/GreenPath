@@ -8,11 +8,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
   StyleSheet,
-  Text,
   useColorScheme,
   useWindowDimensions,
   View,
 } from "react-native";
+import { Text } from "@/theme/type";
 import { SymbolView } from "expo-symbols";
 import { BrandGlass } from "@/components/Brand";
 import {

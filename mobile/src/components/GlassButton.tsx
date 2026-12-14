@@ -1,6 +1,7 @@
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, type ViewStyle } from "react-native";
+import { Text } from "@/theme/type";
 import { colors, radii, usePalette } from "@/theme/colors";
 import { BrandGlass } from "./Brand";
 

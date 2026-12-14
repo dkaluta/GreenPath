@@ -3,7 +3,6 @@ import { Gauge, Image, Text, ZStack } from "@expo/ui/swift-ui";
 import {
   background,
   fixedSize,
-  font,
   foregroundStyle,
   frame,
   gaugeStyle,
@@ -13,6 +12,7 @@ import {
   shapes,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+import { font } from "@/theme/type";
 import type { SFSymbol } from "expo-symbols";
 import type { ReactNode } from "react";
 import { LANG } from "@/lib/i18n";

@@ -15,13 +15,13 @@ import {
   buttonStyle,
   controlSize,
   disabled,
-  font,
   foregroundStyle,
   frame,
   padding,
   shapes,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+import { font } from "@/theme/type";
 import type { SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";

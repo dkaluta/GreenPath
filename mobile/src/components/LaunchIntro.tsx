@@ -1,6 +1,7 @@
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Text } from "@/theme/type";
 import Animated, {
   Easing,
   FadeIn,

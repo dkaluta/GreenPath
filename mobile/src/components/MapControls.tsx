@@ -11,11 +11,11 @@ import {
 import {
   accessibilityLabel,
   buttonStyle,
-  font,
   foregroundStyle,
   frame,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
+import { font } from "@/theme/type";
 import * as Haptics from "expo-haptics";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useState } from "react";

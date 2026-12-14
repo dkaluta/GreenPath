@@ -4,13 +4,13 @@ import type { ComponentProps, ReactNode } from "react";
 import {
   Image,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { Text } from "@/theme/type";
 import { markerColors } from "@client/features/map/colors";
 import { iconNames, type Stamp } from "@client/features/map/markerIcons";
 import { MARKER_IMAGES } from "@/map/markerImages";

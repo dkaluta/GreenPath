@@ -47,3 +47,11 @@ scripts/country/.cache/
 supabase/seed-trees/
 server/data/tel-aviv-yafo-*.json
 server/data/jerusalem-*.json
+
+# The brand font, TheBasics: the full fonts are not in the repo (it is
+# public). fonts-encrypted/ and client/public/fonts/brand/*.enc are locked
+# copies (see scripts/fonts.mjs); plain copies stay out.
+fonts-source/
+client/public/fonts/brand/*
+!client/public/fonts/brand/*.enc
+mobile/assets/fonts/

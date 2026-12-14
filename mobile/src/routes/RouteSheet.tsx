@@ -25,7 +25,6 @@ import {
   buttonStyle,
   controlSize,
   fixedSize,
-  font,
   foregroundStyle,
   frame,
   interactiveDismissDisabled,
@@ -40,6 +39,7 @@ import {
   tint,
   type PresentationDetent,
 } from "@expo/ui/swift-ui/modifiers";
+import { font } from "@/theme/type";
 import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import { fill, t } from "@/lib/i18n";

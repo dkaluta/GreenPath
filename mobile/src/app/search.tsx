@@ -20,10 +20,10 @@ import {
 } from "@expo/ui/swift-ui";
 import {
   buttonStyle,
-  font,
   foregroundStyle,
   lineLimit,
 } from "@expo/ui/swift-ui/modifiers";
+import { font } from "@/theme/type";
 import * as Haptics from "expo-haptics";
 import { router, Stack } from "expo-router";
 import { useState } from "react";

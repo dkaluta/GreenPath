@@ -139,12 +139,13 @@
     Hebrew and Arabic. Do not remove them.
   */
   --font-body:
-    "GreenPath Trilingual", system-ui, -apple-system, "Segoe UI", "Arial Hebrew", "Geeza Pro",
-    sans-serif;
-  /* GreenPath Trilingual is our own name for one family covering Hebrew,
-     Arabic and Latin, declared in client/styles/fonts.css (today IBM Plex, a
-     stand-in until HaGilda's TheBasics is licensed). It matches the map
-     labels. Headings use the same family. */
+    "TheBasics", "GreenPath Trilingual", system-ui, -apple-system, "Segoe UI", "Arial Hebrew",
+    "Geeza Pro", sans-serif;
+  /* TheBasics (HaGilda), the Figma's font, covers Hebrew, Arabic and Latin;
+     its files are locked in the repo and unlocked by the Worker
+     (client/styles/fonts.css). GreenPath Trilingual, our name for IBM Plex,
+     stands in where TheBasics can't load, and still draws the map labels.
+     Headings use the same family. */
   --font-titles: var(--font-body);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 

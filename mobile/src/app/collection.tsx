@@ -17,9 +17,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/theme/type";
 import { TreeArt } from "@/art/TreeArt";
 import { getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";

@@ -1,12 +1,7 @@
 import { KINDS, type TreeKind } from "@client/features/collection/kinds";
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  Image,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Text } from "@/theme/type";
 import Animated, {
   FadeIn,
   FadeOut,

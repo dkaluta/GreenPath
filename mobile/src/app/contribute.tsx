@@ -23,11 +23,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
+import { Text } from "@/theme/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TreeCamera, type Shot } from "@/contribute/TreeCamera";
 import {
