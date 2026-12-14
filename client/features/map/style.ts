@@ -135,8 +135,8 @@ export const MAX_PITCH = 60;
 
 /**
  * The base-map layers the filter chips switch on and off. The "shade"
- * filter hides the shaded-street overlay lines instead, and "shadows" the
- * building shadows (OVERLAY.shadows).
+ * filter hides the trees' shadows (TREES.shadow) and a route's shaded-street
+ * lines; "shadows" hides only the buildings' shadows (OVERLAY.shadows).
  */
 export const TOGGLEABLE_LAYERS = {
   parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],

@@ -688,9 +688,9 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
     for (const layer of layers) show(layer, on(filter as MapFilter));
   }
 
-  // The trees' shadows fall where the buildings' do, at the same hour, and
-  // go with them.
-  show(TREES.shadow, on("trees") && on("shadows"));
+  // The trees' shadows are the shade: they go with "shade", and with the
+  // trees. "shadows" is the buildings' alone (OVERLAY.shadows, above).
+  show(TREES.shadow, on("trees") && on("shade"));
   if (map.getLayer(TREES.shadow)) {
     const paint = treeShadowPaint(treeShadowAt(state.shadowHour));
     map.setPaintProperty(
