@@ -95,12 +95,20 @@ describe("splitStyle", () => {
     expect(features(true)).toHaveLength(1);
   });
 
-  it("paints the dark land colour in dark mode", () => {
+  it("paints the dark land colours in dark mode", () => {
     const land = splitStyle("dark", "en").base.layers.find(
       (l) => l.type === "background",
     );
     expect(land && "paint" in land ? land.paint : null).toMatchObject({
-      "background-color": "#3f4f3f",
+      "background-color": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        8,
+        "#3b3b34",
+        11,
+        "#3f4f3f",
+      ],
     });
   });
 });

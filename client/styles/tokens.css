@@ -45,6 +45,7 @@
      with their shade beside them. The map style reads these, so the map and
      the UI never drift apart. Dark values are in the block at the end. */
   --map-land: #afcbaf; /* the city blocks between the streets */
+  --map-land-far: #dfdccd; /* land zoomed out past the towns: not green */
   --map-park: #9fc29e; /* parks, gardens, woods */
   --map-park-edge: #80af80; /* a park's outline */
   --map-sand: #cdc7a3; /* the desert: sand, bare rock and scrub */
@@ -244,6 +245,7 @@
   /* The map's dark version: the dark variant next to the final designs in
      Figma (736:297), with light labels so they stay readable. */
   --map-land: #3f4f3f;
+  --map-land-far: #3b3b34;
   --map-park: #4e654d;
   --map-park-edge: #9fc69f;
   --map-sand: #4f4c3d;

@@ -27,8 +27,19 @@ describe("buildMapStyle", () => {
   const layer = (id: string) => style.layers.find((l) => l.id === id);
 
   it("paints the land and the parks from the tokens", () => {
+    // Plain paper zoomed out, the towns' green zoomed in.
     expect(layer("background")).toMatchObject({
-      paint: { "background-color": colors.land },
+      paint: {
+        "background-color": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          8,
+          colors["land-far"],
+          11,
+          colors.land,
+        ],
+      },
     });
     expect(layer("park-fill")).toMatchObject({
       paint: { "fill-color": "#123456" },

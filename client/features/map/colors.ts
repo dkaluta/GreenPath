@@ -9,6 +9,7 @@ import type { MarkerColors } from "./markerIcons";
 /** Every --map-* token the style uses, by its name without the prefix. */
 export const MAP_COLOR_TOKENS = [
   "land",
+  "land-far",
   "park",
   "park-edge",
   "sand",
@@ -46,6 +47,7 @@ export type MapColors = Record<MapColorToken, string>;
  */
 export const FALLBACK_MAP_COLORS: MapColors = {
   land: "#afcbaf",
+  "land-far": "#dfdccd",
   park: "#9fc29e",
   "park-edge": "#80af80",
   sand: "#cdc7a3",

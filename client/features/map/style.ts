@@ -29,6 +29,10 @@ import {
  * This file has no browser code, so it can be tested on its own.
  */
 
+/** Zoomed out to here, the land is all land-far; in to LAND_NEAR_ZOOM, all the towns' green. */
+const LAND_FAR_ZOOM = 8;
+const LAND_NEAR_ZOOM = 11;
+
 export const TILES_URL = "https://tiles.openfreemap.org/planet";
 
 /** The labels' glyphs, served with the app (LABEL_FONTS). */
@@ -336,7 +340,20 @@ export function buildMapStyle({
       {
         id: "background",
         type: "background",
-        paint: { "background-color": colors.land },
+        // Green is the towns' blocks. Zoomed out past them the land is a
+        // plain paper, so the Sinai and the Sahara, which the tiles do not
+        // map as sand that far out, do not read as lawn.
+        paint: {
+          "background-color": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            LAND_FAR_ZOOM,
+            colors["land-far"],
+            LAND_NEAR_ZOOM,
+            colors.land,
+          ],
+        },
       },
 
       // The desert: sand, bare rock and scrub in a pale sand, so the Negev
@@ -398,6 +415,17 @@ export function buildMapStyle({
         paint: {
           "fill-color": colors.park,
           "fill-outline-color": colors["park-edge"],
+          // Zoomed out, the parks are national parks and reserves, much of
+          // them desert: they come in with the towns' green.
+          "fill-opacity": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            LAND_FAR_ZOOM,
+            0,
+            LAND_NEAR_ZOOM,
+            1,
+          ],
         },
       },
 
