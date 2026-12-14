@@ -114,8 +114,74 @@ confirm and update, or made from the pin for a new tree (`shared/treeCode.ts`);
 `ai_species_he` is the species' Hebrew name as that database writes it (מין),
 next to the scientific `ai_species`.
 
-Approved rows are what gets sent on to יע"ד (or merged into the bundled tree
-files) later.
+Approved rows are what gets sent on to יע"ד (see [Export](#export)), or merged
+into the bundled tree files later.
+
+## Export
+
+The approved reports, as a file for הסדנא לידע ציבורי's volunteers, who keep יער
+עירוני דיגיטלי:
+
+```bash
+curl -o reports.csv "https://your-address/api/maintenance/export" \
+  -H "Authorization: Bearer $SUPABASE_SECRET_KEY"
+```
+
+```bash
+curl -o reports.geojson "https://your-address/api/maintenance/export?format=geojson&since=2026-12-01" \
+  -H "Authorization: Bearer $SUPABASE_SECRET_KEY"
+```
+
+- `format`: `csv` (the default: UTF-8 with a byte-order mark, so Excel shows the
+  Hebrew) or `geojson` (a point per report, with the licence in it).
+- `since`: only reports approved from then on, as a date (midnight UTC) or a
+  time with an offset. Send the day after the last export to get only what is
+  new.
+
+It needs the server's secret key, like the other `/api/maintenance` jobs, and is
+built in `server/lib/treeExport.ts`.
+
+**Columns.** Where the national file (`trees_processed`) has a column for the
+same thing, the export uses its name: `meta-tree-id` (the מזעץ), `location-x`
+(longitude) and `location-y` (latitude), `meta-source` (`GreenPath`). The rest:
+`report-kind` (confirm, update, new), `dataset-tree-id`, `dataset-species`,
+`reported-species`, `reported-condition`, `comment`, `ai-species`,
+`ai-species-he`, `ai-confidence`, `ai-matches-dataset`, `ai-condition` (empty
+unless recognition finished and saw a tree), `photo-date`, `approved-date`,
+`greenpath-report-id`, `duplicate-of`, and for a licensed photo `photo-url`,
+`photo-licence` (`CC-BY-4.0`) and `photo-credit` (`GreenPath contributors`).
+
+**What never goes out**: who reported it (no user id or username), the photo's
+geotag, the exact time (only the day, in Israel), and the reviewer's name and
+notes. Together those would show where and when a person walked. A comment that
+starts like a spreadsheet formula (`=`, `+`, `-`, `@`) gets a leading
+apostrophe, so the file is safe to open.
+
+**Licences.** The data is derived from יער עירוני דיגיטלי and OpenStreetMap,
+which are ODbL, so the export is ODbL too. Photos are CC BY 4.0, credited to
+"GreenPath contributors", never to a username: one name on every photo of a
+person would tie their walks together.
+
+### Photo consent
+
+Beside the send button, the report screen (web and phone) says that sending
+shares the photo under CC BY 4.0, credited to "GreenPath contributors", and the
+report's details under ODbL (`contribute.licence` in
+`client/lib/i18n/strings.ts`). The app then sends `photo_licence: "CC-BY-4.0"`,
+stored on the row (`20261214120000_tree_contribution_photo_licence.sql`).
+Reports sent before the line was there, or from an older phone app, have no
+licence: they are exported without a photo, and their photos never leave
+GreenPath.
+
+### Photo links
+
+A licensed photo's `photo-url` is a link to `GET /api/photos/:id`, signed by the
+server (`server/lib/photoLinks.ts`) and good for 30 days, so a volunteer can
+open it from the spreadsheet with no login. Export again for fresh links. On
+every request the server checks the signature and that the report is still
+approved and licensed, then serves the photo with its metadata taken out
+(`server/lib/jpeg.ts`): the phone app's photos carry their GPS geotag and time
+in EXIF, and those stay here. Changing `SUPABASE_SECRET_KEY` ends every link.
 
 ## The collection
 

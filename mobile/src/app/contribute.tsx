@@ -3,6 +3,7 @@ import {
   MATCH_RADIUS_M,
   MAX_PIN_MOVE_M,
   metresBetween,
+  PHOTO_LICENCE,
   TREE_CONDITIONS,
   type ContributionKind,
   type TreeCondition,
@@ -262,6 +263,8 @@ export default function ContributeScreen() {
         species: contributionKind === "confirm" ? null : species,
         condition,
         comment,
+        // The line beside the send button says so.
+        photo_licence: PHOTO_LICENCE,
       });
       if (!demoChoice) {
         if (treeId) addReported(treeId);
@@ -514,6 +517,7 @@ export default function ContributeScreen() {
           <Text style={styles.muted}>{t.contribute.progress.saving}</Text>
         ) : null}
         {errorLine}
+        <Text style={styles.licence}>{t.contribute.licence}</Text>
         <View style={styles.actions}>
           <Button
             label={t.contribute.send}
@@ -758,6 +762,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   muted: { color: colors.secondaryLabel, fontSize: 15, textAlign: "left" },
+  licence: { color: colors.secondaryLabel, fontSize: 13, textAlign: "left" },
   error: {
     color: colors.danger,
     fontSize: 15,

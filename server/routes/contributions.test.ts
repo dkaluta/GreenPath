@@ -151,7 +151,32 @@ describe("POST /api/contributions", () => {
       duplicate_of: null,
       photo_lat: HERE.lat,
       photo_accuracy_m: 8,
+      // No licence line on the screen that sent it: the photo stays here.
+      photo_licence: null,
     });
+  });
+
+  it("keeps the licence the screen showed, and no other", async () => {
+    results["tree_contributions.insert"] = {
+      data: { id: "c1", status: "pending" },
+      error: null,
+    };
+    const ok = await post({
+      kind: "new",
+      location: HERE,
+      ...photo(),
+      photo_licence: "CC-BY-4.0",
+    });
+    expect(ok.status).toBe(201);
+    expect(inserts()[0]?.payload).toMatchObject({ photo_licence: "CC-BY-4.0" });
+
+    const other = await post({
+      kind: "new",
+      location: HERE,
+      ...photo(),
+      photo_licence: "CC0-1.0",
+    });
+    expect(other.status).toBe(400);
   });
 
   it("refuses an old photo", async () => {

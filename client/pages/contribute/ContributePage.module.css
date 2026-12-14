@@ -34,6 +34,14 @@
   font-size: var(--text-sm);
 }
 
+/* What sending agrees to: the photo's and the details' licences. */
+.licence {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
 .error {
   color: var(--color-danger);
   font-size: var(--text-sm);

@@ -60,6 +60,16 @@ const optionalText = (max: number, message: string) =>
     .transform((value) => value || null)
     .nullish();
 
+/**
+ * The licence a reporter gives their photo by sending it: the report
+ * screen says so beside the send button. Credited to everyone at once,
+ * never to a username, which would tie a person's photos (and so their
+ * walks) together.
+ */
+export const PHOTO_LICENCE = "CC-BY-4.0";
+export const PHOTO_LICENCE_URL = "https://creativecommons.org/licenses/by/4.0/";
+export const PHOTO_CREDIT = "GreenPath contributors";
+
 /** What the browser sends: POST /api/contributions. */
 export const createContributionSchema = z
   .object({
@@ -82,6 +92,11 @@ export const createContributionSchema = z
     species: optionalText(200, "The species name is too long"),
     condition: treeConditionSchema.nullish(),
     comment: optionalText(1000, "The comment is too long"),
+    /**
+     * Sent when the screen showed the licence line. Older phone apps leave
+     * it out, and their photos stay inside GreenPath.
+     */
+    photo_licence: z.literal(PHOTO_LICENCE).optional(),
   })
   .refine((input) => (input.kind === "new") === !input.tree_id, {
     message: "Choose a tree from the map, or report a new one",
