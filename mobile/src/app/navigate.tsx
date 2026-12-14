@@ -334,7 +334,10 @@ function Navigation({
           right: 12 + sideInsets(insets).right,
         }}
       />
+      {/* The turn: the Figma's light pane (Ready for dev 1058:809), as
+          light glass, its words brown. */}
       <BrandGlass
+        tone="light"
         style={[
           styles.banner,
           {
@@ -348,7 +351,7 @@ function Navigation({
         <SymbolView
           name={turnSymbol(step)}
           size={40}
-          tintColor={colors.label}
+          tintColor={colors.tint}
           weight="semibold"
           style={styles.turnIcon}
         />
@@ -528,18 +531,18 @@ const styles = StyleSheet.create({
   turnIcon: { width: 48, height: 48 },
   instruction: { flex: 1, gap: 2 },
   countdown: {
-    color: colors.secondaryLabel,
+    color: colors.tint,
     fontSize: 17,
     fontWeight: "600",
     textAlign: "left",
   },
   turn: {
-    color: colors.label,
+    color: colors.tint,
     fontSize: 26,
     fontWeight: "700",
     textAlign: "left",
   },
-  then: { color: colors.secondaryLabel, fontSize: 15, textAlign: "left" },
+  then: { color: colors.tint, opacity: 0.7, fontSize: 15, textAlign: "left" },
   panel: {
     position: "absolute",
     left: 12,

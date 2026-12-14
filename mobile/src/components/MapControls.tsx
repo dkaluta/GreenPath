@@ -33,7 +33,7 @@ import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
-import { colors, usePalette } from "@/theme/colors";
+import { colors, glassPalette } from "@/theme/colors";
 import { BrandGlass } from "./Brand";
 
 /*
@@ -108,7 +108,7 @@ export function MapControls({
     }
     setAddress(address);
   }
-  const brand = usePalette();
+  const brand = glassPalette;
   const slot = frame(SLOT);
   const solid = useMap3D();
   const to = solid ? t.map.to2d : t.map.to3d;

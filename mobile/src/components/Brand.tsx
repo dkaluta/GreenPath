@@ -16,12 +16,18 @@ import { iconNames, type Stamp } from "@client/features/map/markerIcons";
 import { MARKER_IMAGES } from "@/map/markerImages";
 import { MAP_COLORS } from "@/map/style";
 import { useReduceTransparency } from "@/theme/accessibility";
-import { colors, radii, usePalette, useScheme } from "@/theme/colors";
+import {
+  colors,
+  GLASS_SCHEME,
+  glassPalette,
+  radii,
+  useScheme,
+} from "@/theme/colors";
 
 /*
  * The brand's three shared pieces, so every screen draws them the same way:
- * - BrandGlass: the system's Liquid Glass, tinted toward the map's green,
- *   and a solid material under Reduce Transparency or before iOS 26.
+ * - BrandGlass: the system's Liquid Glass, as the Figma's panes: brown, or
+ *   light; a solid material under Reduce Transparency or before iOS 26.
  * - MapChip: the dark brown capsule with pale words that the map design
  *   puts beside the location dot ("עוד 820 מ׳").
  * - TreeBadge: the map's own tree drawing (the species stamp in its round
@@ -37,19 +43,31 @@ export function BrandGlass({
   style,
   children,
   solidColor,
+  tone = "dark",
   ...props
 }: ComponentProps<typeof GlassView> & {
   /** The fill without glass, for a tinted control; the system background otherwise. */
   solidColor?: ViewStyle["backgroundColor"];
+  /**
+   * Brown glass, the Figma's brown panes, with light words; or light glass,
+   * its #f5f5f5 panes (the turn banner, the free walk pill), with brown.
+   */
+  tone?: "dark" | "light";
 }) {
-  const brand = usePalette();
+  const brand = glassPalette;
   const reduced = useReduceTransparency();
   const solid = !liquid || reduced;
   return (
     <GlassView
       {...props}
-      tintColor={solid ? undefined : (props.tintColor ?? brand.glass)}
+      tintColor={
+        solid
+          ? undefined
+          : (props.tintColor ?? (tone === "dark" ? brand.glass : brand.pane))
+      }
       glassEffectStyle={solid ? "none" : props.glassEffectStyle}
+      // The glass, and what is on it, in the tone's colours.
+      colorScheme={solid ? undefined : tone === "dark" ? GLASS_SCHEME : "light"}
       style={[
         style,
         solid && styles.solid,

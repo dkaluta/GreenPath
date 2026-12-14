@@ -5,7 +5,6 @@ import {
   BottomSheet,
   Button,
   ContentUnavailableView,
-  Divider,
   Group,
   Host,
   HStack,
@@ -39,6 +38,7 @@ import {
   shapes,
   tint,
   type PresentationDetent,
+  environment,
 } from "@expo/ui/swift-ui/modifiers";
 import { font } from "@/theme/type";
 import { useMemo, useState, type ReactNode } from "react";
@@ -46,7 +46,7 @@ import { StyleSheet, useWindowDimensions } from "react-native";
 import { fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { turnSymbol } from "@/navigation/symbols";
-import { usePalette } from "@/theme/colors";
+import { GLASS_SCHEME, glassPalette, radii, usePalette } from "@/theme/colors";
 
 /*
  * Choosing a route, in a system sheet over the map, laid out like Apple
@@ -349,31 +349,44 @@ const card = background(
   }),
 );
 
-/** Where the walk starts and where it ends, as Apple Maps' from/to card. */
+/**
+ * Where the walk starts and where it ends, as the Figma's two rows (Ready
+ * for dev 1058:525): the start on the sheet's light glass, the end on its
+ * brown pane, in light words.
+ */
 function EndsCard({ ends }: { ends: Ends }) {
   const brand = usePalette();
   return (
-    <VStack
-      alignment="leading"
-      spacing={10}
-      modifiers={[padding({ all: 14 }), card]}
-    >
-      <HStack spacing={10}>
+    <VStack alignment="leading" spacing={8}>
+      <HStack spacing={10} modifiers={[padding({ all: 14 }), card]}>
         <Image systemName="location.circle.fill" size={26} color={brand.leaf} />
         <Text>{ends.from}</Text>
         <Spacer />
       </HStack>
-      <Divider />
-      <HStack spacing={10}>
-        {ends.to ? (
-          <Image systemName="mappin.circle.fill" size={26} color={brand.tint} />
-        ) : (
-          <Image
-            systemName="arrow.counterclockwise.circle.fill"
-            size={26}
-            color={brand.leaf}
-          />
-        )}
+      <HStack
+        spacing={10}
+        modifiers={[
+          padding({ all: 14 }),
+          environment({ key: "colorScheme", value: GLASS_SCHEME }),
+          foregroundStyle(glassPalette.text),
+          background(
+            glassPalette.ink,
+            shapes.roundedRectangle({
+              cornerRadius: radii.card,
+              roundedCornerStyle: "continuous",
+            }),
+          ),
+        ]}
+      >
+        <Image
+          systemName={
+            ends.to
+              ? "mappin.circle.fill"
+              : "arrow.counterclockwise.circle.fill"
+          }
+          size={26}
+          color={glassPalette.tint}
+        />
         <Text modifiers={[lineLimit(3)]}>
           {ends.to ?? t.directions.arriveLoop}
         </Text>

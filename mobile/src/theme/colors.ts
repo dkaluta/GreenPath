@@ -61,8 +61,8 @@ export const palette = {
     /** The round badges that hold the tree drawings, and their stamp. */
     badge: map.light.badge,
     badgeStamp: map.light["badge-stamp"],
-    /** Laid over Liquid Glass: a breath of the map's green. */
-    glass: alpha(map.light.park, 0.22),
+    /** Laid over Liquid Glass, which is dark (glassPalette): the brand brown. */
+    glass: alpha("#584537", 0.55),
     /** The Figma's sky blue (#d9e7ff), as a glass tint: the free walk pill. */
     sky: alpha("#d9e7ff", 0.75),
     skySolid: "#d9e7ff",
@@ -82,7 +82,7 @@ export const palette = {
     onChip: "#d3e0d2",
     badge: map.dark.badge,
     badgeStamp: map.dark["badge-stamp"],
-    glass: alpha(map.dark.park, 0.3),
+    glass: alpha("#584537", 0.55),
     sky: alpha("#24406b", 0.6),
     skySolid: "#24406b",
     statusBar: alpha(map.dark.land, 0.6),
@@ -134,6 +134,40 @@ export const colors = {
 export function useScheme(): Scheme {
   return useColorScheme() === "dark" ? "dark" : "light";
 }
+
+/**
+ * The glass over the map (the sheets, the floating controls, the turn
+ * banner) is dark glass tinted the brand brown, in light mode and dark,
+ * so what is drawn on it takes the dark scheme's colours: these, and
+ * GLASS_SCHEME for the system's own.
+ */
+export const glassPalette = {
+  ...palette.dark,
+  /**
+   * As the Figma writes on its brown (the level badge, 1058:965): its
+   * yellow for what stands out, and its off-white (#f5f5f5, the light
+   * panes' fill) for the rest, faded for hints as its 60% "לאן?" is.
+   */
+  tint: "#f1f58d",
+  text: "#f5f5f5",
+  /**
+   * The Figma's light panes (the search bar, the turn banner, the route
+   * rows: #f5f5f5 with brown words), as light glass among the brown.
+   */
+  pane: alpha("#f5f5f5", 0.7),
+  ink: "#584537",
+  /**
+   * Over a sheet's own glass, which SwiftUI does not let us tint: the
+   * brown, laid over the whole sheet.
+   */
+  sheet: alpha("#3f3128", 0.7),
+  /**
+   * The same over a router sheet's glass, which stays light: deeper, so
+   * the dark contents read on it.
+   */
+  routerSheet: alpha("#3f3128", 0.9),
+};
+export const GLASS_SCHEME = "dark" as const;
 
 /** The brand colours for the scheme on screen, as plain strings. */
 export function usePalette() {

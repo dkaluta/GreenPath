@@ -16,7 +16,7 @@ import { font } from "@/theme/type";
 import type { SFSymbol } from "expo-symbols";
 import type { ReactNode } from "react";
 import { LANG } from "@/lib/i18n";
-import { usePalette } from "@/theme/colors";
+import { glassPalette } from "@/theme/colors";
 
 /*
  * The person's button, as the web's Avatar
@@ -56,7 +56,7 @@ export function ProfileAvatar({
   /** The circle's diameter, in points: the search field's height. */
   size: number;
 }) {
-  const brand = usePalette();
+  const brand = glassPalette;
   const inner = Math.round(size * INSET);
   return (
     <ZStack

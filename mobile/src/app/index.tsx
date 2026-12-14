@@ -209,7 +209,8 @@ export default function Home() {
         >
           <BrandGlass
             isInteractive
-            tintColor={palette[scheme].sky}
+            tone="light"
+            tintColor={palette.light.sky}
             solidColor={palette[scheme].skySolid}
             style={styles.pill}
           >

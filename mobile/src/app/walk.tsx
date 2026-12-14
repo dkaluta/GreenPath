@@ -20,17 +20,17 @@ import {
   padding,
   shapes,
   tint,
+  environment,
 } from "@expo/ui/swift-ui/modifiers";
 import { font } from "@/theme/type";
 import type { SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useState } from "react";
-import { useColorScheme } from "react-native";
 import { LANG, t } from "@/lib/i18n";
 import { walkParam } from "@/lib/params";
 import { words } from "@/lib/words";
-import { brand } from "@/theme/colors";
+import { GLASS_SCHEME, glassPalette } from "@/theme/colors";
 
 const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
   { unit: "minutes", icon: "clock" },
@@ -46,8 +46,9 @@ const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
  * The limits are the web's (WALK_LIMITS in shared/).
  */
 export default function WalkSetup() {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  const green = brand[scheme].tint;
+  // Dark, as every pane over the map (glassPalette).
+  const brand = glassPalette;
+  const green = brand.tint;
   const [unit, setUnit] = useState<WalkUnit>("minutes");
   const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
   const limits = WALK_LIMITS[unit];
@@ -61,11 +62,13 @@ export default function WalkSetup() {
   };
 
   return (
-    <Host style={{ flex: 1 }}>
+    <Host style={{ flex: 1, backgroundColor: brand.routerSheet }}>
       <VStack
         spacing={20}
         modifiers={[
           padding({ horizontal: 20, top: 24, bottom: 16 }),
+          environment({ key: "colorScheme", value: GLASS_SCHEME }),
+          foregroundStyle(brand.text),
           tint(green),
           // Text without a font of its own: TheBasics, not SF.
           font({ textStyle: "body" }),
@@ -115,10 +118,7 @@ export default function WalkSetup() {
                 // The chosen one in the sun, as the chosen route row is.
                 buttonStyle(u === unit ? "borderedProminent" : "bordered"),
                 ...(u === unit
-                  ? [
-                      tint(brand[scheme].sun),
-                      foregroundStyle(brand[scheme].onSun),
-                    ]
+                  ? [tint(brand.sun), foregroundStyle(brand.onSun)]
                   : [foregroundStyle(green)]),
                 buttonBorderShape("roundedRectangle", 16),
                 controlSize("large"),
@@ -242,8 +242,8 @@ export default function WalkSetup() {
           modifiers={[
             // The sun's glass, as the routes sheet's "יוצאים".
             buttonStyle("glassProminent"),
-            tint(brand[scheme].sun),
-            foregroundStyle(brand[scheme].onSun),
+            tint(brand.sun),
+            foregroundStyle(brand.onSun),
             controlSize("extraLarge"),
             frame({ maxWidth: Infinity }),
           ]}
