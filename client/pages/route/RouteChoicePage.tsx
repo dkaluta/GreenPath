@@ -349,6 +349,7 @@ export default function RouteChoicePage() {
       mapRef={mapRef}
       back={walk ? "/walk" : "/"}
       phone="float"
+      desktop="float"
       lines={lines}
       markers={markers}
       fit={fit}

@@ -248,7 +248,7 @@ function Navigation({ state }: { state: NavigationState }) {
           formatDistance(progress.toStep),
         );
   const banner = (
-    <div className={styles.banner}>
+    <div className={styles.banner} data-own-panes>
       <TurnIcon step={step} />
       <div className={styles.instruction}>
         {above ? <p className={styles.countdown}>{above}</p> : null}
@@ -268,6 +268,7 @@ function Navigation({ state }: { state: NavigationState }) {
       <MapScreen
         title={t.screens.navigate.title}
         back="/route"
+        desktop="brown"
         lines={lines}
         markers={markers}
         fit={fit}

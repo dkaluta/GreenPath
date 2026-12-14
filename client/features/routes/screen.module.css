@@ -309,11 +309,46 @@
     white-space: normal;
   }
 
-  /* In the panel, the cards sit on its surface. */
+  /* Over the map, each card and button a solid pane of its own: the
+     cards light (the chosen one yellow), "יוצאים" brown, the rest light. */
+  .option {
+    --card-bg: var(--pane-light);
+
+    border-radius: var(--pane-radius-inner);
+    box-shadow: var(--pane-shadow);
+    color: var(--pane-ink);
+  }
+
+  .option:has(input:checked) {
+    --card-bg: var(--pane-sun);
+  }
+
+  .option:hover:not(:has(input:checked)) {
+    --card-bg: var(--pane-light);
+  }
+
   .status,
   .more {
-    padding: 0;
-    background: none;
+    padding: var(--space-4);
+    border-radius: var(--pane-radius);
+    background-color: var(--pane-light);
+    box-shadow: var(--pane-shadow);
+  }
+
+  .go,
+  .action {
+  }
+
+  .go {
+    background-color: var(--pane-brown);
+    box-shadow: var(--pane-shadow);
+    color: var(--pane-sun);
+  }
+
+  .action {
+    background-color: var(--pane-light);
+    box-shadow: var(--pane-shadow);
+    color: var(--pane-ink);
   }
 }
 

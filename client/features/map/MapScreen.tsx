@@ -39,6 +39,14 @@ export type MapScreenProps = {
    * below the screen's edge and scrolls up into view.
    */
   phone?: "sheet" | "page" | "float";
+  /**
+   * The pane the content sits on, on desktop: "light" (the default), the
+   * Figma's solid #f5f5f5; "brown", its solid brown (the walking panel);
+   * "float", none, for content that brings panes of its own (the route
+   * cards). The title is always on a brown pane above it, and the banner
+   * between them.
+   */
+  desktop?: "light" | "brown" | "float";
   /** Phone sheets only: start at full height instead of half. */
   expanded?: boolean;
   /** Drawn on the map: see client/features/map/index.ts. */
@@ -102,6 +110,7 @@ export function MapScreen({
   title,
   back = "/",
   phone = "sheet",
+  desktop = "light",
   expanded: startExpanded = false,
   lines,
   markers,
@@ -216,33 +225,31 @@ export function MapScreen({
   if (isDesktop) {
     return (
       <div className={styles.desktop}>
+        <div className={styles.stage}>{map}</div>
         <Rail />
-        <div className={styles.stage}>
-          {map}
-          <main className={styles.panel} aria-labelledby={titleId}>
-            <header className={styles.panelHeader}>
-              {back === false ? null : (
-                <button
-                  type="button"
-                  className={styles.panelBack}
-                  aria-label={t.nav.back}
-                  title={t.nav.back}
-                  onClick={goBack}
-                >
-                  <BackChevron />
-                </button>
-              )}
-              <h1 id={titleId} className={styles.panelTitle}>
-                {title}
-              </h1>
-            </header>
-            <div className={styles.panelBody}>
-              {banner}
-              {children}
-            </div>
-          </main>
-          <MapControls mapRef={mapRef} onLocate={locate} />
-        </div>
+        <main className={styles.column} aria-labelledby={titleId}>
+          <header className={styles.panelHeader}>
+            {back === false ? null : (
+              <button
+                type="button"
+                className={styles.panelBack}
+                aria-label={t.nav.back}
+                title={t.nav.back}
+                onClick={goBack}
+              >
+                <BackChevron />
+              </button>
+            )}
+            <h1 id={titleId} className={styles.panelTitle}>
+              {title}
+            </h1>
+          </header>
+          {banner ? <div className={styles.panelBanner}>{banner}</div> : null}
+          <div className={`${styles.panelBody} ${styles[desktop]}`}>
+            {children}
+          </div>
+        </main>
+        <MapControls mapRef={mapRef} onLocate={locate} />
       </div>
     );
   }
@@ -330,5 +337,5 @@ function FloatBottom({ children }: { children: ReactNode }) {
   );
 }
 
-/** Rail plus panel plus gaps, in pixels: what the panel covers of the map. */
-const PANEL_INSET = 420;
+/** Rail plus column plus gaps, in pixels: what the panes cover of the map. */
+const PANEL_INSET = 500;
