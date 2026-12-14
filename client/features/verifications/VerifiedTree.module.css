@@ -1,0 +1,177 @@
+/*
+ * Figma "Ready for dev", 1058:1179, on a 393 x 852 phone: the photo fills the
+ * screen, darkened; the yellow tree stands from 247 to 538 (29% to 63% of
+ * the height), centred; the logo sits in the bottom start corner, 25px in.
+ * Always dark, like the camera: these colours do not follow the theme.
+ */
+.screen {
+  --photo-bg: #000000;
+  /* The Figma's darkened photo is the photo at about 45% brightness. */
+  --photo-scrim: rgb(0 0 0 / 0.56);
+  --photo-text: #ffffff;
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  overflow: hidden;
+  background-color: var(--photo-bg);
+  color: var(--photo-text);
+}
+
+.photo,
+.scrim {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.photo {
+  object-fit: cover;
+}
+
+.scrim {
+  background-color: var(--photo-scrim);
+}
+
+.body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: var(--space-6);
+}
+
+.saving .body {
+  padding-block-start: 29vh;
+  padding-block-start: 29dvh;
+}
+
+.settled .body {
+  justify-content: center;
+  gap: 1.75rem;
+  padding-block: calc(env(safe-area-inset-top, 0px) + var(--space-6))
+    calc(env(safe-area-inset-bottom, 0px) + var(--space-6));
+}
+
+/* The trees, on top of each other, standing on the same ground. */
+.stage {
+  display: grid;
+  place-items: end center;
+  block-size: 34.2vh;
+  block-size: 34.2dvh;
+}
+
+.settled .stage {
+  block-size: 30vh;
+  block-size: 30dvh;
+}
+
+.tree {
+  grid-area: 1 / 1;
+  block-size: 100%;
+  background-color: var(--color-sun);
+  mask: var(--art) center bottom / contain no-repeat;
+}
+
+.entering {
+  animation: fade-in 120ms ease-out both;
+}
+
+.leaving {
+  animation: fade-out 120ms ease-in both;
+}
+
+.settling {
+  animation: settle 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transform-origin: center bottom;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  max-inline-size: 22rem;
+  text-align: center;
+  animation: fade-in 300ms ease-out 250ms both;
+}
+
+/* The logo, small: the crown and the name beside it, both yellow. */
+.logo {
+  position: absolute;
+  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 1.5625rem);
+  inset-inline-start: 1.5625rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3125rem;
+  color: var(--color-sun);
+}
+
+.crown {
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  background-color: currentColor;
+  mask: var(--art) center / contain no-repeat;
+}
+
+.name {
+  /* One word a line, as the logo sets it. */
+  inline-size: min-content;
+  font-family: var(--font-titles);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 0.75rem;
+}
+
+/* The rank avatar, where the Figma frame has it: 42px from the end edge. */
+.me {
+  position: absolute;
+  inset-block-start: calc(env(safe-area-inset-top, 0px) + 0.5625rem);
+  inset-inline-end: 2.625rem;
+  display: flex;
+}
+
+/* The Figma's avatar here has no percentage badge. */
+.me > span > span:last-of-type {
+  display: none;
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entering,
+  .leaving,
+  .settling,
+  .content {
+    animation: none;
+  }
+}

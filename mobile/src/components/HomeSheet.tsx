@@ -35,7 +35,6 @@ import {
   tint,
   type PresentationDetent,
 } from "@expo/ui/swift-ui/modifiers";
-import type { SFSymbol } from "expo-symbols";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { fill, LANG, t } from "@/lib/i18n";
@@ -56,7 +55,7 @@ import type { LatLng } from "@shared/schemas/route";
  */
 
 /** The sheet's lowest height, in points: the search bar. */
-export const HOME_SHEET_LOW = 92;
+export const HOME_SHEET_LOW = 168;
 
 /*
  * The search field's height, and the avatar's diameter beside it: one
@@ -156,9 +155,32 @@ export function HomeSheet({
           <ScrollView key={low ? "low" : "up"}>
             <VStack
               alignment="leading"
-              spacing={22}
-              modifiers={[padding({ horizontal: 18, top: 20, bottom: 24 })]}
+              spacing={18}
+              modifiers={[padding({ horizontal: 18, top: 22, bottom: 24 })]}
             >
+              {/* The greeting: the Figma's brown panel along the bottom of
+                  home (Ready for dev 1058:926), as the top of the system's
+                  glass sheet, which Liquid Glass asks to leave unpainted.
+                  The Figma's sizes, in the brand's ink instead of its yellow
+                  on brown. By the username (English words), or plain when
+                  signed out. */}
+              <VStack alignment="leading" spacing={9}>
+                <Text
+                  modifiers={[
+                    font({ size: 34, weight: "medium" }),
+                    foregroundStyle(brand.tint),
+                    lineLimit(1),
+                  ]}
+                >
+                  {username
+                    ? fill(t.home.greetingNamed, { name: username })
+                    : t.home.greeting}
+                </Text>
+                <Text modifiers={[secondary, font({ size: 18 })]}>
+                  {t.home.greetingLine}
+                </Text>
+              </VStack>
+
               {/* The search bar, which opens the search sheet, and the person. */}
               <HStack spacing={SEARCH_GAP}>
                 <HStack
@@ -207,37 +229,6 @@ export function HomeSheet({
               {/* At the search bar alone, nothing else peeks out below it. */}
               {low ? null : (
                 <>
-                  {/* The greeting (Figma "Ready for dev", 1058:839): by the
-                      username, which is English words, or plain when
-                      signed out. */}
-                  <VStack alignment="leading" spacing={4}>
-                    <Text
-                      modifiers={[
-                        font({ textStyle: "title2", weight: "bold" }),
-                      ]}
-                    >
-                      {username
-                        ? fill(t.home.greetingNamed, { name: username })
-                        : t.home.greeting}
-                    </Text>
-                    <Text modifiers={[secondary]}>{t.home.greetingLine}</Text>
-                  </VStack>
-
-                  {/* Shortcuts, as Apple Maps' row of places. */}
-                  <HStack spacing={18}>
-                    <Shortcut
-                      icon="figure.walk"
-                      label={t.actions.freeWalk}
-                      onPress={() => onLeave({ to: "walk" })}
-                    />
-                    <Shortcut
-                      icon="leaf.fill"
-                      label={t.actions.myCollection}
-                      onPress={() => onLeave({ to: "collection" })}
-                    />
-                    <Spacer />
-                  </HStack>
-
                   <VStack alignment="leading" spacing={10}>
                     <Text
                       modifiers={[
@@ -317,37 +308,6 @@ export function HomeSheet({
         </Group>
       </BottomSheet>
     </Host>
-  );
-}
-
-function Shortcut({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: SFSymbol;
-  label: string;
-  onPress: () => void;
-}) {
-  const brand = usePalette();
-  return (
-    <VStack
-      spacing={8}
-      modifiers={[onTapGesture(onPress), accessibilityLabel(label)]}
-    >
-      <Image
-        systemName={icon}
-        size={30}
-        color={brand.onTint}
-        modifiers={[
-          frame({ width: 72, height: 72 }),
-          background(brand.tint, shapes.circle()),
-        ]}
-      />
-      <Text modifiers={[font({ textStyle: "subheadline", weight: "medium" })]}>
-        {label}
-      </Text>
-    </VStack>
   );
 }
 

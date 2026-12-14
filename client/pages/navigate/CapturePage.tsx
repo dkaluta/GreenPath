@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router";
 import { useToast } from "../../components";
 import { MapScreen } from "../../features/map";
@@ -11,7 +11,8 @@ import {
   currentFlow,
   writeFlow,
 } from "../../features/verifications/flow";
-import { CloseIcon } from "../../features/verifications/icons";
+import guide from "../../features/verifications/art/camera-guide.svg";
+import { BackIcon } from "../../features/verifications/icons";
 import { fileToJpeg, frameToJpeg } from "../../features/verifications/photo";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { ApiRequestError } from "../../lib/api";
@@ -22,7 +23,10 @@ import styles from "./CapturePage.module.css";
 type Camera = "starting" | "live" | "unavailable";
 
 /**
- * Wireframe 644:28305: the camera. One photo of the whole tree (since 28.11
+ * Figma "Ready for dev", 1058:816 ("צילום עץ לאימות"): the camera, full
+ * screen, with a dashed tree to frame the tree in, a round shutter and a
+ * back chevron. Once taken, the photo shows darkened under the dashed tree
+ * while it uploads. One photo of the whole tree (since 28.11
  * there is no second step for the leaves); it uploads as soon as it is
  * taken, and the checking screen follows. "No tree here" records that
  * answer and goes back to navigating.
@@ -43,6 +47,15 @@ export default function CapturePage() {
   const [camera, setCamera] = useState<Camera>("starting");
   const [flow, setFlow] = useState(currentFlow);
   const [error, setError] = useState<string | null>(null);
+  /** The photo just taken, as an object URL, while it uploads. */
+  const [taken, setTaken] = useState<string | null>(null);
+
+  useEffect(
+    () => () => {
+      if (taken) URL.revokeObjectURL(taken);
+    },
+    [taken],
+  );
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -83,6 +96,7 @@ export default function CapturePage() {
   async function submitPhoto(file: File | null) {
     if (!file) return;
     setError(null);
+    setTaken(URL.createObjectURL(file));
     try {
       const photo = await upload.mutateAsync(file);
       const next = { ...flow, treePhoto: photo, leavesPhoto: null };
@@ -90,6 +104,7 @@ export default function CapturePage() {
       setFlow(next);
       navigate("/navigate/checking");
     } catch (err) {
+      setTaken(null);
       setError(
         err instanceof ApiRequestError && err.status !== 500
           ? err.message
@@ -147,84 +162,88 @@ export default function CapturePage() {
         hidden={camera !== "live"}
       />
 
-      <div className={styles.top}>
-        <span className={styles.step}>{t.verify.capture.wholeTitle}</span>
-        <button
-          type="button"
-          className={styles.close}
-          aria-label={t.verify.capture.close}
-          onClick={() => navigate("/navigate/stop")}
-        >
-          <CloseIcon size={20} />
-        </button>
-      </div>
+      {/* The photo just taken, darkened, while it uploads and is checked
+          (Figma 1058:816, "החשכת תמונה שצולמה"). */}
+      {taken ? (
+        <>
+          <img className={styles.taken} src={taken} alt="" />
+          <span className={styles.scrim} />
+        </>
+      ) : null}
 
-      <div className={styles.frame} aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
+      <span
+        className={styles.guide}
+        style={{ "--art": `url("${guide}")` } as CSSProperties}
+        aria-hidden="true"
+      />
 
-      <div className={styles.middle}>
+      <h1 className={styles.visuallyHidden}>{t.verify.capture.wholeTitle}</h1>
+      <button
+        type="button"
+        className={styles.back}
+        aria-label={t.nav.back}
+        onClick={() => navigate("/navigate/stop")}
+      >
+        <BackIcon size={26} strokeWidth={2.2} className={styles.flipInRtl} />
+      </button>
+
+      <div className={styles.notes}>
         {camera === "unavailable" ? (
           <p className={styles.message}>{t.verify.capture.noCamera}</p>
         ) : null}
-        <p className={styles.hint}>{t.verify.capture.wholeHint}</p>
-      </div>
-
-      <div className={styles.bottom}>
-        <p role="status" className={styles.status}>
-          {upload.isPending ? t.verify.capture.uploading : null}
-        </p>
         {error ? (
           <p role="alert" className={styles.error}>
             {error}
           </p>
         ) : null}
-
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className={styles.fileInput}
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (!file) return;
-            // Scaled down when the browser can; sent as it is when not.
-            void fileToJpeg(file)
-              .catch(() => file)
-              .then(submitPhoto);
-          }}
-        />
-        <button
-          type="button"
-          className={styles.shutter}
-          aria-label={
-            camera === "live"
-              ? `${t.verify.capture.shutter}: ${t.verify.capture.whole}`
-              : t.verify.capture.pickPhoto
-          }
-          disabled={busy || camera === "starting"}
-          aria-busy={upload.isPending}
-          onClick={() => void shoot()}
-        >
-          <span className={styles.shutterInner} />
-        </button>
-
-        <button
-          type="button"
-          className={styles.noTree}
-          disabled={busy}
-          onClick={noTree}
-        >
-          {t.verify.capture.noTree}
-        </button>
+        <p role="status" className={styles.visuallyHidden}>
+          {upload.isPending
+            ? t.verify.capture.uploading
+            : t.verify.capture.wholeHint}
+        </p>
       </div>
+
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className={styles.visuallyHidden}
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (!file) return;
+          // Scaled down when the browser can; sent as it is when not.
+          void fileToJpeg(file)
+            .catch(() => file)
+            .then(submitPhoto);
+        }}
+      />
+      <button
+        type="button"
+        className={styles.shutter}
+        aria-label={
+          camera === "live"
+            ? `${t.verify.capture.shutter}: ${t.verify.capture.whole}`
+            : t.verify.capture.pickPhoto
+        }
+        disabled={busy || camera === "starting"}
+        aria-busy={upload.isPending}
+        onClick={() => void shoot()}
+      >
+        <span className={styles.shutterInner} />
+      </button>
+
+      <button
+        type="button"
+        className={styles.aside}
+        disabled={busy}
+        onClick={noTree}
+      >
+        {t.verify.capture.noTree}
+      </button>
     </div>
   );
 }

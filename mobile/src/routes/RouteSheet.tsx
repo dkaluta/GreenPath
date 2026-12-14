@@ -15,7 +15,6 @@ import {
   ScrollView,
   Section,
   Spacer,
-  TabView,
   Text,
   VStack,
 } from "@expo/ui/swift-ui";
@@ -38,8 +37,6 @@ import {
   presentationDetents,
   presentationDragIndicator,
   shapes,
-  tabViewStyle,
-  indexViewStyle,
   tint,
   type PresentationDetent,
 } from "@expo/ui/swift-ui/modifiers";
@@ -238,41 +235,21 @@ export function RouteSheet({
                         }
                       />
                     ) : (
-                      <TabView
-                        selection={state.selected?.id}
-                        onSelectionChange={(id) => {
-                          const next = state.options.find(
-                            (o) => o.route.id === id,
-                          );
-                          if (next) state.onChoose(next.route);
+                      // The Figma's route options (Ready for dev 1058:525):
+                      // stacked rows, the chosen one in the route's yellow,
+                      // then one prominent glass Go for it.
+                      <RouteList
+                        options={state.options}
+                        selected={state.selected}
+                        shadeHour={state.shadeHour}
+                        free={free}
+                        onChoose={state.onChoose}
+                        onGo={onGo}
+                        onOpen={() => {
+                          setDetails(true);
+                          changeDetent("large");
                         }}
-                        modifiers={[
-                          tabViewStyle({
-                            type: "page",
-                            indexDisplayMode: "always",
-                          }),
-                          indexViewStyle({ backgroundDisplayMode: "always" }),
-                          // Grows with the text, so the card is not cut off.
-                          frame({
-                            height: Math.round(214 * Math.max(1, fontScale)),
-                          }),
-                        ]}
-                      >
-                        {state.options.map((o) => (
-                          <TabView.Tab key={o.route.id} value={o.route.id}>
-                            <RouteCard
-                              option={o}
-                              shadeHour={state.shadeHour}
-                              free={free}
-                              onGo={onGo}
-                              onOpen={() => {
-                                setDetails(true);
-                                changeDetent("large");
-                              }}
-                            />
-                          </TabView.Tab>
-                        ))}
-                      </TabView>
+                      />
                     )}
                   </>
                 )}
@@ -418,156 +395,100 @@ function ScrollsWhenLarge({
   return on ? <ScrollView>{children}</ScrollView> : <>{children}</>;
 }
 
-/** The route's facts beside the Go button, or above it at the largest sizes. */
-function FactsRow({
-  stacked,
-  children,
-}: {
-  stacked: boolean;
-  children: ReactNode;
-}) {
-  return stacked ? (
-    <VStack alignment="leading" spacing={12}>
-      {children}
-    </VStack>
-  ) : (
-    <HStack alignment="top">{children}</HStack>
-  );
-}
-
-function RouteCard({
-  option,
+function RouteList({
+  options,
+  selected,
   shadeHour,
   free,
+  onChoose,
   onGo,
   onOpen,
 }: {
-  option: DescribedRoute;
+  options: DescribedRoute[];
+  selected: Route | undefined;
   shadeHour: number | null;
   free: boolean;
+  onChoose: (route: Route) => void;
   onGo: () => void;
   onOpen: () => void;
 }) {
   const brand = usePalette();
-  const { route } = option;
-  // At the accessibility text sizes the facts take the card's whole width
-  // and the Go button sits below them, as in Apple Maps.
-  const stacked = useWindowDimensions().fontScale >= LARGE_TEXT;
   return (
-    <VStack
-      alignment="leading"
-      spacing={6}
-      modifiers={[
-        padding({ all: 16 }),
-        frame({
-          maxWidth: Infinity,
-          maxHeight: Infinity,
-          alignment: "topLeading",
-        }),
-        card,
-        // Room for the page dots, below the card as in Apple Maps.
-        padding({ bottom: 46 }),
-        onTapGesture(onOpen),
-        accessibilityLabel(
-          `${t.route.names[option.name]}, ${words.formatDuration(route.duration_s)}, ${words.formatShade(route.shade, shadeHour)}`,
-        ),
-      ]}
-    >
-      <FactsRow stacked={stacked}>
-        <VStack alignment="leading" spacing={3}>
-          <Text modifiers={[font({ textStyle: "largeTitle", weight: "bold" })]}>
-            {words.formatDuration(route.duration_s)}
-          </Text>
-          <Text
+    <VStack spacing={8}>
+      {options.map((o) => {
+        const chosen = o.route === selected;
+        const ink = chosen ? brand.onSun : brand.tint;
+        const label = `${t.route.names[o.name]}, ${words.formatShade(o.route.shade, shadeHour)}, ${words.formatDuration(o.route.duration_s)}`;
+        return (
+          <HStack
+            key={o.route.id}
+            spacing={12}
             modifiers={[
-              font({ textStyle: "subheadline" }),
-              foregroundStyle({ type: "hierarchical", style: "secondary" }),
-              fixedSize({ horizontal: false, vertical: true }),
+              padding({ horizontal: 16 }),
+              frame({ maxWidth: Infinity, minHeight: 52 }),
+              chosen
+                ? background(
+                    brand.sun,
+                    shapes.roundedRectangle({
+                      cornerRadius: 14,
+                      roundedCornerStyle: "continuous",
+                    }),
+                  )
+                : card,
+              onTapGesture(() => (chosen ? onOpen() : onChoose(o.route))),
+              accessibilityLabel(label),
             ]}
           >
-            {fill(t.route.details.joined, {
-              a: words.formatDistance(route.distance_m),
-              b: words.formatClimb(route.ascent_m, route.descent_m),
-            })}
-          </Text>
-          <HStack spacing={6}>
-            <Image systemName="leaf.fill" size={13} color={brand.leaf} />
             <Text
               modifiers={[
-                font({ textStyle: "subheadline", weight: "semibold" }),
-                foregroundStyle(brand.leaf),
-                fixedSize({ horizontal: false, vertical: true }),
+                font({ size: 17, weight: chosen ? "semibold" : "regular" }),
+                foregroundStyle(ink),
+                lineLimit(1),
               ]}
             >
-              {fill(t.route.details.joined, {
-                a: t.route.names[option.name],
-                b: words.formatShade(route.shade, shadeHour),
-              })}
+              {t.route.names[o.name]}
+            </Text>
+            <Spacer />
+            <Image systemName="leaf.fill" size={13} color={ink} />
+            <Text modifiers={[font({ size: 15 }), foregroundStyle(ink)]}>
+              {words.formatShade(o.route.shade, shadeHour)}
+            </Text>
+            <Image systemName="clock.fill" size={13} color={ink} />
+            <Text modifiers={[font({ size: 15 }), foregroundStyle(ink)]}>
+              {words.formatDuration(o.route.duration_s)}
             </Text>
           </HStack>
-        </VStack>
-        <Spacer />
-        <Button
-          onPress={onGo}
-          modifiers={[
-            buttonStyle("borderedProminent"),
-            buttonBorderShape("roundedRectangle", 18),
-            controlSize("large"),
-            // The route's yellow, behind the brown, as the route is drawn.
-            tint(brand.sun),
-            accessibilityLabel(free ? t.route.goLoop : t.route.go),
-          ]}
+        );
+      })}
+      <Button
+        onPress={onGo}
+        modifiers={[
+          buttonStyle("glassProminent"),
+          controlSize("large"),
+          // The route's yellow, behind the brown, as the route is drawn.
+          tint(brand.sun),
+          accessibilityLabel(free ? t.route.goLoop : t.route.go),
+        ]}
+      >
+        <HStack
+          spacing={8}
+          modifiers={[frame({ maxWidth: Infinity, minHeight: 30 })]}
         >
-          {/* Tall, with the walker over the word, as Apple Maps' Go. */}
-          <VStack
-            spacing={4}
-            modifiers={[frame({ minWidth: 76, minHeight: 64 })]}
-          >
-            <Image systemName="figure.walk" size={22} color={brand.onSun} />
-            <Text
-              modifiers={[
-                font({ textStyle: "headline" }),
-                foregroundStyle(brand.onSun),
-              ]}
-            >
-              {free ? t.route.goLoop : t.route.go}
-            </Text>
-          </VStack>
-        </Button>
-      </FactsRow>
-      <Spacer />
-      {option.lowShade ? (
-        <HStack spacing={6}>
-          <Image
-            systemName="exclamationmark.circle.fill"
-            size={15}
-            color="#FFB300"
-          />
+          <Image systemName="figure.walk" size={18} color={brand.onSun} />
           <Text
             modifiers={[
-              font({ textStyle: "footnote" }),
-              foregroundStyle({ type: "hierarchical", style: "secondary" }),
+              font({ textStyle: "headline" }),
+              foregroundStyle(brand.onSun),
             ]}
           >
-            {t.route.lowShade}
+            {free ? t.route.goLoop : t.route.go}
           </Text>
         </HStack>
-      ) : (
-        <Text
-          modifiers={[
-            font({ textStyle: "footnote" }),
-            foregroundStyle({ type: "hierarchical", style: "secondary" }),
-            lineLimit(3),
-          ]}
-        >
-          {option.detail}
-        </Text>
-      )}
+      </Button>
     </VStack>
   );
 }
 
-/** The route's details: climb and shade, then every turn, as Apple Maps lists them. */
 function Details({
   option,
   shadeHour,

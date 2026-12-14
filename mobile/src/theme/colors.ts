@@ -63,6 +63,9 @@ export const palette = {
     badgeStamp: map.light["badge-stamp"],
     /** Laid over Liquid Glass: a breath of the map's green. */
     glass: alpha(map.light.park, 0.22),
+    /** The Figma's sky blue (#d9e7ff), as a glass tint: the free walk pill. */
+    sky: alpha("#d9e7ff", 0.75),
+    skySolid: "#d9e7ff",
     /** Over the status bar's blur: the map's land, so the fade is the map's. */
     statusBar: alpha(map.light.land, 0.55),
   },
@@ -80,6 +83,8 @@ export const palette = {
     badge: map.dark.badge,
     badgeStamp: map.dark["badge-stamp"],
     glass: alpha(map.dark.park, 0.3),
+    sky: alpha("#24406b", 0.6),
+    skySolid: "#24406b",
     statusBar: alpha(map.dark.land, 0.6),
   },
 };
@@ -119,6 +124,7 @@ export const colors = {
   sunEdge: both("sunEdge"),
   onSun: both("onSun"),
   chip: both("chip"),
+  sky: both("skySolid"),
   onChip: both("onChip"),
   badge: both("badge"),
   badgeStamp: both("badgeStamp"),

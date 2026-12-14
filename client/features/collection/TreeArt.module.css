@@ -1,0 +1,9 @@
+/* A tree drawing: the svg is a mask over the text colour. */
+.art {
+  display: block;
+  flex: none;
+  background-color: currentColor;
+  mask-position: center bottom;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}

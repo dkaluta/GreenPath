@@ -1,19 +1,31 @@
 /*
- * Navigation: the next turn in a dark card across the top of the map (as
- * the wireframe), then in the sheet the time left, leaving the route, and
- * the ways on, as pills.
+ * Navigation (Figma 1058:685): the next turn in a light card across the top
+ * of the map, then in the sheet the time left, leaving the route, and the
+ * ways on, as pills.
  */
 
+/* The card: 328 x 84 on a 393px phone, 32px in from each side. */
 .banner {
   display: flex;
   flex: 1;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-4);
-  border-radius: var(--radius-card);
-  background-color: var(--color-text);
-  color: var(--color-bg);
-  box-shadow: var(--shadow-float);
+  min-block-size: 5.25rem; /* 84px */
+  margin-block-start: var(--space-2);
+  margin-inline: var(--space-4);
+  padding-block: var(--space-3);
+  padding-inline: 1.75rem var(--space-6);
+  border-radius: 0.875rem; /* 14px */
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* Desktop: the card heads the panel, on its own surface. */
+@media (min-width: 56rem) {
+  .banner {
+    margin: 0;
+    padding-inline: var(--space-4);
+  }
 }
 
 .icon {
@@ -22,27 +34,46 @@
   block-size: 2.5rem;
 }
 
+/* The Figma's turn arrow, in the text colour. Not mirrored in RTL: a turn
+   is a real-world direction. */
+.turnLeft,
+.turnRight {
+  flex: none;
+  inline-size: 2.3087rem; /* 36.94px */
+  block-size: 2.9153rem; /* 46.64px */
+  background-color: currentcolor;
+  mask: url("./assets/turn-left.svg") no-repeat center / 100% 100%;
+}
+
+.turnRight {
+  transform: scaleX(-1);
+}
+
 .instruction {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-1);
   min-inline-size: 0;
+  text-align: start;
 }
 
-.turn {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
+/* Figma "טקסט רץ": 18/20, regular. */
 .countdown {
-  font-size: var(--text-lg);
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
 
-.then {
-  opacity: 0.75;
-  font-size: var(--text-sm);
+/* Figma "כותרת גדולה": 30/31, medium. */
+.turn {
+  margin: 0;
+  font-family: var(--font-titles);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
 }
 
 .numbers {
@@ -51,9 +82,11 @@
   gap: var(--space-1);
 }
 
+/* Figma "כותרת גדולה": 30/31, medium. */
 .time {
-  font-size: var(--text-2xl);
-  font-weight: 700;
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
 }
 
 .detail {

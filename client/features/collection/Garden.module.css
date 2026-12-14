@@ -1,0 +1,231 @@
+/*
+ * "הגינה שלי" (Figma 1058:984), measured on its 393 px phone: logical
+ * properties only, so it mirrors between right-to-left and left-to-right.
+ */
+
+/* === The garden: trees on the ground line, scrolling sideways ========== */
+
+.garden {
+  position: relative;
+  color: var(--color-text);
+}
+
+/* The Figma's "Noise & Texture" layer over the garden. */
+.garden::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -0.375rem;
+  z-index: 1;
+  background-image: url("./art/noise.png");
+  background-size: 16rem;
+  mix-blend-mode: overlay;
+  opacity: 0.33;
+  pointer-events: none;
+}
+
+/* At night the grain is fainter, or it lifts the dark into a grey band. */
+:root[data-theme="dark"] .garden::before {
+  opacity: 0.1;
+}
+
+.gardenScroll {
+  display: flex;
+  align-items: flex-end;
+  block-size: 15.625rem;
+  padding-inline-end: var(--space-4);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  /* The ground: 4 px of the brown under every tree. */
+  border-block-end: 0.25rem solid currentColor;
+}
+
+.gardenScroll::-webkit-scrollbar {
+  display: none;
+}
+
+.gardenTree {
+  display: block;
+  flex: none;
+}
+
+/* The first tree stands a little past the start edge, as in the Figma. */
+.gardenTree:first-child {
+  margin-inline-start: -1.8rem;
+}
+
+/* === Tabs: one per kind ================================================ */
+
+.tabs {
+  display: flex;
+  margin-block-start: 0.75rem;
+  padding-inline: 2rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  inline-size: 4.125rem;
+  block-size: 5.375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+  border-radius: var(--radius-md);
+}
+
+/* The drawing, or the number of trees: 30 px tall, 6 px from the top. */
+.tabTop {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  block-size: 2.25rem;
+  padding-block-start: 0.375rem;
+}
+
+.total {
+  font-family: var(--font-titles);
+  font-size: 1.625rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.tabLabel {
+  max-inline-size: 3.75rem;
+  margin-block-start: 0.375rem;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* A kind not found yet: grey. */
+.none {
+  color: var(--color-text-disabled);
+}
+
+/* The chosen tab: a short line under it. */
+.tab[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 4.25rem;
+  inset-inline-start: calc(50% - 0.875rem);
+  inline-size: 1.75rem;
+  block-size: 0.15625rem;
+  border-radius: 0.025rem;
+  background-color: currentColor;
+}
+
+/* How many of the kind: a yellow dot on the drawing's start shoulder. */
+.badge {
+  position: absolute;
+  inset-block-start: 0.0625rem;
+  inset-inline-start: calc(50% - 1.3125rem);
+  display: grid;
+  place-items: center;
+  min-inline-size: 1rem;
+  block-size: 1rem;
+  padding-inline: 0.1875rem;
+  border-radius: 0.5rem;
+  background-color: var(--color-sun);
+  color: var(--color-text);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* The sun stays yellow at night: dark digits on it. */
+:root[data-theme="dark"] .badge {
+  color: var(--color-bg);
+}
+
+/* === The list: a sky-blue row per tree ================================= */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5625rem;
+  margin: 0.875rem 0 0;
+  padding: 0 2rem;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 1.8125rem;
+  min-block-size: 3.875rem;
+  padding-block: 0.25rem;
+  padding-inline: 1.25rem 1.375rem;
+  border-radius: 0.625rem;
+  background-color: var(--color-sky);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.row:hover {
+  background-color: color-mix(in oklab, var(--color-sky), var(--color-text) 6%);
+}
+
+.row:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.rowArt {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  inline-size: 2.25rem;
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.rowName,
+.rowDetail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowName {
+  font-family: var(--font-titles);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.rowDetail {
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.chevron {
+  flex: none;
+}
+
+.chevron:dir(rtl) {
+  transform: scaleX(-1);
+}

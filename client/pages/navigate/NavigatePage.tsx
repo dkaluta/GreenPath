@@ -1,5 +1,5 @@
 import type { RouteRequest } from "@shared/schemas/route";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
   MapScreen,
@@ -38,14 +38,18 @@ import {
   type Snap,
 } from "../../features/routes/progress";
 import actions from "../../features/verifications/actions.module.css";
+import type { StopTree } from "../../features/verifications/flow";
 import { t } from "../../lib/i18n";
 import styles from "./NavigatePage.module.css";
+import { StopPrompt } from "./StopPrompt";
 
 /**
- * Wireframe 100:141, navigation: turn-by-turn along the route chosen on
- * /route, which passes it as location state (NavigationState). A card
- * across the top says the next turn and counts down to it; the sheet has
- * the time and distance left and the ways on.
+ * Figma 1058:685, navigation: turn-by-turn along the route chosen on
+ * /route, which passes it as location state (NavigationState). A light card
+ * across the top counts down to the next turn and says it; the sheet has
+ * the time and distance left and the ways on. A tree to verify on the way,
+ * tapped, opens the brown "עץ לאימות" panel over the map (StopPrompt)
+ * while the walk goes on underneath.
  *
  * The person's location is snapped to the route (features/routes/
  * progress.ts) to know how far along they are and which step comes next.
@@ -178,6 +182,9 @@ function Navigation({ state }: { state: NavigationState }) {
         .sort((a, b) => a.snap.along - b.snap.along)[0] ?? null,
     [onRoute, along],
   );
+  // The tree whose "עץ לאימות" panel is open, if any.
+  const [stopTree, setStopTree] = useState<StopTree | null>(null);
+  const closeStop = useCallback(() => setStopTree(null), []);
   const verify = useMemo(
     () => ({
       trees: onRoute.map(({ tree }) => tree),
@@ -186,17 +193,15 @@ function Navigation({ state }: { state: NavigationState }) {
         const record = toVerify.byId.get(tree.id);
         const at = onRoute.find((t) => t.tree.id === tree.id);
         if (!record || !at) return;
-        navigate("/navigate/stop", {
-          state: {
-            tree: stopTreeFrom(record, {
-              side: "ahead",
-              metres: Math.abs(at.snap.along - along),
-            }),
-          },
-        });
+        setStopTree(
+          stopTreeFrom(record, {
+            side: "ahead",
+            metres: Math.abs(at.snap.along - along),
+          }),
+        );
       },
     }),
-    [onRoute, nextTree, toVerify, navigate, along],
+    [onRoute, nextTree, toVerify, along],
   );
   const fit = useMemo<LngLat[]>(() => route.geometry.coordinates, [route]);
 
@@ -231,10 +236,22 @@ function Navigation({ state }: { state: NavigationState }) {
       ? (route.duration_s * remaining) / route.distance_m
       : 0;
 
+  // The Figma's card: the count to the turn small above, the turn large.
+  // Right at the turn the small line says what comes after it instead.
+  const above =
+    progress.arrived || progress.toStep < 5
+      ? next && step.kind !== "depart"
+        ? t.screens.navigate.then.replace("{step}", formatStep(next))
+        : null
+      : t.screens.navigate.inDistance.replace(
+          "{distance}",
+          formatDistance(progress.toStep),
+        );
   const banner = (
     <div className={styles.banner}>
       <TurnIcon step={step} />
       <div className={styles.instruction}>
+        {above ? <p className={styles.countdown}>{above}</p> : null}
         {/* Only the instruction is announced, not every metre of the count. */}
         <p className={styles.turn} aria-live="polite">
           {step.kind === "arrive" && !progress.arrived
@@ -242,105 +259,100 @@ function Navigation({ state }: { state: NavigationState }) {
               t.screens.navigate.ahead[step.loop ? "start" : "destination"]
             : formatStep(step)}
         </p>
-        {progress.arrived || progress.toStep < 5 ? null : (
-          <p className={styles.countdown}>
-            {t.screens.navigate.inDistance.replace(
-              "{distance}",
-              formatDistance(progress.toStep),
-            )}
-          </p>
-        )}
-        {next && step.kind !== "depart" ? (
-          <p className={styles.then}>
-            {t.screens.navigate.then.replace("{step}", formatStep(next))}
-          </p>
-        ) : null}
       </div>
     </div>
   );
 
   return (
-    <MapScreen
-      title={t.screens.navigate.title}
-      back="/route"
-      lines={lines}
-      markers={markers}
-      fit={fit}
-      userLocation={here.position}
-      userLabel={
-        progress.arrived
-          ? null
-          : t.screens.navigate.left.replace(
-              "{distance}",
-              formatDistance(ahead?.length ?? line.total),
-            )
-      }
-      verify={verify}
-      follow={here.position}
-      // Turn-by-turn tilts the map, as walking directions do.
-      solid
-      banner={banner}
-    >
-      {progress.arrived ? null : (
-        <p className={styles.numbers}>
-          <span className={styles.time}>{formatDuration(seconds)}</span>
-          <span className={styles.detail}>
-            {formatDistance(remaining)} ·{" "}
-            {formatShade(ahead?.shade ?? route.shade)}
-          </span>
-        </p>
-      )}
-
-      {here.error ? (
-        <p className={styles.notice} role="alert">
-          {here.error === "denied"
-            ? t.map.locationDenied
-            : t.map.locationUnavailable}
-        </p>
-      ) : !here.position ? (
-        <p className={styles.detail}>{t.screens.navigate.locating}</p>
-      ) : null}
-
-      {off.off && !progress.arrived ? (
-        <div className={styles.offRoute} role="alert">
-          <p>
-            {found.isError
-              ? t.screens.navigate.rerouteFailed
-              : t.screens.navigate.offRoute}
-          </p>
-          <button
-            type="button"
-            className={actions.primary}
-            onClick={askReroute}
-            disabled={found.isFetching}
-          >
-            {found.isFetching
-              ? t.screens.navigate.rerouting
-              : t.screens.navigate.reroute}
-          </button>
-        </div>
-      ) : null}
-
-      <nav className={styles.actions} aria-label={t.stub.next}>
-        {progress.arrived ? (
-          <Link to="/summary" className={actions.primary}>
-            {t.actions.finish}
-          </Link>
-        ) : (
+    <>
+      <MapScreen
+        title={t.screens.navigate.title}
+        back="/route"
+        lines={lines}
+        markers={markers}
+        fit={fit}
+        userLocation={here.position}
+        userLabel={
+          progress.arrived
+            ? null
+            : t.screens.navigate.left.replace(
+                "{distance}",
+                formatDistance(ahead?.length ?? line.total),
+              )
+        }
+        verify={verify}
+        follow={here.position}
+        // Turn-by-turn tilts the map, as walking directions do.
+        solid
+        banner={banner}
+      >
+        {/* While the tree panel is open it covers the sheet: keep it short. */}
+        {stopTree ? null : (
           <>
-            <Link to="/navigate/stop" className={actions.secondary}>
-              {t.actions.stopHere}
-            </Link>
-            <Link to="/navigate/report" className={actions.secondary}>
-              {t.actions.report}
-            </Link>
-            <Link to="/summary" className={actions.secondary}>
-              {t.actions.finish}
-            </Link>
+            {progress.arrived ? null : (
+              <p className={styles.numbers}>
+                <span className={styles.time}>{formatDuration(seconds)}</span>
+                <span className={styles.detail}>
+                  {formatDistance(remaining)} ·{" "}
+                  {formatShade(ahead?.shade ?? route.shade)}
+                </span>
+              </p>
+            )}
+
+            {here.error ? (
+              <p className={styles.notice} role="alert">
+                {here.error === "denied"
+                  ? t.map.locationDenied
+                  : t.map.locationUnavailable}
+              </p>
+            ) : !here.position ? (
+              <p className={styles.detail}>{t.screens.navigate.locating}</p>
+            ) : null}
+
+            {off.off && !progress.arrived ? (
+              <div className={styles.offRoute} role="alert">
+                <p>
+                  {found.isError
+                    ? t.screens.navigate.rerouteFailed
+                    : t.screens.navigate.offRoute}
+                </p>
+                <button
+                  type="button"
+                  className={actions.primary}
+                  onClick={askReroute}
+                  disabled={found.isFetching}
+                >
+                  {found.isFetching
+                    ? t.screens.navigate.rerouting
+                    : t.screens.navigate.reroute}
+                </button>
+              </div>
+            ) : null}
+
+            <nav className={styles.actions} aria-label={t.stub.next}>
+              {progress.arrived ? (
+                <Link to="/summary" className={actions.primary}>
+                  {t.actions.finish}
+                </Link>
+              ) : (
+                <>
+                  <Link to="/navigate/stop" className={actions.secondary}>
+                    {t.actions.stopHere}
+                  </Link>
+                  <Link to="/navigate/report" className={actions.secondary}>
+                    {t.actions.report}
+                  </Link>
+                  <Link to="/summary" className={actions.secondary}>
+                    {t.actions.finish}
+                  </Link>
+                </>
+              )}
+            </nav>
           </>
         )}
-      </nav>
-    </MapScreen>
+      </MapScreen>
+      {stopTree ? <StopPrompt tree={stopTree} onLater={closeStop} /> : null}
+    </>
   );
 }
 
@@ -396,14 +408,20 @@ function useBuzzAtTurns(current: number, step: Step, toStep: number) {
 function TurnIcon({ step }: { step: Step }) {
   const turn = step.kind === "turn" ? step.turn : null;
   const left = turn?.toLowerCase().includes("left");
+  // A plain turn is the Figma's arrow (a left turn), mirrored for right.
+  if (turn === "left" || turn === "right")
+    return (
+      <span
+        className={turn === "right" ? styles.turnRight : styles.turnLeft}
+        aria-hidden="true"
+      />
+    );
   const path =
     step.kind === "arrive" ? (
       <>
         <path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z" />
         <circle cx="12" cy="10.5" r="2" />
       </>
-    ) : turn === "right" || turn === "left" ? (
-      <path d="M7 21v-8a4 4 0 0 1 4-4h9M16 5l4 4-4 4" />
     ) : turn === "slightRight" || turn === "slightLeft" ? (
       <path d="M8 21v-7l8-8M10 6h6v6" />
     ) : turn === "sharpRight" || turn === "sharpLeft" ? (
@@ -417,7 +435,7 @@ function TurnIcon({ step }: { step: Step }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={2.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

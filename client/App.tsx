@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { DemoBadge } from "./features/demo/DemoBadge";
+import { LaunchIntro } from "./features/launch/LaunchIntro";
 import { Spinner, ToastProvider, TooltipProvider } from "./components";
 import { AuthProvider, RequireAuth } from "./lib/auth";
 import { DIRECTION, SHOW_DEMOS } from "./lib/config";
@@ -69,6 +70,8 @@ export function App() {
         <TooltipProvider>
           <ToastProvider>
             <DemoBadge />
+            {/* The yellow opening with the logo, once per page load. */}
+            <LaunchIntro />
             <BrowserRouter>
               <AuthProvider>
                 {/* Shows a spinner while a page downloads. Pages inside

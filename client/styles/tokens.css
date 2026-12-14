@@ -37,6 +37,7 @@
   --color-leaf: #80af80; /* brand green: shaded streets, the header bar */
   --color-sky: #d9e7ff; /* water, light highlights */
   --color-sun: #f1f58d; /* the yellow blob behind headings */
+  --color-sun-strong: #eef37b; /* the Figma's yellow call-to-action button */
 
   /* === COLOUR - the map ================================================ */
   /* The final map design in Figma ("מפה · גרסאות סופיות · בהירה"): the
@@ -69,8 +70,8 @@
   --map-route-casing: #cfd25e;
   --map-walked: #ffffff; /* what is walked: dark dots on a light line */
   --map-walked-dots: #584537;
-  --map-badge: #f6f1df; /* a tree to verify, a cluster's pill */
-  --map-badge-stamp: #557649;
+  --map-badge: #f5f5f5; /* a tree to verify, a cluster's pill */
+  --map-badge-stamp: #584537; /* its stamp and dashed edge */
   --map-marker: #584537; /* the pin, the dot, the distance label */
   --map-marker-ring: #f5f5f5;
   /* client/features/map/colors.ts reads every --map-* token above at runtime

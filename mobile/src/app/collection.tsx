@@ -158,9 +158,11 @@ export default function CollectionScreen() {
                 : t.collection.garden.toFind}
             </Text>
           ) : (
-            <View style={styles.group}>
-              {shown.map((tree, index) => (
-                <TreeRow key={tree.key} tree={tree} first={index === 0} />
+            // The Figma's rows (Ready for dev 1058:984): each tree its own
+            // sky blue card. Content, so no glass on them.
+            <View style={styles.cards}>
+              {shown.map((tree) => (
+                <TreeRow key={tree.key} tree={tree} />
               ))}
             </View>
           )}
@@ -359,14 +361,14 @@ function Tab({
   );
 }
 
-function TreeRow({ tree, first }: { tree: Found; first: boolean }) {
+function TreeRow({ tree }: { tree: Found }) {
   const date = shortDate(tree.at);
   const detail = tree.street
     ? fill(t.collection.garden.verified, { date, street: tree.street })
     : fill(t.collection.garden.verifiedNoStreet, { date });
   return (
     <View
-      style={[styles.row, styles.treeRow, !first && styles.separator]}
+      style={[styles.row, styles.treeRow, styles.card]}
       accessible
       accessibilityLabel={`${tree.name}, ${detail}`}
     >
@@ -485,6 +487,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cell,
     overflow: "hidden",
   },
+  cards: { marginHorizontal: 16, marginTop: 18, gap: 8 },
+  card: {
+    borderRadius: 14,
+    borderCurve: "continuous",
+    backgroundColor: colors.sky,
+  },
   row: { flexDirection: "row", alignItems: "center", gap: 14 },
   treeRow: { paddingHorizontal: 16, paddingVertical: 10, minHeight: 64 },
   separator: {
@@ -494,12 +502,12 @@ const styles = StyleSheet.create({
   rowIcon: { width: 40, alignItems: "center" },
   rowText: { flex: 1, gap: 2 },
   name: {
-    color: colors.label,
+    color: colors.tint,
     fontSize: 17,
     fontWeight: "600",
     textAlign: "left",
   },
-  detail: { color: colors.secondaryLabel, fontSize: 15, textAlign: "left" },
+  detail: { color: colors.tint, opacity: 0.8, fontSize: 15, textAlign: "left" },
   footnote: {
     color: colors.secondaryLabel,
     fontSize: 13,

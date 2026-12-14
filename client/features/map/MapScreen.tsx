@@ -33,8 +33,12 @@ export type MapScreenProps = {
    * full-screen map, like walk setup and route choice in the wireframes.
    * "page": a full-screen page with the back and menu buttons on top, like
    * the summary, match and collection wireframes.
+   * "float": no sheet; `banner` floats across the top of the map and the
+   * content floats at the bottom, as the Figma's route suggestions
+   * (1058:525). Content past the element marked `data-peek-end` starts
+   * below the screen's edge and scrolls up into view.
    */
-  phone?: "sheet" | "page";
+  phone?: "sheet" | "page" | "float";
   /** Phone sheets only: start at full height instead of half. */
   expanded?: boolean;
   /** Drawn on the map: see client/features/map/index.ts. */
@@ -199,8 +203,11 @@ export function MapScreen({
         isDesktop
           ? { start: PANEL_INSET, top: 16, bottom: 16 }
           : {
-              top: banner ? 160 : 80,
-              bottom: Math.round(window.innerHeight * (expanded ? 0.6 : 0.45)),
+              top: phone === "float" ? 150 : banner ? 160 : 80,
+              bottom:
+                phone === "float"
+                  ? 300
+                  : Math.round(window.innerHeight * (expanded ? 0.6 : 0.45)),
             }
       }
     />
@@ -240,6 +247,19 @@ export function MapScreen({
     );
   }
 
+  if (phone === "float") {
+    return (
+      <main className={styles.phone} aria-labelledby={titleId}>
+        {map}
+        <h1 id={titleId} className={styles.visuallyHidden}>
+          {title}
+        </h1>
+        {banner ? <div className={styles.floatTop}>{banner}</div> : null}
+        <FloatBottom>{children}</FloatBottom>
+      </main>
+    );
+  }
+
   return (
     <main className={styles.phone}>
       {map}
@@ -260,6 +280,46 @@ export function MapScreen({
         <div className={styles.stack}>{children}</div>
       </BottomSheet>
     </main>
+  );
+}
+
+/**
+ * The content floating at the bottom of the map (phone="float"). It shows
+ * up to the end of the element marked `data-peek-end` (all of it when none
+ * is marked); the rest scrolls up from below. A spacer above the content
+ * lets the map through, so only the content itself takes touches.
+ */
+function FloatBottom({ children }: { children: ReactNode }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const [spacer, setSpacer] = useState(0);
+  useLayoutEffect(() => {
+    const outer = scroller.current;
+    const inner = content.current;
+    if (!outer || !inner) return;
+    const measure = () => {
+      const end = inner.querySelector<HTMLElement>("[data-peek-end]");
+      // Below the marked end, the same space as below all of it.
+      const peek = end
+        ? end.getBoundingClientRect().bottom -
+          inner.getBoundingClientRect().top +
+          parseFloat(getComputedStyle(inner).paddingBlockEnd)
+        : inner.scrollHeight;
+      setSpacer(Math.max(0, outer.clientHeight - peek));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(outer);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={scroller} className={styles.floatBottom}>
+      <div aria-hidden="true" style={{ blockSize: spacer, flex: "none" }} />
+      <div ref={content} className={styles.floatContent}>
+        {children}
+      </div>
+    </div>
   );
 }
 

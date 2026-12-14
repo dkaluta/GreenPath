@@ -1,0 +1,124 @@
+/*
+ * Figma "Ready for dev", 1058:668, on a 393 x 852 phone: the whole screen
+ * yellow; the crown, 89px, centred at 44.8% of the height, and the name
+ * 4px beside it, bold, its last line level with the crown's foot. The pair
+ * is centred across the screen.
+ *
+ * client/index.html paints the same two backgrounds before the CSS loads:
+ * keep them in step.
+ */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-toast) + 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-sun);
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+/* Dark: the dark map's land, as the phone's launch screen. */
+:global(:root[data-theme="dark"]) .screen {
+  background-color: var(--map-land);
+  color: var(--map-poi);
+}
+
+.out {
+  animation: fade-out 320ms ease-out both;
+}
+
+.logo {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  /* Lifts the crown's middle from 50% to 44.8% of the height. */
+  margin-block-end: 10.4vh;
+  margin-block-end: 10.4dvh;
+}
+
+.crown {
+  position: relative;
+  flex: none;
+  inline-size: 5.5625rem;
+  block-size: 5.5625rem;
+}
+
+.outline {
+  position: absolute;
+  inset: -1px;
+  inline-size: calc(100% + 2px);
+  block-size: calc(100% + 2px);
+  overflow: visible;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-dasharray: 3 2.2;
+  animation: fade-out 200ms ease-in 520ms both;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  mask: var(--art) center / contain no-repeat;
+  /* It comes from the name's side: the end side. */
+  --from: 10rem;
+  --turn: 28deg;
+  animation: fly 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:dir(rtl) .fill {
+  --from: -10rem;
+  --turn: -28deg;
+}
+
+@keyframes fly {
+  0% {
+    opacity: 0;
+    transform: translate(var(--from), -1.125rem) rotate(var(--turn));
+  }
+  30% {
+    opacity: 1;
+  }
+  75% {
+    transform: translate(calc(var(--from) * -0.03), 0.0625rem) rotate(calc(var(--turn) * -0.08));
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.name {
+  /* One word a line, as the logo sets it. */
+  inline-size: min-content;
+  padding-block-end: 0.0625rem;
+  font-family: var(--font-titles);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  white-space: normal;
+  animation: fade-in 250ms ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .out,
+  .outline,
+  .fill,
+  .name {
+    animation: none;
+  }
+}

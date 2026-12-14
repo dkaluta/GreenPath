@@ -48,6 +48,37 @@
               : "light";
       } catch (e) {}
     </script>
+    <!--
+      The opening (client/features/launch/LaunchIntro.tsx) is yellow, or the
+      dark map's land in dark: the page and the browser's bars are that
+      colour from the first paint, so nothing white shows before it. It
+      sets <html data-launched> when it is over. Under reduced motion there
+      is no opening, so none of this. The colours are --color-sun and the
+      dark --map-land in client/styles/tokens.css: keep them in step.
+    -->
+    <meta name="theme-color" content="#f1f58d" />
+    <style>
+      html:not([data-launched]),
+      html:not([data-launched]) body {
+        background-color: #f1f58d;
+      }
+      html[data-theme="dark"]:not([data-launched]),
+      html[data-theme="dark"]:not([data-launched]) body {
+        background-color: #3f4f3f;
+      }
+    </style>
+    <script>
+      try {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          document.documentElement.dataset.launched = "";
+          document.querySelector('meta[name="theme-color"]').remove();
+        } else if (document.documentElement.dataset.theme === "dark") {
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute("content", "#3f4f3f");
+        }
+      } catch (e) {}
+    </script>
 
     <!-- Icons: the green tree of the phone app's icon (mobile/assets/icon.png),
          in client/public/. -->

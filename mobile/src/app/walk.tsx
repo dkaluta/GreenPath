@@ -48,9 +48,6 @@ const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
 export default function WalkSetup() {
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const green = brand[scheme].tint;
-  // On a prominent (filled) button: SwiftUI's white is green on green
-  // over the dark mode's pale sage.
-  const onGreen = brand[scheme].onTint;
   const [unit, setUnit] = useState<WalkUnit>("minutes");
   const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
   const limits = WALK_LIMITS[unit];
@@ -113,8 +110,14 @@ export default function WalkSetup() {
                 setValue(WALK_LIMITS[u].initial);
               }}
               modifiers={[
+                // The chosen one in the sun, as the chosen route row is.
                 buttonStyle(u === unit ? "borderedProminent" : "bordered"),
-                ...(u === unit ? [foregroundStyle(onGreen)] : []),
+                ...(u === unit
+                  ? [
+                      tint(brand[scheme].sun),
+                      foregroundStyle(brand[scheme].onSun),
+                    ]
+                  : [foregroundStyle(green)]),
                 buttonBorderShape("roundedRectangle", 16),
                 controlSize("large"),
                 frame({ maxWidth: Infinity }),
@@ -235,8 +238,10 @@ export default function WalkSetup() {
             });
           }}
           modifiers={[
+            // The sun's glass, as the routes sheet's "יוצאים".
             buttonStyle("glassProminent"),
-            foregroundStyle(onGreen),
+            tint(brand[scheme].sun),
+            foregroundStyle(brand[scheme].onSun),
             controlSize("extraLarge"),
             frame({ maxWidth: Infinity }),
           ]}

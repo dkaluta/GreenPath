@@ -5,7 +5,16 @@ import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { SymbolView } from "expo-symbols";
+import { BrandGlass } from "@/components/Brand";
 import {
   demoParam,
   setDemoMode,
@@ -31,7 +40,7 @@ import { startFilters, type MapFilters } from "@client/features/map/defaults";
 import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
-import { colors } from "@/theme/colors";
+import { colors, palette } from "@/theme/colors";
 import { useTreesToVerify } from "@/map/useTreesToVerify";
 import {
   tilesForView,
@@ -49,6 +58,7 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const sides = sideInsets(insets);
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const map = useRef<MapHandle>(null);
   const location = useLocation();
   // Trees, parks, fountains and benches, from the map menu; all on to begin
@@ -187,13 +197,31 @@ export default function Home() {
       ) : null}
 
       <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>
-        <RoundMapButton
-          icon="figure.walk"
-          label={t.home.freeWalkPill}
-          size={56}
+        {/* Free walk: the Figma's sky blue pill (Ready for dev 1058:973),
+            as a sky-tinted glass capsule over the map. */}
+        <Pressable
+          accessibilityRole="button"
           onPress={() => leave({ to: "walk" })}
           style={{ position: "absolute", bottom: 14, left: 16 + sides.left }}
-        />
+        >
+          <BrandGlass
+            isInteractive
+            tintColor={palette[scheme].sky}
+            solidColor={palette[scheme].skySolid}
+            style={styles.pill}
+          >
+            <Text style={styles.pillText}>{t.home.freeWalkPill}</Text>
+            {/* Points the way the text reads, start to end. The view is
+                mirrored in right-to-left, so "right" turns to point left;
+                "forward" would be flipped twice. */}
+            <SymbolView
+              name="chevron.right"
+              size={13}
+              weight="semibold"
+              tintColor={colors.tint}
+            />
+          </BrandGlass>
+        </Pressable>
         {/* Report a tree: above "my location", at the end side. */}
         <RoundMapButton
           icon="tree"
@@ -256,6 +284,15 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+  },
+  pillText: { color: colors.tint, fontSize: 16, fontWeight: "600" },
   demo: {
     position: "absolute",
     alignSelf: "center",

@@ -65,36 +65,47 @@
   gap: var(--space-2);
 }
 
-.done {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  text-align: center;
-}
-
-.doneIcon {
-  display: grid;
-  place-items: center;
-  inline-size: 3.5rem;
-  block-size: 3.5rem;
-  border-radius: var(--radius-full);
-  background-color: var(--color-leaf);
-  color: var(--color-text);
-}
-
+/* The thanks, white on the darkened photo under the yellow tree
+   (client/features/verifications/VerifiedTree.tsx). */
 .doneTitle {
   margin: 0;
-  font-size: var(--text-xl);
+  font-family: var(--font-titles);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
+}
+
+.doneText {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.4;
 }
 
 .pending {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background-color: var(--color-sun);
-  color: var(--color-text);
+  color: #584533;
   font-size: var(--text-sm);
   font-weight: 500;
+}
+
+.doneButton {
+  min-block-size: 3rem;
+  margin-block-start: var(--space-3);
+  padding-inline: var(--space-8);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-sun);
+  color: #584533;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.doneButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-sun);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* What the photo was identified as (demo mode's trees only, for now). */
