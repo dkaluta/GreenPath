@@ -16,5 +16,7 @@ export function useWeather(): WeatherNow | null {
     staleTime: 15 * 60 * 1000,
     retry: false,
   });
-  return data ? { mood: data.mood, uv: data.uv ?? null } : null;
+  return data
+    ? { mood: data.mood, uv: data.uv ?? null, clouds: data.clouds ?? null }
+    : null;
 }

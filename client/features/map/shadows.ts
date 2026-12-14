@@ -51,6 +51,61 @@ export function sunAtHour(hour: number, [lng, lat]: LngLat): SunPosition {
   return sunPosition(sunDayMoment(hour), lat, lng);
 }
 
+/**
+ * Which sun the shadows are drawn for: a clock hour of SUN_DAY, as routing
+ * scores shade (a route's shade_hour), so the map matches "78% צל ב־16:00";
+ * a real moment, for the map at large (liveShadowTime); or null for none.
+ */
+export type ShadowTime = number | Date | null;
+
+/** The sun at a shadow time, seen from a point. */
+export function sunAt(time: number | Date, point: LngLat): SunPosition {
+  return typeof time === "number"
+    ? sunAtHour(time, point)
+    : sunPosition(time, point[1], point[0]);
+}
+
+/** Minutes the live sun moves in before the shadows are drawn again. */
+const LIVE_STEP_MIN = 5;
+
+/**
+ * The real moment the map's shadows follow when no walk gives an hour:
+ * now, to five minutes, so the shadows creep with the sun without being
+ * cast again every minute.
+ */
+export function liveShadowTime(now: Date = new Date()): Date {
+  const step = LIVE_STEP_MIN * 60 * 1000;
+  return new Date(Math.floor(now.valueOf() / step) * step);
+}
+
+/** A key that changes when the shadow time does. */
+export function shadowTimeKey(time: ShadowTime): string {
+  return time instanceof Date ? `at${time.valueOf()}` : String(time);
+}
+
+/** How it is outside, as far as shadows care: from WeatherKit (GET /api/weather). */
+export type ShadowWeather = {
+  /** "rain" puts the shadows out. */
+  mood?: string | null;
+  /** WeatherKit's cloud cover, 0 (clear) to 1 (overcast); null when unknown. */
+  clouds?: number | null;
+} | null;
+
+/** Even a fully overcast sky leaves this much of a shadow: a hint of the shade. */
+const OVERCAST_SHADOW = 0.2;
+
+/**
+ * How dark the shadows are drawn, 0 to 1: full in clear sun, fading as the
+ * clouds close in, none in rain. Unknown weather draws them full.
+ */
+export function shadowStrength(weather: ShadowWeather = null): number {
+  if (weather?.mood === "rain") return 0;
+  const clouds = weather?.clouds;
+  if (clouds == null || !Number.isFinite(clouds)) return 1;
+  const cover = Math.min(1, Math.max(0, clouds));
+  return Math.round((1 - (1 - OVERCAST_SHADOW) * cover) * 100) / 100;
+}
+
 /** Whether the sun is up at that moment over that point. */
 export function isDaytime(now: Date, [lng, lat]: LngLat): boolean {
   return sunPosition(now, lat, lng).altitude > 0;
@@ -88,14 +143,15 @@ const TREE_SHADOW_MAX = 20;
 const ISRAEL: LngLat = [34.85, 31.8];
 
 /**
- * Where a crown's shadow falls at a clock hour of SUN_DAY, as metres
- * [east, north] from the crown; null when there are no shadows (no hour,
- * or the sun too low). One offset for every tree: MapLibre moves a whole
- * circle layer by one offset, and the sun is the same across the country.
+ * Where a crown's shadow falls at a shadow time (a clock hour of SUN_DAY,
+ * or a real moment), as metres [east, north] from the crown; null when
+ * there are no shadows (no time, or the sun too low). One offset for every
+ * tree: MapLibre moves a whole circle layer by one offset, and the sun is
+ * the same across the country.
  */
-export function treeShadowAt(hour: number | null): [number, number] | null {
-  if (hour === null) return null;
-  const sun = sunAtHour(hour, ISRAEL);
+export function treeShadowAt(time: ShadowTime): [number, number] | null {
+  if (time === null) return null;
+  const sun = sunAt(time, ISRAEL);
   if (sun.altitude < MIN_ALTITUDE) return null;
   const length = Math.min(
     TREE_SHADOW_MAX,
@@ -272,8 +328,8 @@ export const DEFAULT_LIGHT_HOUR = 10;
 const LIGHT_POLAR = { min: 25, max: 65 } as const;
 
 /**
- * The map style's light (MapLibre's `light`) from the sun at a clock hour
- * of SUN_DAY, over Israel: the walls that face the sun are lit, those
+ * The map style's light (MapLibre's `light`) from the sun at a shadow time
+ * (a clock hour of SUN_DAY, or a real moment), over Israel: the walls that face the sun are lit, those
  * that face the drawn shadows are dark. Anchored to the map, so turning
  * the map turns the light with it. The sun's height is kept off the
  * zenith: at a July noon it is nearly overhead, and every wall would be
@@ -283,8 +339,8 @@ const LIGHT_POLAR = { min: 25, max: 65 } as const;
  * the sun's compass bearing (0° north, clockwise), the polar angle its
  * distance from straight up.
  */
-export function sunLight(hour: number | null) {
-  const at = sunAtHour(hour ?? DEFAULT_LIGHT_HOUR, ISRAEL);
+export function sunLight(time: ShadowTime) {
+  const at = sunAt(time ?? DEFAULT_LIGHT_HOUR, ISRAEL);
   const sun =
     at.altitude > MIN_ALTITUDE ? at : sunAtHour(DEFAULT_LIGHT_HOUR, ISRAEL);
   const deg = 180 / Math.PI;

@@ -91,6 +91,7 @@ export const weather = new Hono<AppEnv>().get("/", async (c) => {
     const body: WeatherResponse = {
       mood: now ? moodOf(now) : null,
       uv: now?.uvIndex ?? null,
+      clouds: now?.cloudCover ?? null,
     };
     if (now && cache) {
       const keeping = cache.put(

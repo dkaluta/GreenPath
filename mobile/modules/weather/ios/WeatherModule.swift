@@ -10,6 +10,8 @@ struct Now: Record {
   @Field var temperature: Double = 0
   /// How strong the sun is now: the UV index, 0 at night.
   @Field var uvIndex: Int = 0
+  /// How much of the sky is cloud, 0 to 1.
+  @Field var cloudCover: Double = 0
 }
 
 /// Apple's WeatherKit on the device, for home's greeting: needs the
@@ -30,6 +32,7 @@ public class WeatherModule: Module {
       now.conditionCode = code.prefix(1).uppercased() + code.dropFirst()
       now.temperature = weather.temperature.converted(to: .celsius).value
       now.uvIndex = weather.uvIndex.value
+      now.cloudCover = weather.cloudCover
       return now
     }
   }

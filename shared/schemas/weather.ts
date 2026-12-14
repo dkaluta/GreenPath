@@ -25,6 +25,11 @@ export const weatherResponseSchema = z.object({
    * servers before it sent none (and old apps drop it).
    */
   uv: z.number().nullable().optional(),
+  /**
+   * WeatherKit's cloud cover now, 0 (clear) to 1 (overcast), for how dark
+   * the map's shadows are. Optional, as with `uv`.
+   */
+  clouds: z.number().nullable().optional(),
 });
 
 export type WeatherResponse = z.infer<typeof weatherResponseSchema>;

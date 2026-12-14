@@ -476,7 +476,7 @@ export function buildMapStyle({
           "fill-extrusion-height": 0.1,
           "fill-extrusion-base": 0,
           "fill-extrusion-vertical-gradient": false,
-          "fill-extrusion-opacity": 0.6,
+          "fill-extrusion-opacity": BUILDING_SHADOW_OPACITY,
         },
       },
 
@@ -686,6 +686,12 @@ function solidLayers(colors: MapColors): LayerSpecification[] {
 }
 
 /**
+ * The building shadows' opacity in full sun, for the whole layer; MapView
+ * scales it by the weather (shadows.ts, shadowStrength).
+ */
+export const BUILDING_SHADOW_OPACITY = 0.6;
+
+/**
  * The Figma's tree shadow: 3 px right and 4 px down of the crown at
  * DESIGN_ZOOM, in metres [east, north]. Printed maps and tests draw this;
  * the live maps draw the sun's (treeShadowPaint).
@@ -708,10 +714,11 @@ const TREE_TOP_ZOOM = 24;
 
 /**
  * The paint that puts the trees' shadows `shadow` metres [east, north]
- * from their crowns (shadows.ts, treeShadowAt), or hides them for null.
+ * from their crowns (shadows.ts, treeShadowAt), or hides them for null;
+ * `strength` (shadows.ts, shadowStrength) fades them under clouds.
  * MapView sets it on TREES.shadow when the hour changes.
  */
-export function treeShadowPaint(shadow: [number, number] | null) {
+export function treeShadowPaint(shadow: [number, number] | null, strength = 1) {
   const [east, north] = shadow ?? [0, 0];
   const at = (zoom: number): ExpressionSpecification => [
     "literal",
@@ -727,7 +734,7 @@ export function treeShadowPaint(shadow: [number, number] | null) {
       TREE_TOP_ZOOM,
       at(TREE_TOP_ZOOM),
     ] as ExpressionSpecification,
-    "icon-opacity": shadow ? 1 : 0,
+    "icon-opacity": shadow ? strength : 0,
   };
 }
 

@@ -47,13 +47,17 @@ import {
   type MapMarker,
 } from "@client/features/map/overlays";
 import {
+  liveShadowTime,
   NO_SHADOWS,
-  shadowHour as shadowHourAt,
   shadowsToGeoJSON,
   SHADOWS_MIN_ZOOM,
-  sunAtHour,
+  shadowStrength,
+  shadowTimeKey,
+  sunAt,
   sunLight,
   treeShadowAt,
+  type ShadowTime,
+  type ShadowWeather,
 } from "@client/features/map/shadows";
 import { canopiesToGeoJSON } from "@client/features/map/canopies";
 import { useMap3D } from "@client/features/map/view3d";
@@ -66,6 +70,7 @@ import {
   type VerifyTree,
 } from "@client/features/map/treesToVerify";
 import {
+  BUILDING_SHADOW_OPACITY,
   BUILDINGS,
   inView,
   OVERLAY,
@@ -121,9 +126,12 @@ import { MAP_COLORS, splitStyle } from "./style";
  *            start); else where the person last was, else Givatayim
  *   filters  which of building shadows, trees, parks, fountains and benches
  *            to show (all on)
- *   shadowHour  whose building shadows to draw: a clock hour on the day
- *            routing scores (a route's shade_hour), null for none; the
- *            hour of a walk now when left out
+ *   shadowHour  whose shadows to draw: a clock hour on the day routing
+ *            scores (a route's shade_hour), so the map matches the
+ *            route's shade, null for none; the real sun now when left out
+ *            (shadows.ts, liveShadowTime)
+ *   weather  how it is outside (GET /api/weather or WeatherKit): the
+ *            shadows fade under clouds and go in rain (shadowStrength)
  *   showsUser  the system location dot (needs location permission)
  *   solid    3D: tilted, the buildings and trees standing, lit by the sun
  *            of shadowHour; left out, the person's choice (the 2D/3D
@@ -177,6 +185,7 @@ export type MapViewProps = {
   start?: LngLat;
   filters?: Partial<MapFilters>;
   shadowHour?: number | null;
+  weather?: ShadowWeather;
   solid?: boolean;
   showsUser?: boolean;
   /** Follow the person, turning the map with their heading. */
@@ -224,6 +233,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     start,
     filters,
     shadowHour,
+    weather,
     solid: solidProp,
     showsUser = false,
     follow = false,
@@ -270,6 +280,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     shadowHour,
     filters?.shadows !== false,
   );
+  const strength = shadowStrength(weather);
   const chosen3D = useMap3D();
   const solid = solidProp ?? chosen3D;
   const canopies = useCanopies(
@@ -505,7 +516,18 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         />
         <GeoJSONSource id={OVERLAY.shadowsSource} data={shadows.data}>
           {overlay.shadows.map(({ layer, beforeId }) => (
-            <Layer key={layer.id} {...({ ...layer, beforeId } as LayerProps)} />
+            <Layer
+              key={layer.id}
+              {...({
+                ...layer,
+                beforeId,
+                // Fainter under clouds, none in rain (shadowStrength).
+                paint: {
+                  ...("paint" in layer ? layer.paint : undefined),
+                  "fill-extrusion-opacity": BUILDING_SHADOW_OPACITY * strength,
+                },
+              } as LayerProps)}
+            />
           ))}
         </GeoJSONSource>
         <Images images={TREE_IMAGES} />
@@ -552,7 +574,10 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
                   ? {
                       paint: {
                         ...layer.paint,
-                        ...treeShadowPaint(treeShadowAt(shadows.hour)),
+                        ...treeShadowPaint(
+                          treeShadowAt(shadows.hour),
+                          strength,
+                        ),
                       },
                     }
                   : {}),
@@ -746,15 +771,16 @@ function useShadows(
   hourProp: number | null | undefined,
   on: boolean,
 ) {
-  const [nowHour, setNowHour] = useState(() => shadowHourAt(new Date()));
+  // The real sun, to five minutes (liveShadowTime), when no hour is given.
+  const [now, setNow] = useState(() => liveShadowTime());
   useEffect(() => {
-    const timer = setInterval(
-      () => setNowHour(shadowHourAt(new Date())),
-      60_000,
-    );
+    const timer = setInterval(() => {
+      const next = liveShadowTime();
+      setNow((last) => (last.valueOf() === next.valueOf() ? last : next));
+    }, 60_000);
     return () => clearInterval(timer);
   }, []);
-  const hour = hourProp === undefined ? nowHour : hourProp;
+  const hour: ShadowTime = hourProp === undefined ? now : hourProp;
 
   const [data, setData] = useState(NO_SHADOWS);
   const view = useRef<ShadowView | null>(null);
@@ -791,10 +817,10 @@ function useShadows(
       if (!buildings) return;
       // Still the same view and hour as when this started?
       if (view.current !== here || latest.current.hour !== h) return;
-      const key = `${h}|${here.zoom}|${here.center.join()}|${buildings.length}`;
+      const key = `${shadowTimeKey(h)}|${here.zoom}|${here.center.join()}|${buildings.length}`;
       if (key === castFrom.current) return;
       castFrom.current = key;
-      const sun = sunAtHour(h, here.center);
+      const sun = sunAt(h, here.center);
       setData(shadowsToGeoJSON(buildings, sun, here.center[1]));
     }, 150);
   }, [map, ready]);
