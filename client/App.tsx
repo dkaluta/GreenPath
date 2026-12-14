@@ -28,6 +28,7 @@ const SpeciesPage = lazy(() => import("./pages/collection/SpeciesPage"));
 const LeaderboardPage = lazy(
   () => import("./pages/leaderboard/LeaderboardPage"),
 );
+const ReviewPage = lazy(() => import("./pages/review/ReviewPage"));
 const SignInPage = lazy(() => import("./pages/signin/SignInPage"));
 const AuthCallbackPage = lazy(() => import("./pages/auth/AuthCallbackPage"));
 const EventsPage = lazy(() => import("./pages/events/EventsPage"));
@@ -140,6 +141,8 @@ export function App() {
                           path="/leaderboard"
                           element={<LeaderboardPage />}
                         />
+                        {/* Tree reports, for reviewers; the page says if not. */}
+                        <Route path="/review" element={<ReviewPage />} />
                       </Route>
 
                       <Route path="*" element={<NotFoundPage />} />

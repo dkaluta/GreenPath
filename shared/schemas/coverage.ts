@@ -42,3 +42,27 @@ export function insideCoverage(
   }
   return false;
 }
+
+/**
+ * Why a walk is outside the area, to tell the person what to change: the
+ * start, the destination, both, or neither ("apart": each end is in a
+ * covered city but not the same one, and a walk is found on one city's
+ * streets). For a free walk only the start counts.
+ */
+export type OutsideEnd = "start" | "destination" | "both" | "apart";
+
+export function outsideEnd(
+  request: {
+    from: { lat: number; lng: number };
+    to?: { lat: number; lng: number };
+  },
+  coverage: Pick<CoverageResponse, "polygons">,
+): OutsideEnd {
+  const start = insideCoverage(request.from, coverage);
+  if (!request.to) return "start";
+  const destination = insideCoverage(request.to, coverage);
+  if (!start && !destination) return "both";
+  if (!start) return "start";
+  if (!destination) return "destination";
+  return "apart";
+}

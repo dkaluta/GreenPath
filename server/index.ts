@@ -22,6 +22,7 @@ import { sharePage } from "./routes/sharePage";
 import { tiles } from "./routes/tiles";
 import { trees } from "./routes/trees";
 import { reports } from "./routes/reports";
+import { review } from "./routes/review";
 import { uploads } from "./routes/uploads";
 import { verifications } from "./routes/verifications";
 import { walks } from "./routes/walks";
@@ -76,6 +77,8 @@ app.route("/api/walks", walks);
 app.route("/api/collection", collection);
 app.route("/api/contributions", contributions);
 app.route("/api/leaderboard", leaderboard);
+// Tree reports, for reviewers only (the route checks).
+app.route("/api/review", review);
 
 // Any /api/* URL we did not define above. Without this, an unknown API URL
 // would fall through and return the HTML page, which is very confusing to debug.

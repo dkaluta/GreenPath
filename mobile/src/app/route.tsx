@@ -11,11 +11,12 @@ import * as Haptics from "expo-haptics";
 import { Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { routeLines } from "@client/features/routes/lines";
+import { outsideText } from "@client/features/routes/outside";
 import { shareUrl } from "@client/features/routes/share";
 import { SITE_URL } from "@shared/app";
 import { walkTime } from "@shared/sun";
 import { shadowHour } from "@client/features/map/shadows";
-import { ApiRequestError, getRoutes } from "@/lib/api";
+import { ApiRequestError, getCoverage, getRoutes } from "@/lib/api";
 import { fill, t } from "@/lib/i18n";
 import { parsePoint, parseWalk } from "@/lib/params";
 import { words } from "@/lib/words";
@@ -94,6 +95,13 @@ export default function RouteScreen() {
     staleTime: 10 * 60 * 1000,
   });
 
+  // To say which end of the walk is outside the cities, if it is.
+  const coverage = useQuery({
+    queryKey: ["coverage"],
+    queryFn: ({ signal }) => getCoverage(signal),
+    staleTime: 60 * 60 * 1000,
+  });
+
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
   const [chosenId, setChosenId] = useState<string | null>(null);
   // המסלול הירוק first, as Apple Maps leads with its suggested route; the
@@ -159,7 +167,7 @@ export default function RouteScreen() {
             text:
               query.error instanceof ApiRequestError &&
               query.error.code === "outside_pilot_area"
-                ? t.route.outsideArea
+                ? outsideText(t.route, request, coverage.data)
                 : t.route.error,
             onRetry: () => void query.refetch(),
           }

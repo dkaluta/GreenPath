@@ -40,6 +40,7 @@ import { RouteEnds } from "../../features/routes/RouteEnds";
 import { ClockIcon, ShadeIcon } from "../../features/routes/RouteIcons";
 import { useHills } from "../../features/routes/hills";
 import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
+import { outsideText } from "../../features/routes/outside";
 import type { NavigationState } from "../../features/routes/navigation";
 import { routeLines } from "../../features/routes/lines";
 import { mayNavigate, shareUrl } from "../../features/routes/share";
@@ -134,7 +135,8 @@ export default function RouteChoicePage() {
       ? t.route.startCenter
       : t.walk.yourLocation;
   // The whole country when the routing service is on, else the cities.
-  const country = useCoverage().data?.country ?? false;
+  const coverage = useCoverage().data;
+  const country = coverage?.country ?? false;
   const hills = useHills();
   const request = useMemo<RouteRequest | null>(() => {
     if (!origin) return null;
@@ -382,7 +384,7 @@ export default function RouteChoicePage() {
             </p>
           ) : isOutside(query.error) ? (
             <p className={styles.error} role="alert">
-              {country ? t.route.outsideCountry : t.route.outsideArea}
+              {outsideText(t.route, request, coverage)}
             </p>
           ) : (
             <>

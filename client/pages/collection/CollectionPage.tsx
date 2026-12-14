@@ -17,6 +17,7 @@ import type { TreeKind } from "../../features/collection/kinds";
 import { challengeFor, rankFor } from "../../features/collection/progress";
 import { RankIcon } from "../../features/collection/RankIcon";
 import { BackChevron, MapScreen, useBack } from "../../features/map";
+import { JoinReviewers } from "../../features/review/JoinReviewers";
 
 import actions from "../../features/verifications/actions.module.css";
 import { fill, formatNumber, plural } from "../../features/walks/format";
@@ -154,6 +155,8 @@ export default function CollectionPage() {
           <span className={styles.cardTitle}>{t.leaderboard.link}</span>
           <Chevron />
         </Link>
+
+        <JoinReviewers />
       </section>
     </Frame>
   );

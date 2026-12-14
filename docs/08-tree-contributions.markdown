@@ -85,26 +85,34 @@ answers 503 while `ANTHROPIC_API_KEY` is not set.
 
 ## Reviewing
 
-There is no review screen yet. Review in the Supabase dashboard (Table Editor →
-`tree_contributions`, photos under Storage → `event-images`), or in the SQL
-editor:
+Reviewers decide reports at `/review` (`client/pages/review/ReviewPage.tsx`,
+server `server/routes/review.ts`). The queue is oldest first; each report shows
+its photo, a map with the pin and where the photo was taken, what the person
+said, the national database's species and what recognition guessed (a hint,
+never a decision). Approve, or reject with a reason from a fixed list
+(`review_reason`) and an optional note. Reviewers never decide their own
+reports, a report is decided once, and only one report of the same tree can be
+approved. Points follow: approved is 3, rejected drops out of the leaderboard.
+
+### Who reviews
+
+`public.reviewers` lists them
+(`supabase/migrations/20261214120000_reviewers.sql`). Anyone logged in can ask
+to join from the line under the collection page's cards. The request waits in
+`reviewer_requests` until one of the Hasadna's team, a reviewer with
+`can_grant`, approves or declines it in the review screen's "Requests to join"
+tab; approving adds the person as a reviewer. A declined person may ask again.
+Granters see only the username, the message and how many reports the person made
+and got approved.
+
+The first granter is added by hand in the SQL editor, with the `id` that
+`GET /api/me` returns:
 
 ```sql
--- The queue: oldest first, with what recognition thought.
-select id, kind, tree_code, tree_id, dataset_species, species, condition,
-       comment, ai_species, ai_species_he, ai_confidence, ai_matches_dataset,
-       duplicate_of, photo_path, created_at
-from tree_contributions
-where status = 'pending'
-order by created_at;
-
--- Decide one.
-update tree_contributions
-set status = 'approved',            -- or 'rejected'
-    reviewed_at = now(),
-    reviewed_by = 'your name',
-    review_note = 'optional'
-where id = '...';
+insert into public.reviewers (user_id, can_grant) values ('<user id>', true);
+-- Make an existing reviewer a granter, or remove someone:
+update public.reviewers set can_grant = true where user_id = '<user id>';
+delete from public.reviewers where user_id = '<user id>';
 ```
 
 Each row is a record in the national urban forest database's own terms:
