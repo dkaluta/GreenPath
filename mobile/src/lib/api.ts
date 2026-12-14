@@ -26,6 +26,10 @@ import {
   type CoverageResponse,
 } from "@shared/schemas/coverage";
 import { whereResponseSchema, type WhereResponse } from "@shared/schemas/where";
+import {
+  weatherResponseSchema,
+  type WeatherResponse,
+} from "@shared/schemas/weather";
 import { treesResponseSchema, type TreesResponse } from "@shared/schemas/tree";
 import {
   contributionSchema,
@@ -105,6 +109,13 @@ export async function getPlaces(
 /** GET /api/where: roughly where the request comes from, by its IP address. */
 export async function getWhere(signal?: AbortSignal): Promise<WhereResponse> {
   return whereResponseSchema.parse(await request("/api/where", { signal }));
+}
+
+/** GET /api/weather: how it is outside, roughly where the request comes from. */
+export async function getWeather(
+  signal?: AbortSignal,
+): Promise<WeatherResponse> {
+  return weatherResponseSchema.parse(await request("/api/weather", { signal }));
 }
 
 /** GET /api/me: the signed-in person's username, made on the first call. */

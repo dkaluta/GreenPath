@@ -1,0 +1,50 @@
+import type { WeatherMood } from "@shared/schemas/weather";
+import { moodOf, type CurrentWeather } from "@shared/weather";
+import type { LatLng } from "@shared/schemas/route";
+import { requireOptionalNativeModule } from "expo";
+import { useQuery } from "@tanstack/react-query";
+import { getWeather } from "./api";
+
+/*
+ * How it is outside, for home's greeting. On the iPhone, Apple's WeatherKit
+ * on the device (modules/weather), for where the phone is: exact once the
+ * person has allowed their location, else where their IP address roughly
+ * is. Without a point, or if WeatherKit does not answer, our server's
+ * GET /api/weather, which asks WeatherKit by IP. The map credits name
+ * Apple Weather, as Apple asks. See docs/11-weather.markdown.
+ */
+
+const Weather = requireOptionalNativeModule<{
+  current(lat: number, lng: number): Promise<CurrentWeather>;
+}>("Weather");
+
+const KEEP_MS = 15 * 60 * 1000;
+
+/** A tenth of a degree (about 10 km): the weather is the same, and moving a street over asks nothing new. */
+const tenth = (value: number) => Math.round(value * 10) / 10;
+
+async function moodAt(
+  point: LatLng | null,
+  signal: AbortSignal,
+): Promise<WeatherMood | null> {
+  if (Weather && point) {
+    try {
+      return moodOf(await Weather.current(point.lat, point.lng));
+    } catch {
+      // No WeatherKit for this build or right now: ask the server instead.
+    }
+  }
+  return (await getWeather(signal)).mood;
+}
+
+/** The weather's one word, or null until known and when nobody can say. */
+export function useWeatherMood(point: LatLng | null): WeatherMood | null {
+  const near = point ? { lat: tenth(point.lat), lng: tenth(point.lng) } : null;
+  const { data } = useQuery({
+    queryKey: ["weather", near?.lat ?? null, near?.lng ?? null],
+    queryFn: ({ signal }) => moodAt(near, signal),
+    staleTime: KEEP_MS,
+    retry: false,
+  });
+  return data ?? null;
+}

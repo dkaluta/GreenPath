@@ -27,6 +27,7 @@ import { uploads } from "./routes/uploads";
 import { verifications } from "./routes/verifications";
 import { walks } from "./routes/walks";
 import { where } from "./routes/where";
+import { weather } from "./routes/weather";
 
 /**
  * This is the server. It runs on Cloudflare Workers, NOT in the browser.
@@ -52,6 +53,7 @@ app.route("/api/cities", cities);
 app.route("/api/coverage", coverage);
 app.route("/api/places", places);
 app.route("/api/where", where);
+app.route("/api/weather", weather);
 // Shared walks' link previews: the page's tags and the map picture.
 app.route("/route", sharePage);
 // The brand font, unlocked for the site's own pages (routes/fonts.ts).

@@ -49,6 +49,16 @@ export type Bindings = {
    * Plex.
    */
   FONTS_KEY?: string;
+  /**
+   * Apple WeatherKit, for home's greeting (routes/weather.ts): the key's .p8
+   * file as downloaded, its key ID, the Apple Developer team ID and the
+   * Services ID the key is for. Optional, all four or none: without them the
+   * greeting goes by the hour alone. See docs/11-weather.markdown.
+   */
+  WEATHERKIT_KEY?: string;
+  WEATHERKIT_KEY_ID?: string;
+  WEATHERKIT_TEAM_ID?: string;
+  WEATHERKIT_SERVICE_ID?: string;
 };
 
 /** Things our own middleware adds to the request, for handlers to read. */

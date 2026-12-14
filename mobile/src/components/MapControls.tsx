@@ -49,12 +49,20 @@ import { BrandGlass } from "./Brand";
 /** The credits for the map tiles and data. Names, so not translated. */
 const CREDITS = "OpenFreeMap\n© OpenMapTiles\n© OpenStreetMap contributors";
 
+/** The greeting's weather (lib/weather.ts): Apple asks for its mark and a link to its sources. */
+const WEATHER_CREDIT = "\uF8FF Weather";
+const WEATHER_SOURCES = "https://weatherkit.apple.com/legal-attribution.html";
+
 export function showMapCredits() {
-  Alert.alert(t.map.attribution, CREDITS, [
+  Alert.alert(t.map.attribution, `${CREDITS}\n${WEATHER_CREDIT}`, [
     {
       text: "OpenStreetMap",
       onPress: () =>
         void Linking.openURL("https://www.openstreetmap.org/copyright"),
+    },
+    {
+      text: WEATHER_CREDIT,
+      onPress: () => void Linking.openURL(WEATHER_SOURCES),
     },
     { text: t.map.sheetClose, style: "cancel" },
   ]);

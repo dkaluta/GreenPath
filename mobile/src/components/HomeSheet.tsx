@@ -40,7 +40,9 @@ import {
 import { font } from "@/theme/type";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
-import { fill, LANG, t } from "@/lib/i18n";
+import { LANG, t } from "@/lib/i18n";
+import { greetingFor, greetingLineFor } from "@client/lib/i18n/greetings";
+import { useWeatherMood } from "@/lib/weather";
 import { GLASS_SCHEME, glassPalette, radii } from "@/theme/colors";
 import { showMapCredits } from "./MapControls";
 import { ProfileAvatar } from "./ProfileAvatar";
@@ -95,6 +97,7 @@ export function HomeSheet({
   presented,
   rank,
   username,
+  point,
   recents,
   onLeave,
   onDismiss,
@@ -106,6 +109,8 @@ export function HomeSheet({
   rank: Rank | null;
   /** The signed-in person's pseudonymous username, for the greeting. */
   username: string | null;
+  /** Where the phone is, exactly or roughly, for the greeting's weather. */
+  point: LatLng | null;
   recents: Place[];
   onLeave: (exit: HomeExit) => void;
   /** After the sheet is down, so the next screen can open. */
@@ -116,6 +121,8 @@ export function HomeSheet({
 }) {
   const brand = glassPalette;
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
+  // How it is outside, for the greeting; null until known.
+  const mood = useWeatherMood(point);
   const low =
     typeof detent === "object" &&
     "height" in detent &&
@@ -184,14 +191,12 @@ export function HomeSheet({
                     lineLimit(1),
                   ]}
                 >
-                  {username
-                    ? fill(t.home.greetingNamed, { name: username })
-                    : t.home.greeting}
+                  {greetingFor(t.home, username ?? null, mood)}
                 </Text>
                 <Text
                   modifiers={[foregroundStyle(brand.tint), font({ size: 18 })]}
                 >
-                  {t.home.greetingLine}
+                  {greetingLineFor(t.home, mood)}
                 </Text>
               </VStack>
 
