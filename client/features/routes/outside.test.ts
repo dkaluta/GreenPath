@@ -64,4 +64,15 @@ describe("outsideText", () => {
       outsideText(words, to(away, inA), { ...cities, country: true }),
     ).toBe("country");
   });
+
+  it("names only the bundled cities while the country's routing is down", () => {
+    expect(
+      outsideText(
+        words,
+        to(away, inA),
+        { ...cities, country: true },
+        "outside_cities",
+      ),
+    ).toBe("area");
+  });
 });

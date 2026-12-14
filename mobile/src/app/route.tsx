@@ -11,7 +11,7 @@ import * as Haptics from "expo-haptics";
 import { Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { routeLines } from "@client/features/routes/lines";
-import { outsideText } from "@client/features/routes/outside";
+import { OUTSIDE_CODES, outsideText } from "@client/features/routes/outside";
 import { shareUrl } from "@client/features/routes/share";
 import { SITE_URL } from "@shared/app";
 import { walkTime } from "@shared/sun";
@@ -166,8 +166,8 @@ export default function RouteScreen() {
             kind: "error",
             text:
               query.error instanceof ApiRequestError &&
-              query.error.code === "outside_pilot_area"
-                ? outsideText(t.route, request, coverage.data)
+              OUTSIDE_CODES.includes(query.error.code)
+                ? outsideText(t.route, request, coverage.data, query.error.code)
                 : t.route.error,
             onRetry: () => void query.refetch(),
           }
