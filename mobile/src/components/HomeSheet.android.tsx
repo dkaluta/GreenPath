@@ -17,7 +17,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/theme/type";
-import { fill, LANG, t } from "@/lib/i18n";
+import { LANG, t } from "@/lib/i18n";
+import { useWeatherMood } from "@/lib/weather";
+import { greetingFor, greetingLineFor } from "@client/lib/i18n/greetings";
 import { m3, shape } from "@/android/m3";
 import { MapSheet } from "@/android/MapSheet";
 import { showMapCredits } from "./MapControls";
@@ -47,6 +49,7 @@ export function HomeSheet({
   presented,
   rank,
   username,
+  point,
   recents,
   onLeave,
   onDismiss,
@@ -56,6 +59,8 @@ export function HomeSheet({
   presented: boolean;
   rank: Rank | null;
   username: string | null;
+  /** Where the phone is, exactly or roughly, for the greeting's weather. */
+  point: LatLng | null;
   recents: Place[];
   onLeave: (exit: HomeExit) => void;
   onDismiss: () => void;
@@ -70,6 +75,8 @@ export function HomeSheet({
     Math.round(height * 0.9),
   ];
   const [index, setIndex] = useState(0);
+  // How it is outside, from our server on Android; null until known.
+  const mood = useWeatherMood(point);
   const low = index === 0;
 
   return (
@@ -99,11 +106,9 @@ export function HomeSheet({
             numberOfLines={1}
             accessibilityRole="header"
           >
-            {username
-              ? fill(t.home.greetingNamed, { name: username })
-              : t.home.greeting}
+            {greetingFor(t.home, username, mood)}
           </Text>
-          <Text style={styles.subtitle}>{t.home.greetingLine}</Text>
+          <Text style={styles.subtitle}>{greetingLineFor(t.home, mood)}</Text>
         </View>
 
         {/* The light search bar: brown words, "לאן?" faded. */}
