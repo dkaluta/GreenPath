@@ -510,8 +510,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           ),
         )}
         {overlay.toggleable.map(({ filter, layer, beforeId }) => {
-          // The trees' shadows fall where the buildings' do, at the same
-          // hour, and go with them.
+          // The trees' shadows are the shade: they go with "shade" (and
+          // the trees); "shadows" is the buildings' alone.
           const treeShadow = layer.id === TREES.shadow;
           // In 3D the flat crowns stay, unseen, for the 3D trees to be
           // built from (useCanopies): native MapLibre only finds features
@@ -519,7 +519,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           const crownIn3D = solid && CROWN_LAYERS.includes(layer.id);
           const hidden =
             (filter !== null && filters?.[filter] === false) ||
-            (treeShadow && filters?.shadows === false) ||
+            (treeShadow && filters?.shade === false) ||
             (!inView(layer.id, solid) && !crownIn3D);
           return (
             <Layer
