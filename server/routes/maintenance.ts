@@ -2,6 +2,12 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
+import {
+  approvedReports,
+  dayInIsrael,
+  toCsv,
+  toGeoJson,
+} from "../lib/treeExport";
 import { recognizerFor, recognizeUnfinished } from "../lib/treeRecognition";
 
 /*
@@ -49,6 +55,42 @@ export const maintenance = new Hono<AppEnv>()
       const { limit } = c.req.valid("query");
       const { ids } = await recognizeUnfinished(c.env, recognizer, { limit });
       return c.json({ tried: ids.length, ids });
+    },
+  )
+
+  // GET /api/maintenance/export?format=csv|geojson&since=2026-12-01 - the
+  // approved tree reports, for הסדנא's volunteers (lib/treeExport.ts).
+  .get(
+    "/export",
+    validate(
+      "query",
+      z.object({
+        format: z.enum(["csv", "geojson"]).default("csv"),
+        since: z.iso
+          .date()
+          .or(z.iso.datetime({ offset: true }))
+          .optional(),
+      }),
+    ),
+    async (c) => {
+      const { format, since } = c.req.valid("query");
+      const rows = await approvedReports(c.env, {
+        since,
+        origin: new URL(c.req.url).origin,
+      });
+      const name = `greenpath-tree-reports-${dayInIsrael(new Date().toISOString())}`;
+      c.header("Cache-Control", "no-store");
+      if (format === "geojson") {
+        c.header(
+          "Content-Disposition",
+          `attachment; filename="${name}.geojson"`,
+        );
+        c.header("Content-Type", "application/geo+json; charset=utf-8");
+        return c.body(JSON.stringify(toGeoJson(rows)));
+      }
+      c.header("Content-Disposition", `attachment; filename="${name}.csv"`);
+      c.header("Content-Type", "text/csv; charset=utf-8");
+      return c.body(toCsv(rows));
     },
   );
 

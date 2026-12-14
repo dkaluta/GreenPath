@@ -14,6 +14,7 @@ import { health } from "./routes/health";
 import { leaderboard } from "./routes/leaderboard";
 import { maintenance } from "./routes/maintenance";
 import { me } from "./routes/me";
+import { photos } from "./routes/photos";
 import { places } from "./routes/places";
 import { preview } from "./routes/preview";
 import { routes } from "./routes/routes";
@@ -55,6 +56,8 @@ app.route("/route", sharePage);
 // The brand font, unlocked for the site's own pages (routes/fonts.ts).
 app.route("/fonts/brand", fonts);
 app.route("/api/preview", preview);
+// Shared photos of approved reports: a signed link is the permission.
+app.route("/api/photos", photos);
 // Jobs for whoever runs the app: they check the server's key themselves.
 app.route("/api/maintenance", maintenance);
 

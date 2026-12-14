@@ -3,6 +3,7 @@ import {
   MATCH_RADIUS_M,
   MAX_PIN_MOVE_M,
   metresBetween,
+  PHOTO_LICENCE,
   TREE_CONDITIONS,
   type ContributionKind,
   type TreeCondition,
@@ -242,6 +243,8 @@ export default function ContributePage() {
         species: contributionKind === "confirm" ? null : species,
         condition,
         comment,
+        // The line beside the send button says so.
+        photo_licence: PHOTO_LICENCE,
       },
       {
         onSuccess: () => {
@@ -507,6 +510,7 @@ export default function ContributePage() {
           </p>
         ) : null}
         {errorLine}
+        <p className={styles.licence}>{t.contribute.licence}</p>
         <div className={styles.actions}>
           <Button
             loading={sending}

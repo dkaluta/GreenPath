@@ -156,6 +156,7 @@ export const contributions = new Hono<AppEnv>()
         species: input.species ?? null,
         condition: input.condition ?? null,
         comment: input.comment ?? null,
+        photo_licence: input.photo_licence ?? null,
         duplicate_of: duplicateOf,
         // Always: a reviewer decides. Never taken from the body.
         status: "pending",

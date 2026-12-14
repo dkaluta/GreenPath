@@ -208,6 +208,8 @@ const he = {
     cancel: "ביטול",
     next: "המשך",
     send: "שליחה",
+    licence:
+      "בשליחה, התמונה משותפת ברישיון CC BY 4.0 בקרדיט ״תורמי המסלול הירוק״, ופרטי הדיווח ברישיון ODbL, כדי שיגיעו ליער העירוני הדיגיטלי.",
     retry: "לנסות שוב",
     photoAlt: "הצילום שלך(ם)",
     camera: {
@@ -887,6 +889,8 @@ const ar: Strings = {
     cancel: "إلغاء",
     next: "متابعة",
     send: "إرسال",
+    licence:
+      "عند الإرسال، تُنشر الصورة بترخيص CC BY 4.0 باسم «مساهمو المسار الأخضر»، وتفاصيل البلاغ بترخيص ODbL، لتصل إلى الغابة الحضرية الرقمية.",
     retry: "حاول/ي/وا مرة أخرى",
     photoAlt: "صورتك(م)",
     camera: {
@@ -1579,6 +1583,8 @@ const en: Strings = {
     cancel: "Cancel",
     next: "Continue",
     send: "Send",
+    licence:
+      "By sending, you share the photo under CC BY 4.0, credited to “GreenPath contributors”, and the report’s details under ODbL, so they can reach the Digital Urban Forest.",
     retry: "Try again",
     photoAlt: "Your photo",
     camera: {
