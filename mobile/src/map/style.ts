@@ -45,6 +45,7 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
   dark: {
     ...FALLBACK_MAP_COLORS,
     land: "#3f4f3f",
+    "land-far": "#3b3b34",
     park: "#4e654d",
     "park-edge": "#9fc69f",
     sand: "#4f4c3d",
