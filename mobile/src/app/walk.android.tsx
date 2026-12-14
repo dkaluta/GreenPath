@@ -18,10 +18,13 @@ const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
 ];
 
 /**
- * Walk setup on Android, in the sheet the stack presents (formSheet): the
- * brown pane, time, distance or steps as an M3 Expressive connected
- * button group (the chosen one full round in the sun), the length large
- * between − and +, and the main button. The limits are the web's.
+ * Walk setup on Android, in the sheet the stack presents (formSheet), as
+ * the web and the iPhone draw it: one brown pane, the question in yellow;
+ * time, distance or steps as an M3 Expressive connected button group (the
+ * unchosen ones yellow on raised brown, the chosen one full round in the
+ * yellow); the length large and light between round − and + on raised
+ * brown; where it starts on a light field; and a large filled button. The
+ * limits are the web's.
  */
 export default function WalkSetup() {
   const insets = useSafeAreaInsets();
@@ -91,12 +94,12 @@ export default function WalkSetup() {
               <SymbolView
                 name={icon}
                 size={20}
-                tintColor={chosen ? m3.onSun : m3.onPane}
+                tintColor={chosen ? m3.onSun : m3.onPaneAccent}
               />
               <Text
                 style={[
                   styles.segmentText,
-                  { color: chosen ? m3.onSun : m3.onPane },
+                  { color: chosen ? m3.onSun : m3.onPaneAccent },
                 ]}
               >
                 {t.walk.units[u]}
@@ -126,11 +129,7 @@ export default function WalkSetup() {
       </View>
 
       <View style={styles.from}>
-        <SymbolView
-          name="location.fill"
-          size={18}
-          tintColor={m3.onPaneAccent}
-        />
+        <SymbolView name="location.fill" size={20} tintColor={m3.onLight} />
         <Text style={styles.fromText}>
           {t.walk.startFrom}
           {LANG === "he" ? "" : " "}
@@ -150,7 +149,7 @@ export default function WalkSetup() {
         android_ripple={{ color: "rgba(88, 69, 55, 0.16)" }}
         style={styles.go}
       >
-        <SymbolView name="figure.walk" size={22} tintColor={m3.onAction} />
+        <SymbolView name="figure.walk" size={26} tintColor={m3.onAction} />
         <Text style={styles.goText}>{t.walk.findRoute}</Text>
       </Pressable>
     </View>
@@ -221,15 +220,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: m3.paneRaised,
-    borderRadius: shape.sheet,
-    padding: 12,
+    paddingVertical: 4,
   },
   round: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: m3.pane,
+    backgroundColor: m3.paneRaised,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -237,11 +234,26 @@ const styles = StyleSheet.create({
   value: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   number: { color: m3.onPane, fontSize: 45, fontWeight: "500" },
   unit: { color: m3.onPaneMuted, fontSize: 20 },
-  from: { flexDirection: "row", alignItems: "center", gap: 8 },
-  fromText: { color: m3.onPaneMuted, fontSize: 14, textAlign: "left" },
-  fromStrong: { color: m3.onPane, fontWeight: "600" },
+  // The start: a light field, brown words.
+  from: {
+    minHeight: 56,
+    borderRadius: shape.full,
+    backgroundColor: m3.light,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 20,
+  },
+  fromText: {
+    flex: 1,
+    color: m3.onLightMuted,
+    fontSize: 16,
+    textAlign: "left",
+  },
+  fromStrong: { color: m3.onLight, fontWeight: "600" },
+  // M3 Expressive's large filled button.
   go: {
-    height: 56,
+    height: 72,
     borderRadius: shape.full,
     backgroundColor: m3.action,
     flexDirection: "row",
@@ -250,5 +262,5 @@ const styles = StyleSheet.create({
     gap: 10,
     overflow: "hidden",
   },
-  goText: { color: m3.onAction, fontSize: 16, fontWeight: "600" },
+  goText: { color: m3.onAction, fontSize: 20, fontWeight: "600" },
 });
