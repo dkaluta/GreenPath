@@ -36,6 +36,7 @@ import { WalkSetup } from "../../features/routes/WalkSetup";
 import { LANG } from "../../lib/config";
 import { useAuth } from "../../lib/auth";
 import { fill } from "../../features/walks/format";
+import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import {
@@ -236,11 +237,14 @@ export default function HomePage() {
           <aside className={styles.panel} aria-label={t.home.searchLabel}>
             {searchBox}
             <div className={styles.pills}>{pills}</div>
-            <div className={styles.panelBody}>
+            <div
+              className={cx(styles.panelBody, walkOpen && styles.panelBodyBare)}
+            >
               {walkOpen ? <WalkSetup /> : destinationContent}
             </div>
           </aside>
-          <Greeting name={profile?.username ?? null} />
+          {/* Desktop says hello without the username. */}
+          <Greeting name={null} />
         </div>
 
         <FilterChips
@@ -309,6 +313,7 @@ export default function HomePage() {
       {sheet ? (
         <BottomSheet
           title={sheet === "walk" ? t.walk.question : t.home.searchLabel}
+          tone={sheet === "walk" ? "brown" : "light"}
           expanded={sheet === "walk" || sheetExpanded}
           onExpandedChange={setSheetExpanded}
           onClose={() => {

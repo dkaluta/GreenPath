@@ -2,6 +2,7 @@ import { WALK_LIMITS, type WalkUnit } from "@shared/schemas/route";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components";
+import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { StartPicker, type Start } from "../places/StartPicker";
 import { startParams } from "./startParams";
@@ -15,7 +16,9 @@ const UNITS: WalkUnit[] = ["minutes", "meters"];
  * Free walk setup (wireframe 644:28041): where the walk starts, then how
  * long or how far, then find shaded loops on /route. Without `heading`
  * the question is left to the frame around it, such as a sheet's title. Shown in the home
- * screen's bottom sheet on phones and its panel on desktop.
+ * screen's bottom sheet on phones and its panel on desktop, as the Figma's
+ * brown pane: a yellow question, a light start field, the unit chosen in
+ * yellow and the yellow button.
  */
 export function WalkSetup({ heading = true }: { heading?: boolean }) {
   const navigate = useNavigate();
@@ -37,10 +40,12 @@ export function WalkSetup({ heading = true }: { heading?: boolean }) {
     }));
 
   return (
-    <div className={styles.walkSetup}>
+    <div className={cx(styles.walkSetup, heading && styles.walkCard)}>
       {heading ? <h2 className={styles.question}>{t.walk.question}</h2> : null}
 
-      <StartPicker value={start} onChange={setStart} />
+      <div className={styles.lightField}>
+        <StartPicker value={start} onChange={setStart} />
+      </div>
 
       <fieldset className={styles.segmented}>
         <legend className={styles.visuallyHidden}>{t.walk.unitGroup}</legend>

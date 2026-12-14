@@ -436,15 +436,64 @@
 /* --- Free walk setup: the question ------------------------------------------ */
 
 .walkSetup {
+  /* The Figma's brown pane: the shared tokens, turned for brown. */
+  --color-text: var(--pane-on-brown);
+  --color-text-muted: var(--pane-on-brown-muted);
+  --color-text-disabled: rgb(245 245 245 / 0.35);
+  --color-accent: var(--pane-cta);
+  --color-accent-hover: #e4e96c;
+  --color-accent-active: #d9de62;
+  --color-text-on-accent: var(--pane-ink);
+
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  color: var(--color-text);
+}
+
+/* On desktop the setup is a brown card in the light panel. */
+.walkCard {
+  padding: var(--space-4);
+  border-radius: var(--pane-radius);
+  background-color: var(--pane-brown);
+  box-shadow: var(--pane-shadow);
 }
 
 .question {
   margin: 0;
+  color: var(--pane-sun);
   font-size: var(--text-xl);
   font-weight: 700;
+}
+
+/* The start field is a light Figma field, its search too. */
+.lightField {
+  --color-text: var(--pane-ink);
+  --color-text-muted: var(--pane-ink-muted);
+  --color-accent: var(--pane-ink);
+  --color-surface-hover: var(--pane-light);
+
+  color: var(--color-text);
+}
+
+.walkSetup .segmented {
+  background-color: var(--pane-brown-raised);
+}
+
+.walkSetup .segment {
+  color: var(--pane-sun);
+}
+
+.walkSetup .segment:has(input:checked) {
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+  box-shadow: none;
+}
+
+.walkSetup .step {
+  border-color: transparent;
+  background-color: var(--pane-brown-raised);
+  color: var(--pane-on-brown);
 }
 
 /* --- Route choice: share and print, and the printed page ------------------ */
