@@ -9,6 +9,7 @@
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "il.org.greenpath.app",
+      "icon": "./assets/GreenPath.icon",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "he",
