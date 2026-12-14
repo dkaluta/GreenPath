@@ -148,6 +148,8 @@ export function HomeSheet({
             presentationDragIndicator("visible"),
             interactiveDismissDisabled(),
             tint(brand.tint),
+            // Text without a font of its own: TheBasics, not SF.
+            font({ textStyle: "body" }),
           ]}
         >
           {/* Back at the search bar, the list starts again from the top, as

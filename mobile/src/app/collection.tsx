@@ -19,7 +19,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Text } from "@/theme/type";
+import { font, Text } from "@/theme/type";
 import { TreeArt } from "@/art/TreeArt";
 import { getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -101,6 +101,8 @@ export default function CollectionScreen() {
     return (
       <Host style={{ flex: 1 }}>
         <ContentUnavailableView
+          // Text without a font of its own: TheBasics, not SF.
+          modifiers={[font({ textStyle: "body" })]}
           title={t.collection.title}
           systemImage="leaf"
           description={t.verify.signInBody}

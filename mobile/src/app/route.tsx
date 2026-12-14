@@ -19,6 +19,7 @@ import { ApiRequestError, getRoutes } from "@/lib/api";
 import { fill, t } from "@/lib/i18n";
 import { parsePoint, parseWalk } from "@/lib/params";
 import { words } from "@/lib/words";
+import { handOffView, type Bounds } from "@/map/handoff";
 import { useLocation } from "@/map/location";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
 import {
@@ -59,6 +60,8 @@ export default function RouteScreen() {
   const location = useLocation(!from);
   const insets = useSafeAreaInsets();
   const map = useRef<MapHandle>(null);
+  // What the map shows, for home to keep on closing (handoff.ts).
+  const shown = useRef<Bounds | null>(null);
 
   const origin =
     from ??
@@ -191,6 +194,9 @@ export default function RouteScreen() {
           setChosenId(id);
         }}
         showsUser={location.status === "found"}
+        onViewChange={(view) => {
+          shown.current = view.bounds;
+        }}
         onLinePress={(id) => {
           const route = routes.find((r) => id.startsWith(`${r.id}:`));
           if (route) {
@@ -225,7 +231,11 @@ export default function RouteScreen() {
               : t.route.destinationHeading
         }
         presented={focused && settled && !leaving}
-        onClose={() => setLeaving("back")}
+        onClose={() => {
+          // As Apple Maps: the routes go, the map stays where it is.
+          handOffView(shown.current);
+          setLeaving("back");
+        }}
         onDismiss={() => {
           if (leaving === "back") router.back();
           if (leaving === "navigate" && selected && request) {

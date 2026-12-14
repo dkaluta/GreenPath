@@ -360,6 +360,16 @@
   color: var(--color-text-muted);
 }
 
+/* While routes load: the trees melting into one another, the words under them. */
+.morphing {
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.morphing p {
+  margin: 0;
+}
+
 /* Read by screen readers, not shown. */
 .visuallyHidden {
   position: absolute;

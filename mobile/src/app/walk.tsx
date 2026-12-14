@@ -67,6 +67,8 @@ export default function WalkSetup() {
         modifiers={[
           padding({ horizontal: 20, top: 24, bottom: 16 }),
           tint(green),
+          // Text without a font of its own: TheBasics, not SF.
+          font({ textStyle: "body" }),
         ]}
       >
         {/* The title, centred, with the close button at the end. */}

@@ -1,0 +1,9 @@
+/* One cell of scripts/tree-morph.ts's grid, tinted. */
+.tree {
+  display: block;
+  flex: none;
+  inline-size: var(--cell-w);
+  block-size: var(--cell-h);
+  background-color: var(--color-sun);
+  mask: url("/art/tree-morph.png") 0 0 / var(--sheet-w) var(--sheet-h) no-repeat;
+}

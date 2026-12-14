@@ -71,6 +71,12 @@ const CACHE = process.env.COUNTRY_CACHE ?? join(HERE, ".cache");
 
 const EXTRACT_URL =
   "https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf";
+/**
+ * The fewest street nodes a connected network needs to be kept: a few
+ * streets' worth. Smaller islands (a parking lot, a lone path) are dropped.
+ */
+const MIN_NETWORK_NODES = 200;
+
 /** Israel, as OSM draws it, and the Jerusalem municipality. */
 const AREA_RELATIONS = [1473946, 1381350];
 /** Streets are kept this far outside the area. */
@@ -303,8 +309,11 @@ async function main() {
   }
   log(`${order.length} nodes and ${edgeA.length} street pieces in the area`);
 
-  // Keep only the largest connected network, so nobody is snapped onto an
-  // island that reaches nothing.
+  // Keep the connected networks big enough to be a neighbourhood, so nobody
+  // is snapped onto an island that reaches nothing. Not only the largest:
+  // some neighbourhoods inside the area reach the rest of it only by roads
+  // outside it, like Kafr Aqab, Al-Walaja and Arab al-Sawahra in Jerusalem.
+  // Their walks stay inside them.
   const parent = Int32Array.from(order, (_, i) => i);
   const find = (i: number) => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]];
@@ -314,13 +323,15 @@ async function main() {
     parent[find(edgeA[e])] = find(edgeB[e]);
   const sizes = new Int32Array(order.length);
   for (let i = 0; i < order.length; i++) sizes[find(i)]++;
-  let biggest = 0;
-  for (let i = 1; i < order.length; i++)
-    if (sizes[i] > sizes[biggest]) biggest = i;
   const remap = new Int32Array(order.length).fill(-1);
   let kept = 0;
-  for (let i = 0; i < order.length; i++)
-    if (find(i) === biggest) remap[i] = kept++;
+  let networks = 0;
+  for (let i = 0; i < order.length; i++) {
+    if (sizes[find(i)] < MIN_NETWORK_NODES) continue;
+    if (find(i) === i) networks++;
+    remap[i] = kept++;
+  }
+  log(`${kept} nodes kept, in ${networks} connected networks`);
 
   // The packed arrays.
   let minLng = Infinity;

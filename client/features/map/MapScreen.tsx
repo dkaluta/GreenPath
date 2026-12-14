@@ -254,7 +254,14 @@ export function MapScreen({
         <h1 id={titleId} className={styles.visuallyHidden}>
           {title}
         </h1>
-        {banner ? <div className={styles.floatTop}>{banner}</div> : null}
+        {/* The Figma draws no way back here; the app's round back button
+            stands at the start of the fields. */}
+        {banner || backButton ? (
+          <div className={styles.floatTop}>
+            {backButton}
+            {banner ? <div className={styles.floatBanner}>{banner}</div> : null}
+          </div>
+        ) : null}
         <FloatBottom>{children}</FloatBottom>
       </main>
     );

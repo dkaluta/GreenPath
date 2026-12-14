@@ -1,5 +1,6 @@
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { ROLL, ROLL_MS, rollFrames } from "@client/features/launch/roll";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "@/theme/type";
 import Animated, {
@@ -21,10 +22,10 @@ import { useScheme } from "@/theme/colors";
  * The launch, after the system's launch screen (app.json's
  * expo-splash-screen: the dashed crown on the yellow, or on the dark land).
  * As the Figma's animation (Ready for dev, 1058:668, "ספלאש פתיחה"): the
- * outline waits empty a moment, then the crown comes in from off the screen
- * at the name's side, tumbling over the name, and settles into it with a
- * wobble; then the screen fades into the map. About 2 s; under Reduce
- * Motion the crown is simply there.
+ * outline waits empty a moment, then the crown rolls in from off the screen
+ * at the name's side, over the name, and settles into it; then the screen
+ * fades into the map. About 3 s; under Reduce Motion the crown is simply
+ * there.
  */
 
 // Keep the system's launch screen until this one is drawn over it.
@@ -64,11 +65,14 @@ export function LaunchIntro() {
   const { width } = useWindowDimensions();
   const colour = COLOURS[scheme];
   // From off the screen at the name's side: the end side, left in Hebrew.
-  const side = DIRECTION === "rtl" ? -1 : 1;
-  const from = side * width;
-  const turn = side * 40;
+  // It rolls in along its foot's line (@client/features/launch/roll).
+  const fromLeft = DIRECTION === "rtl";
+  const frames = useMemo(
+    () => rollFrames((width / 2 + CROWN / 2) / CROWN + 0.75, fromLeft),
+    [width, fromLeft],
+  );
 
-  const fly = useSharedValue(still ? 1 : 0);
+  const roll = useSharedValue(still ? 1 : 0);
   const fade = useSharedValue(1);
 
   useEffect(() => {
@@ -76,15 +80,12 @@ export function LaunchIntro() {
       setDone(true);
       setLaunched();
     };
-    fly.value = withDelay(
-      450,
-      withTiming(1, {
-        duration: 1000,
-        easing: Easing.bezier(0.33, 0.1, 0.25, 1),
-      }),
+    roll.value = withDelay(
+      ROLL.delayMs,
+      withTiming(1, { duration: ROLL_MS, easing: Easing.linear }),
     );
     fade.value = withDelay(
-      still ? 500 : 1850,
+      still ? 500 : ROLL.delayMs + ROLL_MS + 250,
       withTiming(
         0,
         { duration: 320, easing: Easing.out(Easing.quad) },
@@ -93,20 +94,13 @@ export function LaunchIntro() {
         },
       ),
     );
-  }, [fly, fade, still]);
+  }, [roll, fade, still]);
 
-  // The web's keyframes (client/features/launch): a tumble and a wobble.
-  const STOPS = [0, 0.4, 0.72, 0.86, 1];
   const crown = useAnimatedStyle(() => ({
     transform: [
-      {
-        translateX:
-          from * interpolate(fly.value, STOPS, [1, 0.35, -0.025, 0.008, 0]),
-      },
-      { translateY: interpolate(fly.value, STOPS, [-8, -20, 1, 0, 0]) },
-      {
-        rotate: `${turn * interpolate(fly.value, STOPS, [1, -0.4, 0.2, -0.08, 0])}deg`,
-      },
+      { translateX: CROWN * interpolate(roll.value, frames.t, frames.x) },
+      { translateY: CROWN * interpolate(roll.value, frames.t, frames.y) },
+      { rotate: `${interpolate(roll.value, frames.t, frames.rotate)}deg` },
     ],
   }));
   const screen = useAnimatedStyle(() => ({ opacity: fade.value }));

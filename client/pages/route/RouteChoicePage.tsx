@@ -45,6 +45,7 @@ import { routeLines } from "../../features/routes/lines";
 import { mayNavigate, shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
 import styles from "../../features/routes/screen.module.css";
+import { TreeMorph } from "../../features/routes/TreeMorph";
 import { ApiRequestError } from "../../lib/api";
 import { LANG } from "../../lib/config";
 import { canNavigateHere } from "../../lib/device";
@@ -368,9 +369,10 @@ export default function RouteChoicePage() {
           <Spinner /> {t.route.locating}
         </p>
       ) : query.isPending ? (
-        <p className={`${styles.status} ${styles.loading}`}>
-          <Spinner /> {t.route.loading}
-        </p>
+        <div className={`${styles.status} ${styles.morphing}`}>
+          <TreeMorph />
+          <p>{t.route.loading}</p>
+        </div>
       ) : query.isError ? (
         <div className={styles.status}>
           {isCode(query.error, "too_far") ? (

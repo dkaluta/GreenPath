@@ -37,6 +37,7 @@ import { LANG, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { pointParam } from "@/lib/params";
 import { startFilters, type MapFilters } from "@client/features/map/defaults";
+import { useTakeView } from "@/map/handoff";
 import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
@@ -60,6 +61,8 @@ export default function Home() {
   const sides = sideInsets(insets);
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const map = useRef<MapHandle>(null);
+  // Back from the routes: the map shows what theirs did (handoff.ts).
+  useTakeView((bounds) => map.current?.showBounds(bounds));
   const location = useLocation();
   // Trees, parks, fountains and benches, from the map menu; all on to begin
   // with.

@@ -9,6 +9,7 @@ import {
 import {
   Button,
   ContentUnavailableView,
+  Group,
   Host,
   HStack,
   Image,
@@ -119,29 +120,32 @@ export default function SearchScreen() {
         }}
       />
       <Host style={{ flex: 1 }}>
-        {typing && ready && results.length === 0 ? (
-          <ContentUnavailableView
-            title={t.home.noResults}
-            systemImage="magnifyingglass"
-            description={CITIES.filter((c) => c.bundled)
-              .map((c) => c.name[LANG])
-              .join(" · ")}
-          />
-        ) : typing ? (
-          <List>
-            <Section title={t.home.results}>{rows(results)}</Section>
-          </List>
-        ) : recents.length > 0 ? (
-          <List>
-            <Section title={t.home.recents}>{rows(recents)}</Section>
-          </List>
-        ) : (
-          <ContentUnavailableView
-            title={t.home.searchPlaceholder}
-            systemImage="figure.walk"
-            description={t.home.destinationHint}
-          />
-        )}
+        {/* Text without a font of its own: TheBasics, not SF. */}
+        <Group modifiers={[font({ textStyle: "body" })]}>
+          {typing && ready && results.length === 0 ? (
+            <ContentUnavailableView
+              title={t.home.noResults}
+              systemImage="magnifyingglass"
+              description={CITIES.filter((c) => c.bundled)
+                .map((c) => c.name[LANG])
+                .join(" · ")}
+            />
+          ) : typing ? (
+            <List>
+              <Section title={t.home.results}>{rows(results)}</Section>
+            </List>
+          ) : recents.length > 0 ? (
+            <List>
+              <Section title={t.home.recents}>{rows(recents)}</Section>
+            </List>
+          ) : (
+            <ContentUnavailableView
+              title={t.home.searchPlaceholder}
+              systemImage="figure.walk"
+              description={t.home.destinationHint}
+            />
+          )}
+        </Group>
       </Host>
     </>
   );

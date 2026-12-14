@@ -181,12 +181,23 @@
   justify-content: center;
   padding-inline: var(--space-4);
   pointer-events: none;
+  gap: var(--space-2);
 }
 
 .floatTop > * {
-  inline-size: 100%;
-  max-inline-size: 20.5rem; /* 328px */
   pointer-events: auto;
+}
+
+.floatBanner {
+  flex: 1;
+  min-inline-size: 0;
+  max-inline-size: 20.5rem; /* 328px */
+}
+
+.floatTop .back {
+  flex: none;
+  inline-size: 3rem;
+  block-size: 3rem;
 }
 
 .floatBottom {

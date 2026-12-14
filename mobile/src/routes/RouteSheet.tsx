@@ -11,13 +11,14 @@ import {
   HStack,
   Image,
   List,
-  ProgressView,
+  RNHostView,
   ScrollView,
   Section,
   Spacer,
   Text,
   VStack,
 } from "@expo/ui/swift-ui";
+import { TreeMorph } from "./TreeMorph";
 import {
   accessibilityLabel,
   background,
@@ -155,6 +156,8 @@ export function RouteSheet({
             presentationDragIndicator("visible"),
             interactiveDismissDisabled(),
             tint(brand.tint),
+            // Text without a font of its own: TheBasics, not SF.
+            font({ textStyle: "body" }),
           ]}
         >
           {details && selected && option ? (
@@ -209,7 +212,9 @@ export function RouteSheet({
                           frame({ maxWidth: Infinity, minHeight: 150 }),
                         ]}
                       >
-                        <ProgressView />
+                        <RNHostView matchContents>
+                          <TreeMorph />
+                        </RNHostView>
                         <Text
                           modifiers={[
                             foregroundStyle({
