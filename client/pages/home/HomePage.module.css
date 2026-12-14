@@ -118,59 +118,167 @@
 }
 
 /* === DESKTOP ============================================================ */
+/* The Figma's panes, solid, over the full-bleed map (tokens.css, PANES):
+   the search light, the free walk sky, the results on a light pane and the
+   greeting brown, in a column beside the brown rail. */
 
 .desktop {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  position: relative;
   block-size: 100dvh;
   overflow: hidden;
 }
 
 .stage {
-  position: relative;
-  overflow: hidden;
+  position: absolute;
+  inset: 0;
 }
 
-.panel {
+.column {
   position: absolute;
-  inset-block-start: var(--space-4);
-  inset-inline-start: var(--space-4);
+  inset-block: var(--space-4);
+  /* After the rail: 16px + 72px + 12px. */
+  inset-inline-start: calc(var(--space-4) + 4.5rem + var(--space-3));
   z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  inline-size: 22.5rem;
-  max-block-size: calc(100% - var(--space-8) - 3rem);
-  padding: var(--space-3);
-  border-radius: var(--radius-card);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-float);
+  inline-size: 24rem;
+  pointer-events: none; /* between the panes, the map */
 }
 
-.panel .search {
-  box-shadow: none;
-  background-color: var(--color-bg);
+.column > * {
+  pointer-events: auto;
 }
 
+.panel {
+  /* The words on light panes are the Figma's brown, in either theme. */
+  --color-text: var(--pane-ink);
+  --color-text-muted: var(--pane-ink-muted);
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-hover: #ebe8e4;
+  --color-surface-active: #e0dcd7;
+  --color-border: #e2ddd8;
+  --color-border-strong: #c4b9af;
+  --color-accent: var(--pane-ink);
+  --color-text-on-accent: var(--pane-on-brown);
+
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-block-size: 0;
+  color-scheme: light;
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+.panel > * {
+  pointer-events: auto;
+}
+
+.panel .search,
+.panel .pill,
 .panelBody {
-  overflow-y: auto;
-  padding-inline: var(--space-1);
 }
 
-/* Filter chips along the top, starting after the panel. */
+/* "לאן?" on a light pane, 56px: a touch taller than the phone's field. */
+.panel .search {
+  flex: none;
+  block-size: 3.5rem;
+  border-radius: var(--pane-radius-inner);
+  background-color: var(--pane-light);
+  box-shadow: var(--pane-shadow);
+}
+
+.panel .pill {
+  background-color: var(--pane-sky);
+  box-shadow:
+    var(--pane-edge-light),
+    0 4px 14px rgb(46 34 24 / 0.12);
+}
+
+.panel .pillActive,
+.panel .pillActive:hover {
+  background-color: var(--pane-brown);
+  box-shadow:
+    var(--pane-edge-brown),
+    0 4px 14px rgb(46 34 24 / 0.16);
+  color: var(--pane-on-brown);
+}
+
+/* The recents, the results, or the free walk's setup. */
+.panelBody {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-radius: var(--pane-radius);
+  background-color: var(--pane-light);
+  box-shadow: var(--pane-shadow);
+}
+
+/* The greeting: the phone's brown panel, as a brown card at the
+   column's foot. */
+.column .greeting {
+  position: relative;
+  inset: auto;
+  flex: none;
+  min-block-size: 0;
+  margin-block-start: auto;
+  padding: var(--space-6);
+  border-radius: var(--pane-radius);
+  background-color: var(--pane-brown);
+  box-shadow: var(--pane-shadow);
+  color: var(--pane-sun);
+}
+
+/* Filter chips along the top, after the column. */
 .desktopChips {
   position: absolute;
   inset-block-start: var(--space-4);
-  inset-inline-start: calc(22.5rem + var(--space-8));
-  inset-inline-end: var(--space-4);
+  inset-inline-start: calc(var(--space-4) + 4.5rem + var(--space-3) + 24rem + var(--space-4));
+  inset-inline-end: calc(var(--space-4) + 3.5rem);
   z-index: 1;
 }
 
-.desktopLegend {
+.desktopChips .chip {
+  border: 0;
+  background-color: var(--pane-light);
+  box-shadow:
+    var(--pane-edge-light),
+    0 4px 14px rgb(46 34 24 / 0.12);
+  color: var(--pane-ink);
+}
+
+.desktopChips .chip:hover {
+  background-color: var(--pane-light);
+}
+
+/* On: brown, the check in yellow. */
+.desktopChips .chip[aria-pressed="true"] {
+  background-color: var(--pane-brown);
+  box-shadow:
+    var(--pane-edge-brown),
+    0 4px 14px rgb(46 34 24 / 0.16);
+  color: var(--pane-on-brown);
+}
+
+.desktopChips .chip[aria-pressed="true"] svg {
+  color: var(--pane-sun);
+}
+
+/* The key at the bottom, after the column. */
+.desktop .desktopLegend {
   position: absolute;
   inset-block-end: var(--space-6);
-  inset-inline-start: var(--space-4);
+  inset-inline-start: calc(var(--space-4) + 4.5rem + var(--space-3) + 24rem + var(--space-4));
   z-index: 1;
+  background-color: var(--pane-light);
+  box-shadow:
+    var(--pane-edge-light),
+    0 4px 14px rgb(46 34 24 / 0.12);
+  color: var(--pane-ink);
 }
 
 /* === SHARED CONTROLS ==================================================== */
@@ -356,8 +464,4 @@
 .pill:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
-}
-
-.panel .pillActive {
-  background-color: var(--color-text);
 }

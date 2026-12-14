@@ -67,7 +67,7 @@ export function RouteEnds({
   }
 
   return (
-    <div className={styles.card}>
+    <div className={styles.card} data-own-panes>
       <button
         type="button"
         className={`${styles.row} ${styles.start}`}

@@ -5,47 +5,57 @@
   DESKTOP_QUERY in client/lib/useMediaQuery.ts.
 */
 
-/* === DESKTOP: rail, map, floating panel ================================= */
+/* === DESKTOP: the map full-bleed, the Figma's panes over it ============ */
+/* The Figma's "Ready for dev" panes, solid, on a wide screen: the rail
+   floats at the start side, and next to it a column of panes, the title on
+   brown, the banner (the start and destination, the next turn), then the
+   screen itself. The pane colours are in client/styles/tokens.css. */
 
 .desktop {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  position: relative;
   block-size: 100dvh;
   overflow: hidden;
 }
 
 .stage {
-  position: relative;
-  overflow: hidden;
+  position: absolute;
+  inset: 0;
 }
 
-/* Like Google Maps' directions and place panels: floating, start side. */
-.panel {
+.column {
   position: absolute;
   inset-block: var(--space-4);
-  inset-inline-start: var(--space-4);
+  /* After the rail: 16px + 72px + 12px. */
+  inset-inline-start: calc(var(--space-4) + 4.5rem + var(--space-3));
   z-index: 1;
   display: flex;
   flex-direction: column;
-  inline-size: 23.5rem;
-  max-inline-size: calc(100% - var(--space-8) - 4rem);
-  /* As tall as its content, never past the bottom of the map. */
-  block-size: fit-content;
-  max-block-size: calc(100% - var(--space-8));
+  gap: var(--space-3);
+  inline-size: 24rem;
+  max-inline-size: calc(100% - 11rem);
   margin: 0;
   padding: 0;
-  border-radius: var(--radius-card);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-float);
-  overflow: hidden;
+  pointer-events: none; /* below the panes, the map */
 }
 
+.column > * {
+  pointer-events: auto;
+}
+
+/* The title: a brown pane, its words in the Figma's yellow. */
 .panelHeader {
+  --color-accent: var(--pane-sun);
+
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-block-end: var(--border-width) solid var(--color-border);
+  min-block-size: 3.75rem;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--pane-radius);
+  background-color: var(--pane-brown);
+  box-shadow: var(--pane-shadow);
+  color: var(--pane-sun);
 }
 
 .panelBack {
@@ -59,12 +69,12 @@
   border: 0;
   border-radius: var(--radius-pill);
   background: none;
-  color: var(--color-text);
+  color: inherit;
   cursor: pointer;
 }
 
 .panelBack:hover {
-  background-color: var(--color-surface-hover);
+  background-color: var(--pane-brown-raised);
 }
 
 .panelBack:focus-visible {
@@ -72,17 +82,117 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+/* Figma "כותרת": TheBasics Medium. */
 .panelTitle {
-  font-size: var(--text-xl);
-  font-weight: 700;
+  overflow: hidden;
+  color: inherit;
+  font-size: 1.625rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+  The panes the screens' own content sits on. Each sets the theme's colour
+  tokens to the words the Figma writes on it, so the content inside (lists,
+  switches, buttons) reads in either theme without knowing which pane it is on.
+*/
+.panelBanner,
+.light,
+.float {
+  --color-text: var(--pane-ink);
+  --color-text-muted: var(--pane-ink-muted);
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-hover: #ebe8e4;
+  --color-surface-active: #e0dcd7;
+  --color-border: #e2ddd8;
+  --color-border-strong: #c4b9af;
+  --color-accent: var(--pane-ink);
+  --color-accent-hover: #46372b;
+  --color-text-on-accent: var(--pane-on-brown);
+  --color-danger: #b3261e;
+  --color-sky: #d9e7ff;
+
+  color-scheme: light;
+  color: var(--color-text);
+}
+
+.brown {
+  --color-text: var(--pane-on-brown);
+  --color-text-muted: var(--pane-on-brown-muted);
+  --color-bg: var(--pane-brown-raised);
+  --color-surface: var(--pane-brown-raised);
+  --color-surface-hover: #77624f;
+  --color-surface-active: #826c59;
+  --color-border: #7a6655;
+  --color-border-strong: #957f6c;
+  /* The Figma's yellow button, brown words on it. */
+  --color-accent: var(--pane-cta);
+  --color-accent-hover: color-mix(in oklab, var(--pane-cta), #000 8%);
+  --color-text-on-accent: var(--pane-ink);
+  --color-danger: #ffb4a8;
+
+  color-scheme: dark;
+  color: var(--color-text);
+}
+
+.panelBanner,
+.light,
+.brown {
+  border-radius: var(--pane-radius);
+}
+
+.panelBanner,
+.light {
+  background-color: var(--pane-light);
+  box-shadow: var(--pane-shadow);
+}
+
+.brown {
+  background-color: var(--pane-brown);
+  box-shadow: var(--pane-shadow);
+}
+
+.panelBanner {
+  flex: none;
+  padding: var(--space-2);
+}
+
+/* A banner that brings its own panes (the start and destination rows, the
+   next turn) sits straight on the map. */
+.panelBanner:has(> [data-own-panes]) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .panelBody {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: var(--space-4);
+  min-block-size: 0;
   overflow-y: auto;
   padding: var(--space-4);
+}
+
+/* Panes of its own: the column scrolls them, with room for their shadows. */
+.float {
+  gap: 0.625rem;
+  margin: calc(var(--space-4) * -1);
+  padding: var(--space-4);
+  scrollbar-width: none;
+}
+
+.column > .float {
+  pointer-events: none; /* its margin lets the map through */
+}
+
+.float > * {
+  pointer-events: auto;
 }
 
 /* === PHONE: map, floating buttons, bottom sheet ========================= */

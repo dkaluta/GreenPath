@@ -139,15 +139,21 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Desktop: the same panel, floating in the bottom end corner of the map. */
+/* Desktop: the same solid brown panel, floating in the bottom end
+   corner of the map, clear of the map controls. */
 @media (min-width: 56rem) {
-  .panel {
-    inset-inline: auto var(--space-4);
+  .panel,
+  :global(:root[data-theme="dark"]) .panel {
+    --panel-ink: var(--pane-on-brown);
+    --panel-cta-ink: var(--pane-ink);
+
+    inset-inline: auto calc(var(--space-4) + 2.75rem + var(--space-4));
     inset-block-end: var(--space-4);
     inline-size: 24.5625rem; /* 393px, the phone's width */
     padding-block-end: 2.125rem;
     border-radius: 1.9156rem;
-    box-shadow: var(--shadow-lg);
+    background-color: var(--pane-brown);
+    box-shadow: var(--pane-shadow);
   }
 }
 

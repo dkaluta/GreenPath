@@ -58,9 +58,10 @@ import { addRecent, readRecents } from "./recents";
  * challenge. The free walk setup (wireframe 644:28041) opens in a bottom
  * sheet at /walk, with the pill turned dark and a × to close it; nothing
  * else on the screen goes away. The shaded-street key is at the bottom.
- * Desktop: laid out like Google Maps, with a rail on the start side, a
- * floating search panel, filter chips along the top and the map controls in
- * the bottom end corner. Both mirror between right-to-left and left-to-right
+ * Desktop: the Figma's solid panes over the full-bleed map, as Google
+ * Maps lays it out: a brown rail on the start side, a column beside it with
+ * the search, the free walk and the brown greeting, filter chips along the
+ * top and the map controls in the bottom end corner. Both mirror between right-to-left and left-to-right
  * through logical CSS properties alone. The other screens open in the same
  * frame through <MapScreen> (client/features/map/MapScreen.tsx).
  */
@@ -216,6 +217,8 @@ export default function HomePage() {
   if (isDesktop) {
     return (
       <div className={styles.desktop}>
+        <div className={styles.stage}>{map}</div>
+
         <Rail>
           <RailButton
             icon={<ClockIcon />}
@@ -227,9 +230,9 @@ export default function HomePage() {
           />
         </Rail>
 
-        <div className={styles.stage}>
-          {map}
-
+        {/* The phone's panes, docked in a column at the start side: the
+            search and the free walk on top, the greeting at the bottom. */}
+        <div className={styles.column}>
           <aside className={styles.panel} aria-label={t.home.searchLabel}>
             {searchBox}
             <div className={styles.pills}>{pills}</div>
@@ -237,17 +240,18 @@ export default function HomePage() {
               {walkOpen ? <WalkSetup /> : destinationContent}
             </div>
           </aside>
-
-          <FilterChips
-            className={styles.desktopChips}
-            filters={filters}
-            onToggle={toggleFilter}
-          />
-
-          <Legend className={styles.desktopLegend} />
-
-          <MapControls mapRef={mapRef} onLocate={locate} />
+          <Greeting name={profile?.username ?? null} />
         </div>
+
+        <FilterChips
+          className={styles.desktopChips}
+          filters={filters}
+          onToggle={toggleFilter}
+        />
+
+        <Legend className={styles.desktopLegend} />
+
+        <MapControls mapRef={mapRef} onLocate={locate} />
       </div>
     );
   }
@@ -324,8 +328,8 @@ export default function HomePage() {
   );
 }
 
-/** Rail plus panel plus gaps, in pixels: what the panel covers of the map. */
-const PANEL_INSET = 400;
+/** Rail plus column plus gaps, in pixels: what the panes cover of the map. */
+const PANEL_INSET = 500;
 
 /** Metres between two points, flat-earth: plenty for a street. */
 function metresBetween([lng1, lat1]: LngLat, [lng2, lat2]: LngLat) {

@@ -94,3 +94,27 @@
 .swap:disabled {
   display: none;
 }
+
+/* Desktop: two panes of their own over the map, as the Figma draws them:
+   the start light, the destination brown. */
+@media (width >= 56rem) {
+  .row {
+    box-shadow: var(--pane-shadow);
+  }
+
+  .start {
+    background-color: var(--pane-light);
+    color: var(--pane-ink);
+  }
+
+  .destination {
+    background-color: var(--pane-brown);
+    color: var(--pane-on-brown);
+  }
+
+  .swap {
+    border-color: var(--pane-ink);
+    background-color: var(--pane-light);
+    color: var(--pane-ink);
+  }
+}
