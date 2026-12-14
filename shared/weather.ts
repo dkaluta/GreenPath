@@ -12,6 +12,8 @@ export type CurrentWeather = {
   conditionCode: string;
   /** °C. */
   temperature: number;
+  /** How strong the sun is now: WeatherKit's UV index, 0 at night. */
+  uvIndex?: number;
 };
 
 /** Hot from 30 °C, cold up to 12 °C: as it feels for a walk in Israel. */

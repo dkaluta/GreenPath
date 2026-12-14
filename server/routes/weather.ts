@@ -88,7 +88,10 @@ export const weather = new Hono<AppEnv>().get("/", async (c) => {
       point,
       AbortSignal.timeout(TIMEOUT_MS),
     );
-    const body: WeatherResponse = { mood: now ? moodOf(now) : null };
+    const body: WeatherResponse = {
+      mood: now ? moodOf(now) : null,
+      uv: now?.uvIndex ?? null,
+    };
     if (now && cache) {
       const keeping = cache.put(
         cacheKey,

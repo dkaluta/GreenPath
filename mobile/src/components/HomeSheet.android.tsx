@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/theme/type";
 import { LANG, t } from "@/lib/i18n";
-import { useWeatherMood } from "@/lib/weather";
+import { useWeatherNow } from "@/lib/weather";
 import { greetingFor, greetingLineFor } from "@client/lib/i18n/greetings";
 import { m3, shape } from "@/android/m3";
 import { MapSheet } from "@/android/MapSheet";
@@ -76,7 +76,8 @@ export function HomeSheet({
   ];
   const [index, setIndex] = useState(0);
   // How it is outside, from our server on Android; null until known.
-  const mood = useWeatherMood(point);
+  const weather = useWeatherNow(point);
+  const mood = weather?.mood ?? null;
   const low = index === 0;
 
   return (
@@ -108,7 +109,9 @@ export function HomeSheet({
           >
             {greetingFor(t.home, username, mood)}
           </Text>
-          <Text style={styles.subtitle}>{greetingLineFor(t.home, mood)}</Text>
+          <Text style={styles.subtitle}>
+            {greetingLineFor(t.home, weather, undefined, point)}
+          </Text>
         </View>
 
         {/* The light search bar: brown words, "לאן?" faded. */}

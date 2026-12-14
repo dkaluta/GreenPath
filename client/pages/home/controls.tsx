@@ -194,13 +194,14 @@ export function FilterChips({
  */
 export function Greeting({ name }: { name: string | null }) {
   const hold = useLongPress(toggleDemoMode);
-  const mood = useWeather();
+  const weather = useWeather();
+  const mood = weather?.mood ?? null;
   return (
     <section className={styles.greeting} {...hold}>
       <h1 className={styles.greetingTitle}>
         {greetingFor(t.home, name ? "\u2068" + name + "\u2069" : null, mood)}
       </h1>
-      <p className={styles.greetingLine}>{greetingLineFor(t.home, mood)}</p>
+      <p className={styles.greetingLine}>{greetingLineFor(t.home, weather)}</p>
     </section>
   );
 }

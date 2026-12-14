@@ -42,7 +42,7 @@ import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { LANG, t } from "@/lib/i18n";
 import { greetingFor, greetingLineFor } from "@client/lib/i18n/greetings";
-import { useWeatherMood } from "@/lib/weather";
+import { useWeatherNow } from "@/lib/weather";
 import { GLASS_SCHEME, glassPalette, radii } from "@/theme/colors";
 import { showMapCredits } from "./MapControls";
 import { ProfileAvatar } from "./ProfileAvatar";
@@ -122,7 +122,8 @@ export function HomeSheet({
   const brand = glassPalette;
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   // How it is outside, for the greeting; null until known.
-  const mood = useWeatherMood(point);
+  const weather = useWeatherNow(point);
+  const mood = weather?.mood ?? null;
   const low =
     typeof detent === "object" &&
     "height" in detent &&
@@ -196,7 +197,7 @@ export function HomeSheet({
                 <Text
                   modifiers={[foregroundStyle(brand.tint), font({ size: 18 })]}
                 >
-                  {greetingLineFor(t.home, mood)}
+                  {greetingLineFor(t.home, weather, undefined, point)}
                 </Text>
               </VStack>
 

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { moodOf } from "@shared/weather";
-import { weatherKitToken } from "./weatherkit";
+import { currentWeather, weatherKitToken } from "./weatherkit";
 
 describe("moodOf", () => {
   it("reads rain first, then heat and cold, then clouds", () => {
@@ -53,5 +53,46 @@ describe("weatherKitToken", () => {
         new TextEncoder().encode(`${head}.${claims}`),
       ),
     ).toBe(true);
+  });
+});
+
+describe("currentWeather", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const config = async () => {
+    const pair = (await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"],
+    )) as CryptoKeyPair;
+    const pkcs8 = new Uint8Array(
+      (await crypto.subtle.exportKey("pkcs8", pair.privateKey)) as ArrayBuffer,
+    );
+    const key = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...pkcs8))}\n-----END PRIVATE KEY-----`;
+    return { key, keyId: "KEY", teamId: "TEAM", serviceId: "svc" };
+  };
+  const answer = (now: object) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ currentWeather: now })),
+    );
+
+  it("reads the condition, the temperature and the UV index", async () => {
+    answer({
+      conditionCode: "Clear",
+      temperature: 24.5,
+      uvIndex: 7,
+      humidity: 0.4,
+    });
+    expect(
+      await currentWeather(await config(), { lat: 32.1, lng: 34.8 }),
+    ).toEqual({ conditionCode: "Clear", temperature: 24.5, uvIndex: 7 });
+  });
+
+  it("does without a UV index", async () => {
+    answer({ conditionCode: "Cloudy", temperature: 15 });
+    expect(
+      await currentWeather(await config(), { lat: 32.1, lng: 34.8 }),
+    ).toEqual({ conditionCode: "Cloudy", temperature: 15 });
   });
 });

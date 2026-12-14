@@ -1,4 +1,5 @@
 import type { WeatherMood } from "@shared/schemas/weather";
+import { sunPosition } from "@shared/sun";
 
 /** Rolled once per visit, so the greeting stays put while the page lives. */
 const ROLL = Math.random();
@@ -16,8 +17,23 @@ type Greetings = {
 type Home = {
   greetings: Greetings;
   greetingsNamed: Greetings;
-  greetingLines: Record<WeatherMood | "night", string>;
+  greetingLines: Record<WeatherMood | "night" | "mild", string>;
 };
+
+/** How it is outside: the weather's one word and the UV index, each null when unknown. */
+export type WeatherNow = { mood: WeatherMood | null; uv: number | null };
+
+/** Where the sun is reckoned when the person's point is not known: the middle of the country. */
+const ISRAEL = { lat: 31.8, lng: 34.9 };
+
+/** From a UV index of 3 ("moderate"), shade is worth seeking. */
+const STRONG_UV = 3;
+
+/**
+ * Without a UV index, the sun counts as strong from this high: in a clear
+ * sky, about where the index reaches 3.
+ */
+const STRONG_SUN = (35 * Math.PI) / 180;
 
 type PartOfDay = "morning" | "evening" | "night";
 
@@ -57,12 +73,24 @@ export function greetingFor(
   return name ? text.replace("{name}", name) : text;
 }
 
-/** The line under the greeting: night's after dark, else the weather's. */
+/**
+ * The line under the greeting. Night's once the sun is down (where the
+ * person is, else mid-Israel), else the weather's; in clear weather "the
+ * sun is strong" only while it is, by the UV index (WeatherKit) or, without
+ * one, by how high the sun is, and a milder line when it is not.
+ */
 export function greetingLineFor(
   home: Home,
-  mood: WeatherMood | null = null,
+  weather: WeatherNow | null = null,
   now: Date = new Date(),
+  point: { lat: number; lng: number } | null = null,
 ): string {
-  if (partOfDay(now.getHours()) === "night") return home.greetingLines.night;
-  return home.greetingLines[mood ?? "clear"];
+  const { lat, lng } = point ?? ISRAEL;
+  const { altitude } = sunPosition(now, lat, lng);
+  if (altitude < 0) return home.greetingLines.night;
+  const mood = weather?.mood ?? "clear";
+  if (mood !== "clear") return home.greetingLines[mood];
+  const strong =
+    weather?.uv != null ? weather.uv >= STRONG_UV : altitude >= STRONG_SUN;
+  return strong ? home.greetingLines.clear : home.greetingLines.mild;
 }
