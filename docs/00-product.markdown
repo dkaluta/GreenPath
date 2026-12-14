@@ -94,13 +94,17 @@ These are decisions, not suggestions. Code that breaks one is a bug.
 - The starter kit's email-and-password and Google sign-in are removed.
 - How it is built and set up: [3. Passkey sign-in](03-passkeys.markdown).
 
-### Turn-by-turn navigation is mobile only
+### Turn-by-turn navigation works everywhere; tree reports are mobile only
 
-- Live turn-by-turn navigation, and everything under `/navigate` (screens 4 to
-  7), runs only on **mobile web** and in the future **React Native** app.
-- On a desktop browser, those routes show a "continue on your phone" screen
-  instead. The check is `canNavigateHere()` in `client/lib/device.ts`, and the
-  route guard is `<RequireMobile />`.
+- The route screen offers "Let's go" on every device, from any start, and the
+  walking screen (`/navigate`) runs in desktop browsers too. It follows the
+  person's location, asks for it if need be, and offers a new route when they
+  are off this one.
+- Reporting and checking trees (the rest of `/navigate`, and `/contribute`) need
+  a camera and a precise location, so they run only on **mobile web** and in the
+  **React Native** app. On a desktop browser those routes show a "continue on
+  your phone" screen instead. The check is `canNavigateHere()` in
+  `client/lib/device.ts`, and the route guard is `<RequireMobile />`.
 - Planning (home, choosing a route) and the collection work everywhere.
 
 ### Where the map opens

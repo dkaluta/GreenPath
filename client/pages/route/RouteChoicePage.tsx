@@ -43,7 +43,7 @@ import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
 import { outsideText } from "../../features/routes/outside";
 import type { NavigationState } from "../../features/routes/navigation";
 import { routeLines } from "../../features/routes/lines";
-import { mayNavigate, shareUrl } from "../../features/routes/share";
+import { shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
 import styles from "../../features/routes/screen.module.css";
 import { TreeMorph } from "../../features/routes/TreeMorph";
@@ -229,9 +229,11 @@ export default function RouteChoicePage() {
   const described = useMemo(() => describeRoutes(routes), [routes]);
   const chosen = described.find((option) => option.route === selected);
 
+  // "Let's go" whenever there are routes, on a computer too and from a start
+  // chosen elsewhere: the walking screen follows the person's location, asks
+  // for it if need be, and offers a new route if they are off this one.
   const [phone] = useState(canNavigateHere);
-  const canGo =
-    origin !== null && mayNavigate({ phone, start, fallback: origin.fallback });
+  const canGo = origin !== null;
 
   const title = walk
     ? fill(t.route.freeHeading, { length: walkLength(walk) })
@@ -447,7 +449,7 @@ export default function RouteChoicePage() {
             >
               {t.route.share}
             </button>
-            {canGo ? null : (
+            {phone ? null : (
               <button
                 type="button"
                 className={styles.action}
@@ -464,9 +466,6 @@ export default function RouteChoicePage() {
                 {fill(t.route.inCity, { city })}
               </p>
             ) : null}
-            {canGo ? null : (
-              <p className={styles.subtitle}>{t.route.navigateHint}</p>
-            )}
             <p className={styles.credits}>{t.route.credits}</p>
           </div>
           {chosen
