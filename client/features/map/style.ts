@@ -897,7 +897,9 @@ function amenityLayers(colors: MapColors): LayerSpecification[] {
     layout: {
       "icon-image": iconNames.amenity(glyph, c),
       "icon-size": ["interpolate", ["linear"], ["zoom"], minzoom, 0.55, 18, 1],
-      "icon-padding": 1,
+      // A one-value array, not a bare number: MapLibre Android reads
+      // padding only as an array (the style spec allows both).
+      "icon-padding": [1],
     },
   });
   return [
