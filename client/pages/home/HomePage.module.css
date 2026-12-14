@@ -218,6 +218,13 @@
   box-shadow: var(--pane-shadow);
 }
 
+/* The free walk is its own brown pane: no light card around it. */
+.panelBodyBare {
+  padding: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
 /* The greeting: the phone's brown panel, as a brown card at the
    column's foot. */
 .column .greeting {

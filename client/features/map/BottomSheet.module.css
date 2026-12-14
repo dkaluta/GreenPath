@@ -76,6 +76,30 @@
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
+/* The Figma's brown pane: yellow title, light words. */
+.sheet[data-tone="brown"] {
+  background-color: var(--pane-brown);
+  color: var(--pane-on-brown);
+}
+
+.sheet[data-tone="brown"] .grip {
+  background-color: rgb(245 245 245 / 0.4);
+}
+
+.sheet[data-tone="brown"] .title {
+  color: var(--pane-sun);
+}
+
+.sheet[data-tone="brown"] .close {
+  background-color: var(--pane-brown-raised);
+  color: var(--pane-on-brown);
+}
+
+.sheet[data-tone="brown"] .handle:focus-visible,
+.sheet[data-tone="brown"] .close:focus-visible {
+  outline-color: var(--pane-sun);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet {
     transition: none;

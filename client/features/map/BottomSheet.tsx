@@ -15,6 +15,8 @@ export type BottomSheetProps = {
   className?: string;
   /** The heading level of the title: h1 when the sheet is the screen. */
   heading?: "h1" | "h2";
+  /** "brown": the Figma's brown pane, its title in yellow. */
+  tone?: "light" | "brown";
 };
 
 /**
@@ -45,6 +47,7 @@ export function BottomSheet({
   children,
   className,
   heading: Heading = "h2",
+  tone = "light",
 }: BottomSheetProps) {
   const titleId = useId();
   const dragStart = useRef<number | null>(null);
@@ -71,6 +74,7 @@ export function BottomSheet({
     <section
       className={cx(styles.sheet, className)}
       data-expanded={expanded || undefined}
+      data-tone={tone === "brown" ? "brown" : undefined}
       aria-labelledby={titleId}
     >
       <button

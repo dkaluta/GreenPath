@@ -78,7 +78,13 @@ export default function WalkSetup() {
         <HStack>
           <Spacer minLength={44} />
           <VStack spacing={2}>
-            <Text modifiers={[font({ textStyle: "title2", weight: "bold" })]}>
+            {/* Yellow, as the Figma's headings on brown panes. */}
+            <Text
+              modifiers={[
+                font({ textStyle: "title2", weight: "bold" }),
+                foregroundStyle(green),
+              ]}
+            >
               {t.screens.walk.title}
             </Text>
             <Text
