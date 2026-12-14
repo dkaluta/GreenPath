@@ -5,14 +5,15 @@ import crown from "./splash-crown.svg";
 import styles from "./LaunchIntro.module.css";
 
 /** When the screen starts to fade, and how long the fade takes. */
-const HOLD_MS = 1050;
+const HOLD_MS = 1850;
 const FADE_MS = 320;
 
 /**
  * The opening (Figma "Ready for dev", 1058:668, "ספלאש פתיחה"): the yellow
- * screen with the logo, whose crown flies in from beside the name, turning,
- * and settles into its dashed outline; then the screen fades into the app.
- * Once per page load, under 1.5 s. Not at all under reduced motion.
+ * screen with the logo; the dashed outline waits a moment, then the crown
+ * flies in from off the screen at the name's side, tumbling over the name,
+ * and settles into it; then the screen fades into the app. Once per page
+ * load, about 2 s. Not at all under reduced motion.
  *
  * client/index.html paints the same yellow before any code loads, so
  * nothing white shows before it; when this is over it marks

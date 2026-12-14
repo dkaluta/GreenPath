@@ -4,12 +4,12 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
+  interpolate,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { Art } from "@/art/TreeArt";
@@ -20,9 +20,10 @@ import { useScheme } from "@/theme/colors";
  * The launch, after the system's launch screen (app.json's
  * expo-splash-screen: the dashed crown on the yellow, or on the dark land).
  * As the Figma's animation (Ready for dev, 1058:668, "ספלאש פתיחה"): the
- * logo's crown flies in from beside the name, turning, and settles into its
- * outline; then the screen fades into the map. Under 1.5 s, as launch
- * screens should be; under Reduce Motion the crown is simply there.
+ * outline waits empty a moment, then the crown comes in from off the screen
+ * at the name's side, tumbling over the name, and settles into it with a
+ * wobble; then the screen fades into the map. About 2 s; under Reduce
+ * Motion the crown is simply there.
  */
 
 // Keep the system's launch screen until this one is drawn over it.
@@ -61,8 +62,10 @@ export function LaunchIntro() {
   const still = useReducedMotion();
   const { width } = useWindowDimensions();
   const colour = COLOURS[scheme];
-  // The crown comes from the name's side: the end side, left in Hebrew.
-  const from = (DIRECTION === "rtl" ? -1 : 1) * (CROWN + 40);
+  // From off the screen at the name's side: the end side, left in Hebrew.
+  const side = DIRECTION === "rtl" ? -1 : 1;
+  const from = side * width;
+  const turn = side * 40;
 
   const fly = useSharedValue(still ? 1 : 0);
   const fade = useSharedValue(1);
@@ -72,9 +75,15 @@ export function LaunchIntro() {
       setDone(true);
       setLaunched();
     };
-    fly.value = withSpring(1, { damping: 14, stiffness: 120, mass: 0.9 });
+    fly.value = withDelay(
+      450,
+      withTiming(1, {
+        duration: 1000,
+        easing: Easing.bezier(0.33, 0.1, 0.25, 1),
+      }),
+    );
     fade.value = withDelay(
-      still ? 500 : 1050,
+      still ? 500 : 1850,
       withTiming(
         0,
         { duration: 320, easing: Easing.out(Easing.quad) },
@@ -85,12 +94,18 @@ export function LaunchIntro() {
     );
   }, [fly, fade, still]);
 
+  // The web's keyframes (client/features/launch): a tumble and a wobble.
+  const STOPS = [0, 0.4, 0.72, 0.86, 1];
   const crown = useAnimatedStyle(() => ({
-    opacity: Math.min(1, fly.value * 3),
     transform: [
-      { translateX: (1 - fly.value) * from },
-      { translateY: (1 - fly.value) * -18 },
-      { rotate: `${(1 - fly.value) * -28}deg` },
+      {
+        translateX:
+          from * interpolate(fly.value, STOPS, [1, 0.35, -0.025, 0.008, 0]),
+      },
+      { translateY: interpolate(fly.value, STOPS, [-8, -20, 1, 0, 0]) },
+      {
+        rotate: `${turn * interpolate(fly.value, STOPS, [1, -0.4, 0.2, -0.08, 0])}deg`,
+      },
     ],
   }));
   const screen = useAnimatedStyle(() => ({ opacity: fade.value }));
@@ -137,7 +152,8 @@ export function LaunchIntro() {
 
 const styles = StyleSheet.create({
   screen: { alignItems: "center", justifyContent: "center", zIndex: 10 },
-  crown: { width: CROWN, height: CROWN },
+  // Above the name: the crown flies over it.
+  crown: { width: CROWN, height: CROWN, zIndex: 1 },
   // Wide enough for "GreenPath"; "המסלול הירוק" breaks in two, as the logo.
   name: { position: "absolute", maxWidth: 112 },
   nameText: {
