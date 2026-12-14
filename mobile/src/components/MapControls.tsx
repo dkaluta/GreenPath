@@ -78,6 +78,12 @@ const FILTERS: MapFilter[] = [
 /** One button's slot in the capsule, in points. */
 const SLOT = { width: 52, height: 48 };
 
+/**
+ * How tall the controls stand with "my location" (map menu, 2D/3D, my
+ * location, and the capsule's padding), so a button can sit above them.
+ */
+export const MAP_CONTROLS_HEIGHT = 3 * 48 + 8;
+
 export function MapControls({
   onLocate,
   credits = false,

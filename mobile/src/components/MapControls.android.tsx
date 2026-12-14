@@ -21,15 +21,16 @@ import { LANG, t } from "@/lib/i18n";
 import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
 import { Text } from "@/theme/type";
 import { m3, shape } from "@/android/m3";
-import { ExpressiveShape } from "@/android/ExpressiveShape";
 
 /*
  * Android's MapControls (the Figma's "Android · M3 Expressive"): the map's
  * buttons are brown with yellow icons. Over home and the routes, a small
- * vertical floating toolbar (the map menu, 2D/3D, the credits) above a
- * four-sided cookie FAB for "my location"; in navigation, where there is
- * no locate button, the toolbar lies flat. The map menu is a Material
- * menu: what to show, light or dark, and the address form.
+ * vertical floating toolbar (the map menu, 2D/3D, the credits) above the
+ * Material FAB for "my location", all on one 56 dp axis with 12 dp between
+ * them and the same elevation, so they read as one column (home's report
+ * button, RoundMapButton, tops it). In navigation, where there is no
+ * locate button, the toolbar lies flat. The map menu is a Material menu:
+ * what to show, light or dark, and the address form.
  */
 
 const CREDITS = "OpenFreeMap\n© OpenMapTiles\n© OpenStreetMap contributors";
@@ -61,8 +62,20 @@ const FILTERS: MapFilter[] = [
 
 /** A toolbar button, in dp. */
 const BUTTON = 48;
-/** The locate FAB: Material's FAB size. */
-const FAB = 56;
+/** The toolbar's padding around its buttons. */
+const PAD = 4;
+/** Material's FAB: the toolbar's width too, so the column lines up. */
+const FAB = BUTTON + 2 * PAD;
+/** The space between the column's pieces. */
+const GAP = 12;
+/** Every piece of the column lies at the same height over the map. */
+const ELEVATION = 3;
+
+/**
+ * How tall the controls stand with "my location" (the menu and 2D/3D in the
+ * toolbar, the gap, the FAB), so home's report button sits above them.
+ */
+export const MAP_CONTROLS_HEIGHT = 2 * BUTTON + 2 * PAD + GAP + FAB;
 
 export function MapControls({
   onLocate,
@@ -125,19 +138,14 @@ export function MapControls({
     <View style={[flat ? null : styles.stack, style]}>
       {tools}
       {onLocate ? (
-        <ExpressiveShape
-          shape="Cookie4Sided"
-          size={FAB}
-          color={m3.pane}
-          accessibilityLabel={t.map.myLocation}
+        <MapFab
+          icon="location"
+          label={t.map.myLocation}
           onPress={() => {
             void Haptics.selectionAsync();
             onLocate();
           }}
-          style={styles.fab}
-        >
-          <SymbolView name="location" size={24} tintColor={m3.onPaneAccent} />
-        </ExpressiveShape>
+        />
       ) : null}
       <MapMenu
         open={menu}
@@ -316,13 +324,48 @@ function MenuItem({
   );
 }
 
-/** A round brown button over the map, with a yellow icon. */
+/**
+ * The Figma's map FAB: Material's 56 dp FAB, a brown rounded square with a
+ * yellow icon.
+ */
+function MapFab({
+  icon,
+  label,
+  onPress,
+  onLongPress,
+  style,
+}: {
+  icon: SFSymbol;
+  label: string;
+  onPress: () => void;
+  onLongPress?: () => void;
+  style?: ViewStyle;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      android_ripple={{ color: "rgba(241, 245, 141, 0.2)" }}
+      style={[styles.fab, style]}
+    >
+      <SymbolView name={icon} size={24} tintColor={m3.onPaneAccent} />
+    </Pressable>
+  );
+}
+
+/**
+ * A brown button over the map, with a yellow icon: on Android the same FAB
+ * as "my location", so home's report button and the controls below it make
+ * one column. Its size is the FAB's, whatever the caller asks for.
+ */
 export function RoundMapButton({
   icon,
   label,
   onPress,
   onLongPress,
-  size = 48,
+  size,
   style,
 }: {
   icon: SFSymbol;
@@ -332,28 +375,25 @@ export function RoundMapButton({
   size?: number;
   style?: ViewStyle;
 }) {
+  void size;
   return (
-    <ExpressiveShape
-      shape="Cookie6Sided"
-      size={size}
-      color={m3.pane}
-      accessibilityLabel={label}
+    <MapFab
+      icon={icon}
+      label={label}
       onPress={onPress}
       onLongPress={onLongPress}
       style={style}
-    >
-      <SymbolView name={icon} size={size * 0.44} tintColor={m3.onPaneAccent} />
-    </ExpressiveShape>
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { alignItems: "center", gap: 12 },
+  stack: { alignItems: "center", gap: GAP },
   toolbar: {
     backgroundColor: m3.pane,
     borderRadius: shape.full,
-    padding: 4,
-    elevation: 3,
+    padding: PAD,
+    elevation: ELEVATION,
   },
   column: { flexDirection: "column" },
   row: { flexDirection: "row", alignItems: "center", gap: 4, padding: 6 },
@@ -365,7 +405,16 @@ const styles = StyleSheet.create({
   },
   end: { backgroundColor: m3.action, borderRadius: BUTTON / 2 },
   toolText: { color: m3.onPaneAccent, fontSize: 16, fontWeight: "600" },
-  fab: { elevation: 3 },
+  fab: {
+    width: FAB,
+    height: FAB,
+    borderRadius: shape.fab,
+    backgroundColor: m3.pane,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    elevation: ELEVATION,
+  },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: m3.scrim },
   menu: {
     position: "absolute",

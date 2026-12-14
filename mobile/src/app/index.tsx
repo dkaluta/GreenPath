@@ -28,7 +28,11 @@ import {
   type HomeExit,
 } from "@/components/HomeSheet";
 import { AboveSheet, useSheetTop } from "@/components/AboveSheet";
-import { MapControls, RoundMapButton } from "@/components/MapControls";
+import {
+  MAP_CONTROLS_HEIGHT,
+  MapControls,
+  RoundMapButton,
+} from "@/components/MapControls";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { useLaunched } from "@/components/LaunchIntro";
 import { getCollection } from "@/lib/api";
@@ -238,7 +242,7 @@ export default function Home() {
           style={{
             position: "absolute",
             // Over the capsule: map menu, 2D/3D and my location.
-            bottom: 14 + 3 * 48 + 8 + 12,
+            bottom: 14 + MAP_CONTROLS_HEIGHT + 12,
             right: 16 + sides.right,
           }}
         />
