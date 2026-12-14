@@ -104,9 +104,13 @@ export function App() {
                       <Route path="/route" element={<RouteChoicePage />} />
                       <Route path="/summary" element={<SummaryPage />} />
 
-                      {/* Turn-by-turn: phones only. See client/lib/device.ts. */}
+                      {/* Turn-by-turn, on phones and computers alike: it
+                      follows the person's location wherever it comes from. */}
+                      <Route path="/navigate" element={<NavigatePage />} />
+
+                      {/* Reporting and checking trees: phones only, for the
+                      camera and a precise location. See client/lib/device.ts. */}
                       <Route element={<RequireMobile />}>
-                        <Route path="/navigate" element={<NavigatePage />} />
                         <Route
                           path="/navigate/report"
                           element={<ReportPage />}

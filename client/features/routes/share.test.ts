@@ -1,35 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { mayNavigate, shareUrl } from "./share";
+import { shareUrl } from "./share";
 import { readStart } from "./startParams";
 
 const BASE = "https://app.greenpath.workers.dev/somewhere?x=1";
 const HERE = { lat: 32.0647123, lng: 34.8074987 };
 const PARK = { lat: 32.0776, lng: 34.8142 };
-
-describe("mayNavigate", () => {
-  it("allows a phone walking from where it is", () => {
-    expect(mayNavigate({ phone: true, start: null, fallback: false })).toBe(
-      true,
-    );
-  });
-
-  it("refuses a desktop", () => {
-    expect(mayNavigate({ phone: false, start: null, fallback: false })).toBe(
-      false,
-    );
-  });
-
-  it("refuses a start that is not the person's location", () => {
-    const start = { ...PARK, name: "פארק" };
-    expect(mayNavigate({ phone: true, start, fallback: false })).toBe(false);
-  });
-
-  it("refuses the Givatayim fallback start", () => {
-    expect(mayNavigate({ phone: true, start: null, fallback: true })).toBe(
-      false,
-    );
-  });
-});
 
 describe("shareUrl", () => {
   it("puts the person's location in `from`, rounded", () => {

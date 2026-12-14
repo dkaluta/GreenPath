@@ -1,29 +1,6 @@
 import type { Hills, LatLng, WalkTarget } from "@shared/schemas/route";
 import { startParams, type Start } from "./startParams";
 
-/**
- * May the route screen offer turn-by-turn ("יוצאים")? Only on a phone, and
- * only when the walk starts where the person is: navigation follows them
- * from their own location (docs/00-product.markdown).
- */
-export function mayNavigate({
-  phone,
-  start,
-  fallback,
-}: {
-  /** client/lib/device.ts: isMobileDevice(). */
-  phone: boolean;
-  /** A start chosen in the picker or given in the link (`from`). */
-  start: Start | null;
-  /**
-   * True when the walk does not start at the person's real location (the
-   * middle of Givatayim, or a rough location from their IP address).
-   */
-  fallback: boolean;
-}): boolean {
-  return phone && start === null && !fallback;
-}
-
 export type SharedWalk = {
   /** A destination, with the name the search gave it, or a free walk. */
   to?: LatLng | null;
