@@ -38,7 +38,7 @@ import {
 import type { SFSymbol } from "expo-symbols";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
-import { LANG, t } from "@/lib/i18n";
+import { fill, LANG, t } from "@/lib/i18n";
 import { radii, usePalette } from "@/theme/colors";
 import { showMapCredits } from "./MapControls";
 import { ProfileAvatar } from "./ProfileAvatar";
@@ -92,6 +92,7 @@ export type HomeExit =
 export function HomeSheet({
   presented,
   rank,
+  username,
   recents,
   onLeave,
   onDismiss,
@@ -101,6 +102,8 @@ export function HomeSheet({
   presented: boolean;
   /** The signed-in person's rank, or null when signed out. */
   rank: Rank | null;
+  /** The signed-in person's pseudonymous username, for the greeting. */
+  username: string | null;
   recents: Place[];
   onLeave: (exit: HomeExit) => void;
   /** After the sheet is down, so the next screen can open. */
@@ -204,6 +207,22 @@ export function HomeSheet({
               {/* At the search bar alone, nothing else peeks out below it. */}
               {low ? null : (
                 <>
+                  {/* The greeting (Figma "Ready for dev", 1058:839): by the
+                      username, which is English words, or plain when
+                      signed out. */}
+                  <VStack alignment="leading" spacing={4}>
+                    <Text
+                      modifiers={[
+                        font({ textStyle: "title2", weight: "bold" }),
+                      ]}
+                    >
+                      {username
+                        ? fill(t.home.greetingNamed, { name: username })
+                        : t.home.greeting}
+                    </Text>
+                    <Text modifiers={[secondary]}>{t.home.greetingLine}</Text>
+                  </VStack>
+
                   {/* Shortcuts, as Apple Maps' row of places. */}
                   <HStack spacing={18}>
                     <Shortcut

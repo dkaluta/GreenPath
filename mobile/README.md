@@ -88,6 +88,30 @@ Apple Maps does (`src/components/StatusBarBlur.tsx`).
 To try it in the Simulator, make the simulated location walk the route's points:
 `xcrun simctl location booted start --speed=4 lat,lng lat,lng …`.
 
+## The garden, the launch and the drawings
+
+The Figma's "Ready for dev" page (1051:1414) is built in the platform's own
+terms: system sheets, Liquid Glass and inset grouped lists, with the Figma's
+words, colours and drawings inside them.
+
+- **Launch**: the system launch screen (`expo-splash-screen` in `app.json`) is
+  the logo's dashed crown on the yellow, or on the dark map's land at night;
+  then `src/components/LaunchIntro.tsx` flies the brown crown into it beside the
+  app's name, as the Figma's animation does, and fades into the map. Home's
+  search sheet waits for it (`useLaunched`). Reduce Motion skips the flight.
+- **הגינה שלי** (`src/app/collection.tsx`): a tree for every one checked,
+  growing sideways, the kinds still to find as dashed outlines, tabs per kind
+  with their counts, and a row per tree. The nine kinds and which species belong
+  to each are in `client/features/collection/kinds.ts`.
+- **Reporting**: the photo just taken shows darkened under the dashed tree while
+  it waits for a location; while the report saves, a yellow tree changes from
+  kind to kind over it, and settles on the reported tree's kind
+  (`src/contribute/VerifiedTree.tsx`).
+- **Drawings**: the Figma's SVGs are in `assets/art/src/`;
+  `node scripts/app-art.ts` turns them into one-colour PNGs (filled and dashed)
+  that the app tints, so the same file serves light and dark, and makes the
+  launch screen's two crowns.
+
 ## Reporting a tree
 
 The tree button above "my location" on the home map opens

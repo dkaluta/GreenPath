@@ -36,17 +36,25 @@ const liquid = isLiquidGlassAvailable();
 export function BrandGlass({
   style,
   children,
+  solidColor,
   ...props
-}: ComponentProps<typeof GlassView>) {
+}: ComponentProps<typeof GlassView> & {
+  /** The fill without glass, for a tinted control; the system background otherwise. */
+  solidColor?: ViewStyle["backgroundColor"];
+}) {
   const brand = usePalette();
   const reduced = useReduceTransparency();
   const solid = !liquid || reduced;
   return (
     <GlassView
       {...props}
-      tintColor={solid ? undefined : brand.glass}
+      tintColor={solid ? undefined : (props.tintColor ?? brand.glass)}
       glassEffectStyle={solid ? "none" : props.glassEffectStyle}
-      style={[style, solid && styles.solid]}
+      style={[
+        style,
+        solid && styles.solid,
+        solid && solidColor !== undefined && { backgroundColor: solidColor },
+      ]}
     >
       {children}
     </GlassView>

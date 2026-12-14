@@ -21,6 +21,7 @@ import {
 import { AboveSheet, useSheetTop } from "@/components/AboveSheet";
 import { MapControls, RoundMapButton } from "@/components/MapControls";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
+import { useLaunched } from "@/components/LaunchIntro";
 import { getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
@@ -75,7 +76,7 @@ export default function Home() {
     }),
     [verifyTrees],
   );
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   // Demo mode (shared/demo.ts): greenpath://?demo=1 or ?demo=0, or holding
   // the "report a tree" button.
   const demo = useDemoMode();
@@ -114,6 +115,7 @@ export default function Home() {
   // The sheet is shown once this screen is in front, and taken down before
   // any other screen opens (iOS opens none under a sheet).
   const focused = useIsFocused();
+  const launched = useLaunched();
   const [settled, setSettled] = useState(false);
   const [leaving, setLeaving] = useState<HomeExit | null>(null);
   useEffect(() => {
@@ -229,8 +231,9 @@ export default function Home() {
       </AboveSheet>
 
       <HomeSheet
-        presented={focused && settled && !leaving}
+        presented={focused && settled && !leaving && launched}
         rank={collection.data ? rankFor(collection.data.trees_verified) : null}
+        username={profile?.username ?? null}
         recents={recents}
         onLeave={leave}
         onTopChange={sheetTop.onTopChange}

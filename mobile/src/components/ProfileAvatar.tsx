@@ -15,12 +15,13 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import type { SFSymbol } from "expo-symbols";
 import type { ReactNode } from "react";
+import { LANG } from "@/lib/i18n";
 import { usePalette } from "@/theme/colors";
 
 /*
  * The person's button, as the web's Avatar
  * (client/features/collection/Avatar.tsx): their rank's icon in a ring
- * that fills towards the next rank, with the rank's number on a badge.
+ * that fills towards the next rank, with how far along on a badge.
  * Signed out, a plain person. SwiftUI: a circular capacity gauge.
  *
  * As Apple Maps' avatar beside its search field, it sits in a bubble of the
@@ -36,6 +37,11 @@ const ICONS: Record<RankKey, SFSymbol> = {
   young: "tree",
   veteran: "tree.fill",
 };
+
+const percent = new Intl.NumberFormat(LANG, {
+  style: "percent",
+  maximumFractionDigits: 0,
+});
 
 /** The circular gauge's ring as SwiftUI draws it, in points (measured). */
 const GAUGE = 58;
@@ -76,7 +82,8 @@ export function ProfileAvatar({
               modifiers={[gaugeStyle("circularCapacity"), tint(brand.tint)]}
             />
           </Fit>
-          {/* Over the ring's lower corner, inside the bubble. */}
+          {/* Over the ring's lower corner, inside the bubble: how far to
+              the next rank, as the Figma's "60%" (1058:839). */}
           <Text
             modifiers={[
               font({ size: 9, weight: "bold" }),
@@ -85,7 +92,7 @@ export function ProfileAvatar({
               background(brand.tint, shapes.capsule()),
             ]}
           >
-            {String(rank.level)}
+            {percent.format(rank.progress)}
           </Text>
         </ZStack>
       ) : (

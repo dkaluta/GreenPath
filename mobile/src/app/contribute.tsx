@@ -43,6 +43,9 @@ import { words } from "@/lib/words";
 import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
 import { addReported } from "@/navigation/reported";
 import { TreeBadge } from "@/components/Brand";
+import { GlassButton } from "@/components/GlassButton";
+import { VerifiedTree } from "@/contribute/VerifiedTree";
+import { kindFor, type TreeKind } from "@client/features/collection/kinds";
 import { colors } from "@/theme/colors";
 
 /*
@@ -317,6 +320,48 @@ export default function ContributeScreen() {
     );
   }
 
+  // The kind of tree reported, for the yellow tree it settles on.
+  const reportedKind: TreeKind = chosen
+    ? kindFor({
+        latin: chosen.species_en,
+        genus: chosen.genus,
+        hebrew: chosen.species_he,
+      })
+    : kindFor({ latin: species, hebrew: species });
+
+  // Saved: the photo darkened under the tree, then the thanks.
+  if (step === "done") {
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false }} />
+        <VerifiedTree photo={shot?.uri ?? null} kind={reportedKind}>
+          <Text style={styles.doneTitle} accessibilityRole="header">
+            {t.contribute.done.title}
+          </Text>
+          {identified ? (
+            <>
+              <Text style={styles.doneText}>
+                {`${t.contribute.identified}: ${LANG === "he" ? identified.he : identified.la}`}
+              </Text>
+              <Text style={styles.doneText}>{t.contribute.demoSaved}</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.doneStatus}>{t.contribute.done.status}</Text>
+              <Text style={styles.doneText}>{t.contribute.done.body}</Text>
+            </>
+          )}
+          <GlassButton
+            tone="sun"
+            label={t.contribute.done.back}
+            onPress={cancel}
+            style={styles.doneButton}
+          />
+        </VerifiedTree>
+      </>
+    );
+  }
+
   const photoCard = shot ? (
     <View style={styles.photoRow}>
       <Image
@@ -335,30 +380,7 @@ export default function ContributeScreen() {
   ) : null;
 
   let body: ReactNode;
-  if (step === "done") {
-    body = (
-      <View style={styles.done}>
-        <View style={styles.doneIcon}>
-          <SymbolView name="checkmark" size={28} tintColor={colors.onTint} />
-        </View>
-        <Text style={styles.heading}>{t.contribute.done.title}</Text>
-        {identifiedCard}
-        {identified ? (
-          <Text style={[styles.muted, styles.centered]}>
-            {t.contribute.demoSaved}
-          </Text>
-        ) : (
-          <>
-            <Text style={styles.pending}>{t.contribute.done.status}</Text>
-            <Text style={[styles.muted, styles.centered]}>
-              {t.contribute.done.body}
-            </Text>
-          </>
-        )}
-        <Button label={t.contribute.done.back} onPress={cancel} />
-      </View>
-    );
-  } else if (step === "place") {
+  if (step === "place") {
     body = (
       <>
         {photoCard}
@@ -548,6 +570,16 @@ export default function ContributeScreen() {
           {body}
         </ScrollView>
       </KeyboardAvoidingView>
+      {/* Saving: the photo darkened, the yellow tree changing kind. */}
+      {sending ? (
+        <View style={StyleSheet.absoluteFill}>
+          <VerifiedTree
+            photo={shot?.uri ?? null}
+            kind={null}
+            status={t.contribute.progress.verifying}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -726,7 +758,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   muted: { color: colors.secondaryLabel, fontSize: 15, textAlign: "left" },
-  centered: { textAlign: "center" },
   error: {
     color: colors.danger,
     fontSize: 15,
@@ -796,15 +827,6 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.fill },
   dim: { opacity: 0.5 },
   buttonLabel: { color: colors.tint, fontSize: 17, fontWeight: "600" },
-  done: { alignItems: "center", gap: 12, paddingVertical: 12 },
-  doneIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.leaf,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   identified: {
     alignSelf: "stretch",
     alignItems: "center",
@@ -814,19 +836,27 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
     backgroundColor: colors.groupedBackground,
   },
+  doneTitle: {
+    color: "#ffffff",
+    fontSize: 28,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  doneStatus: {
+    color: "#ffffff",
+    fontSize: 17,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  doneText: {
+    color: "rgba(255, 255, 255, 0.8)",
+    fontSize: 15,
+    textAlign: "center",
+  },
+  doneButton: { alignSelf: "stretch", marginTop: 12 },
   identifiedName: { color: colors.label, fontSize: 20, fontWeight: "700" },
   latin: { fontStyle: "italic" },
   // The route's yellow, behind the brown, as the waiting trees are drawn.
-  pending: {
-    color: colors.onSun,
-    backgroundColor: colors.sun,
-    fontSize: 13,
-    fontWeight: "700",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-    overflow: "hidden",
-  },
   signIn: {
     flex: 1,
     alignItems: "center",

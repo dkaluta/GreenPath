@@ -376,28 +376,33 @@ function Navigation({
           ]}
           accessibilityLiveRegion="polite"
         >
-          {/* The tree to photograph, as the map marks the next one. */}
-          <TreeBadge
-            size="medium"
-            selected
-            stamp={stampFor({
-              latin: prompt.tree.tree.species_en,
-              genus: prompt.tree.tree.genus,
-              hebrew: prompt.tree.tree.species_he,
-            })}
-          />
-          <View style={styles.numbers}>
-            <Text style={styles.promptTitle}>{t.verify.stop.title}</Text>
-            <Text style={styles.detail}>{promptDetail}</Text>
+          {/* "עץ לאימות" (Figma "Ready for dev", 1058:685): the tree, why
+              it matters, and checking it in yellow; "not now" is the ×. */}
+          <View style={styles.row}>
+            {/* The tree to photograph, as the map marks the next one. */}
+            <TreeBadge
+              size="medium"
+              selected
+              stamp={stampFor({
+                latin: prompt.tree.tree.species_en,
+                genus: prompt.tree.tree.genus,
+                hebrew: prompt.tree.tree.species_he,
+              })}
+            />
+            <View style={styles.numbers}>
+              <Text style={styles.promptTitle}>{t.verify.stop.title}</Text>
+              <Text style={styles.detail}>{promptDetail}</Text>
+            </View>
+            <GlassButton
+              icon="xmark"
+              accessibilityLabel={t.verify.stop.later}
+              onPress={trees.dismiss}
+            />
           </View>
-          <GlassButton
-            icon="xmark"
-            accessibilityLabel={t.verify.stop.later}
-            onPress={trees.dismiss}
-          />
+          <Text style={styles.promptBody}>{t.verify.stop.body}</Text>
           <GlassButton
             icon="camera.fill"
-            tone="accent"
+            tone="sun"
             label={t.verify.stop.photograph}
             onPress={() => photograph(prompt.tree.tree.id)}
           />
@@ -557,10 +562,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     borderRadius: radii.floating,
     borderCurve: "continuous",
-    padding: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+    padding: 14,
+    gap: 12,
+  },
+  promptBody: {
+    color: colors.secondaryLabel,
+    fontSize: 15,
+    textAlign: "left",
   },
   promptTitle: {
     color: colors.label,
