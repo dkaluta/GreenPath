@@ -24,6 +24,7 @@ import {
 import {
   Linking,
   Pressable,
+  Platform,
   StyleSheet,
   useColorScheme,
   View,
@@ -258,11 +259,24 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   // arrives at once, as on a light/dark switch. Each holds the style it
   // was for, so a new style starts over.
   const [loaded, setLoaded] = useState<object | null>(null);
+  // MapLibre Android throws a native NullPointerException, which no catch
+  // here can stop, when it is asked about a map it has not made yet, so
+  // there the shadows and 3D trees ask only once the map has loaded.
+  const mapReady = useRef(Platform.OS !== "android");
   const [rendered, setRendered] = useState<object | null>(null);
-  const shadows = useShadows(map, shadowHour, filters?.shadows !== false);
+  const shadows = useShadows(
+    map,
+    mapReady,
+    shadowHour,
+    filters?.shadows !== false,
+  );
   const chosen3D = useMap3D();
   const solid = solidProp ?? chosen3D;
-  const canopies = useCanopies(map, solid && filters?.trees !== false);
+  const canopies = useCanopies(
+    map,
+    mapReady,
+    solid && filters?.trees !== false,
+  );
   // Tilt for 3D, lie flat for 2D. The first view opens as it should.
   const firstSolid = useRef(true);
   useEffect(() => {
@@ -436,13 +450,16 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         }}
         onDidFinishLoadingStyle={() => setLoaded(base)}
         onDidFinishLoadingMap={async () => {
-          const zoom = await map.current?.getZoom();
-          const bounds = await map.current?.getBounds();
+          mapReady.current = true;
+          // The map may be gone by now (a screen that closed as it loaded).
+          const zoom = await map.current?.getZoom().catch(() => undefined);
+          const bounds = await map.current?.getBounds().catch(() => undefined);
           if (zoom === undefined || !bounds) return;
           setZoom(Math.floor(zoom * 4) / 4);
           onViewChange?.({ bounds: [...bounds], zoom });
         }}
         onDidFinishRenderingMapFully={() => {
+          mapReady.current = true;
           if (loaded === base && rendered !== base) setRendered(base);
           shadows.onRendered();
           canopies.update();
@@ -725,6 +742,7 @@ type ShadowView = { center: LngLat; zoom: number };
  */
 function useShadows(
   map: React.RefObject<MapRef | null>,
+  ready: React.RefObject<boolean>,
   hourProp: number | null | undefined,
   on: boolean,
 ) {
@@ -753,6 +771,7 @@ function useShadows(
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
       const { hour: h, on: visible } = latest.current;
+      if (!ready.current) return;
       if (!view.current) {
         const state = await map.current?.getViewState().catch(() => null);
         if (state) view.current = { center: state.center, zoom: state.zoom };
@@ -778,7 +797,7 @@ function useShadows(
       const sun = sunAtHour(h, here.center);
       setData(shadowsToGeoJSON(buildings, sun, here.center[1]));
     }, 150);
-  }, [map]);
+  }, [map, ready]);
 
   useEffect(() => {
     cast();
@@ -809,7 +828,11 @@ const NO_CANOPIES = canopiesToGeoJSON([], WORLD);
  * The street trees in 3D (client/features/map/canopies.ts), built from the
  * crowns the map has drawn, a moment after it stops or finishes drawing.
  */
-function useCanopies(map: React.RefObject<MapRef | null>, on: boolean) {
+function useCanopies(
+  map: React.RefObject<MapRef | null>,
+  ready: React.RefObject<boolean>,
+  on: boolean,
+) {
   const [data, setData] = useState(NO_CANOPIES);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const builtFrom = useRef("");
@@ -826,6 +849,7 @@ function useCanopies(map: React.RefObject<MapRef | null>, on: boolean) {
         setData((now) => (now.features.length ? NO_CANOPIES : now));
         return;
       }
+      if (!ready.current) return;
       const crowns = await map.current
         ?.queryRenderedFeatures({ layers: CROWN_LAYERS })
         .catch(() => undefined);
@@ -848,7 +872,7 @@ function useCanopies(map: React.RefObject<MapRef | null>, on: boolean) {
       builtFrom.current = key;
       setData(canopiesToGeoJSON(trees, WORLD));
     }, 150);
-  }, [map]);
+  }, [map, ready]);
 
   useEffect(() => {
     update();

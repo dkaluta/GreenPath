@@ -1,5 +1,6 @@
 import * as Location from "expo-location";
 import { useCallback, useEffect, useState } from "react";
+import { Platform } from "react-native";
 import { startWalkUpdates } from "./walkUpdates";
 import type { LatLng } from "@shared/schemas/route";
 import { getWhere } from "@/lib/api";
@@ -48,10 +49,20 @@ function roughPoint(): Promise<LatLng | null> {
   return rough;
 }
 
+/**
+ * How closely to watch by default. Android's fused provider at Balanced
+ * hardly ever turns on GPS, so with Google's Location Accuracy off (a
+ * common choice) a fix never came and the route waited forever.
+ */
+const DEFAULT_ACCURACY =
+  Platform.OS === "android"
+    ? Location.Accuracy.High
+    : Location.Accuracy.Balanced;
+
 /** Watches the location while `enabled`. Accuracy in metres. */
 export function useLocation(
   enabled = true,
-  accuracy: Location.LocationAccuracy = Location.Accuracy.Balanced,
+  accuracy: Location.LocationAccuracy = DEFAULT_ACCURACY,
   /** Keep going when the phone is locked: for turn-by-turn only. */
   background = false,
 ): LocationResult {
