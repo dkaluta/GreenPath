@@ -1,27 +1,9 @@
-import type { Route, RouteRequest } from "@shared/schemas/route";
-import { directions, type Step } from "@client/features/routes/directions";
-import { verifyTreeFrom } from "@client/features/map/treesToVerify";
 import { rerouteRequest } from "@client/features/routes/navigation";
 import { stampFor } from "@client/features/map/markerIcons";
-import {
-  measureLine,
-  OFF_ROUTE_M,
-  ON_ROUTE,
-  progressAlong,
-  routeAhead,
-  snapToLine,
-  trackOffRoute,
-  walkedPart,
-  type OffRoute,
-  type Snap,
-} from "@client/features/routes/progress";
-import { useQuery } from "@tanstack/react-query";
-import * as Location from "expo-location";
 import * as Haptics from "expo-haptics";
-import { useKeepAwake } from "expo-keep-awake";
 import { router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Text } from "@/theme/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,21 +11,13 @@ import { BrandGlass, TreeBadge } from "@/components/Brand";
 import { GlassButton } from "@/components/GlassButton";
 import { MapControls } from "@/components/MapControls";
 import { StatusBarBlur } from "@/components/StatusBarBlur";
-import { getRoutes } from "@/lib/api";
-import { DIRECTION, fill, t } from "@/lib/i18n";
+import { fill, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { words } from "@/lib/words";
-import { useLocation } from "@/map/location";
-import {
-  MapView,
-  type LngLat,
-  type MapLine,
-  type MapMarker,
-} from "@/map/MapView";
+import { MapView } from "@/map/MapView";
 import { takeHandOff, type WalkState } from "@/navigation/handoff";
 import { turnSymbol } from "@/navigation/symbols";
-import { useTreePrompts } from "@/navigation/useTreePrompts";
-import { useWalkActivity } from "@/navigation/useWalkActivity";
+import { useGuidance } from "@/navigation/useGuidance";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { colors, radii } from "@/theme/colors";
 
@@ -58,8 +32,6 @@ import { colors, radii } from "@/theme/colors";
  * planned from somewhere else is swapped, on the first fix, for a route
  * from here to the same place (or a loop of the same length).
  */
-/** A tree this close ahead, in metres, is being passed: not the next one. */
-const PASSED_M = 5;
 
 export default function NavigateScreen() {
   const [state, setState] = useState<WalkState | null>(takeHandOff);
@@ -89,9 +61,6 @@ export default function NavigateScreen() {
   );
 }
 
-/** A tap of the phone this close to each turn. */
-const BUZZ_M = 20;
-
 function Navigation({
   state,
   onNewRoute,
@@ -99,206 +68,33 @@ function Navigation({
   state: WalkState;
   onNewRoute: (state: WalkState) => void;
 }) {
-  useKeepAwake();
   const insets = useSafeAreaInsets();
   const sides = sideInsets(insets);
   const [panelHeight, setPanelHeight] = useState(120);
-  const { route } = state;
-  const steps = useMemo(() => directions(route), [route]);
-  const line = useMemo(() => measureLine(route.geometry.coordinates), [route]);
-  const here = useLocation(true, Location.Accuracy.BestForNavigation, true);
-
-  // Each fix moves the person along the line; kept with the fix it came
-  // from and updated while rendering, as on the web.
-  // A new route from here: asked for when off the route, and at once when
-  // the first fix shows the route starts somewhere else.
-  const [reroute, setReroute] = useState<RouteRequest | null>(null);
-
-  const [tracked, setTracked] = useState<{
-    timestamp: number | null;
-    snap: Snap | null;
-    off: OffRoute;
-  }>({ timestamp: null, snap: null, off: ON_ROUTE });
-  if (here.status === "found" && here.timestamp !== tracked.timestamp) {
-    const position: LngLat = [here.point.lng, here.point.lat];
-    const snap = snapToLine(line, position, tracked.snap?.along ?? 0);
-    if (tracked.timestamp === null && snap.distance > OFF_ROUTE_M) {
-      setReroute(rerouteRequest(state, here.point, line.total));
-    }
-    setTracked({
-      timestamp: here.timestamp,
-      snap,
-      off: trackOffRoute(
-        tracked.off,
-        snap.distance,
-        here.accuracy,
-        here.timestamp,
-      ),
-    });
-  }
-  const { snap, off } = tracked;
-  const progress = progressAlong(line, steps, snap?.along ?? 0);
-  const step = steps[progress.current];
-  const next = progress.next === null ? null : steps[progress.next];
-  const ahead = useMemo(
-    () => (snap ? routeAhead(route, line, snap) : null),
-    [route, line, snap],
-  );
-
-  // What is left is yellow, what is walked dotted (Figma 723:5958).
-  const lines = useMemo<MapLine[]>(() => {
-    if (!snap || !ahead)
-      return [
-        { id: "route", coordinates: route.geometry.coordinates, kind: "route" },
-      ];
-    return [
-      { id: "walked", coordinates: walkedPart(line, snap), kind: "walked" },
-      {
-        id: "route",
-        coordinates: ahead.route.geometry.coordinates,
-        kind: "route",
-      },
-    ];
-  }, [route, line, snap, ahead]);
-  const markers = useMemo<MapMarker[]>(() => {
-    const coords = route.geometry.coordinates;
-    const start: MapMarker = {
-      id: "start",
-      position: coords[0],
-      kind: "start",
-    };
-    return route.kind === "loop"
-      ? [start]
-      : [
-          start,
-          { id: "destination", position: coords.at(-1)!, kind: "destination" },
-        ];
-  }, [route]);
-
-  useBuzzAtTurns(progress.current, step, progress.toStep, progress.arrived);
-
-  const found = useQuery({
-    queryKey: ["reroute", reroute],
-    queryFn: ({ signal }) => getRoutes(reroute!, signal),
-    enabled: reroute !== null,
-  });
-  useEffect(() => {
-    const routes = found.data?.routes;
-    if (!routes || !reroute) return;
-    // מסלול הגילוי is the last loop; any other, the same kind as before.
-    const same: Route =
-      (state.discovery && reroute.kind === "free"
-        ? routes.at(-1)
-        : routes.find((r) => r.kind === route.kind)) ?? routes[0];
-    onNewRoute({
-      route: same,
-      request: reroute.kind === "destination" ? reroute : state.request,
-      discovery: state.discovery,
-    });
-  }, [
-    found.data,
-    reroute,
-    route.kind,
-    state.request,
-    state.discovery,
-    onNewRoute,
-  ]);
-
-  const remaining = ahead?.length ?? line.total;
-  const seconds =
-    route.distance_m > 0
-      ? (route.duration_s * remaining) / route.distance_m
-      : 0;
-
-  const instruction =
-    step.kind === "arrive" && !progress.arrived
-      ? t.screens.navigate.ahead[step.loop ? "start" : "destination"]
-      : words.formatStep(step);
-
-  const countdown =
-    progress.arrived || progress.toStep < 5
-      ? ""
-      : fill(t.screens.navigate.inDistance, {
-          distance: words.formatDistance(progress.toStep),
-        });
-  const detail = `${words.formatDistance(remaining)} · ${words.formatShade(ahead?.shade ?? route.shade)}`;
-
-  // A tree to photograph just ahead: often on מסלול הגילוי, rarely
-  // otherwise, never off the route or at a corner.
-  const trees = useTreePrompts({
+  const {
     route,
     line,
-    along:
-      snap && here.status === "found" && !off.off && !progress.arrived
-        ? snap.along
-        : null,
-    now: tracked.timestamp ?? 0,
-    discovery: state.discovery ?? false,
-  });
-  const prompt = trees.prompt;
-  // The trees to verify on the way: a stamp each, the next one ahead (the
-  // one prompted for, else the first not yet passed) large and yellow.
-  const walkedTo = snap?.along ?? 0;
-  const onRoute = useMemo(
-    () =>
-      trees.trees.flatMap((t) => {
-        const tree = verifyTreeFrom(t.tree);
-        return tree ? [{ tree, along: t.along }] : [];
-      }),
-    [trees.trees],
-  );
-  const nextTree =
-    prompt?.tree.tree.id ??
-    onRoute.find((t) => t.along > walkedTo + PASSED_M)?.tree.id ??
-    null;
-  const verify = useMemo(
-    () => ({
-      trees: onRoute.map((t) => t.tree),
-      next: nextTree,
-      onSelect: (tree: { id: string }) => photograph(tree.id),
-    }),
-    // photograph is made anew each render; it only reads `trees.dismiss`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [onRoute, nextTree],
-  );
-  const promptDetail = prompt
-    ? fill(t.verify.side[prompt.tree.side], {
-        distance: words.formatDistance(Math.round(prompt.distance)),
-      })
-    : "";
-  const photograph = (treeId?: string) => {
-    void Haptics.selectionAsync();
-    trees.dismiss();
-    router.push({
-      pathname: "/contribute",
-      params: treeId ? { tree: treeId } : {},
-    });
-  };
-
-  useWalkActivity(
-    here.status === "found"
-      ? {
-          instruction,
-          countdown,
-          symbol: turnSymbol(step),
-          time: words.formatDuration(seconds),
-          detail,
-          distance: prompt
-            ? words.formatDistance(Math.round(prompt.distance))
-            : progress.arrived
-              ? ""
-              : words.formatDistance(progress.toStep),
-          rtl: DIRECTION === "rtl",
-          prompt: prompt ? t.verify.stop.title : "",
-          promptDetail,
-          promptAction: prompt ? t.verify.stop.photograph : "",
-          promptUrl: prompt
-            ? `greenpath://contribute?tree=${encodeURIComponent(prompt.tree.tree.id)}`
-            : "",
-        }
-      : null,
-    progress.arrived,
-  );
+    here,
+    progress,
+    step,
+    next,
+    off,
+    ahead,
+    lines,
+    markers,
+    found,
+    reroute,
+    setReroute,
+    remaining,
+    seconds,
+    instruction,
+    countdown,
+    prompt,
+    promptDetail,
+    dismissPrompt,
+    verify,
+    photograph,
+  } = useGuidance(state, onNewRoute);
 
   return (
     <View style={styles.screen}>
@@ -400,7 +196,7 @@ function Navigation({
             <GlassButton
               icon="xmark"
               accessibilityLabel={t.verify.stop.later}
-              onPress={trees.dismiss}
+              onPress={dismissPrompt}
             />
           </View>
           <Text style={styles.promptBody}>{t.verify.stop.body}</Text>
@@ -481,31 +277,6 @@ function Navigation({
       </BrandGlass>
     </View>
   );
-}
-
-/** A tap as the person nears each turn, and a success tap at the end. */
-function useBuzzAtTurns(
-  current: number,
-  step: Step,
-  toStep: number,
-  arrived: boolean,
-) {
-  const buzzed = useRef<number | null>(null);
-  useEffect(() => {
-    if (arrived) {
-      if (buzzed.current !== -1) {
-        buzzed.current = -1;
-        void Haptics.notificationAsync(
-          Haptics.NotificationFeedbackType.Success,
-        );
-      }
-      return;
-    }
-    if (step.kind !== "turn" || toStep > BUZZ_M || buzzed.current === current)
-      return;
-    buzzed.current = current;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-  }, [current, step.kind, toStep, arrived]);
 }
 
 const styles = StyleSheet.create({

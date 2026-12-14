@@ -1,5 +1,6 @@
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
+import { t } from "@/lib/i18n";
 
 /*
  * Location while walking, also when the phone is locked or in a pocket, so
@@ -8,6 +9,11 @@ import * as TaskManager from "expo-task-manager";
  * indicator showing), which hands them to whoever listens. It only ever
  * starts from the navigation screen, in the foreground, so the "while
  * using the app" permission is enough.
+ *
+ * Android lets an app with only that permission keep its location updates
+ * through a foreground service, which shows a notification for as long as
+ * the walk lasts (without it, starting them throws and navigation never
+ * finds the walker). iOS ignores the option.
  *
  * The task has to be defined when the app starts: src/app/_layout.tsx
  * imports this file.
@@ -38,6 +44,12 @@ export async function startWalkUpdates(listener: Listener) {
       activityType: Location.ActivityType.Fitness,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
+      foregroundService: {
+        notificationTitle: "GreenPath",
+        notificationBody: t.screens.navigate.title,
+        // The brown of the Android panes (src/android/m3.ts).
+        notificationColor: "#584533",
+      },
     });
   }
   return async () => {
