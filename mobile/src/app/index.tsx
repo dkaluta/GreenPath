@@ -263,6 +263,7 @@ export default function Home() {
         presented={focused && settled && !leaving && launched}
         rank={collection.data ? rankFor(collection.data.trees_verified) : null}
         username={profile?.username ?? null}
+        point={found ?? roughPoint}
         recents={recents}
         onLeave={leave}
         onTopChange={sheetTop.onTopChange}

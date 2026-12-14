@@ -56,6 +56,9 @@ export function resolveStrings<T>(strings: T, lang: Lang, address: Address): T {
   if (typeof strings === "string") {
     return resolveText(strings, lang, address) as T;
   }
+  if (Array.isArray(strings)) {
+    return strings.map((value) => resolveStrings(value, lang, address)) as T;
+  }
   if (strings && typeof strings === "object") {
     return Object.fromEntries(
       Object.entries(strings).map(([key, value]) => [

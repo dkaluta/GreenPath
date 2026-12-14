@@ -6,8 +6,9 @@ import { CheckIcon } from "../../features/map/icons";
 import { PlaceList } from "../../features/places/PlaceList";
 import type { Place } from "../../features/places/search";
 import { cx } from "../../lib/cx";
-import { fill } from "../../features/walks/format";
 import { t } from "../../lib/i18n";
+import { greetingFor, greetingLineFor } from "../../lib/i18n/greetings";
+import { useWeather } from "../../features/weather/useWeather";
 import styles from "./HomePage.module.css";
 
 /*
@@ -193,18 +194,13 @@ export function FilterChips({
  */
 export function Greeting({ name }: { name: string | null }) {
   const hold = useLongPress(toggleDemoMode);
+  const mood = useWeather();
   return (
     <section className={styles.greeting} {...hold}>
       <h1 className={styles.greetingTitle}>
-        {name ? (
-          <>
-            {fill(t.home.greetingNamed, { name: "\u2068" + name + "\u2069" })}
-          </>
-        ) : (
-          t.home.greeting
-        )}
+        {greetingFor(t.home, name ? "\u2068" + name + "\u2069" : null, mood)}
       </h1>
-      <p className={styles.greetingLine}>{t.home.greetingLine}</p>
+      <p className={styles.greetingLine}>{greetingLineFor(t.home, mood)}</p>
     </section>
   );
 }
