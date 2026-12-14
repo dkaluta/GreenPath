@@ -341,13 +341,10 @@
   font-size: var(--text-xs);
 }
 
+/* "›" in every language, as the Figma draws it and the phone's
+   chevron.forward shows: not mirrored in RTL. */
 .pillChevron {
   color: inherit;
-}
-
-/* The chevron points onwards: to the end side, so it mirrors in RTL. */
-:dir(rtl) .pillChevron {
-  transform: scaleX(-1);
 }
 
 .pillClose {

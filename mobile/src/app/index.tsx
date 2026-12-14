@@ -211,11 +211,8 @@ export default function Home() {
             style={styles.pill}
           >
             <Text style={styles.pillText}>{t.home.freeWalkPill}</Text>
-            {/* Points the way the text reads, start to end. The view is
-                mirrored in right-to-left, so "right" turns to point left;
-                "forward" would be flipped twice. */}
             <SymbolView
-              name="chevron.right"
+              name="chevron.forward"
               size={13}
               weight="semibold"
               tintColor={colors.tint}
