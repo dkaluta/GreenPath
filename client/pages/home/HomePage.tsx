@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Avatar } from "../../features/collection/Avatar";
 import { useCollection } from "../../features/collection/hooks";
@@ -8,8 +8,8 @@ import {
   BottomSheet,
   MapControls,
   MapView,
+  OPEN_RECENTS,
   Rail,
-  RailButton,
   startFilters,
   useLocate,
   type MapFilter,
@@ -26,7 +26,6 @@ import {
   stopTreeFrom,
   useTreesToVerify,
 } from "../../features/map/useTreesToVerify";
-import { ClockIcon } from "../../features/map/icons";
 import { useOpenNearby } from "../../features/map/startView";
 import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
@@ -74,6 +73,15 @@ export default function HomePage() {
 
   const location = useLocation();
   const walkOpen = location.pathname === "/walk";
+  // The rail's recents button on another screen comes here to open them.
+  const openRecents =
+    (location.state as Record<string, unknown> | null)?.[OPEN_RECENTS] === true;
+  useEffect(() => {
+    if (!openRecents) return;
+    searchRef.current?.focus();
+    // Once: a reload or going back should not open them again.
+    void navigate(location.pathname, { replace: true, state: null });
+  }, [openRecents, navigate, location.pathname]);
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
   const [filters, setFilters] = useState<MapFilters>(startFilters);
@@ -220,16 +228,12 @@ export default function HomePage() {
       <div className={styles.desktop}>
         <div className={styles.stage}>{map}</div>
 
-        <Rail>
-          <RailButton
-            icon={<ClockIcon />}
-            label={t.home.recents}
-            onClick={() => {
-              if (walkOpen) closeWalk();
-              searchRef.current?.focus();
-            }}
-          />
-        </Rail>
+        <Rail
+          onRecents={() => {
+            if (walkOpen) closeWalk();
+            searchRef.current?.focus();
+          }}
+        />
 
         {/* The phone's panes, docked in a column at the start side: the
             search and the free walk on top, the greeting at the bottom. */}

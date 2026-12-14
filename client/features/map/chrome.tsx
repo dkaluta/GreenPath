@@ -28,6 +28,8 @@ import {
   PlusIcon,
 } from "./icons";
 import type { MapHandle } from "./MapView";
+import { ClockIcon } from "./icons";
+import { OPEN_RECENTS } from "./openRecents";
 import { setMap3D, useMap3D } from "./view3d";
 import styles from "./chrome.module.css";
 
@@ -141,11 +143,19 @@ export function MapControls({
 }
 
 /**
- * The narrow desktop rail on the start side: the app menu, the map and the
- * collection. `children` adds buttons of the screen's own, such as the home
- * screen's recents.
+ * The narrow desktop rail on the start side: the app menu, the map, the
+ * collection and the recents. The recents button is on every screen: home
+ * passes `onRecents` to show them in place; elsewhere it goes home and
+ * opens them there. `children` adds buttons of the screen's own.
  */
-export function Rail({ children }: { children?: ReactNode }) {
+export function Rail({
+  children,
+  onRecents,
+}: {
+  children?: ReactNode;
+  onRecents?: () => void;
+}) {
+  const navigate = useNavigate();
   return (
     <nav className={styles.rail} aria-label={t.home.menu}>
       <AppMenu
@@ -167,6 +177,14 @@ export function Rail({ children }: { children?: ReactNode }) {
         <LeafIcon />
         <span>{t.nav.collection}</span>
       </NavLink>
+      <RailButton
+        icon={<ClockIcon />}
+        label={t.home.recents}
+        onClick={
+          onRecents ??
+          (() => navigate("/", { state: { [OPEN_RECENTS]: true } }))
+        }
+      />
       {children}
     </nav>
   );

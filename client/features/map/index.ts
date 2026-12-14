@@ -68,3 +68,4 @@ export type { LngLat, MapLine, MapMarker } from "./overlays";
 export { clusterTrees, verifyTreeFrom, type VerifyTree } from "./treesToVerify";
 export type { VerifyLayer } from "./verifyLayer";
 export { useUserLocation, type UserLocation } from "./useUserLocation";
+export { OPEN_RECENTS } from "./openRecents";
