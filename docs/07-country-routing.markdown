@@ -209,11 +209,15 @@ free walk, inside the 1 GiB `basic` container but with under 200 MB to spare. If
 the container runs short, read the bytes directly in the search (dividing
 by 100) instead of making the 32-bit arrays.
 
-**Deployed 2 December 2026** as `greenpath-router:2026-12-02`: the build of 2
-December with building shadows, places, towns and trees
-(`npm run country:trees`). Answers carry `shade_hour` (the hour the walk's shade
-was scored for). To roll back, pin `greenpath-router:2026-12-01d` in
-`wrangler.jsonc` again.
+**Deployed 14 December 2026** as `greenpath-router:2026-12-14`: the build of 14
+December, which keeps every connected network of 200 nodes or more (so east
+Jerusalem neighbourhoods such as Kafr Aqab route), with the free walk's loop
+corners chosen by walking distance. 703 MB in the emulated image after loading.
+To roll back, pin `greenpath-router:2026-12-02` in `wrangler.jsonc` again.
+
+Before it, `greenpath-router:2026-12-02`: the build of 2 December with building
+shadows, places, towns and trees (`npm run country:trees`). Answers carry
+`shade_hour` (the hour the walk's shade was scored for).
 
 ## Where it runs
 
