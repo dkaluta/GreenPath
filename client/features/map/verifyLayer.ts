@@ -29,6 +29,12 @@ export type VerifyLayer = {
    * open its card. Without it, trees cannot be tapped.
    */
   onSelect?: (tree: VerifyTree) => void;
+  /**
+   * The tree whose card is open, if the screen says. A tapped tree stays
+   * large and yellow while its card is open, and goes back among the
+   * others once the card has closed.
+   */
+  open?: string | null;
 };
 
 type State = {
@@ -48,7 +54,12 @@ type Padding = { top: number; bottom: number; left: number; right: number };
 export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
   let items: VerifyItem[] = [];
   let zoomKey = NaN;
-  let selected: { tree: VerifyTree; marker: maplibregl.Marker } | null = null;
+  let selected: {
+    tree: VerifyTree;
+    marker: maplibregl.Marker;
+    /** Its card has been asked for (onSelect). */
+    opened: boolean;
+  } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const unselect = () => {
@@ -65,7 +76,14 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     const key = Math.floor(zoom * 4) / 4;
     if (!force && key === zoomKey) return;
     zoomKey = key;
-    if (selected && !verify?.trees.some((t) => t.id === selected?.tree.id))
+    if (
+      selected &&
+      (!verify?.trees.some((t) => t.id === selected?.tree.id) ||
+        // Its card was open and has closed.
+        (selected.opened &&
+          verify.open !== undefined &&
+          verify.open !== selected.tree.id))
+    )
       unselect();
     items =
       visible && verify ? verifyItemsAt(verify, key, selected?.tree.id) : [];
@@ -91,9 +109,13 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     const marker = new maplibregl.Marker({ element })
       .setLngLat(tree.position)
       .addTo(map);
-    selected = { tree, marker };
+    const chosen = { tree, marker, opened: false };
+    selected = chosen;
     update(true);
-    timer = setTimeout(() => read().verify?.onSelect?.(tree), SELECT_GROW_MS);
+    timer = setTimeout(() => {
+      chosen.opened = true;
+      read().verify?.onSelect?.(tree);
+    }, SELECT_GROW_MS);
   };
 
   const onClick = (event: MapLayerMouseEvent) => {

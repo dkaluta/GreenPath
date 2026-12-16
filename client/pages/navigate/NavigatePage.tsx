@@ -222,6 +222,8 @@ function Navigation({ state }: { state: NavigationState }) {
   );
   if (
     snap &&
+    !off.off &&
+    !progress.arrived &&
     nextTree &&
     !stopTree &&
     !prompted.has(nextTree.tree.id) &&
@@ -242,6 +244,7 @@ function Navigation({ state }: { state: NavigationState }) {
     () => ({
       trees: onRoute.map(({ tree }) => tree),
       next: nextTree?.tree.id ?? null,
+      open: stopTree?.id ?? null,
       onSelect: (tree: { id: string }) => {
         const record = toVerify.byId.get(tree.id);
         const at = onRoute.find((t) => t.tree.id === tree.id);
@@ -254,7 +257,7 @@ function Navigation({ state }: { state: NavigationState }) {
         );
       },
     }),
-    [onRoute, nextTree, toVerify, along],
+    [onRoute, nextTree, toVerify, along, stopTree],
   );
   const fit = useMemo<LngLat[]>(() => route.geometry.coordinates, [route]);
 
@@ -338,8 +341,10 @@ function Navigation({ state }: { state: NavigationState }) {
         follow={here.position}
         banner={banner}
       >
-        {/* While the tree panel is open it covers the sheet: keep it short. */}
-        {stopTree ? null : (
+        {/* While the tree panel is open it covers the sheet. The sheet keeps
+            its content, hidden and out of reach, so it does not shrink
+            under the panel as it rises: nothing behind it jumps. */}
+        <div className={styles.sheetBody} inert={Boolean(stopTree)}>
           <>
             {progress.arrived ? null : (
               <p className={styles.numbers}>
@@ -401,7 +406,7 @@ function Navigation({ state }: { state: NavigationState }) {
               )}
             </nav>
           </>
-        )}
+        </div>
       </MapScreen>
       {stopTree ? <StopPrompt tree={stopTree} onLater={closeStop} /> : null}
     </>
