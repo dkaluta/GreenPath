@@ -16,7 +16,6 @@ type Greetings = {
 
 type Home = {
   greetings: Greetings;
-  greetingsNamed: Greetings;
   greetingLines: Record<WeatherMood | "night" | "mild", string>;
 };
 
@@ -56,18 +55,17 @@ export function partOfDay(hour: number): PartOfDay | null {
  * Home's greeting: one of the language's own hellos (strings.ts
  * `home.greetings`: each language its own lists, not translations of one
  * another). Drawn from the ones for any time, the hour's, and the
- * weather's (GET /api/weather; null when unknown), with the person's name
- * when they are signed in. The same pick for the whole visit; `now` and
+ * weather's (GET /api/weather; null when unknown). No name: usernames run
+ * long. The same pick for the whole visit; `now` and
  * `roll` (0 to 1) are for tests.
  */
 export function greetingFor(
   home: Home,
-  name: string | null,
   mood: WeatherMood | null = null,
   now: Date = new Date(),
   roll = ROLL,
 ): string {
-  const lists = name ? home.greetingsNamed : home.greetings;
+  const lists = home.greetings;
   const part = partOfDay(now.getHours());
   // The weather matters by day; at night the hour says it.
   const weather =
@@ -75,9 +73,7 @@ export function greetingFor(
       ? lists[mood]
       : [];
   const pool = [...weather, ...(part ? lists[part] : []), ...lists.any];
-  const text = pool[Math.min(pool.length - 1, Math.floor(roll * pool.length))]!;
-  // Filled here, not with walks/format's fill, so the phone can use this too.
-  return name ? text.replace("{name}", name) : text;
+  return pool[Math.min(pool.length - 1, Math.floor(roll * pool.length))]!;
 }
 
 /**

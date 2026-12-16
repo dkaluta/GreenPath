@@ -48,7 +48,6 @@ export type HomeExit =
 export function HomeSheet({
   presented,
   rank,
-  username,
   point,
   recents,
   onLeave,
@@ -58,7 +57,6 @@ export function HomeSheet({
 }: {
   presented: boolean;
   rank: Rank | null;
-  username: string | null;
   /** Where the phone is, exactly or roughly, for the greeting's weather. */
   point: LatLng | null;
   recents: Place[];
@@ -107,7 +105,7 @@ export function HomeSheet({
             numberOfLines={1}
             accessibilityRole="header"
           >
-            {greetingFor(t.home, username, mood)}
+            {greetingFor(t.home, mood)}
           </Text>
           <Text style={styles.subtitle}>
             {greetingLineFor(t.home, weather, undefined, point)}

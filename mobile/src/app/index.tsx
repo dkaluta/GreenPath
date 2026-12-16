@@ -94,7 +94,7 @@ export default function Home() {
     }),
     [verifyTrees],
   );
-  const { session, profile } = useAuth();
+  const { session } = useAuth();
   // Demo mode (shared/demo.ts): greenpath://?demo=1 or ?demo=0, or holding
   // the "report a tree" button.
   const demo = useDemoMode();
@@ -270,7 +270,6 @@ export default function Home() {
       <HomeSheet
         presented={focused && settled && !leaving && launched}
         rank={collection.data ? rankFor(collection.data.trees_verified) : null}
-        username={profile?.username ?? null}
         point={found ?? roughPoint}
         recents={recents}
         onLeave={leave}

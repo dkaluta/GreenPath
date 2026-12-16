@@ -189,18 +189,16 @@ export function FilterChips({
 
 /**
  * The brown panel along the bottom of home (Figma Ready for dev 1058:926):
- * "שלום איתי," in yellow and a line about the sun. Holding it turns demo
+ * A hello in yellow (no name: usernames run long) and a line about the sun. Holding it turns demo
  * mode on and off (features/demo/mode.ts), as the legend does on desktop.
  */
-export function Greeting({ name }: { name: string | null }) {
+export function Greeting() {
   const hold = useLongPress(toggleDemoMode);
   const weather = useWeather();
   const mood = weather?.mood ?? null;
   return (
     <section className={styles.greeting} {...hold}>
-      <h1 className={styles.greetingTitle}>
-        {greetingFor(t.home, name ? "\u2068" + name + "\u2069" : null, mood)}
-      </h1>
+      <h1 className={styles.greetingTitle}>{greetingFor(t.home, mood)}</h1>
       <p className={styles.greetingLine}>{greetingLineFor(t.home, weather)}</p>
     </section>
   );
