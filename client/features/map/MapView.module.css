@@ -4,6 +4,25 @@
   background-color: var(--map-land);
 }
 
+/*
+ * The paper's grain, Ready for dev's "Noise & Texture" (Figma 1058:783 and
+ * its copies on every map screen): black grain at 33% in overlay blend, over
+ * the drawn map. On the canvas's own container, so the markers and popups
+ * MapLibre adds after it stay on top, as in the Figma. The tile is the
+ * Figma's image mirrored four ways, so it repeats without seams, at the
+ * Figma's grain size (1024 px of it to 393 px of phone).
+ */
+.map :global(.maplibregl-canvas-container)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/map/paper-grain.png");
+  background-size: 786px 786px;
+  mix-blend-mode: overlay;
+  opacity: 0.33;
+  pointer-events: none;
+}
+
 /* MapLibre's own credit button, in our shapes. */
 .map :global(.maplibregl-ctrl-attrib) {
   border-radius: var(--radius-pill);

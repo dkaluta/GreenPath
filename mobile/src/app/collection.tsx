@@ -17,10 +17,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useColorScheme,
   View,
 } from "react-native";
 import { font, Text } from "@/theme/type";
 import { TreeArt } from "@/art/TreeArt";
+import { PaperGrain } from "@/components/PaperGrain";
 import { getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fill, LANG, LANGUAGES, t } from "@/lib/i18n";
@@ -236,6 +238,7 @@ function Garden({
   counts: Map<TreeKind, number>;
 }) {
   const missing = KINDS.filter((kind) => !counts.has(kind));
+  const scheme = useColorScheme();
   return (
     <View
       accessible
@@ -266,6 +269,9 @@ function Garden({
         ))}
       </ScrollView>
       <View style={styles.ground} />
+      {/* Ready for dev's grain over the garden (Figma 1058:1178); fainter
+          at night, or it lifts the dark into a grey band (as the web's). */}
+      <PaperGrain opacity={scheme === "dark" ? 0.1 : 0.33} />
     </View>
   );
 }

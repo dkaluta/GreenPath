@@ -22,9 +22,7 @@ describe("canopiesToGeoJSON", () => {
       ],
       WORLD,
     );
-    expect(
-      features.map((f) => f.properties).filter((p) => p?.kind !== "notch"),
-    ).toEqual([
+    expect(features.map((f) => f.properties)).toEqual([
       { kind: "crown", base: 4, height: 10 },
       { kind: "trunk", base: 0, height: 4 },
     ]);
@@ -42,13 +40,11 @@ describe("canopiesToGeoJSON", () => {
       properties: {},
     };
     const { features } = canopiesToGeoJSON([tree, tree], WORLD);
-    expect(features.filter((f) => f.properties?.kind !== "notch")).toHaveLength(
-      2,
-    );
+    expect(features).toHaveLength(2);
     expect(features[0].properties?.height).toBe(DEFAULT_TREE_HEIGHT);
   });
 
-  it("lays pale notches on the crown's top, on its north-west", () => {
+  it("draws a plain crown and its trunk, nothing on top (Ready for dev)", () => {
     const { features } = canopiesToGeoJSON(
       [
         {
@@ -58,24 +54,7 @@ describe("canopiesToGeoJSON", () => {
       ],
       WORLD,
     );
-    const notches = features.filter((f) => f.properties?.kind === "notch");
-    expect(notches.length).toBeGreaterThanOrEqual(3);
-    for (const notch of notches) {
-      // Just above the crown's top, and thin.
-      expect(notch.properties?.base).toBe(10);
-      expect(notch.properties?.height).toBeCloseTo(10.05);
-      // On the crown, west and north of its middle.
-      const ring = notch.geometry.coordinates[0];
-      const lng = ring.slice(0, -1).reduce((a, p) => a + p[0], 0) / 4;
-      const lat = ring.slice(0, -1).reduce((a, p) => a + p[1], 0) / 4;
-      expect(lng).toBeLessThan(34.81);
-      expect(lat).toBeGreaterThan(32.07);
-      const m = Math.hypot(
-        (lng - 34.81) * 111_320 * Math.cos((32.07 * Math.PI) / 180),
-        (lat - 32.07) * 111_320,
-      );
-      expect(m).toBeLessThan(crownRadius(50));
-    }
+    expect(features.map((f) => f.properties?.kind)).toEqual(["crown", "trunk"]);
   });
 
   it("leaves out trees outside the box", () => {

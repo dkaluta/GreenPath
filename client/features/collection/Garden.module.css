@@ -10,14 +10,17 @@
   color: var(--color-text);
 }
 
-/* The Figma's "Noise & Texture" layer over the garden. */
+/*
+ * Ready for dev's "Noise & Texture" over the garden (Figma 1058:1178): the
+ * map's grain, at the Figma's size (client/features/map/MapView.module.css).
+ */
 .garden::before {
   content: "";
   position: absolute;
   inset: 0 0 -0.375rem;
   z-index: 1;
-  background-image: url("./art/noise.png");
-  background-size: 16rem;
+  background-image: url("/map/paper-grain.png");
+  background-size: 786px 786px;
   mix-blend-mode: overlay;
   opacity: 0.33;
   pointer-events: none;
