@@ -10,7 +10,12 @@ import {
 } from "@shared/schemas/contribution";
 import type { Point } from "@shared/schemas/report";
 import type { Tree } from "@shared/schemas/tree";
-import { demoIdentification, demoTreeRecords, isDemoTree } from "@shared/demo";
+import {
+  demoIdentification,
+  demoTree,
+  demoTreeRecords,
+  isDemoTree,
+} from "@shared/demo";
 import { useDemoMode } from "@client/features/demo/mode";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
@@ -318,7 +323,11 @@ export default function ContributeScreen() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <TreeCamera onCapture={captured} onCancel={cancel} />
+        <TreeCamera
+          onCapture={captured}
+          onCancel={cancel}
+          demoAt={demoPlace(presetDemo)}
+        />
       </>
     );
   }
@@ -870,3 +879,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.groupedBackground,
   },
 });
+
+/** Where demo mode's tree stands, for its photo: none for a real tree. */
+function demoPlace(id: string | null) {
+  const tree = demoTree(id);
+  return tree ? { lat: tree.lat, lng: tree.lng } : null;
+}
