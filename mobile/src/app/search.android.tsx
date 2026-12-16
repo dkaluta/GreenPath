@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     height: 56,
     borderRadius: shape.sheet,
-    backgroundColor: m3.light,
+    backgroundColor: m3.avatar,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 4,

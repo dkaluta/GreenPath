@@ -50,7 +50,7 @@ export function ProfileAvatar({
       <ExpressiveShape
         shape="Cookie9Sided"
         size={inner}
-        color="#f4decd"
+        color={m3.avatar}
         style={styles.center}
       >
         <SymbolView

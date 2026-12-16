@@ -17,8 +17,10 @@ export const m3 = {
   onPane: "#f5f5f5",
   /** Hints on the brown: the off-white at 70%. */
   onPaneMuted: "rgba(245, 245, 245, 0.7)",
-  /** A row or field set into the brown. */
+  /** A row set into the brown. */
   paneRaised: "#6a5646",
+  /** The level avatar, and the search field beside it in its colour. */
+  avatar: "#f4decd",
 
   /** The light panes: the search field, the turn banner, the route rows. */
   light: "#f5f5f5",

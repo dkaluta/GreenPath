@@ -36,6 +36,9 @@ import {
   preferredColorScheme,
   environment,
   opacity,
+  offset,
+  animation,
+  Animation,
 } from "@expo/ui/swift-ui/modifiers";
 import { font } from "@/theme/type";
 import { useState } from "react";
@@ -199,8 +202,9 @@ export function HomeSheet({
               </VStack>
 
               {/* The search bar, which opens the search sheet, and the person.
-                  The bar is the Figma's light pane (1058:968), as light
-                  glass: brown words, "לאן?" at 60%. */}
+                  The level avatar's glass beside it (ProfileAvatar), in light
+                  and dark mode alike: a yellow magnifying glass and off-white
+                  "לאן?" at 60%. */}
               <HStack spacing={SEARCH_GAP}>
                 <HStack
                   spacing={8}
@@ -212,13 +216,13 @@ export function HomeSheet({
                       maxHeight: SEARCH_ROW,
                       alignment: "leading",
                     }),
-                    environment({ key: "colorScheme", value: "light" }),
-                    foregroundStyle(brand.ink),
+                    environment({ key: "colorScheme", value: "dark" }),
+                    foregroundStyle(brand.text),
                     glassEffect({
                       glass: {
                         variant: "regular",
                         interactive: true,
-                        tint: brand.pane,
+                        tint: brand.glass,
                       },
                       shape: "capsule",
                     }),
@@ -229,11 +233,11 @@ export function HomeSheet({
                   <Image
                     systemName="magnifyingglass"
                     size={18}
-                    color={brand.ink}
+                    color={brand.tint}
                   />
                   <Text
                     modifiers={[
-                      foregroundStyle(brand.ink),
+                      foregroundStyle(brand.text),
                       opacity(0.6),
                       font({ size: 18 }),
                     ]}
@@ -253,83 +257,86 @@ export function HomeSheet({
                 </Button>
               </HStack>
 
-              {/* At the search bar alone, nothing else peeks out below it. */}
-              {low ? null : (
-                <>
-                  <VStack alignment="leading" spacing={10}>
-                    <Text
-                      modifiers={[
-                        font({ textStyle: "title2", weight: "bold" }),
-                      ]}
-                    >
-                      {t.home.recents}
-                    </Text>
-                    {recents.length === 0 ? (
-                      <Text modifiers={[secondary]}>{t.home.recentsEmpty}</Text>
-                    ) : (
-                      <VStack spacing={0} modifiers={[card]}>
-                        {recents.map((place) => (
-                          <HStack
-                            key={place.id}
-                            spacing={12}
-                            modifiers={[
-                              padding({ horizontal: 14, vertical: 12 }),
-                              frame({
-                                maxWidth: Infinity,
-                                alignment: "leading",
-                              }),
-                              onTapGesture(() =>
-                                onLeave({ to: "place", place }),
-                              ),
-                            ]}
-                          >
-                            <Image
-                              systemName="mappin.circle.fill"
-                              size={34}
-                              color={brand.tint}
-                            />
-                            <VStack alignment="leading" spacing={2}>
-                              <Text
-                                modifiers={[
-                                  font({ weight: "semibold" }),
-                                  lineLimit(1),
-                                ]}
-                              >
-                                {placeName(place, LANG)}
-                              </Text>
-                              <Text
-                                modifiers={[
-                                  secondary,
-                                  font({ textStyle: "subheadline" }),
-                                ]}
-                              >
-                                {cityName(place.city, LANG)}
-                              </Text>
-                            </VStack>
-                            <Spacer />
-                          </HStack>
-                        ))}
-                      </VStack>
-                    )}
-                  </VStack>
+              {/* At the search bar alone, nothing else peeks out below it;
+                  pulled up, the recents fade and rise in rather than pop. */}
+              <VStack
+                alignment="leading"
+                spacing={18}
+                modifiers={[
+                  opacity(low ? 0 : 1),
+                  offset({ y: low ? 16 : 0 }),
+                  animation(Animation.easeOut({ duration: 0.3 }), low),
+                ]}
+              >
+                <VStack alignment="leading" spacing={10}>
+                  <Text
+                    modifiers={[font({ textStyle: "title2", weight: "bold" })]}
+                  >
+                    {t.home.recents}
+                  </Text>
+                  {recents.length === 0 ? (
+                    <Text modifiers={[secondary]}>{t.home.recentsEmpty}</Text>
+                  ) : (
+                    <VStack spacing={0} modifiers={[card]}>
+                      {recents.map((place) => (
+                        <HStack
+                          key={place.id}
+                          spacing={12}
+                          modifiers={[
+                            padding({ horizontal: 14, vertical: 12 }),
+                            frame({
+                              maxWidth: Infinity,
+                              alignment: "leading",
+                            }),
+                            onTapGesture(() => onLeave({ to: "place", place })),
+                          ]}
+                        >
+                          <Image
+                            systemName="mappin.circle.fill"
+                            size={34}
+                            color={brand.tint}
+                          />
+                          <VStack alignment="leading" spacing={2}>
+                            <Text
+                              modifiers={[
+                                font({ weight: "semibold" }),
+                                lineLimit(1),
+                              ]}
+                            >
+                              {placeName(place, LANG)}
+                            </Text>
+                            <Text
+                              modifiers={[
+                                secondary,
+                                font({ textStyle: "subheadline" }),
+                              ]}
+                            >
+                              {cityName(place.city, LANG)}
+                            </Text>
+                          </VStack>
+                          <Spacer />
+                        </HStack>
+                      ))}
+                    </VStack>
+                  )}
+                </VStack>
 
-                  {/* The map's credits, at the very bottom, as in Apple Maps. */}
-                  <HStack modifiers={[onTapGesture(showMapCredits)]}>
-                    <Spacer />
-                    <Text
-                      modifiers={[secondary, font({ textStyle: "footnote" })]}
-                    >
-                      {"© OpenStreetMap · OpenMapTiles · OpenFreeMap"}
-                    </Text>
-                    <Image
-                      systemName="chevron.forward"
-                      size={11}
-                      color="secondary"
-                    />
-                    <Spacer />
-                  </HStack>
-                </>
-              )}
+                {/* The map's credits, at the very bottom, as in Apple Maps. */}
+                <HStack modifiers={[onTapGesture(showMapCredits)]}>
+                  <Spacer />
+                  <Text
+                    modifiers={[secondary, font({ textStyle: "footnote" })]}
+                  >
+                    {"© OpenStreetMap · OpenMapTiles · OpenFreeMap"}
+                  </Text>
+                  <Image
+                    systemName="chevron.forward"
+                    size={11}
+                    color="secondary"
+                  />
+                  <Spacer />
+                </HStack>
+              </VStack>
             </VStack>
           </ScrollView>
         </Group>
