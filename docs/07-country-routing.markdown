@@ -33,7 +33,7 @@ copies; heights add about 6%).
 | ------------- | ------- | ------- | --------- | ------- | ---------- | ---------- |
 | Givatayim     | 7,013   | 8,049   | 173       | 9,911   | 0.2 MB     | 0.7 MB     |
 | Ramat Gan     | 23,182  | 26,255  | 596       | 27,204  | 0.7 MB     | 1.9 MB     |
-| Akko          | 12,480  | 13,727  | 246       | 38,891  | 0.4 MB     | 2.8 MB     |
+| Acre          | 12,480  | 13,727  | 246       | 38,891  | 0.4 MB     | 2.8 MB     |
 | Netanya       | 22,716  | 25,691  | 688       | 34,170  | 0.7 MB     | 2.4 MB     |
 | Tel Aviv-Yafo | 67,870  | 78,829  | 1,634     | 127,403 | 2.2 MB     | 9.9 MB     |
 | Jerusalem     | 158,109 | 170,529 | 2,659     | 361,834 | 5.2 MB     | 27.2 MB    |
@@ -49,7 +49,7 @@ count those near a route; the shade is already baked into each edge.
 ### Extrapolated to the country
 
 The graph has about 0.14 nodes per resident in the cities above (0.10 in
-Netanya, 0.25 in Akko). For about 10 million people that is **1.4 million
+Netanya, 0.25 in Acre). For about 10 million people that is **1.4 million
 nodes** in towns. Outside towns, the walkable set (`WALKABLE` in
 `scripts/pilot/build.ts` includes `track` and `path`) adds farm tracks and
 trails, which are sparser in nodes per km but cover most of the land. Allowing
@@ -137,7 +137,7 @@ times (5 ms median for a route, 13 ms for a free walk) everywhere.
 
 ### Building shadows for the country
 
-The country graph has building shadows per hour, as Givatayim, Ramat Gan, Akko
+The country graph has building shadows per hour, as Givatayim, Ramat Gan, Acre
 and Netanya do (see
 [Building shadows](06-shade-routing.markdown#building-shadows) in doc 6): the
 same six hours (8:00 to 18:00) of 15 July, the same 1 m shadow grids and the

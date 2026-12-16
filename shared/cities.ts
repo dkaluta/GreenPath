@@ -61,7 +61,7 @@ export const CITIES = [
   },
   {
     id: "akko",
-    name: { he: "עכו", ar: "عكا", en: "Akko (Acre)" },
+    name: { he: "עכו", ar: "عكا", en: "Acre" },
     osmRelation: 1387962,
     bbox: [35.0619, 32.8864, 35.1122, 32.9485],
     center: { lat: 32.9282, lng: 35.0756 },

@@ -2431,15 +2431,15 @@ const en: Strings = {
     locating: "Finding where you are…",
     loading: "Looking for shade…",
     outsideArea:
-      "Shaded routes are available in Givatayim, Ramat Gan, Akko and Netanya for now.",
+      "Shaded routes are available in Givatayim, Ramat Gan, Acre and Netanya for now.",
     outside: {
       start:
-        "Your starting point is outside the cities we have shade data for. For now, shaded routes are only available in Givatayim, Ramat Gan, Akko and Netanya. Choose a starting point in one of them.",
+        "Your starting point is outside the cities we have shade data for. For now, shaded routes are only available in Givatayim, Ramat Gan, Acre and Netanya. Choose a starting point in one of them.",
       destination:
-        "Your destination is outside the cities we have shade data for. For now, shaded routes are only available in Givatayim, Ramat Gan, Akko and Netanya. Choose a destination in one of them.",
-      both: "Both your starting point and your destination are outside the cities we have shade data for. For now, shaded routes are only available in Givatayim, Ramat Gan, Akko and Netanya.",
+        "Your destination is outside the cities we have shade data for. For now, shaded routes are only available in Givatayim, Ramat Gan, Acre and Netanya. Choose a destination in one of them.",
+      both: "Both your starting point and your destination are outside the cities we have shade data for. For now, shaded routes are only available in Givatayim, Ramat Gan, Acre and Netanya.",
       apart:
-        "Your starting point and destination are in different cities. For now, a shaded route starts and ends in the same city: Givatayim, Ramat Gan, Akko or Netanya.",
+        "Your starting point and destination are in different cities. For now, a shaded route starts and ends in the same city: Givatayim, Ramat Gan, Acre or Netanya.",
     },
     outsideCountry:
       "Shaded routes are available in Israel proper and Jerusalem.",
