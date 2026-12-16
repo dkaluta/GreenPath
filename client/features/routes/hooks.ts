@@ -78,6 +78,9 @@ export function useTrees(bbox: [number, number, number, number] | null) {
   });
 }
 
+/** How long a walk waits for the exact location before starting roughly. */
+export const LOCATE_WAIT_MS = 5000;
+
 export type Origin = {
   point: LatLng;
   /** True when we could not use the person's own location. */
@@ -129,9 +132,19 @@ export function useOrigin(
       return;
     }
     let cancelled = false;
-    const locate = () =>
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const locate = () => {
+      // The browser's own timeout starts only once the location is
+      // allowed, so a missed permission prompt (small on a desktop) or a
+      // slow Mac would leave "Finding where you are" up for good. After a
+      // few seconds the walk starts from the rough location; if the exact
+      // one comes later, the walk moves there.
+      deadline = setTimeout(() => {
+        if (!cancelled) fallback();
+      }, LOCATE_WAIT_MS);
       navigator.geolocation.getCurrentPosition(
         ({ coords }) => {
+          clearTimeout(deadline);
           if (cancelled) return;
           const point = { lat: coords.latitude, lng: coords.longitude };
           if (canStartAt(point, covered))
@@ -139,10 +152,12 @@ export function useOrigin(
           else fallback();
         },
         () => {
+          clearTimeout(deadline);
           if (!cancelled) fallback();
         },
         { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
       );
+    };
     if (ask) {
       locate();
     } else if (!navigator.permissions) {
@@ -163,6 +178,7 @@ export function useOrigin(
     }
     return () => {
       cancelled = true;
+      clearTimeout(deadline);
     };
   }, [given, enabled, ready, covered, roughPoint, ask]);
 
