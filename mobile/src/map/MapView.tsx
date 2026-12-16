@@ -31,7 +31,8 @@ import {
   View,
 } from "react-native";
 import { Text } from "@/theme/type";
-import { PaperGrain } from "@/components/PaperGrain";
+import { PaperGrain, type PaperGrainHandle } from "@/components/PaperGrain";
+import { cameraGrainMap, followGrain } from "@client/features/map/grain";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -256,6 +257,25 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     [scheme, demo],
   );
   const camera = useRef<CameraRef>(null);
+  // The paper grain is printed on the map: it pans with it (grain.ts).
+  const grain = useRef<PaperGrainHandle>(null);
+  const grainCamera = useMemo(() => cameraGrainMap(), []);
+  const grainStarted = useRef(false);
+  const moveGrain = ({
+    center,
+    zoom,
+  }: {
+    center: readonly number[];
+    zoom: number;
+  }) => {
+    const [lng, lat] = center;
+    if (lng === undefined || lat === undefined) return;
+    grainCamera.moveTo({ lng, lat }, zoom);
+    if (!grainStarted.current) {
+      grainStarted.current = true;
+      followGrain(grainCamera, (x, y) => grain.current?.moveTo(x, y));
+    }
+  };
   const map = useRef<MapRef>(null);
   // MapLibre Android throws a native NullPointerException, which no catch
   // here can stop, when it is asked about a map it has not made yet, so
@@ -437,9 +457,11 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         // it stops: otherwise they keep their size over a shrinking map,
         // then snap into pills. setZoom only re-renders on a new step.
         onRegionIsChanging={(event) => {
+          moveGrain(event.nativeEvent);
           setZoom(Math.floor(event.nativeEvent.zoom * 4) / 4);
         }}
         onRegionDidChange={(event) => {
+          moveGrain(event.nativeEvent);
           const { zoom, bounds } = event.nativeEvent;
           setZoom(Math.floor(zoom * 4) / 4);
           onViewChange?.({ bounds: [...bounds], zoom });
@@ -708,7 +730,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         {showsUser && follow ? <NativeUserLocation mode="course" /> : null}
         {showsUser && !follow ? <UserLocation accuracy /> : null}
       </Map>
-      <PaperGrain />
+      <PaperGrain ref={grain} />
       {children}
     </View>
   );

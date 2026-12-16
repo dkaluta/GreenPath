@@ -54,31 +54,35 @@ export function Garden({
   return (
     <div className={styles.garden} role="img" aria-label={label}>
       <div className={styles.gardenScroll}>
-        {drawn.map((tree, index) => {
-          const width = treeWidth(tree.kind, tree.height);
-          const before = drawn[index - 1];
-          const overlap = before
-            ? Math.min(width, treeWidth(before.kind, before.height)) *
-              (tree.dashed ? 0.1 : 0.3)
-            : 0;
-          return (
-            <span
-              key={tree.key}
-              className={styles.gardenTree}
-              style={
-                index > 0
-                  ? { marginInlineStart: `${-overlap / 16}rem` }
-                  : undefined
-              }
-            >
-              <TreeArt
-                kind={tree.kind}
-                height={tree.height}
-                dashed={tree.dashed}
-              />
-            </span>
-          );
-        })}
+        {/* The trees' row, as wide as they are: it scrolls, and the grain
+            on it with it. */}
+        <div className={styles.gardenRow}>
+          {drawn.map((tree, index) => {
+            const width = treeWidth(tree.kind, tree.height);
+            const before = drawn[index - 1];
+            const overlap = before
+              ? Math.min(width, treeWidth(before.kind, before.height)) *
+                (tree.dashed ? 0.1 : 0.3)
+              : 0;
+            return (
+              <span
+                key={tree.key}
+                className={styles.gardenTree}
+                style={
+                  index > 0
+                    ? { marginInlineStart: `${-overlap / 16}rem` }
+                    : undefined
+                }
+              >
+                <TreeArt
+                  kind={tree.kind}
+                  height={tree.height}
+                  dashed={tree.dashed}
+                />
+              </span>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
