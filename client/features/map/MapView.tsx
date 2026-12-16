@@ -408,6 +408,29 @@ export function MapView({
     };
     const visible = (ids: readonly string[]) =>
       ids.filter((id) => map.getLayer(id));
+    // A card that opens under a floating panel (the desktop's search
+    // panel, say) moves the map until it is clear of them all.
+    const keepCardInView = () => {
+      const card = popup.getElement()?.getBoundingClientRect();
+      if (!card) return;
+      const frame = map.getContainer().getBoundingClientRect();
+      const pad = addMargin(toPadding(latest.current.insets), 12);
+      const over = (start: number, end: number, from: number, to: number) =>
+        start < from ? start - from : end > to ? end - to : 0;
+      const dx = over(
+        card.left,
+        card.right,
+        frame.left + pad.left,
+        frame.right - pad.right,
+      );
+      const dy = over(
+        card.top,
+        card.bottom,
+        frame.top + pad.top,
+        frame.bottom - pad.bottom,
+      );
+      if (dx || dy) map.panBy([dx, dy], { duration: 300 });
+    };
     const showCard = (tapped: Tapped) => {
       const position =
         tapped.type === "tree" ? tapped.tree.position : tapped.amenity.position;
@@ -424,6 +447,7 @@ export function MapView({
           .setLngLat(position)
           .setDOMContent(treeCard(tapped.tree, walk, verify))
           .addTo(map);
+        keepCardInView();
         return;
       }
       // A fountain or bench grows from its badge into the yellow disc, as
@@ -446,6 +470,7 @@ export function MapView({
           .setLngLat(position)
           .setDOMContent(amenityCard(tapped.amenity, walk))
           .addTo(map);
+        keepCardInView();
       }, SELECT_GROW_MS);
       clearSelection = () => {
         clearTimeout(timer);

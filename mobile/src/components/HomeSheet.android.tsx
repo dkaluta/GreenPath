@@ -112,7 +112,7 @@ export function HomeSheet({
           </Text>
         </View>
 
-        {/* The light search bar: brown words, "לאן?" faded. */}
+        {/* The search bar, in the level avatar's colour: brown words, "לאן?" faded. */}
         <View style={styles.search}>
           <Pressable
             onPress={() => onLeave({ to: "search" })}
@@ -153,7 +153,7 @@ export function HomeSheet({
                     key={place.id}
                     onPress={() => onLeave({ to: "place", place })}
                     accessibilityRole="button"
-                    android_ripple={{ color: "rgba(245, 245, 245, 0.12)" }}
+                    android_ripple={{ color: "rgba(88, 69, 55, 0.12)" }}
                     style={styles.row}
                   >
                     <SymbolView
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   search: {
     height: SEARCH_ROW,
     borderRadius: shape.full,
-    backgroundColor: m3.light,
+    backgroundColor: m3.avatar,
     flexDirection: "row",
     alignItems: "center",
     overflow: "hidden",

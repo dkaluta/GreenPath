@@ -55,8 +55,8 @@ const he = {
     backToMap: "חזרה למפה",
   },
   mobileOnly: {
-    title: "הניווט זמין בטלפון",
-    body: "ניווט צעד אחר צעד עובד רק בטלפון. פתח/י/ו את המסלול הירוק בדפדפן של הטלפון כדי לצאת לדרך.",
+    title: "זה עובד בטלפון",
+    body: "בדיקת עצים ודיווח עליהם צריכים את המצלמה והמיקום של הטלפון. פתח/י/ו את המסלול הירוק בדפדפן של הטלפון.",
   },
   notFound: {
     title: "הדף לא נמצא",
@@ -861,8 +861,8 @@ const ar: Strings = {
     backToMap: "العودة إلى الخريطة",
   },
   mobileOnly: {
-    title: "الملاحة متاحة على الهاتف",
-    body: "الملاحة خطوة بخطوة تعمل على الهاتف فقط. افتح/ي/وا المسار الأخضر في متصفح الهاتف للانطلاق.",
+    title: "هذا يعمل على الهاتف",
+    body: "فحص الأشجار والإبلاغ عنها يحتاجان إلى كاميرا الهاتف وموقعه. افتح/ي/وا المسار الأخضر في متصفح الهاتف.",
   },
   notFound: {
     title: "الصفحة غير موجودة",
@@ -1683,8 +1683,8 @@ const en: Strings = {
     backToMap: "Back to the map",
   },
   mobileOnly: {
-    title: "Navigation works on your phone",
-    body: "Turn-by-turn navigation only works on a phone. Open GreenPath in your phone's browser to set off.",
+    title: "This works on your phone",
+    body: "Checking and reporting trees needs your phone's camera and location. Open GreenPath in your phone's browser.",
   },
   notFound: {
     title: "Page not found",

@@ -5,6 +5,7 @@ import {
   Layer,
   Map,
   NativeUserLocation,
+  UserLocation,
   type CameraRef,
   type LayerProps,
   type MapRef,
@@ -733,9 +734,12 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             )}
           </ViewAnnotation>
         ) : null}
-        {showsUser ? (
-          <NativeUserLocation mode={follow ? "course" : "default"} />
-        ) : null}
+        {/* Following a walk, the native dot, which turns with the course.
+            Otherwise one drawn as map layers: the native one catches taps,
+            so a tree under it (where the person stands, say, at the demo
+            tree) could not be opened. */}
+        {showsUser && follow ? <NativeUserLocation mode="course" /> : null}
+        {showsUser && !follow ? <UserLocation accuracy /> : null}
       </Map>
       {children}
     </View>
