@@ -4,8 +4,8 @@ import { useSyncExternalStore } from "react";
  * 2D or 3D: whether the map lies flat, as the Figma draws it, or tilts,
  * with the buildings and trees standing at their height. The person picks
  * it with the map's 2D/3D button (chrome.tsx, View3DButton), as in Apple
- * Maps; the choice is kept on this device. A walk's turn-by-turn tilts by
- * itself, whatever the choice (MapView's `solid`). The phone app keeps
+ * Maps; the choice is kept on this device. Turn-by-turn sets it back to 2D
+ * as it opens, and the button tilts it from there. The phone app keeps
  * its choice the same way (expo-sqlite gives it localStorage).
  */
 

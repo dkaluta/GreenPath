@@ -42,6 +42,7 @@ import type { StopTree } from "../../features/verifications/flow";
 import { t } from "../../lib/i18n";
 import styles from "./NavigatePage.module.css";
 import { StopPrompt } from "./StopPrompt";
+import { setMap3D } from "../../features/map/view3d";
 
 /**
  * Figma 1058:685, navigation: turn-by-turn along the route chosen on
@@ -58,6 +59,8 @@ import { StopPrompt } from "./StopPrompt";
  * it), so the screen sends them back to the map.
  */
 export default function NavigatePage() {
+  // Navigation opens flat (2D); the map's 2D/3D button tilts it.
+  useEffect(() => setMap3D(false), []);
   const location = useLocation();
   const state = readNavigationState(location.state);
 
@@ -283,8 +286,6 @@ function Navigation({ state }: { state: NavigationState }) {
         }
         verify={verify}
         follow={here.position}
-        // Turn-by-turn tilts the map, as walking directions do.
-        solid
         banner={banner}
       >
         {/* While the tree panel is open it covers the sheet: keep it short. */}

@@ -3,7 +3,7 @@ import { stampFor } from "@client/features/map/markerIcons";
 import * as Haptics from "expo-haptics";
 import { router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Text } from "@/theme/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,6 +20,7 @@ import { turnSymbol } from "@/navigation/symbols";
 import { useGuidance } from "@/navigation/useGuidance";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { colors, radii } from "@/theme/colors";
+import { setMap3D } from "@client/features/map/view3d";
 
 /**
  * Wireframe 100:141, navigation: turn by turn along the route chosen on
@@ -34,6 +35,8 @@ import { colors, radii } from "@/theme/colors";
  */
 
 export default function NavigateScreen() {
+  // Navigation opens flat (2D); the map's 2D/3D button tilts it.
+  useEffect(() => setMap3D(false), []);
   const [state, setState] = useState<WalkState | null>(takeHandOff);
   const [generation, setGeneration] = useState(0);
 
@@ -113,8 +116,6 @@ function Navigation({
         }
         verify={verify}
         follow={here.status === "found"}
-        // Turn-by-turn tilts the map, as walking directions do.
-        solid
         padding={{
           top: insets.top + 130,
           bottom: insets.bottom + panelHeight + 30,
