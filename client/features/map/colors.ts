@@ -69,8 +69,8 @@ export const FALLBACK_MAP_COLORS: MapColors = {
   "route-casing": "#cfd25e",
   walked: "#ffffff",
   "walked-dots": "#584537",
-  badge: "#f6f1df",
-  "badge-stamp": "#557649",
+  badge: "#f5f5f5",
+  "badge-stamp": "#584537",
   marker: "#584537",
   "marker-ring": "#f5f5f5",
 };

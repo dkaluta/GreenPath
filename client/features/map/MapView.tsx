@@ -712,6 +712,7 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   show(OVERLAY.lines, on("shade"));
   show(OVERLAY.linesCasing, on("shade"));
   show(OVERLAY.walkedDots, on("shade"));
+  show(OVERLAY.routeDashes, on("shade"));
   show(OVERLAY.shadows, on("shadows"));
   for (const [filter, layers] of Object.entries(TOGGLEABLE_LAYERS)) {
     for (const layer of layers) show(layer, on(filter as MapFilter));

@@ -33,11 +33,6 @@
   transition: stroke-dashoffset 0.4s ease;
 }
 
-/* The ring fills in the reading direction. */
-:dir(rtl) .ring {
-  transform: rotate(-90deg) scaleY(-1);
-}
-
 .blob {
   position: absolute;
   inline-size: 2.5rem;
@@ -45,15 +40,26 @@
   fill: var(--color-bg);
 }
 
+/*
+ * The Figma's crown (1058:959), 29.7 × 34.6 px and turned a touch: the
+ * brown is the text colour, its speckles holes the blob shows through, so
+ * it follows the theme.
+ */
 .tree {
-  display: inline-flex;
   position: relative;
+  inline-size: 1.8583rem;
+  block-size: 2.1639rem;
+  background-color: currentColor;
+  mask: url("./art/stage-tree.svg") center / contain no-repeat;
+  transform: rotate(-1.25deg);
 }
 
 .badge {
+  /* 38px down, its far edge 35px in from the end side: it hangs out past
+     the ring's lower start corner, toward the middle of the screen. */
   position: absolute;
-  inset-block-end: -0.125rem;
-  inset-inline-start: -0.25rem;
+  inset-block-start: 2.375rem;
+  inset-inline-end: 2.1875rem;
   padding: 0.1875rem 0.5rem;
   border-radius: 0.875rem;
   background-color: var(--color-text);
