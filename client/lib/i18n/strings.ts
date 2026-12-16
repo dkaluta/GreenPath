@@ -327,6 +327,7 @@ const he = {
     },
     match: {
       question: "זה {species}?",
+      questionUnknown: "זה העץ שעל המפה?",
       example: "דוגמה · {view}",
       views: { whole: "כל העץ", leaf: "עלה", trunk: "גזע", fruit: "פרי" },
       examples: "דוגמאות להשוואה",
@@ -337,6 +338,7 @@ const he = {
       no: "לא",
       notSure: "[לא בטוח|לא בטוחה|לא בטוחים]",
       savedSame: "תודה! {species} נוסף לגינה שלך(ם)",
+      savedTree: "תודה! העץ אומת",
       saved: "תודה על הבדיקה",
       failed: "התשובה לא נשמרה. נסה/י/ו שוב.",
       noPhoto: "עוד אין צילום של העץ.",
@@ -1132,6 +1134,7 @@ const ar: Strings = {
     },
     match: {
       question: "هل هذه {species}؟",
+      questionUnknown: "هل هذه الشجرة التي على الخريطة؟",
       example: "مثال · {view}",
       views: {
         whole: "الشجرة كلها",
@@ -1147,6 +1150,7 @@ const ar: Strings = {
       no: "لا",
       notSure: "[غير متأكد|غير متأكدة|غير متأكدين]",
       savedSame: "شكرًا! أُضيفت {species} إلى حديقتك(م)",
+      savedTree: "شكرًا! تم التحقق من الشجرة",
       saved: "شكرًا على التحقق",
       failed: "لم تُحفظ الإجابة. حاول/ي/وا مرة أخرى.",
       noPhoto: "لا توجد صورة للشجرة بعد.",
@@ -1960,6 +1964,7 @@ const en: Strings = {
     },
     match: {
       question: "Is this a {species}?",
+      questionUnknown: "Is this the tree on the map?",
       example: "Example · {view}",
       views: {
         whole: "Whole tree",
@@ -1975,6 +1980,7 @@ const en: Strings = {
       no: "No",
       notSure: "Not sure",
       savedSame: "Thank you! {species} is in your garden",
+      savedTree: "Thank you! The tree is verified",
       saved: "Thanks for checking",
       failed: "Your answer wasn't saved. Please try again.",
       noPhoto: "There's no photo of the tree yet.",

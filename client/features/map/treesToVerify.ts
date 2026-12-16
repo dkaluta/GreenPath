@@ -60,16 +60,27 @@ export const CLUSTER_RADIUS_PX = 36;
  */
 export const VERIFY_MIN_ZOOM = 15;
 
-/** A tree from GET /api/trees, if the app can ask about it: its species is known. */
-export function verifyTreeFrom(tree: {
-  id: string;
-  lat: number;
-  lng: number;
-  species_he: string | null;
-  species_en: string | null;
-  genus: string | null;
-}): VerifyTree | null {
-  if (!(tree.species_he ?? tree.species_en ?? tree.genus)) return null;
+/**
+ * A tree from GET /api/trees, if the app can ask about it: its species is
+ * known. With `anySpecies`, every tree: on a walk, each tree along the way
+ * is one to verify, as Ready for dev's navigation (1058:685) has them, and
+ * one of unknown kind is asked about as "the tree on the map" (MatchPage).
+ * Few trees in the data have a species, so without it a walk has almost none.
+ */
+export function verifyTreeFrom(
+  tree: {
+    id: string;
+    lat: number;
+    lng: number;
+    species_he: string | null;
+    species_en: string | null;
+    genus: string | null;
+  },
+  { anySpecies = false }: { anySpecies?: boolean } = {},
+): VerifyTree | null {
+  if (!anySpecies && !(tree.species_he ?? tree.species_en ?? tree.genus)) {
+    return null;
+  }
   return {
     id: tree.id,
     position: [tree.lng, tree.lat],

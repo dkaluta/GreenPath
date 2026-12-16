@@ -187,6 +187,15 @@ describe("verifyTreeFrom", () => {
       verifyTreeFrom({ ...base, species_he: "ברוש מצוי", species_en: null }),
     ).toEqual({ id: "8G4P", position: [34.81, 32.07], stamp: "cypress" });
   });
+
+  it("on a walk, asks about every tree, unknown ones with the ficus stamp", () => {
+    expect(
+      verifyTreeFrom(
+        { ...base, species_he: null, species_en: null },
+        { anySpecies: true },
+      ),
+    ).toEqual({ id: "8G4P", position: [34.81, 32.07], stamp: "ficus" });
+  });
 });
 
 describe("stampFor", () => {

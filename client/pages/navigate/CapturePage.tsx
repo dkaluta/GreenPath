@@ -127,7 +127,7 @@ export default function CapturePage() {
       {
         tree_id: flow.tree.id,
         location: { lat: flow.tree.lat, lng: flow.tree.lng },
-        species: flow.tree.species,
+        species: flow.tree.species || null,
         street: flow.tree.street,
         answer: "no_tree",
       },
