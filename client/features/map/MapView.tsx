@@ -19,6 +19,7 @@ import { demoTreesGeoJSON } from "@shared/demo";
 import { isDemoMode, subscribeDemoMode } from "../demo/mode";
 import { canopiesToGeoJSON, type TreePoint } from "./canopies";
 import { markerColors, readMapColors } from "./colors";
+import { followGrain } from "./grain";
 import { attachDesktopGestures } from "./gestures";
 import {
   linesToGeoJSON,
@@ -291,6 +292,11 @@ export function MapView({
     );
     mapRef.current = map;
     const detachGestures = attachDesktopGestures(map);
+    // The paper grain moves with the map (grain.ts, MapView.module.css).
+    const stopGrain = followGrain(map, (x, y) => {
+      container.style.setProperty("--grain-x", `${x}px`);
+      container.style.setProperty("--grain-y", `${y}px`);
+    });
 
     // The trees to verify, and the distance beside the dot.
     let colors = readMapColors();
@@ -547,6 +553,7 @@ export function MapView({
       canopies.stop();
       canopiesRef.current = null;
       detachGestures();
+      stopGrain();
       stopFollowingTheme();
       stopFollowingDemo();
       map.remove();

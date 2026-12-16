@@ -267,11 +267,12 @@ function Garden({
             color={colors.secondaryLabel}
           />
         ))}
+        {/* Ready for dev's grain over the garden (Figma 1058:1178), inside
+            what scrolls so it moves with the trees; fainter at night, or it
+            lifts the dark into a grey band (as the web's). */}
+        <PaperGrain opacity={scheme === "dark" ? 0.1 : 0.33} />
       </ScrollView>
       <View style={styles.ground} />
-      {/* Ready for dev's grain over the garden (Figma 1058:1178); fainter
-          at night, or it lifts the dark into a grey band (as the web's). */}
-      <PaperGrain opacity={scheme === "dark" ? 0.1 : 0.33} />
     </View>
   );
 }

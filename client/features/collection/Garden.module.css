@@ -10,14 +10,41 @@
   color: var(--color-text);
 }
 
+.gardenScroll {
+  block-size: 15.625rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.gardenScroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* The trees on the ground line: as wide as they are, and at least the
+   garden's width, so the ground runs edge to edge. */
+.gardenRow {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  block-size: 100%;
+  padding-inline-end: var(--space-4);
+  /* The ground: 4 px of the brown under every tree. */
+  border-block-end: 0.25rem solid currentColor;
+}
+
 /*
  * Ready for dev's "Noise & Texture" over the garden (Figma 1058:1178): the
  * map's grain, at the Figma's size (client/features/map/MapView.module.css).
+ * On the row, not the frame, so it is printed on the trees and the ground
+ * and scrolls with them rather than staying put while they slide under it.
  */
-.garden::before {
+.gardenRow::after {
   content: "";
   position: absolute;
-  inset: 0 0 -0.375rem;
+  inset: 0 0 -0.25rem;
   z-index: 1;
   background-image: url("/map/paper-grain.png");
   background-size: 786px 786px;
@@ -27,24 +54,8 @@
 }
 
 /* At night the grain is fainter, or it lifts the dark into a grey band. */
-:root[data-theme="dark"] .garden::before {
+:root[data-theme="dark"] .gardenRow::after {
   opacity: 0.1;
-}
-
-.gardenScroll {
-  display: flex;
-  align-items: flex-end;
-  block-size: 15.625rem;
-  padding-inline-end: var(--space-4);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  /* The ground: 4 px of the brown under every tree. */
-  border-block-end: 0.25rem solid currentColor;
-}
-
-.gardenScroll::-webkit-scrollbar {
-  display: none;
 }
 
 .gardenTree {
