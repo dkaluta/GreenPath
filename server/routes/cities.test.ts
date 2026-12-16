@@ -186,7 +186,7 @@ describe("POST /api/routes in each city", () => {
       error: { code: string; message: string };
     };
     expect(body.error.code).toBe("outside_pilot_area");
-    expect(body.error.message).toContain("Akko");
+    expect(body.error.message).toContain("Acre");
     expect(body.error.message).not.toContain("Jerusalem");
   });
 

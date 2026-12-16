@@ -72,7 +72,7 @@ from, and why it is built this way. Status: **approved and built**
   COPERNICUS by the European Union and ESA; all rights reserved".
 - One Cloud-Optimised GeoTIFF per 1° × 1° cell on AWS S3, no key needed
   (https://registry.opendata.aws/copernicus-dem/). Givatayim, Ramat Gan and
-  Netanya are in `N32_00_E034_00`, Akko in `N32_00_E035_00`.
+  Netanya are in `N32_00_E034_00`, Acre in `N32_00_E035_00`.
 - It is a **surface** model: in a city, its pixels mix streets with roofs and
   tree crowns. The build works around that (see
   [Height per street corner](#height-per-street-corner)).
@@ -184,7 +184,7 @@ there.
 The browser loads the file the first time someone types (about 140 KB
 compressed), and searches on the device, so nothing typed leaves it. Run it
 again after building or adding a city. OSM's house numbers are sparse in places
-(Akko has few), so this is a stopgap until search moves to a server geocoder for
+(Acre has few), so this is a stopgap until search moves to a server geocoder for
 the whole country.
 
 ### Shade score per street piece
@@ -227,7 +227,7 @@ The settings were picked on Givatayim. With light smoothing (4 passes over 25
 m), the walk from Borochov junction to Givatayim park, 3 to 4 m higher, came out
 as 29 to 33 m climbed; with these settings, 21 to 22 m. Over all its streets,
 the height change per km fell from 17.8 m to 11.2 m. The streets come out at
-5-81 m in Givatayim, 2-80 m in Ramat Gan, 0-23 m in Akko and 0-51 m in Netanya
+5-81 m in Givatayim, 2-80 m in Ramat Gan, 0-23 m in Acre and 0-51 m in Netanya
 (the coastal cliff). Heights are written to the graph as `elevation`, in
 decimetres, each node's as the change from the node before; that adds about 6%
 to a graph's gzipped size.
@@ -364,7 +364,7 @@ of 1 December 2026 (`scripts/pilot/buildings.ts`) and Overture's release
 | Givatayim     | 4,290         | 38 (0.9%)     | 378 (8.8%)             | 90%     | 4,667              | 36 (all from OSM)      |
 | Netanya       | 13,534        | 131 (1.0%)    | 843 (6.2%)             | 93%     | 21,969             | 131 (all from OSM)     |
 | Ramat Gan     | 21,104        | 207 (1.0%)    | 2,146 (10.2%)          | 89%     | -                  | -                      |
-| Akko          | 2,874         | 18 (0.6%)     | 6 (0.2%)               | 99%     | -                  | -                      |
+| Acre          | 2,874         | 18 (0.6%)     | 6 (0.2%)               | 99%     | -                  | -                      |
 
 (Overture's Jerusalem box was a little bigger than the city's.)
 
@@ -435,7 +435,7 @@ Share of each city's street length in shade, trees only and then with buildings:
 | --------- | ---------- | ---- | ----- | ----- | ----- | ----- | ----- |
 | Givatayim | 22%        | 50%  | 34%   | 28%   | 29%   | 36%   | 55%   |
 | Ramat Gan | 18%        | 39%  | 26%   | 21%   | 23%   | 29%   | 44%   |
-| Akko      | 13%        | 27%  | 18%   | 16%   | 17%   | 21%   | 30%   |
+| Acre      | 13%        | 27%  | 18%   | 16%   | 17%   | 21%   | 30%   |
 | Netanya   | 8%         | 24%  | 13%   | 10%   | 10%   | 15%   | 26%   |
 
 From Borochov junction to Givatayim park (about 2 km), the shadiest route is 38%
@@ -450,7 +450,7 @@ from:
 | --------- | --------- | -------- | ----------------- | ------- |
 | Givatayim | 9,371     | 103      | 1,153             | 8,115   |
 | Ramat Gan | 26,122    | 289      | 2,734             | 23,099  |
-| Akko      | 2,960     | 18       | 9                 | 2,933   |
+| Acre      | 2,960     | 18       | 9                 | 2,933   |
 | Netanya   | 14,849    | 131      | 938               | 13,780  |
 
 ### Building it
@@ -468,7 +468,7 @@ file `npm run country:build` downloads), the buildings and which street pieces
 are footpaths. It works on the graph as built, so it needs neither the 1.6 GB
 tree CSV nor Overpass: the trees-only part is rebuilt from the city's trees file
 and CHMv2, and comes out close to the graph's own score: on average 1.7 points
-apart in Givatayim, 1.1 in Ramat Gan, 0.6 in Akko and 0.4 in Netanya (the trees
+apart in Givatayim, 1.1 in Ramat Gan, 0.6 in Acre and 0.4 in Netanya (the trees
 file stops 150 m past the boundary, and the 9-18% of pieces that could not be
 matched to today's OSM ways count as streets). `npm run pilot:build` runs it
 after writing each city when the extract is there.
@@ -481,7 +481,7 @@ The graph JSON gets
 
 with `shade[h × edges + e]` edge e's shade at `hours[h]`, in percent. Gzipped,
 the graphs grow from 90 to 115 KB (Givatayim), 294 to 395 KB (Ramat Gan), 150 to
-195 KB (Akko) and 286 to 366 KB (Netanya), and the Worker from 3,636 KiB to
+195 KB (Acre) and 286 to 366 KB (Netanya), and the Worker from 3,636 KiB to
 3,888 KiB (by `wrangler deploy --dry-run`). It was already over the free plan's
 3 MB before this; the paid plan allows 10 MB. The packed graph
 (`server/lib/routing/packed.ts`) carries the same as one byte per edge and hour
@@ -578,12 +578,12 @@ are within noise (memory at most 1 MB more).
 | ------------- | ------- | ------- | ---------------------- | -------- | ------ | ------------------- | ----------------------- |
 | Givatayim     | 7,013   | 9,911   | 88 + 125 KB            | 35 ms    | 8 MB   | 1.5 / 4.0 ms        | 1.9 / 3.9 ms            |
 | Ramat Gan     | 23,182  | 27,204  | 294 + 352 KB           | 101 ms   | 24 MB  | 2.0 / 5.1 ms        | 3.2 / 7.5 ms            |
-| Akko          | 12,480  | 38,891  | 150 + 405 KB           | 113 ms   | 28 MB  | 2.7 / 7.6 ms        | 3.8 / 6.1 ms            |
+| Acre          | 12,480  | 38,891  | 150 + 405 KB           | 113 ms   | 28 MB  | 2.7 / 7.6 ms        | 3.8 / 6.1 ms            |
 | Netanya       | 22,716  | 34,170  | 286 + 442 KB           | 102 ms   | 28 MB  | 2.0 / 4.7 ms        | 3.0 / 7.9 ms            |
 | Tel Aviv-Yafo | 67,870  | 127,403 | 828 + 1,713 KB         | 353 ms   | 107 MB | 3.2 / 5.8 ms        | 4.6 / 10.0 ms           |
 | Jerusalem     | 158,109 | 361,834 | 1,877 + 4,761 KB       | 1,073 ms | 290 MB | 5.2 / 32.2 ms       | 13.0 / 42.0 ms          |
 
-Shade overall: Givatayim 22%, Ramat Gan 18%, Tel Aviv-Yafo 17%, Akko 13%,
+Shade overall: Givatayim 22%, Ramat Gan 18%, Tel Aviv-Yafo 17%, Acre 13%,
 Jerusalem 10%, Netanya 8%. A few random pairs in each city (2 or 3 of 40) have
 no route, because the graph has small islands, such as a closed courtyard.
 
@@ -591,7 +591,7 @@ A Worker can be at most **3 MB gzipped on the free plan** (10 MB on the paid
 one), gets **128 MB of memory**, and **10 ms of CPU** a request on the free
 plan. So:
 
-- **Four cities are bundled**: Givatayim, Ramat Gan, Akko and Netanya. The whole
+- **Four cities are bundled**: Givatayim, Ramat Gan, Acre and Netanya. The whole
   Worker is 2,402 KiB (2.46 MB) gzipped, by `wrangler deploy --dry-run`; it was
   2,354 KiB before street heights. That leaves room for about one more small
   city.

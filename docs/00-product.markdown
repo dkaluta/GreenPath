@@ -340,7 +340,7 @@ soft shadow (`--shadow-float`).
   API for computing and showing shadows.
 - **Navigation**: a shade-aware routing algorithm on OpenStreetMap data.
   **Decided and built**: our own small router on Workers over precomputed street
-  graphs, one per supported city (Givatayim, the pilot, then Ramat Gan, Akko and
+  graphs, one per supported city (Givatayim, the pilot, then Ramat Gan, Acre and
   Netanya; Tel Aviv-Yafo and Jerusalem are built but too big to bundle yet),
   each street piece scored for shade from יער עירוני דיגיטלי trees and CHMv2
   canopy heights. ShadeMap is left for later, as a map layer. See
