@@ -5,7 +5,7 @@ import { size } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
 import { router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/theme/type";
@@ -22,6 +22,7 @@ import { useGuidance } from "@/navigation/useGuidance";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { m3, shape } from "@/android/m3";
 import { ExpressiveShape } from "@/android/ExpressiveShape";
+import { setMap3D } from "@client/features/map/view3d";
 
 /**
  * Navigation on Android (Figma "Android · M3 Expressive", navigation and
@@ -32,6 +33,8 @@ import { ExpressiveShape } from "@/android/ExpressiveShape";
  * the main button in yellow, or the time and distance left.
  */
 export default function NavigateScreen() {
+  // Navigation opens flat (2D); the map's 2D/3D button tilts it.
+  useEffect(() => setMap3D(false), []);
   const [state, setState] = useState<WalkState | null>(takeHandOff);
   const [generation, setGeneration] = useState(0);
 
@@ -117,7 +120,6 @@ function Navigation({
         }
         verify={verify}
         follow={here.status === "found"}
-        solid
         padding={{ top: insets.top + 130, bottom: sheetHeight + 90 }}
       />
 
