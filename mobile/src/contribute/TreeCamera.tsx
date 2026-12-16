@@ -63,13 +63,19 @@ function precise(fix: Fix | null): fix is Fix {
  * this screen waits. The photo is then rewritten as a plain sRGB JPEG
  * with that geotag in its EXIF (./treePhoto.ts). Always dark, like the
  * web's camera (client/features/contributions/TreeCamera.tsx).
+ *
+ * With `demoAt` (demo mode's made-up tree, shared/demo.ts), no location is
+ * asked or waited for: the camera opens at once and the photo is tagged
+ * with the tree's own place, so the demo works indoors and away from it.
  */
 export function TreeCamera({
   onCapture,
   onCancel,
+  demoAt,
 }: {
   onCapture: (shot: Shot) => void;
   onCancel: () => void;
+  demoAt?: Point | null;
 }) {
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>("camera");
@@ -89,6 +95,8 @@ export function TreeCamera({
   useEffect(() => {
     callbacks.current = { onCapture, onCancel };
   });
+  // Read once: the camera opens once.
+  const demo = useRef(demoAt ?? null);
 
   const finish = useCallback(async (photo: Held, at: Fix) => {
     if (done.current) return;
@@ -146,6 +154,14 @@ export function TreeCamera({
     setTaken(asset.uri);
     const near = latest.current;
     const photo = { uri: asset.uri, takenAt };
+    if (demo.current) {
+      void finish(photo, {
+        point: demo.current,
+        accuracy: 0,
+        timestamp: takenAt,
+      });
+      return;
+    }
     if (precise(near) && Math.abs(near.timestamp - takenAt) <= MAX_FIX_AGE_MS)
       void finish(photo, near);
     else {
@@ -167,6 +183,10 @@ export function TreeCamera({
     let stop: (() => void) | null = null;
     let cancelled = false;
     void (async () => {
+      if (demo.current) {
+        void open();
+        return;
+      }
       const permission = await Location.requestForegroundPermissionsAsync();
       if (cancelled) return;
       if (!permission.granted) {
