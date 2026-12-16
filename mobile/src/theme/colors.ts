@@ -66,8 +66,6 @@ export const palette = {
     /** The Figma's sky blue (#d9e7ff), as a glass tint: the free walk pill. */
     sky: alpha("#d9e7ff", 0.75),
     skySolid: "#d9e7ff",
-    /** Over the status bar's blur: the map's land, so the fade is the map's. */
-    statusBar: alpha(map.light.land, 0.55),
   },
   dark: {
     tint: "#a9c2a8",
@@ -85,7 +83,6 @@ export const palette = {
     glass: alpha("#584537", 0.55),
     sky: alpha("#24406b", 0.6),
     skySolid: "#24406b",
-    statusBar: alpha(map.dark.land, 0.6),
   },
 };
 

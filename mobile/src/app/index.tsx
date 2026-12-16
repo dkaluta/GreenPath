@@ -33,7 +33,6 @@ import {
   MapControls,
   RoundMapButton,
 } from "@/components/MapControls";
-import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { useLaunched } from "@/components/LaunchIntro";
 import { getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -196,7 +195,6 @@ export default function Home() {
         verify={verify}
         weather={weather}
       />
-      <StatusBarBlur />
       {demo ? (
         <View
           pointerEvents="none"

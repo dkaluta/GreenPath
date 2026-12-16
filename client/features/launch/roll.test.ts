@@ -31,6 +31,13 @@ describe("rollFrames", () => {
     expect(Math.max(...frames.rotate)).toBeCloseTo(ROLL.tipDeg, 0);
   });
 
+  it("starts off a wide screen too", () => {
+    // A desktop: 700px to the edge, an 89px crown.
+    const wide = rollFrames(700 / 89 + 1.25, true);
+    expect(wide.x[0]).toBeLessThanOrEqual(-(700 / 89 + 1.25));
+    expect(wide.x[wide.t.length - 1]).toBeCloseTo(0, 5);
+  });
+
   it("is mirrored from the right", () => {
     const right = rollFrames(3, false);
     expect(right.x[0]).toBeCloseTo(-frames.x[0], 9);
