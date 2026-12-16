@@ -10,7 +10,12 @@ import {
 } from "@shared/schemas/contribution";
 import type { Point } from "@shared/schemas/report";
 import type { Tree } from "@shared/schemas/tree";
-import { demoIdentification, demoTreeRecords, isDemoTree } from "@shared/demo";
+import {
+  demoIdentification,
+  demoTree,
+  demoTreeRecords,
+  isDemoTree,
+} from "@shared/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
@@ -281,7 +286,14 @@ export default function ContributePage() {
   }
 
   if (step === "camera") {
-    return <TreeCamera onCapture={captured} onCancel={cancel} />;
+    const demoAt = demoTree(presetDemo);
+    return (
+      <TreeCamera
+        onCapture={captured}
+        onCancel={cancel}
+        demoAt={demoAt ? { lat: demoAt.lat, lng: demoAt.lng } : null}
+      />
+    );
   }
 
   const photoCard = preview ? (

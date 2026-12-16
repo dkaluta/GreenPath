@@ -26,13 +26,19 @@ const MAX_FIX_AGE_MS = 30_000;
  * shutter waits for a precise location, which is read at the moment the
  * photo is taken (the geotag). Always dark, like the verification camera,
  * whose styles it shares.
+ *
+ * With `demoAt` (demo mode's made-up tree, shared/demo.ts), no location is
+ * asked or waited for: the photo is tagged with the tree's own place, so
+ * the demo works indoors and away from the tree. Never sent anywhere.
  */
 export function TreeCamera({
   onCapture,
   onCancel,
+  demoAt,
 }: {
   onCapture: (shot: Shot) => void;
   onCancel: () => void;
+  demoAt?: Point | null;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [camera, setCamera] = useState<"starting" | "live" | "unavailable">(
@@ -44,7 +50,9 @@ export function TreeCamera({
   // The person pressed "report a tree", so asking for the location is fine.
   const location = useUserLocation({ auto: false });
   const { start } = location;
-  useEffect(() => start(), [start]);
+  useEffect(() => {
+    if (!demoAt) start();
+  }, [demoAt, start]);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -85,6 +93,20 @@ export function TreeCamera({
     position !== null && accuracy !== null && accuracy <= MAX_PHOTO_ACCURACY_M;
 
   async function shoot() {
+    if (demoAt) {
+      if (!video.current?.videoWidth) return;
+      setBusy(true);
+      const file = await frameToJpeg(video.current).catch(() => null);
+      setBusy(false);
+      if (file)
+        onCapture({
+          file,
+          photoLocation: demoAt,
+          accuracyM: 0,
+          capturedAt: new Date().toISOString(),
+        });
+      return;
+    }
     if (!video.current?.videoWidth || !precise || !position || !accuracy)
       return;
     if (timestamp === null || Date.now() - timestamp > MAX_FIX_AGE_MS) {
@@ -103,7 +125,8 @@ export function TreeCamera({
   }
 
   let status: string | null = null;
-  if (error === "denied") status = t.contribute.camera.locationDenied;
+  if (demoAt) status = null;
+  else if (error === "denied") status = t.contribute.camera.locationDenied;
   else if (!precise || stale) status = t.contribute.camera.locating;
   else if (accuracy !== null)
     status = fill(t.contribute.camera.accuracy, {
@@ -155,7 +178,7 @@ export function TreeCamera({
         type="button"
         className={styles.shutter}
         aria-label={t.contribute.camera.shutter}
-        disabled={camera !== "live" || !precise || busy}
+        disabled={camera !== "live" || (!precise && !demoAt) || busy}
         aria-busy={busy}
         onClick={() => void shoot()}
       >
