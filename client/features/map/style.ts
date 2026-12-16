@@ -65,12 +65,9 @@ export const TREES = {
   density: "trees-density",
   shadow: "trees-shadow",
   canopy: "trees-canopy",
-  /** The pale notches on the crowns (the id is older than the look). */
-  trunk: "trees-trunk",
   /** Demo mode's made-up trees (shared/demo.ts), drawn as the real ones. */
   demoSource: "demo-trees",
   demoCanopy: "demo-trees-canopy",
-  demoTrunk: "demo-trees-trunk",
 } as const;
 
 /**
@@ -114,13 +111,7 @@ export { OVERLAY } from "./overlayStyle";
  * other (MapView switches them, as it does the filters').
  */
 export const VIEW_LAYERS = {
-  flat: [
-    BUILDINGS.layer,
-    TREES.canopy,
-    TREES.trunk,
-    TREES.demoCanopy,
-    TREES.demoTrunk,
-  ],
+  flat: [BUILDINGS.layer, TREES.canopy, TREES.demoCanopy],
   solid: [BUILDINGS.extrusion, OVERLAY.canopies],
 } as const satisfies Record<"flat" | "solid", readonly string[]>;
 
@@ -150,9 +141,7 @@ export const TOGGLEABLE_LAYERS = {
     TREES.density,
     TREES.shadow,
     TREES.canopy,
-    TREES.trunk,
     TREES.demoCanopy,
-    TREES.demoTrunk,
     OVERLAY.canopies,
   ],
 } as const;
@@ -160,9 +149,7 @@ export const TOGGLEABLE_LAYERS = {
 /** The layers a tap on a tree can land on, real or demo. */
 export const TREE_TAP_LAYERS: readonly string[] = [
   TREES.canopy,
-  TREES.trunk,
   TREES.demoCanopy,
-  TREES.demoTrunk,
 ];
 
 /**
@@ -429,14 +416,6 @@ export function buildMapStyle({
         },
       },
 
-      // The paper's speckles, over the land and parks and under the water
-      // and streets: water stays smooth, so it reads as water.
-      {
-        id: LAND_SPECKLES,
-        type: "background",
-        paint: { "background-pattern": LAND_SPECKLES },
-      },
-
       // Water.
       {
         id: "water",
@@ -666,15 +645,12 @@ function solidLayers(colors: MapColors): LayerSpecification[] {
       source: OVERLAY.canopiesSource,
       minzoom: 15,
       paint: {
-        // The crowns in the flat crowns' colour, their notches pale as
-        // the flat ones' (canopies.ts, NOTCHES), the trunks brown.
+        // The crowns in the flat crowns' colour, the trunks brown.
         "fill-extrusion-color": [
           "match",
           ["get", "kind"],
           "trunk",
           colors.marker,
-          "notch",
-          colors.street,
           colors.tree,
         ],
         "fill-extrusion-height": ["get", "height"],
@@ -739,22 +715,14 @@ export function treeShadowPaint(shadow: [number, number] | null, strength = 1) {
 }
 
 /**
- * The crowns' and notches' icons, in client/public/map/ (drawn by
- * scripts/map-icons.py): signed distance fields at a pixel ratio of 2,
- * coloured by the style. Four shapes, so neighbouring trees differ.
+ * The crowns' icons, in client/public/map/ (drawn by scripts/map-icons.py):
+ * signed distance fields at a pixel ratio of 2, coloured by the style. Four
+ * shapes, so neighbouring trees differ. Plain crowns, as Ready for dev
+ * draws them: no pale marks on top.
  */
 export const TREE_ICON_KEYS = ["a", "b", "c", "d"] as const;
-export const TREE_ICONS = TREE_ICON_KEYS.flatMap((key) => [
-  `tree-crown-${key}`,
-  `tree-notch-${key}`,
-]);
+export const TREE_ICONS = TREE_ICON_KEYS.map((key) => `tree-crown-${key}`);
 export const TREE_ICON_PIXEL_RATIO = 2;
-
-/**
- * The speckles the land is strewn with, as in the Figma: a tile the map
- * repeats (client/public/map/, scripts/map-icons.py), in full colour.
- */
-export const LAND_SPECKLES = "land-speckles";
 
 /** Where a tree icon is served, on the web server at `origin`. */
 export function treeIconUrl(origin: string, name: string) {
@@ -768,7 +736,7 @@ const ICON_CROWN_PX = 24;
  * The trees, as the Figma draws them: a soft wash where they are dense from
  * zoom 13, then from zoom 15 each tree's crown to scale, an irregular
  * polygon, with its shadow beside it (where the sun puts it:
- * treeShadowPaint), and from 16 the pale notches on the crown. The shadow
+ * treeShadowPaint). The shadow
  * is one solid colour, not see-through, so where two overlap they do not
  * darken twice.
  */
@@ -819,8 +787,8 @@ function treeLayers(
     ["%", ["+", ["*", digit(2), 7], digit(1)], 12],
     30,
   ];
-  const icon = (kind: "crown" | "notch") => ({
-    "icon-image": ["concat", `tree-${kind}-`, shape] as ExpressionSpecification,
+  const icon = () => ({
+    "icon-image": ["concat", "tree-crown-", shape] as ExpressionSpecification,
     // Two stops, the second past the map's deepest zoom (22): the size
     // doubles with each zoom, so ["exponential", 2] between them is exact.
     // With a stop at 20, MapLibre held the crowns of a tile from zoom 20
@@ -882,7 +850,7 @@ function treeLayers(
       source: TREES.source,
       "source-layer": "trees",
       minzoom: 15,
-      layout: icon("crown"),
+      layout: icon(),
       paint: {
         "icon-color": colors["tree-shadow"],
         ...treeShadowPaint(treeShadow),
@@ -895,17 +863,8 @@ function treeLayers(
       source: TREES.source,
       "source-layer": "trees",
       minzoom: 15,
-      layout: icon("crown"),
+      layout: icon(),
       paint: { "icon-color": colors.tree },
-    },
-    {
-      id: TREES.trunk,
-      type: "symbol",
-      source: TREES.source,
-      "source-layer": "trees",
-      minzoom: 16,
-      layout: icon("notch"),
-      paint: { "icon-color": colors.street, "icon-opacity": 0.9 },
     },
   ];
 }
@@ -944,17 +903,12 @@ function amenityLayers(colors: MapColors): LayerSpecification[] {
 }
 
 /**
- * The tree layers, then the same crown and trunk layers again for the
- * demo trees: copies, so the demo trees always look like the real ones.
+ * The tree layers, then the crown layer again for the demo trees: a copy,
+ * so the demo trees always look like the real ones.
  */
 function withDemoTrees(layers: LayerSpecification[]): LayerSpecification[] {
   const copies = layers.flatMap((layer): LayerSpecification[] => {
-    const id =
-      layer.id === TREES.canopy
-        ? TREES.demoCanopy
-        : layer.id === TREES.trunk
-          ? TREES.demoTrunk
-          : null;
+    const id = layer.id === TREES.canopy ? TREES.demoCanopy : null;
     if (!id || layer.type !== "symbol") return [];
     const copy = { ...layer, id, source: TREES.demoSource };
     delete copy["source-layer"];

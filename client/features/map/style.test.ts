@@ -221,10 +221,7 @@ describe("demo mode's trees", () => {
 
   it("are drawn as copies of the real trees' layers", () => {
     const find = (id: string) => on.layers.find((layer) => layer.id === id);
-    for (const [real, demo] of [
-      [TREES.canopy, TREES.demoCanopy],
-      [TREES.trunk, TREES.demoTrunk],
-    ]) {
+    for (const [real, demo] of [[TREES.canopy, TREES.demoCanopy]]) {
       const look: Record<string, unknown> = { ...find(real) };
       const copy = find(demo) as Record<string, unknown>;
       expect(look.id).toBe(real);
@@ -235,11 +232,9 @@ describe("demo mode's trees", () => {
   });
 
   it("are tapped and filtered like real trees", () => {
-    expect(TREE_TAP_LAYERS).toEqual(
-      expect.arrayContaining([TREES.demoCanopy, TREES.demoTrunk]),
-    );
+    expect(TREE_TAP_LAYERS).toEqual(expect.arrayContaining([TREES.demoCanopy]));
     expect(TOGGLEABLE_LAYERS.trees).toEqual(
-      expect.arrayContaining([TREES.demoCanopy, TREES.demoTrunk]),
+      expect.arrayContaining([TREES.demoCanopy]),
     );
   });
 

@@ -75,13 +75,6 @@ export type OverlayLayers = {
   canopies: { layer: LayerSpecification; beforeId: string | undefined }[];
   lines: LayerSpecification[];
   markers: LayerSpecification[];
-  /**
-   * Layers filled with a pattern image (the land's speckles). Native
-   * MapLibre does not draw a background pattern whose image comes after the
-   * style (it keeps <Images>' blank placeholder), so MapView adds them as
-   * <Layer>s that load their image themselves.
-   */
-  patterned: { layer: LayerSpecification; beforeId: string | undefined }[];
   /** The trees to verify (OVERLAY.verify). */
   verify: LayerSpecification[];
   /** Our location dot and its halo, where a screen draws its own. */
@@ -131,14 +124,10 @@ export function splitStyle(
       ([id]) => !OVERLAY_SOURCES.includes(id),
     ),
   );
-  const isPatterned = (layer: LayerSpecification) =>
-    layer.type === "background" &&
-    layer.paint?.["background-pattern"] !== undefined;
   const layers = style.layers.filter(
     (layer) =>
       !OVERLAY_SOURCES.includes(sourceOf(layer) ?? "") &&
-      !FILTER_OF.has(layer.id) &&
-      !isPatterned(layer),
+      !FILTER_OF.has(layer.id),
   );
   // The base layer that comes next, to draw a taken-out layer under.
   const beforeOf = (i: number) =>
@@ -177,9 +166,6 @@ export function splitStyle(
               },
             ]
           : [],
-      ),
-      patterned: style.layers.flatMap((layer, i) =>
-        isPatterned(layer) ? [{ layer, beforeId: beforeOf(i) }] : [],
       ),
       lines: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.linesSource,

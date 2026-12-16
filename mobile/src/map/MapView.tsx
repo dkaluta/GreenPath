@@ -31,6 +31,7 @@ import {
   View,
 } from "react-native";
 import { Text } from "@/theme/type";
+import { PaperGrain } from "@/components/PaperGrain";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -93,14 +94,9 @@ import {
 } from "@client/features/map/tapped";
 import { describeTree, type MapTree } from "@client/features/map/trees";
 import TreeCrownA from "@client/public/map/tree-crown-a.png";
-import TreeNotchA from "@client/public/map/tree-notch-a.png";
 import TreeCrownB from "@client/public/map/tree-crown-b.png";
-import TreeNotchB from "@client/public/map/tree-notch-b.png";
 import TreeCrownC from "@client/public/map/tree-crown-c.png";
-import TreeNotchC from "@client/public/map/tree-notch-c.png";
 import TreeCrownD from "@client/public/map/tree-crown-d.png";
-import TreeNotchD from "@client/public/map/tree-notch-d.png";
-import LandSpeckles from "@client/public/map/land-speckles.png";
 import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
 import { stampFor } from "@client/features/map/markerIcons";
@@ -261,20 +257,10 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   );
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
-  // The land's speckles are a background pattern whose tile loads
-  // asynchronously. If the map draws before the tile is in, the layer keeps
-  // drawing a blank and never takes the tile (native MapLibre), so on a
-  // cold launch the land came out white until the style next reloaded.
-  // So the layer goes in once the style has loaded, and again once the map
-  // has fully rendered, when the tile is in the image loader's cache and
-  // arrives at once, as on a light/dark switch. Each holds the style it
-  // was for, so a new style starts over.
-  const [loaded, setLoaded] = useState<object | null>(null);
   // MapLibre Android throws a native NullPointerException, which no catch
   // here can stop, when it is asked about a map it has not made yet, so
   // there the shadows and 3D trees ask only once the map has loaded.
   const mapReady = useRef(Platform.OS !== "android");
-  const [rendered, setRendered] = useState<object | null>(null);
   const shadows = useShadows(
     map,
     mapReady,
@@ -460,7 +446,6 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           shadows.onViewChange(event.nativeEvent);
           canopies.update();
         }}
-        onDidFinishLoadingStyle={() => setLoaded(base)}
         onDidFinishLoadingMap={async () => {
           mapReady.current = true;
           // The map may be gone by now (a screen that closed as it loaded).
@@ -472,7 +457,6 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         }}
         onDidFinishRenderingMapFully={() => {
           mapReady.current = true;
-          if (loaded === base && rendered !== base) setRendered(base);
           shadows.onRendered();
           canopies.update();
         }}
@@ -532,23 +516,6 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           ))}
         </GeoJSONSource>
         <Images images={TREE_IMAGES} />
-        {(loaded === base ? overlay.patterned : []).map(
-          ({ layer, beforeId }) => (
-            <Layer
-              // A new key adds the layer again (see `loaded`).
-              key={`${layer.id}:${rendered === base ? "again" : "first"}`}
-              {...({
-                ...layer,
-                beforeId,
-                // The tile itself, not its name: the layer then loads it and
-                // sets the pattern once it is in. A named image from <Images>
-                // starts as a blank placeholder, which a background pattern
-                // keeps.
-                paint: { "background-pattern": LandSpeckles },
-              } as unknown as LayerProps)}
-            />
-          ),
-        )}
         {overlay.toggleable.map(({ filter, layer, beforeId }) => {
           // The trees' shadows are the shade: they go with "shade" (and
           // the trees); "shadows" is the buildings' alone.
@@ -741,25 +708,22 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         {showsUser && follow ? <NativeUserLocation mode="course" /> : null}
         {showsUser && !follow ? <UserLocation accuracy /> : null}
       </Map>
+      <PaperGrain />
       {children}
     </View>
   );
 });
 
 /**
- * The street trees' crown and notch icons (style.ts, TREE_ICONS), drawn
+ * The street trees' crown icons (style.ts, TREE_ICONS), drawn
  * by scripts/map-icons.py
  * into the web's public folder.
  */
 const TREE_IMAGES = {
   "tree-crown-a": { source: TreeCrownA, sdf: true },
-  "tree-notch-a": { source: TreeNotchA, sdf: true },
   "tree-crown-b": { source: TreeCrownB, sdf: true },
-  "tree-notch-b": { source: TreeNotchB, sdf: true },
   "tree-crown-c": { source: TreeCrownC, sdf: true },
-  "tree-notch-c": { source: TreeNotchC, sdf: true },
   "tree-crown-d": { source: TreeCrownD, sdf: true },
-  "tree-notch-d": { source: TreeNotchD, sdf: true },
 };
 
 type ShadowView = { center: LngLat; zoom: number };

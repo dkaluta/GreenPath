@@ -235,10 +235,12 @@ Streets keep the Figma's four widths (main 7.5, residential 4.6, service 2.2,
 footpaths 1.6 px at zoom 15) and grow to scale as the map zooms in. The trees'
 shadows fall where the sun puts them at the hour the building shadows show
 (`treeShadowAt` in `client/features/map/shadows.ts`), and go away at night or
-with the shadows filter. The crown icons, and the tile of light and dark
-speckles the land is strewn with, are drawn by `scripts/map-icons.py` into
-`client/public/map/`. The Figma's faint yellow grid and the hatching in parks
-are not drawn.
+with the shadows filter. The crowns are plain, as Ready for dev draws them;
+their icons are drawn by `scripts/map-icons.py` into `client/public/map/`. Over
+the drawn map lies Ready for dev's "Noise & Texture" grain
+(`client/public/map/paper-grain.png`, black at 33% in overlay blend; the garden
+has it too), in place of the old land speckles. The Figma's faint yellow grid
+and the hatching in parks are not drawn.
 
 The values are the `--map-*` tokens in `client/styles/tokens.css`. The map style
 (`client/features/map/style.ts`) reads them while the app runs and rebuilds
