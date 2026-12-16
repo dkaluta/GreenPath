@@ -25,6 +25,8 @@ export const OVERLAY = {
   lines: "gp-lines",
   /** The dots on what has been walked. */
   walkedDots: "gp-lines-walked",
+  /** The dashed brown line down the middle of the route of a walk. */
+  routeDashes: "gp-lines-route-dashes",
   markersSource: "gp-markers",
   markers: "gp-markers",
   destination: "gp-destination",
@@ -89,7 +91,9 @@ const forRoute = (route: number, other: number): ExpressionSpecification => [
 /**
  * Route lines, drawn over the streets: the shaded and sunny stretches of
  * a route to choose, and on a walk, what is left (yellow with a dark
- * yellow edge) and what is walked (dark dots on a light line).
+ * yellow edge and a dashed brown line down its middle, as Ready for dev's
+ * navigation, Figma 1058:784) and what is walked (dark dots on a light
+ * line).
  */
 export function lineLayers(colors: MapColors): LayerSpecification[] {
   const notWalked: ExpressionSpecification = ["!=", kind, "walked"];
@@ -158,6 +162,21 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
         "line-width": byZoom([12, 1.5], [16.5, 2], [18, 3]),
         // Zero-length dashes with round caps are dots, two widths apart.
         "line-dasharray": [0, 2],
+      },
+    },
+    {
+      id: OVERLAY.routeDashes,
+      type: "line",
+      source: OVERLAY.linesSource,
+      filter: ["==", kind, "route"],
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: {
+        "line-color": colors.marker,
+        // About an eighth of the yellow's width, as the Figma's 1 px on
+        // 8.45 px, in dashes as long as the gaps, three widths each.
+        "line-width": byZoom([12, 0.5], [16.5, 0.9], [18, 1.2]),
+        "line-dasharray": [3, 3],
+        "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
       },
     },
   ];

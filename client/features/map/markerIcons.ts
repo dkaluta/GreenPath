@@ -245,12 +245,14 @@ export function badgeIcon(stamp: Stamp, c: MarkerColors): MarkerIcon {
 }
 
 /**
- * The next tree on the way, and a tapped tree: a yellow disc with a dark
- * yellow edge and a dark stamp. Drawn at the larger, selected size so it
+ * The next tree on the way, and a tapped tree: a yellow disc with a dashed
+ * brown edge and a brown stamp (Figma Ready for dev, "עץ לאימות · הבא
+ * בדרך", 1058:574 and 1058:785). Drawn at the larger, selected size so it
  * stays sharp when it grows.
  */
 export function nextIcon(stamp: Stamp, c: MarkerColors): MarkerIcon {
   const d = SELECTED_PX;
+  const edge = d * 0.0227;
   return {
     name: iconNames.next(stamp),
     width: d,
@@ -258,7 +260,7 @@ export function nextIcon(stamp: Stamp, c: MarkerColors): MarkerIcon {
     svg: svg(
       d,
       d,
-      `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2 - 0.5}" fill="${c.route}" stroke="${c.routeCasing}" stroke-width="1"/>` +
+      `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2 - edge / 2}" fill="${c.route}" stroke="${c.marker}" stroke-width="${round(edge)}" stroke-dasharray="${round(edge * 2.5)} ${round(edge * 1.5)}"/>` +
         stampSvg(stamp, d * 0.576, d / 2, d / 2, c.marker),
     ),
   };

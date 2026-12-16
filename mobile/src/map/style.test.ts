@@ -20,6 +20,7 @@ describe("splitStyle", () => {
       OVERLAY.linesCasing,
       OVERLAY.lines,
       OVERLAY.walkedDots,
+      OVERLAY.routeDashes,
     ]);
     expect(overlay.markers.length).toBeGreaterThan(0);
     expect(overlay.verify.map((l) => l.id)).toEqual([OVERLAY.verify]);
