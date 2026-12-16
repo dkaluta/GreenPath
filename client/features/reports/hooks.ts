@@ -19,13 +19,20 @@ export function useCreateReport() {
 export function currentPosition(timeoutMs = 10_000): Promise<Point | null> {
   if (!("geolocation" in navigator)) return Promise.resolve(null);
   return new Promise((resolve) => {
+    // The browser's timeout waits for the permission prompt, so keep our own.
+    const deadline = setTimeout(() => resolve(null), timeoutMs);
     navigator.geolocation.getCurrentPosition(
-      (position) =>
+      (position) => {
+        clearTimeout(deadline);
         resolve({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
-        }),
-      () => resolve(null),
+        });
+      },
+      () => {
+        clearTimeout(deadline);
+        resolve(null);
+      },
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 30_000 },
     );
   });
