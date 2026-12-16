@@ -147,21 +147,6 @@ const he = {
       rain: ["יורד גשם!", "גשם בחוץ!"],
       cold: ["קריר היום!", "[תתלבש|תתלבשי|תתלבשו] חם!"],
     },
-    greetingsNamed: {
-      any: [
-        "שלום {name},",
-        "אהלן {name},",
-        "מה נשמע, {name}?",
-        "היי {name},",
-        "יאללה {name}, יוצאים?",
-      ],
-      morning: ["בוקר טוב {name},", "בוקר אור, {name}!"],
-      evening: ["ערב טוב {name},"],
-      night: ["{name}, עוד [ער|ערה|ערים]?"],
-      hot: ["איזה חום, {name}!"],
-      rain: ["יורד גשם, {name}!"],
-      cold: ["קריר היום, {name}!"],
-    },
     /* Under the greeting: the weather's, or night's after dark. */
     greetingLines: {
       clear: "השמש חזקה היום. נלך בצל?",
@@ -964,20 +949,6 @@ const ar: Strings = {
       hot: ["يا له من حرّ!", "شوب اليوم!"],
       rain: ["الدنيا بتشتي!", "يوم ماطر!"],
       cold: ["الجو بارد اليوم!", "دفّوا حالكم!"],
-    },
-    greetingsNamed: {
-      any: [
-        "مرحبًا {name}،",
-        "أهلًا {name}،",
-        "يا هلا {name}،",
-        "كيف الحال يا {name}؟",
-      ],
-      morning: ["صباح الخير يا {name}،", "صباح الفل يا {name}!"],
-      evening: ["مساء الخير يا {name}،"],
-      night: ["مساء الخير يا {name}،"],
-      hot: ["شوب اليوم يا {name}!"],
-      rain: ["الدنيا بتشتي يا {name}!"],
-      cold: ["الجو بارد يا {name}!"],
     },
     greetingLines: {
       clear: "الشمس قوية اليوم. هل نمشي في الظل؟",
@@ -1800,20 +1771,6 @@ const en: Strings = {
       hot: ["Scorcher today!", "Phew, it's hot!"],
       rain: ["Rainy out!", "Splashy day!"],
       cold: ["Chilly one today!", "Bundle up!"],
-    },
-    greetingsNamed: {
-      any: [
-        "Hello {name},",
-        "Hi {name},",
-        "Hey {name},",
-        "Good to see you, {name}.",
-      ],
-      morning: ["Good morning, {name}.", "Morning, {name}!"],
-      evening: ["Good evening, {name}."],
-      night: ["Up late, {name}?"],
-      hot: ["Scorcher today, {name}!"],
-      rain: ["Rainy out, {name}!"],
-      cold: ["Chilly one, {name}!"],
     },
     greetingLines: {
       clear: "The sun is strong today. Shall we walk in the shade?",

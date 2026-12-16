@@ -96,7 +96,6 @@ export type HomeExit =
 export function HomeSheet({
   presented,
   rank,
-  username,
   point,
   recents,
   onLeave,
@@ -107,8 +106,6 @@ export function HomeSheet({
   presented: boolean;
   /** The signed-in person's rank, or null when signed out. */
   rank: Rank | null;
-  /** The signed-in person's pseudonymous username, for the greeting. */
-  username: string | null;
   /** Where the phone is, exactly or roughly, for the greeting's weather. */
   point: LatLng | null;
   recents: Place[];
@@ -182,8 +179,8 @@ export function HomeSheet({
             >
               {/* The greeting: the Figma's brown panel along the bottom of
                   home (Ready for dev 1058:926), as brown glass, in its
-                  yellow and sizes (1058:931). By the username (English
-                  words), or plain when signed out. */}
+                  yellow and sizes (1058:931). No name: usernames run
+                  long. */}
               <VStack alignment="leading" spacing={9}>
                 <Text
                   modifiers={[
@@ -192,7 +189,7 @@ export function HomeSheet({
                     lineLimit(1),
                   ]}
                 >
-                  {greetingFor(t.home, username ?? null, mood)}
+                  {greetingFor(t.home, mood)}
                 </Text>
                 <Text
                   modifiers={[foregroundStyle(brand.tint), font({ size: 18 })]}

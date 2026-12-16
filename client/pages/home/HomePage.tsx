@@ -132,7 +132,7 @@ export default function HomePage() {
     [toVerify, navigate, position],
   );
   useOpenNearby(mapRef);
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const collection = useCollection({ enabled: Boolean(user) });
   const rank = rankFor(collection.data?.trees_verified ?? 0);
 
@@ -248,7 +248,7 @@ export default function HomePage() {
             </div>
           </aside>
           {/* Desktop says hello without the username. */}
-          <Greeting name={null} />
+          <Greeting />
         </div>
 
         <FilterChips
@@ -310,7 +310,7 @@ export default function HomePage() {
               <circle cx="8" cy="8" r="3" fill="currentColor" />
             </svg>
           </button>
-          <Greeting name={profile?.username ?? null} />
+          <Greeting />
         </>
       )}
 
