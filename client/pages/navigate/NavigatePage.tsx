@@ -84,6 +84,30 @@ const TREE_NEAR_ROUTE_M = 15;
 /** A tree this close ahead, in metres, is being passed: not the next one. */
 const PASSED_M = 5;
 
+/**
+ * One tree to verify in this many metres of route, as Ready for dev's
+ * navigation spaces them (1058:685): every street tree would crowd it.
+ */
+const TREE_SPACING_M = 50;
+
+/** The trees along the line, the first of each TREE_SPACING_M, in order. */
+function spacedAlong<T extends { snap: { along: number } }>(trees: T[]): T[] {
+  const kept: T[] = [];
+  for (const tree of [...trees].sort((a, b) => a.snap.along - b.snap.along)) {
+    const last = kept.at(-1);
+    if (!last || tree.snap.along - last.snap.along >= TREE_SPACING_M) {
+      kept.push(tree);
+    }
+  }
+  return kept;
+}
+
+/**
+ * The "עץ לאימות" panel opens by itself this close to the next tree, once
+ * a tree (Figma 1058:685); a tapped tree's opens at any distance.
+ */
+const PROMPT_M = 30;
+
 /** Vibrate once this close to a turn. */
 const BUZZ_M = 20;
 
@@ -168,12 +192,15 @@ function Navigation({ state }: { state: NavigationState }) {
     () => tilesAlongLine(route.geometry.coordinates),
     [route],
   );
-  const toVerify = useTreesToVerify(tiles);
+  // Every tree along the way, as Ready for dev's navigation draws them.
+  const toVerify = useTreesToVerify(tiles, { anySpecies: true });
   const onRoute = useMemo(
     () =>
-      toVerify.trees
-        .map((tree) => ({ tree, snap: snapToLine(line, tree.position) }))
-        .filter(({ snap }) => snap.distance <= TREE_NEAR_ROUTE_M),
+      spacedAlong(
+        toVerify.trees
+          .map((tree) => ({ tree, snap: snapToLine(line, tree.position) }))
+          .filter(({ snap }) => snap.distance <= TREE_NEAR_ROUTE_M),
+      ),
     [toVerify, line],
   );
   const along = snap?.along ?? 0;
@@ -188,6 +215,29 @@ function Navigation({ state }: { state: NavigationState }) {
   // The tree whose "עץ לאימות" panel is open, if any.
   const [stopTree, setStopTree] = useState<StopTree | null>(null);
   const closeStop = useCallback(() => setStopTree(null), []);
+  // Walking up to the next tree opens its panel, once a tree: "Not now"
+  // is not asked again. Worked out while rendering, as the fixes come.
+  const [prompted, setPrompted] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  if (
+    snap &&
+    nextTree &&
+    !stopTree &&
+    !prompted.has(nextTree.tree.id) &&
+    nextTree.snap.along - along <= PROMPT_M
+  ) {
+    const record = toVerify.byId.get(nextTree.tree.id);
+    setPrompted(new Set([...prompted, nextTree.tree.id]));
+    if (record) {
+      setStopTree(
+        stopTreeFrom(record, {
+          side: "ahead",
+          metres: Math.max(0, nextTree.snap.along - along),
+        }),
+      );
+    }
+  }
   const verify = useMemo(
     () => ({
       trees: onRoute.map(({ tree }) => tree),

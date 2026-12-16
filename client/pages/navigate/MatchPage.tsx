@@ -44,7 +44,7 @@ export default function MatchPage() {
       {
         tree_id: flow.tree.id,
         location: { lat: flow.tree.lat, lng: flow.tree.lng },
-        species: flow.tree.species,
+        species: flow.tree.species || null,
         street: flow.tree.street,
         answer: value,
         tree_photo_path: flow.treePhoto?.path,
@@ -60,9 +60,11 @@ export default function MatchPage() {
           clearFlow();
           toast.add({
             title:
-              value === "same"
-                ? fill(t.verify.match.savedSame, { species: name })
-                : t.verify.match.saved,
+              value !== "same"
+                ? t.verify.match.saved
+                : name
+                  ? fill(t.verify.match.savedSame, { species: name })
+                  : t.verify.match.savedTree,
           });
           navigate("/navigate");
         },
@@ -97,7 +99,12 @@ export default function MatchPage() {
 
   return (
     <MapScreen
-      title={fill(t.verify.match.question, { species: name })}
+      title={
+        // A tree the data names no species for: is it the one on the map?
+        name
+          ? fill(t.verify.match.question, { species: name })
+          : t.verify.match.questionUnknown
+      }
       back="/navigate"
       phone="page"
     >

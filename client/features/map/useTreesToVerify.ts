@@ -13,7 +13,9 @@ import { verifyTreeFrom, type VerifyTree } from "./treesToVerify";
  */
 export function useTreesToVerify(
   tiles: readonly [number, number, number, number][],
+  options: { anySpecies?: boolean } = {},
 ): { trees: VerifyTree[]; byId: Map<string, Tree> } {
+  const { anySpecies = false } = options;
   const results = useQueries({
     queries: tiles.map((bbox) => {
       const key = bbox.map((n) => n.toFixed(5)).join(",");
@@ -33,7 +35,7 @@ export function useTreesToVerify(
     for (const result of results) {
       for (const tree of result.data?.trees ?? []) {
         if (byId.has(tree.id)) continue;
-        const verify = verifyTreeFrom(tree);
+        const verify = verifyTreeFrom(tree, { anySpecies });
         if (!verify) continue;
         byId.set(tree.id, tree);
         trees.push(verify);
@@ -42,7 +44,7 @@ export function useTreesToVerify(
     return { trees, byId };
     // Recomputed when a tile arrives, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded]);
+  }, [loaded, anySpecies]);
 }
 
 /** A tree's record as the verification card (/navigate/stop) wants it. */
