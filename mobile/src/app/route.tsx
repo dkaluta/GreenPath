@@ -22,7 +22,6 @@ import { parsePoint, parseWalk } from "@/lib/params";
 import { words } from "@/lib/words";
 import { handOffView, type Bounds } from "@/map/handoff";
 import { useLocation } from "@/map/location";
-import { StatusBarBlur } from "@/components/StatusBarBlur";
 import {
   MapView,
   type LngLat,
@@ -213,7 +212,6 @@ export default function RouteScreen() {
           }
         }}
       />
-      <StatusBarBlur />
       <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>
         <MapControls
           credits

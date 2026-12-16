@@ -127,7 +127,9 @@ export type RollFrames = {
  * For keyframes on the web and interpolation on the phone.
  */
 export function rollFrames(distance: number, fromLeft: boolean): RollFrames {
-  const back = rollFromRest(720, -1);
+  // Enough turns to start off the screen however wide it is (a desktop's
+  // too): a turn carries it a little over two and a half boxes.
+  const back = rollFromRest(360 * Math.ceil(distance / 2.5 + 1), -1);
   // The first pose far enough out; rolling right from the left is clockwise.
   const start =
     back.find((pose) => -pose.x >= distance) ?? back[back.length - 1];

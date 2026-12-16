@@ -10,7 +10,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandGlass, TreeBadge } from "@/components/Brand";
 import { GlassButton } from "@/components/GlassButton";
 import { MapControls } from "@/components/MapControls";
-import { StatusBarBlur } from "@/components/StatusBarBlur";
 import { fill, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { words } from "@/lib/words";
@@ -122,7 +121,6 @@ function Navigation({
         }}
       />
 
-      <StatusBarBlur />
       <MapControls
         credits
         style={{
