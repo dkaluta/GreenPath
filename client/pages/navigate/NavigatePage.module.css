@@ -121,3 +121,13 @@
   padding-inline: var(--space-4);
   white-space: nowrap;
 }
+
+/* The sheet's content, kept (hidden) while the tree panel covers it, so the
+   sheet keeps its size. */
+.sheetBody {
+  display: contents;
+}
+
+.sheetBody[inert] > * {
+  visibility: hidden;
+}

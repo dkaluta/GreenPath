@@ -31,7 +31,8 @@ export function StopPrompt({
   const panel = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    panel.current?.focus();
+    // Without scrolling: a phone would scroll the page to it, a jump.
+    panel.current?.focus({ preventScroll: true });
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onLater();
     }
