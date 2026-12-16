@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useToast } from "../../components";
 import { t } from "../../lib/i18n";
@@ -26,7 +26,16 @@ export function useBack(fallback = "/") {
  * A refusal shows as a toast.
  */
 export function useLocate(mapRef: RefObject<MapHandle | null>) {
+  // A ref, not an effect dependency: useToast() is a new object whenever
+  // the toasts change, so an effect on it that adds a toast runs again,
+  // adds another, and so on until React gives up and the page goes blank
+  // (it did, on desktops where the browser may use the location but the
+  // computer cannot find it).
   const toast = useToast();
+  const toastRef = useRef(toast);
+  useLayoutEffect(() => {
+    toastRef.current = toast;
+  });
   const location = useUserLocation();
   const flyWhenFound = useRef(false);
 
@@ -39,15 +48,19 @@ export function useLocate(mapRef: RefObject<MapHandle | null>) {
 
   useEffect(() => {
     if (!location.error) return;
+    // Only when the person pressed "my location": the dot that starts by
+    // itself (the location was allowed before) fails quietly.
+    const asked = flyWhenFound.current;
     flyWhenFound.current = false;
-    toast.add({
+    if (!asked) return;
+    toastRef.current.add({
       title:
         location.error === "denied"
           ? t.map.locationDenied
           : t.map.locationUnavailable,
       type: "error",
     });
-  }, [location.error, toast]);
+  }, [location.error]);
 
   const locate = () => {
     if (location.position) mapRef.current?.flyTo(location.position);
