@@ -61,6 +61,13 @@ export const CLUSTER_RADIUS_PX = 36;
 export const VERIFY_MIN_ZOOM = 15;
 
 /**
+ * On a route, its trees show further out than on the home map, as Ready
+ * for dev's routes have them over a whole route (1058:525); further out
+ * still they would pile up along the line.
+ */
+export const VERIFY_ROUTE_MIN_ZOOM = 14;
+
+/**
  * A tree from GET /api/trees, if the app can ask about it: its species is
  * known. With `anySpecies`, every tree: on a walk, each tree along the way
  * is one to verify, as Ready for dev's navigation (1058:685) has them, and
@@ -221,8 +228,8 @@ export function clusterView(cluster: TreeCluster): {
 /**
  * What the map shows of the trees to verify at `zoom`. On the home map
  * (`cluster`) nothing until VERIFY_MIN_ZOOM, then pills and trees; on a
- * walk every tree on the route, but further out only the next one and the
- * tapped one (`keep`): the others would pile up along the line.
+ * route every tree on it, but further out than VERIFY_ROUTE_MIN_ZOOM only
+ * the next one and the tapped one (`keep`).
  */
 export function verifyItemsAt(
   verify: {
@@ -238,7 +245,7 @@ export function verifyItemsAt(
       ? []
       : clusterTrees(verify.trees, zoom, { keep });
   const trees =
-    zoom < VERIFY_MIN_ZOOM
+    zoom < VERIFY_ROUTE_MIN_ZOOM
       ? verify.trees.filter((t) => t.id === verify.next || t.id === keep)
       : verify.trees;
   return trees.map((tree) => ({ type: "tree", tree }));

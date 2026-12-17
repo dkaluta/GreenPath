@@ -69,21 +69,28 @@ function byZoom(
 
 const kind: ExpressionSpecification = ["get", "kind"];
 
-/** The trees to verify's opacity: fading out from zoom 15.4 to 15. */
+/**
+ * The trees to verify's opacity: fading out from zoom 15.4 to 15, except
+ * on a route, where they stay as Ready for dev's routes show them far out
+ * (1058:525).
+ */
 const verifyFade: ExpressionSpecification = [
   "interpolate",
   ["linear"],
   ["zoom"],
   15,
-  ["match", kind, "next", 1, 0],
+  ["match", kind, ["next", "route"], 1, 0],
   15.4,
   1,
 ];
-/** `route` for the yellow route of a walk, `other` for every other line. */
+/**
+ * `route` for the routes as Ready for dev draws them (a walk's yellow, the
+ * routes to choose from), `other` for every other line.
+ */
 const forRoute = (route: number, other: number): ExpressionSpecification => [
   "match",
   kind,
-  "route",
+  ["route", "chosen", "option"],
   route,
   other,
 ];
@@ -96,13 +103,17 @@ const forRoute = (route: number, other: number): ExpressionSpecification => [
  * line).
  */
 export function lineLayers(colors: MapColors): LayerSpecification[] {
-  const notWalked: ExpressionSpecification = ["!=", kind, "walked"];
+  // The walked part, and the routes to choose from, have no edge.
+  const edged: ExpressionSpecification = [
+    "!",
+    ["in", kind, ["literal", ["walked", "chosen", "option"]]],
+  ];
   return [
     {
       id: OVERLAY.linesCasing,
       type: "line",
       source: OVERLAY.linesSource,
-      filter: notWalked,
+      filter: edged,
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": [
@@ -140,6 +151,12 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
             colors.route,
             "walked",
             colors.walked,
+            // Ready for dev's routes (1058:525): the chosen one yellow, the
+            // others the green of the crowns (#76956E).
+            "chosen",
+            colors.route,
+            "option",
+            colors.tree,
             colors.shade,
           ],
         ],

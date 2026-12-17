@@ -43,6 +43,7 @@ import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
 import { OUTSIDE_CODES, outsideText } from "../../features/routes/outside";
 import type { NavigationState } from "../../features/routes/navigation";
 import { routeLines } from "../../features/routes/lines";
+import { useTreesAlong } from "../../features/routes/treesAlong";
 import { shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
 import styles from "../../features/routes/screen.module.css";
@@ -321,6 +322,24 @@ export default function RouteChoicePage() {
 
   const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
   const markers = useMemo(() => markersFor(selected), [selected]);
+  // The trees to check along the chosen route, the first one large and
+  // yellow, as Ready for dev's routes (1058:525). Not tappable here.
+  const { onRoute } = useTreesAlong(
+    selected?.geometry.coordinates ?? NO_LINE,
+    ROUTE_TREE_SPACING_M,
+  );
+  const length = selected?.distance_m ?? 0;
+  const verify = useMemo(() => {
+    // Not over the dot where the route starts, nor under the pin at its end.
+    const ahead = onRoute.filter(
+      ({ snap }) =>
+        snap.along >= CLEAR_OF_ENDS_M && snap.along <= length - CLEAR_OF_ENDS_M,
+    );
+    return {
+      trees: ahead.map(({ tree }) => tree),
+      next: ahead[0]?.tree.id ?? null,
+    };
+  }, [onRoute, length]);
   const fit = useMemo<LngLat[]>(
     () => routes.flatMap((route) => route.geometry.coordinates),
     [routes],
@@ -356,6 +375,9 @@ export default function RouteChoicePage() {
       desktop="float"
       lines={lines}
       markers={markers}
+      verify={verify}
+      // The dot with its yellow halo where the chosen route starts.
+      userLocation={selected?.geometry.coordinates[0] ?? null}
       fit={fit}
       shadowHour={mapShadowHour}
       banner={ends}
@@ -625,6 +647,22 @@ function PrintSheet({
 }
 
 /** The destination marker at the end of the chosen route. */
+/** No route yet: no line to find trees along. */
+const NO_LINE: LngLat[] = [];
+
+/**
+ * Trees to check this close to either end, in metres, would cover the
+ * start's dot or the destination's pin when the whole route is in view.
+ */
+const CLEAR_OF_ENDS_M = 80;
+
+/**
+ * One tree to check in this many metres of a route to choose: a handful
+ * along it, as Ready for dev's routes (1058:525), not every one the walk
+ * will ask about.
+ */
+const ROUTE_TREE_SPACING_M = 200;
+
 function markersFor(route: Route | undefined): MapMarker[] {
   const end = route?.geometry.coordinates.at(-1);
   return end ? [{ id: "end", position: end, kind: "destination" }] : [];

@@ -257,7 +257,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     [scheme, demo],
   );
   const camera = useRef<CameraRef>(null);
-  // The paper grain is printed on the map: it pans with it (grain.ts).
+  // The paper grain is printed on the map: it pans and zooms with it
+  // (grain.ts).
   const grain = useRef<PaperGrainHandle>(null);
   const grainCamera = useMemo(() => cameraGrainMap(), []);
   const grainStarted = useRef(false);
@@ -273,7 +274,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     grainCamera.moveTo({ lng, lat }, zoom);
     if (!grainStarted.current) {
       grainStarted.current = true;
-      followGrain(grainCamera, (x, y) => grain.current?.moveTo(x, y));
+      followGrain(grainCamera, (layers) => grain.current?.moveTo(layers));
     }
   };
   const map = useRef<MapRef>(null);

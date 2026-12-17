@@ -292,11 +292,25 @@ export function MapView({
     );
     mapRef.current = map;
     const detachGestures = attachDesktopGestures(map);
-    // The paper grain moves with the map (grain.ts, MapView.module.css).
-    const stopGrain = followGrain(map, (x, y) => {
-      container.style.setProperty("--grain-x", `${x}px`);
-      container.style.setProperty("--grain-y", `${y}px`);
-    });
+    // The paper grain, printed on the map: it pans and zooms with it
+    // (grain.ts, MapView.module.css). Right after the canvas, so the
+    // markers and popups MapLibre adds later stay on top of it.
+    const grain = document.createElement("div");
+    grain.className = styles.grain;
+    const grains = [
+      document.createElement("div"),
+      document.createElement("div"),
+    ];
+    grain.append(...grains);
+    map.getCanvas().after(grain);
+    const stopGrain = followGrain(map, (layers) =>
+      layers.forEach(({ x, y, size, opacity }, i) => {
+        const style = grains[i].style;
+        style.backgroundPosition = `${x}px ${y}px`;
+        style.backgroundSize = `${size}px ${size}px`;
+        style.opacity = String(opacity);
+      }),
+    );
 
     // The trees to verify, and the distance beside the dot.
     let colors = readMapColors();

@@ -1,14 +1,19 @@
 import PaperGrainImage from "@client/public/map/paper-grain.png";
+import { GRAIN_TILE, type GrainLayer } from "@client/features/map/grain";
 import { forwardRef, useImperativeHandle, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 
-/** A grain tile's side in points: the web's (MapView.module.css). */
-export const GRAIN_TILE = 786;
+export { GRAIN_TILE };
 
 export type PaperGrainHandle = {
-  /** Shift the grain, in points within one tile (grain.ts, followGrain). */
-  moveTo(x: number, y: number): void;
+  /** Place the two grains (grain.ts, followGrain). */
+  moveTo(layers: readonly GrainLayer[]): void;
 };
+
+/** Until moved: the one grain, at the Figma's size. */
+const STILL: readonly GrainLayer[] = [
+  { x: 0, y: 0, size: GRAIN_TILE, opacity: 1 },
+];
 
 /**
  * Ready for dev's "Noise & Texture": black grain at 33% in overlay blend,
@@ -16,20 +21,17 @@ export type PaperGrainHandle = {
  * garden (1058:1178), as on the web (client/features/map/MapView.module.css,
  * features/collection/Garden.module.css). It is printed on what it covers:
  * put inside what scrolls, it scrolls with it, and over the map, MapView
- * moves it as the map pans (moveTo). Tiles of GRAIN_TILE points side by
- * side, one more each way than cover it, so a shift never shows an edge:
- * Image's own "repeat" would tile at the picture's size, coarser than the
- * Figma's grain. `opacity` is lower at night in the garden, as the web's.
+ * pans and zooms it with the map (moveTo): two grains a zoom step apart,
+ * the second faded over the first. Tiles side by side, one more each way
+ * than cover it, so a shift never shows an edge: Image's own "repeat"
+ * would tile at the picture's size, coarser than the Figma's grain.
+ * `opacity` is lower at night in the garden, as the web's.
  */
 export const PaperGrain = forwardRef<PaperGrainHandle, { opacity?: number }>(
   function PaperGrain({ opacity = 0.33 }, ref) {
     const [size, setSize] = useState({ width: 0, height: 0 });
-    const [offset, setOffset] = useState({ x: 0, y: 0 });
-    useImperativeHandle(ref, () => ({
-      moveTo: (x, y) => setOffset({ x, y }),
-    }));
-    const across = Math.ceil(size.width / GRAIN_TILE) + 1;
-    const down = Math.ceil(size.height / GRAIN_TILE) + 1;
+    const [layers, setLayers] = useState(STILL);
+    useImperativeHandle(ref, () => ({ moveTo: setLayers }));
     return (
       <View
         style={[styles.cover, { opacity }]}
@@ -39,33 +41,63 @@ export const PaperGrain = forwardRef<PaperGrainHandle, { opacity?: number }>(
           setSize({ width, height });
         }}
       >
-        <View
-          style={{
-            transform: [
-              { translateX: offset.x - GRAIN_TILE },
-              { translateY: offset.y - GRAIN_TILE },
-            ],
-          }}
-        >
-          {Array.from({ length: (across + 1) * (down + 1) }, (_, i) => (
-            <Image
+        {layers.map((layer, i) =>
+          layer.opacity > 0 ? (
+            <Tiles
               key={i}
-              source={PaperGrainImage}
-              resizeMode="stretch"
-              style={[
-                styles.tile,
-                {
-                  left: (i % (across + 1)) * GRAIN_TILE,
-                  top: Math.floor(i / (across + 1)) * GRAIN_TILE,
-                },
-              ]}
+              layer={layer}
+              width={size.width}
+              height={size.height}
             />
-          ))}
-        </View>
+          ) : null,
+        )}
       </View>
     );
   },
 );
+
+/** One grain: tiles of `layer.size`, shifted by its offset. */
+function Tiles({
+  layer,
+  width,
+  height,
+}: {
+  layer: GrainLayer;
+  width: number;
+  height: number;
+}) {
+  const across = Math.ceil(width / layer.size) + 1;
+  const down = Math.ceil(height / layer.size) + 1;
+  return (
+    <View
+      style={[
+        styles.layer,
+        {
+          opacity: layer.opacity,
+          transform: [
+            { translateX: layer.x - layer.size },
+            { translateY: layer.y - layer.size },
+          ],
+        },
+      ]}
+    >
+      {Array.from({ length: (across + 1) * (down + 1) }, (_, i) => (
+        <Image
+          key={i}
+          source={PaperGrainImage}
+          resizeMode="stretch"
+          style={{
+            position: "absolute",
+            width: layer.size,
+            height: layer.size,
+            left: (i % (across + 1)) * layer.size,
+            top: Math.floor(i / (across + 1)) * layer.size,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   cover: {
@@ -77,5 +109,5 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     mixBlendMode: "overlay",
   },
-  tile: { position: "absolute", width: GRAIN_TILE, height: GRAIN_TILE },
+  layer: { position: "absolute", top: 0, left: 0 },
 });
