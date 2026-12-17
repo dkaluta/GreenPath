@@ -136,8 +136,8 @@
 .column {
   position: absolute;
   inset-block: var(--space-4);
-  /* After the rail: 16px + 72px + 12px. */
-  inset-inline-start: calc(var(--space-4) + 4.5rem + var(--space-3));
+  /* The Figma's 32px in from the side. */
+  inset-inline-start: 2rem;
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -218,6 +218,12 @@
   box-shadow: var(--pane-shadow);
 }
 
+/* Shut until the search is in use: focused (clicking a recent keeps the
+   focus inside), typed in, or the free walk open. */
+.panel:not(:focus-within) .panelBody:not(.panelBodyOpen) {
+  display: none;
+}
+
 /* The free walk is its own brown pane: no light card around it. */
 .panelBodyBare {
   padding: 0;
@@ -244,47 +250,47 @@
 .desktopChips {
   position: absolute;
   inset-block-start: var(--space-4);
-  inset-inline-start: calc(var(--space-4) + 4.5rem + var(--space-3) + 24rem + var(--space-4));
+  inset-inline-start: calc(2rem + 24rem + var(--space-6));
   inset-inline-end: calc(var(--space-4) + 3.5rem);
   z-index: 1;
 }
 
+/* The Figma has no filters: these take its free walk pill's shape
+   (1058:973: 10.8px corners, 16px words, no shadow), light when off and
+   its yellow when on, as the chosen route. */
 .desktopChips .chip {
+  padding: 0.625rem 0.875rem;
   border: 0;
+  border-radius: 0.675rem;
   background-color: var(--pane-light);
-  box-shadow:
-    var(--pane-edge-light),
-    0 4px 14px rgb(46 34 24 / 0.12);
-  color: var(--pane-ink);
+  box-shadow: none;
+  color: var(--pane-ink-muted);
+  font-size: 1rem;
+  line-height: 1.09;
 }
 
 .desktopChips .chip:hover {
-  background-color: var(--pane-light);
+  background-color: #ebe8e4;
 }
 
-/* On: brown, the check in yellow. */
 .desktopChips .chip[aria-pressed="true"] {
-  background-color: var(--pane-brown);
-  box-shadow:
-    var(--pane-edge-brown),
-    0 4px 14px rgb(46 34 24 / 0.16);
-  color: var(--pane-on-brown);
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
 }
 
-.desktopChips .chip[aria-pressed="true"] svg {
-  color: var(--pane-sun);
+.desktopChips .chip[aria-pressed="true"]:hover {
+  background-color: var(--pane-cta);
 }
 
 /* The key at the bottom, after the column. */
 .desktop .desktopLegend {
   position: absolute;
   inset-block-end: var(--space-6);
-  inset-inline-start: calc(var(--space-4) + 4.5rem + var(--space-3) + 24rem + var(--space-4));
+  inset-inline-start: calc(2rem + 24rem + var(--space-6));
   z-index: 1;
+  border-radius: 0.675rem;
   background-color: var(--pane-light);
-  box-shadow:
-    var(--pane-edge-light),
-    0 4px 14px rgb(46 34 24 / 0.12);
+  box-shadow: none;
   color: var(--pane-ink);
 }
 

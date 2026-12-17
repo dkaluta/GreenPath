@@ -9,7 +9,6 @@ import {
   MapControls,
   MapView,
   OPEN_RECENTS,
-  Rail,
   startFilters,
   useLocate,
   type MapFilter,
@@ -219,6 +218,23 @@ export default function HomePage() {
     </>
   );
 
+  const profileButton = (
+    <AppMenu
+      trigger={
+        <button
+          type="button"
+          className={styles.profile}
+          aria-label={fill(t.progress.avatarLabel, {
+            level: rank.level,
+            rank: t.progress.ranks[rank.key],
+          })}
+        >
+          <Avatar rank={rank} />
+        </button>
+      }
+    />
+  );
+
   const pills = (
     <FreeWalkPill open={walkOpen} onOpen={openWalk} onClose={closeWalk} />
   );
@@ -228,21 +244,25 @@ export default function HomePage() {
       <div className={styles.desktop}>
         <div className={styles.stage}>{map}</div>
 
-        <Rail
-          onRecents={() => {
-            if (walkOpen) closeWalk();
-            searchRef.current?.focus();
-          }}
-        />
-
         {/* The phone's panes, docked in a column at the start side: the
             search and the free walk on top, the greeting at the bottom. */}
         <div className={styles.column}>
           <aside className={styles.panel} aria-label={t.home.searchLabel}>
-            {searchBox}
+            {/* The Figma's top bar (1058:954): the search, the profile
+                ring beside it (the menu), the free walk under them. */}
+            <div className={styles.searchRow}>
+              {searchBox}
+              {profileButton}
+            </div>
             <div className={styles.pills}>{pills}</div>
+            {/* The recents or results open under the search while it is
+                in use, as a dropdown; the map stays clear otherwise. */}
             <div
-              className={cx(styles.panelBody, walkOpen && styles.panelBodyBare)}
+              className={cx(
+                styles.panelBody,
+                walkOpen && styles.panelBodyBare,
+                (walkOpen || query.trim()) && styles.panelBodyOpen,
+              )}
             >
               {walkOpen ? <WalkSetup /> : destinationContent}
             </div>
@@ -271,20 +291,7 @@ export default function HomePage() {
       <div className={styles.phoneTop}>
         <div className={styles.searchRow}>
           {searchBox}
-          <AppMenu
-            trigger={
-              <button
-                type="button"
-                className={styles.profile}
-                aria-label={fill(t.progress.avatarLabel, {
-                  level: rank.level,
-                  rank: t.progress.ranks[rank.key],
-                })}
-              >
-                <Avatar rank={rank} />
-              </button>
-            }
-          />
+          {profileButton}
         </div>
         {pills}
       </div>
@@ -337,8 +344,8 @@ export default function HomePage() {
   );
 }
 
-/** Rail plus column plus gaps, in pixels: what the panes cover of the map. */
-const PANEL_INSET = 500;
+/** The column and its margins, in pixels: what the panes cover of the map. */
+const PANEL_INSET = 440;
 
 /** Metres between two points, flat-earth: plenty for a street. */
 function metresBetween([lng1, lat1]: LngLat, [lng2, lat2]: LngLat) {

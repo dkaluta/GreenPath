@@ -11,7 +11,7 @@ import {
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import { BottomSheet } from "./BottomSheet";
-import { AppMenu, BackChevron, MapButton, MapControls, Rail } from "./chrome";
+import { AppMenu, BackChevron, MapButton, MapControls } from "./chrome";
 import { useBack, useLocate } from "./hooks";
 import { ProfileIcon } from "./icons";
 import { MapView, type MapHandle } from "./MapView";
@@ -226,7 +226,9 @@ export function MapScreen({
     return (
       <div className={styles.desktop}>
         <div className={styles.stage}>{map}</div>
-        <Rail />
+        {/* The Figma has no rail: the menu is the profile button, in the
+            map's top corner across from the panes. */}
+        <div className={styles.desktopProfile}>{menuButton}</div>
         <main
           className={
             desktop === "light"
@@ -366,5 +368,5 @@ function FloatBottom({ children }: { children: ReactNode }) {
   );
 }
 
-/** Rail plus column plus gaps, in pixels: what the panes cover of the map. */
-const PANEL_INSET = 500;
+/** The column and its margins, in pixels: what the panes cover of the map. */
+const PANEL_INSET = 440;
