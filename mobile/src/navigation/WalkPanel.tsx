@@ -43,6 +43,7 @@ export function WalkPanel({
   arrived,
   loop,
   onFinish,
+  onReport,
 }: {
   /** Walking time left. */
   seconds: number;
@@ -55,6 +56,8 @@ export function WalkPanel({
   /** A loop arrives back at its start. */
   loop: boolean;
   onFinish: () => void;
+  /** Tell about a tree here: photograph it (the report-a-tree screen). */
+  onReport?: () => void;
 }) {
   const now = useNow();
 
@@ -97,11 +100,20 @@ export function WalkPanel({
           <Stat value={minutes.number} label={minutes.unit} />
           <Stat value={distance.number} label={distance.unit} />
         </View>
-        <GlassButton
-          tone="danger"
-          label={t.actions.finish}
-          onPress={onFinish}
-        />
+        <View style={styles.buttons}>
+          {onReport ? (
+            <GlassButton
+              icon="camera.fill"
+              label={t.actions.report}
+              onPress={onReport}
+            />
+          ) : null}
+          <GlassButton
+            tone="danger"
+            label={t.actions.finish}
+            onPress={onFinish}
+          />
+        </View>
       </View>
 
       <View style={styles.progressRow}>
@@ -152,6 +164,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  buttons: { gap: 8 },
   panel: { gap: 14 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   stats: { flex: 1, flexDirection: "row", gap: 4 },

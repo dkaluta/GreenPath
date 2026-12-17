@@ -13,6 +13,8 @@
  * - camera-guide: the dashed tree laid over a photo just taken.
  * - splash-crown and splash-crown-dashed: the logo's crown, which flies into
  *   its outline on the launch screen.
+ * - profile-rock and profile-tree: "me" (Figma 1058:955), the light rock
+ *   and the brown tree on it, in the progress ring that opens the menu.
  *
  * Run again after changing a source drawing:
  *
@@ -49,6 +51,7 @@ const HEIGHT: Record<string, number> = {
   tree: 220,
   "camera-guide": 489,
   "splash-crown": 89,
+  profile: 56,
 };
 
 /** The viewBox's height, to size the dashes in the drawing's own units. */
@@ -108,7 +111,9 @@ for (const file of readdirSync(src).sort()) {
     continue;
   }
   await write(name, filled(svg), points);
-  await write(`${name}-dashed`, dashed(svg, points), points);
+  // "Me" is never drawn as an outline.
+  if (!name.startsWith("profile-"))
+    await write(`${name}-dashed`, dashed(svg, points), points);
 }
 
 /*

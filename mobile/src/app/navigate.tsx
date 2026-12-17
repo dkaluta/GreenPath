@@ -17,6 +17,8 @@ import { MapView } from "@/map/MapView";
 import { takeHandOff, type WalkState } from "@/navigation/handoff";
 import { turnSymbol } from "@/navigation/symbols";
 import { useGuidance } from "@/navigation/useGuidance";
+import { readReported } from "@/navigation/reported";
+import { WalkDone, type WalkResult } from "@/navigation/WalkDone";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { colors, radii } from "@/theme/colors";
 import { setMap3D } from "@client/features/map/view3d";
@@ -73,6 +75,11 @@ function Navigation({
   const insets = useSafeAreaInsets();
   const sides = sideInsets(insets);
   const [panelHeight, setPanelHeight] = useState(120);
+  // For the card at the end: when the walk began, and the trees already
+  // reported from this phone then, so the new ones can be counted.
+  const [startedAt] = useState(Date.now);
+  const [reportedBefore] = useState(() => readReported().size);
+  const [done, setDone] = useState<WalkResult | null>(null);
   const {
     route,
     line,
@@ -163,7 +170,18 @@ function Navigation({
         </View>
       </BrandGlass>
 
-      {prompt ? (
+      {done ? (
+        <WalkDone
+          result={done}
+          style={{
+            bottom: insets.bottom + 8,
+            left: 12 + sides.left,
+            right: 12 + sides.right,
+          }}
+        />
+      ) : null}
+
+      {prompt && !done ? (
         <BrandGlass
           style={[
             styles.prompt,
@@ -208,72 +226,79 @@ function Navigation({
         </BrandGlass>
       ) : null}
 
-      <BrandGlass
-        style={[
-          styles.panel,
-          {
-            bottom: insets.bottom + 8,
-            left: 12 + sides.left,
-            right: 12 + sides.right,
-          },
-        ]}
-        onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}
-      >
-        {here.status === "denied" || here.status === "unavailable" ? (
-          <Text style={styles.alert}>
-            {here.status === "denied"
-              ? t.map.locationDenied
-              : t.map.locationUnavailable}
-          </Text>
-        ) : here.status === "asking" ? (
-          <View style={styles.row}>
-            <ActivityIndicator />
-            <Text style={styles.detail}>{t.screens.navigate.locating}</Text>
-          </View>
-        ) : null}
-
-        {off.off && !progress.arrived ? (
-          <View style={styles.offRoute}>
+      {done ? null : (
+        <BrandGlass
+          style={[
+            styles.panel,
+            {
+              bottom: insets.bottom + 8,
+              left: 12 + sides.left,
+              right: 12 + sides.right,
+            },
+          ]}
+          onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}
+        >
+          {here.status === "denied" || here.status === "unavailable" ? (
             <Text style={styles.alert}>
-              {found.isError
-                ? t.screens.navigate.rerouteFailed
-                : t.screens.navigate.offRoute}
+              {here.status === "denied"
+                ? t.map.locationDenied
+                : t.map.locationUnavailable}
             </Text>
-            <GlassButton
-              icon="arrow.triangle.turn.up.right.diamond"
-              label={
-                found.isFetching
-                  ? t.screens.navigate.rerouting
-                  : t.screens.navigate.reroute
-              }
-              onPress={() => {
-                if (here.status !== "found") return;
-                setReroute(
-                  rerouteRequest(state, here.point, progress.remaining),
-                );
-              }}
-            />
-          </View>
-        ) : reroute && found.isFetching ? (
-          <View style={styles.row}>
-            <ActivityIndicator />
-            <Text style={styles.detail}>{t.screens.navigate.rerouting}</Text>
-          </View>
-        ) : null}
+          ) : here.status === "asking" ? (
+            <View style={styles.row}>
+              <ActivityIndicator />
+              <Text style={styles.detail}>{t.screens.navigate.locating}</Text>
+            </View>
+          ) : null}
 
-        <WalkPanel
-          seconds={seconds}
-          remaining={remaining}
-          total={line.total}
-          shade={ahead?.shade ?? route.shade}
-          arrived={progress.arrived}
-          loop={route.kind === "loop"}
-          onFinish={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            router.dismissAll();
-          }}
-        />
-      </BrandGlass>
+          {off.off && !progress.arrived ? (
+            <View style={styles.offRoute}>
+              <Text style={styles.alert}>
+                {found.isError
+                  ? t.screens.navigate.rerouteFailed
+                  : t.screens.navigate.offRoute}
+              </Text>
+              <GlassButton
+                icon="arrow.triangle.turn.up.right.diamond"
+                label={
+                  found.isFetching
+                    ? t.screens.navigate.rerouting
+                    : t.screens.navigate.reroute
+                }
+                onPress={() => {
+                  if (here.status !== "found") return;
+                  setReroute(
+                    rerouteRequest(state, here.point, progress.remaining),
+                  );
+                }}
+              />
+            </View>
+          ) : reroute && found.isFetching ? (
+            <View style={styles.row}>
+              <ActivityIndicator />
+              <Text style={styles.detail}>{t.screens.navigate.rerouting}</Text>
+            </View>
+          ) : null}
+
+          <WalkPanel
+            seconds={seconds}
+            remaining={remaining}
+            total={line.total}
+            shade={ahead?.shade ?? route.shade}
+            arrived={progress.arrived}
+            loop={route.kind === "loop"}
+            onFinish={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              setDone({
+                meters: Math.max(0, line.total - remaining),
+                minutes: (Date.now() - startedAt) / 60_000,
+                trees: Math.max(0, readReported().size - reportedBefore),
+              });
+            }}
+            onReport={() => router.push("/contribute")}
+          />
+        </BrandGlass>
+      )}
     </View>
   );
 }

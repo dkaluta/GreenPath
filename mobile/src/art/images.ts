@@ -7,6 +7,10 @@ import type { ImageRequireSource } from "react-native";
 export const ART = {
   "camera-guide":
     require("../../assets/art/camera-guide.png") as ImageRequireSource,
+  "profile-rock":
+    require("../../assets/art/profile-rock.png") as ImageRequireSource,
+  "profile-tree":
+    require("../../assets/art/profile-tree.png") as ImageRequireSource,
   "splash-crown":
     require("../../assets/art/splash-crown.png") as ImageRequireSource,
   "splash-crown-dashed":

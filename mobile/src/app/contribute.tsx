@@ -39,6 +39,7 @@ import { TreeCamera, type Shot } from "@/contribute/TreeCamera";
 import {
   ApiRequestError,
   createContribution,
+  discardUpload,
   getTrees,
   uploadPhoto,
   type UploadedPhoto,
@@ -147,15 +148,26 @@ export default function ContributeScreen() {
     if (!demo) startUpload(next.uri);
   }
 
+  /** Stops the photo's upload, and deletes the copy if it got there. */
+  function dropUpload() {
+    const current = uploading.current;
+    uploading.current = null;
+    if (!current) return;
+    current.controller.abort();
+    current.done.then(
+      (photo) => discardUpload(photo.path),
+      () => undefined,
+    );
+  }
+
   function cancel() {
-    uploading.current?.controller.abort();
+    dropUpload();
     if (router.canGoBack()) router.back();
     else router.replace("/");
   }
 
   function retake() {
-    uploading.current?.controller.abort();
-    uploading.current = null;
+    dropUpload();
     setUpload(null);
     setShot(null);
     setStep("camera");
@@ -376,11 +388,28 @@ export default function ContributeScreen() {
 
   const photoCard = shot ? (
     <View style={styles.photoRow}>
-      <Image
-        source={{ uri: shot.uri }}
-        style={styles.photo}
-        accessibilityLabel={t.contribute.photoAlt}
-      />
+      <View>
+        <Image
+          source={{ uri: shot.uri }}
+          style={styles.photo}
+          accessibilityLabel={t.contribute.photoAlt}
+        />
+        {/* Delete this photo: back to the camera for another. */}
+        <Pressable
+          onPress={retake}
+          accessibilityRole="button"
+          accessibilityLabel={t.contribute.deletePhoto}
+          hitSlop={8}
+          style={styles.deletePhoto}
+        >
+          <SymbolView
+            name="trash.fill"
+            size={14}
+            tintColor={colors.onTint}
+            style={styles.deleteIcon}
+          />
+        </Pressable>
+      </View>
       <UploadStatus upload={upload} onRetry={() => startUpload(shot.uri)} />
     </View>
   ) : null;
@@ -781,6 +810,18 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   photoRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   photo: { width: 72, height: 96, borderRadius: 12 },
+  deletePhoto: {
+    position: "absolute",
+    top: -8,
+    right: -8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.tint,
+  },
+  deleteIcon: { width: 14, height: 14 },
   uploadBox: { gap: 8 },
   track: {
     height: 6,
