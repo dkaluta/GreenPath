@@ -15,6 +15,38 @@
   font-size: var(--text-xs);
 }
 
+/* Delete this photo: a small brown bin on the photo's other corner. */
+.deletePhoto {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--pane-brown);
+  box-shadow: 0 2px 8px rgb(46 34 24 / 0.3);
+  color: var(--pane-on-brown);
+  cursor: pointer;
+}
+
+.deletePhoto:hover {
+  background-color: var(--pane-brown-raised);
+}
+
+.deletePhoto:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.deletePhoto:focus-visible {
+  outline: var(--focus-ring-width) solid var(--pane-sun);
+  outline-offset: 2px;
+}
+
 .scientific {
   margin: calc(var(--space-2) * -1) 0 0;
   color: var(--color-text-muted);

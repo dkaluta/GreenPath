@@ -1,7 +1,7 @@
 .viewport {
   position: fixed;
   /* Bottom of the screen, on the side the language starts from. */
-  inset-block-end: var(--space-4);
+  inset-block-end: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
   inset-inline-start: var(--space-4);
   z-index: var(--z-toast);
 

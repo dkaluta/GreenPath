@@ -18,6 +18,16 @@ export function useUploadPhoto() {
   });
 }
 
+/**
+ * Takes back a photo just uploaded but never sent with anything (the
+ * camera's "delete"). Best effort: a copy left behind is never shown.
+ */
+export function discardUpload(path: string) {
+  return api("/api/uploads", { method: "DELETE", body: { path } }).catch(
+    () => undefined,
+  );
+}
+
 /** Records the answer to "is it the same tree?". */
 export function useCreateVerification() {
   const queryClient = useQueryClient();

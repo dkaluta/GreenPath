@@ -1,10 +1,11 @@
 import { useParams } from "react-router";
-import { Spinner } from "../../components";
-import { useCollection } from "../../features/collection/hooks";
+import { AlertDialog, Spinner, useToast } from "../../components";
+import { useCollection, useDeletePhoto } from "../../features/collection/hooks";
 import { speciesName } from "../../features/collection/species";
 import { speciesInfo } from "../../features/collection/speciesInfo";
 import { MapScreen } from "../../features/map";
 import actions from "../../features/verifications/actions.module.css";
+import { TrashIcon } from "../../features/verifications/icons";
 import { TreePicture } from "../../features/verifications/TreePicture";
 import { fill } from "../../features/walks/format";
 import { LANG } from "../../lib/config";
@@ -30,6 +31,8 @@ export default function SpeciesPage() {
   const collection = useCollection();
   const name = speciesName(scientific);
   const info = speciesInfo(scientific);
+  const deletePhoto = useDeletePhoto();
+  const toast = useToast();
 
   if (collection.isPending) {
     return (
@@ -54,6 +57,36 @@ export default function SpeciesPage() {
               date: shortDate.format(new Date(latest.at)),
             })}
           </figcaption>
+        ) : null}
+        {entry?.photo_url && entry.photo_path ? (
+          <AlertDialog
+            trigger={
+              <button
+                type="button"
+                className={styles.deletePhoto}
+                aria-label={t.collection.deletePhoto.label}
+                title={t.collection.deletePhoto.label}
+                disabled={deletePhoto.isPending}
+              >
+                <TrashIcon />
+              </button>
+            }
+            title={t.collection.deletePhoto.title}
+            description={t.collection.deletePhoto.body}
+            confirmLabel={t.collection.deletePhoto.confirm}
+            cancelLabel={t.places.cancel}
+            destructive
+            onConfirm={() => {
+              const path = entry.photo_path;
+              if (!path) return;
+              deletePhoto.mutate(path, {
+                onSuccess: () =>
+                  toast.add({ title: t.collection.deletePhoto.done }),
+                onError: () =>
+                  toast.add({ title: t.collection.deletePhoto.failed }),
+              });
+            }}
+          />
         ) : null}
       </figure>
 

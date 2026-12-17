@@ -28,12 +28,15 @@ type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
 };
 
 /**
- * Wireframe 100:297, "הגעתם": the walk that just ended.
+ * The walk that just ended (wireframe 100:297), as a small card over the
+ * map rather than a page: a walk can end anywhere, not only at its
+ * destination, so it says the walk is over, not that they arrived. The
+ * card is the Figma's brown walk pane (1058:766): the title in its yellow,
+ * the walk's numbers, the trees photographed, and its yellow button.
  *
  * Opening this screen ends the walk on the phone (features/walks/session)
  * and records it with POST /api/walks. Without a walk in progress it shows
- * the person's latest one. A full page on phones, as in the wireframe; the
- * floating panel over the map on desktop.
+ * the person's latest one.
  */
 export default function SummaryPage() {
   const { user, loading } = useAuth();
@@ -63,7 +66,12 @@ export default function SummaryPage() {
 
   if (loading || (walks.isLoading && !shown)) {
     return (
-      <MapScreen title={t.screens.summary.title} phone="page">
+      <MapScreen
+        title={t.screens.summary.title}
+        phone="float"
+        desktop="float"
+        back={false}
+      >
         <Spinner />
       </MapScreen>
     );
@@ -71,7 +79,12 @@ export default function SummaryPage() {
 
   if (!shown) {
     return (
-      <MapScreen title={t.screens.summary.title} phone="page">
+      <MapScreen
+        title={t.screens.summary.title}
+        phone="float"
+        desktop="float"
+        back={false}
+      >
         <p className={styles.empty}>{t.summary.empty}</p>
         <Link to="/" className={actions.secondary}>
           {t.actions.backToMap}
@@ -86,58 +99,72 @@ export default function SummaryPage() {
   ];
 
   return (
-    <MapScreen title={t.summary.title} phone="page">
-      <div className={styles.check} aria-hidden="true">
-        <CheckIcon size={32} />
-      </div>
+    <MapScreen
+      title={t.summary.title}
+      phone="float"
+      desktop="float"
+      back={false}
+    >
+      <section className={styles.card} aria-labelledby="walk-done">
+        <h2 id="walk-done" className={styles.title}>
+          <span className={styles.check} aria-hidden="true">
+            <CheckIcon size={20} />
+          </span>
+          {t.summary.title}
+        </h2>
 
-      <dl className={styles.stats}>
-        <div>
-          <dt>{t.summary.distance}</dt>
-          <dd>{formatNumber(shown.distance_m / 1000, 1)}</dd>
-        </div>
-        <div>
-          <dt>{t.summary.steps}</dt>
-          <dd>{formatNumber(shown.steps)}</dd>
-        </div>
-        <div>
-          <dt>{t.summary.shade}</dt>
-          <dd>
-            {shown.shade_share === null
-              ? "–"
-              : formatPercent(shown.shade_share)}
-          </dd>
-        </div>
-      </dl>
+        <dl className={styles.stats}>
+          <div>
+            <dt>{t.summary.distance}</dt>
+            <dd>{formatNumber(shown.distance_m / 1000, 1)}</dd>
+          </div>
+          <div>
+            <dt>{t.summary.steps}</dt>
+            <dd>{formatNumber(shown.steps)}</dd>
+          </div>
+          <div>
+            <dt>{t.summary.shade}</dt>
+            <dd>
+              {shown.shade_share === null
+                ? "–"
+                : formatPercent(shown.shade_share)}
+            </dd>
+          </div>
+        </dl>
 
-      <div className={styles.trees}>
-        <p>
+        <p className={styles.trees}>
           {trees.length
             ? plural(t.summary.trees, trees.length)
             : t.summary.noTrees}
+          {species.length ? (
+            <span className={styles.species}>{species.join(" · ")}</span>
+          ) : null}
         </p>
-        {species.length ? (
-          <p className={styles.species}>{species.join(" · ")}</p>
-        ) : null}
-      </div>
 
-      <div className={styles.footer}>
         <p role="status" className={styles.status}>
           {finish.isPending ? t.summary.saving : null}
         </p>
         {finish.isError ? (
-          <div className={actions.error} role="alert">
-            <p>{t.summary.saveFailed}</p>
-            <button type="button" className={actions.quiet} onClick={save}>
+          <p className={styles.error} role="alert">
+            {t.summary.saveFailed}{" "}
+            <button type="button" className={styles.retry} onClick={save}>
               {t.summary.retry}
             </button>
+          </p>
+        ) : null}
+        {!user ? (
+          <div className={styles.signIn}>
+            <SignInPrompt message={t.summary.signIn} />
           </div>
         ) : null}
-        {!user ? <SignInPrompt message={t.summary.signIn} /> : null}
-        <Link to="/collection" className={actions.primary}>
+
+        <Link to="/" className={styles.primary}>
+          {t.actions.backToMap}
+        </Link>
+        <Link to="/collection" className={styles.quiet}>
           {t.summary.toCollection}
         </Link>
-      </div>
+      </section>
     </MapScreen>
   );
 }

@@ -295,6 +295,7 @@ describe("GET /api/collection", () => {
           count: 1,
           first_collected_at: "2026-11-25T10:05:00.000Z",
           photo_url: `https://signed.test/${PHOTO}`,
+          photo_path: PHOTO,
           verifications: [
             { at: "2026-11-25T10:05:00.000Z", street: "Katznelson" },
           ],

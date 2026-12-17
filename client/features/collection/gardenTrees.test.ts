@@ -8,6 +8,7 @@ const collection = {
       count: 2,
       first_collected_at: "2026-11-01T10:00:00Z",
       photo_url: null,
+      photo_path: null,
       verifications: [
         { at: "2026-11-20T10:00:00Z", street: "רוטשילד" },
         { at: "2026-11-01T10:00:00Z", street: null },
@@ -18,6 +19,7 @@ const collection = {
       count: 1,
       first_collected_at: "2026-11-14T10:00:00Z",
       photo_url: null,
+      photo_path: null,
       verifications: [{ at: "2026-11-14T10:00:00Z", street: "שינקין" }],
     },
   ],
