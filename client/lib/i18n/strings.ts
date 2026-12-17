@@ -208,6 +208,10 @@ const he = {
   report: {
     title: "מה רואים כאן?",
     close: "סגירה",
+    photo: {
+      title: "צילום עץ",
+      hint: "מצלמים את העץ, והוא נבדק מול המפה",
+    },
     kinds: {
       missing_from_map: { title: "עץ שלא מופיע במפה", hint: "" },
       gone: { title: "עץ חסר", hint: "במפה יש עץ, אבל כאן אין" },
@@ -1030,6 +1034,10 @@ const ar: Strings = {
   report: {
     title: "ماذا [ترى|ترين|ترون] هنا؟",
     close: "إغلاق",
+    photo: {
+      title: "تصوير شجرة",
+      hint: "صوّر/ي/وا الشجرة، ونقارنها بالخريطة",
+    },
     kinds: {
       missing_from_map: { title: "شجرة غير موجودة على الخريطة", hint: "" },
       gone: { title: "شجرة مفقودة", hint: "على الخريطة شجرة، لكن لا شجرة هنا" },
@@ -1872,6 +1880,10 @@ const en: Strings = {
   report: {
     title: "What do you see here?",
     close: "Close",
+    photo: {
+      title: "Photograph a tree",
+      hint: "Take a photo of the tree and we'll match it to the map",
+    },
     kinds: {
       missing_from_map: { title: "A tree that isn't on the map", hint: "" },
       gone: {

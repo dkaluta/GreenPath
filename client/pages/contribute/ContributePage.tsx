@@ -17,7 +17,7 @@ import {
   isDemoTree,
 } from "@shared/demo";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   Button,
   Field,
@@ -75,6 +75,9 @@ const PIN = "pin";
  */
 export default function ContributePage() {
   const navigate = useNavigate();
+  // Where to go back to: a walk in progress opens this with
+  // { back: "/navigate" }, so finishing or cancelling returns to the walk.
+  const back = (useLocation().state as { back?: string } | null)?.back ?? "/";
   const { user, loading } = useAuth();
   const create = useCreateContribution();
   // ?tree=: a tree chosen on the map, for now only demo mode's.
@@ -164,7 +167,7 @@ export default function ContributePage() {
 
   function cancel() {
     dropUpload();
-    navigate("/", { replace: true });
+    navigate(back, { replace: true });
   }
 
   function retake() {
@@ -378,7 +381,7 @@ export default function ContributePage() {
         <button
           type="button"
           className={styles.doneButton}
-          onClick={() => navigate("/", { replace: true })}
+          onClick={() => navigate(back, { replace: true })}
         >
           {t.contribute.done.back}
         </button>

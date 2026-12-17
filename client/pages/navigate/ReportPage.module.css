@@ -7,31 +7,36 @@
   list-style: none;
 }
 
-/* A row: words at the start, the round icon at the end. */
+/*
+ * A row: words at the start, the round icon at the end. On the brown pane,
+ * as the Figma's fields on it: a raised brown, 14px corners, light words,
+ * and the icon on the yellow.
+ */
 .kind {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   inline-size: 100%;
-  min-block-size: 4rem;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-card);
-  background-color: var(--color-surface);
-  color: var(--color-text);
+  min-block-size: 4.25rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: var(--pane-radius-inner);
+  background-color: var(--pane-brown-raised);
+  color: var(--pane-on-brown);
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .kind:hover {
-  background-color: var(--color-surface-hover);
+  background-color: #77624f;
 }
 
 .kind:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-accent);
-  outline-offset: var(--focus-ring-offset);
+  outline: var(--focus-ring-width) solid var(--pane-sun);
+  outline-offset: 2px;
 }
 
 .kind:disabled {
@@ -45,16 +50,20 @@
 .text {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 0.25rem;
 }
 
+/* Figma "טקסט רץ": 18/20. */
 .kindTitle {
+  font-size: 1.125rem;
   font-weight: 500;
+  line-height: 1.25rem;
 }
 
+/* Figma "הערות קטנות": 14px. */
 .hint {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  color: var(--pane-on-brown-muted);
+  font-size: 0.875rem;
 }
 
 .icon {
@@ -64,10 +73,48 @@
   inline-size: 2.75rem;
   block-size: 2.75rem;
   border-radius: var(--radius-full);
-  background-color: var(--color-bg);
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+}
+
+/* Close: a light circle on the brown, as the walk pane's. */
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--pane-brown-raised);
+  color: var(--pane-on-brown);
+  cursor: pointer;
+}
+
+.close:hover {
+  background-color: #77624f;
+}
+
+.close:focus-visible {
+  outline: var(--focus-ring-width) solid var(--pane-sun);
+  outline-offset: 2px;
+}
+
+/* The sign-in note is a light card of its own: dark words on it. */
+.signIn {
+  --color-text: var(--pane-ink);
+  --color-text-muted: #6b5a4c;
+
+  color: var(--pane-ink);
+}
+
+.status:empty {
+  display: none;
 }
 
 .status {
-  color: var(--color-text-muted);
+  margin: 0;
+  color: var(--pane-on-brown-muted);
   font-size: var(--text-sm);
 }
