@@ -1,5 +1,5 @@
-import type { Rank, RankKey } from "@client/features/collection/progress";
-import { Gauge, Image, Text, ZStack } from "@expo/ui/swift-ui";
+import type { Rank } from "@client/features/collection/progress";
+import { Gauge, Image, RNHostView, Text, ZStack } from "@expo/ui/swift-ui";
 import {
   background,
   fixedSize,
@@ -13,15 +13,18 @@ import {
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { font } from "@/theme/type";
-import type { SFSymbol } from "expo-symbols";
+import { Image as RNImage, View } from "react-native";
+import { ART } from "@/art/images";
 import type { ReactNode } from "react";
 import { LANG } from "@/lib/i18n";
 import { glassPalette } from "@/theme/colors";
 
 /*
  * The person's button, as the web's Avatar
- * (client/features/collection/Avatar.tsx): their rank's icon in a ring
- * that fills towards the next rank, with how far along on a badge.
+ * (client/features/collection/Avatar.tsx) and the Figma's "me" (1058:955):
+ * the light rock with the brown tree on it, in a ring that fills towards
+ * the next rank, with how far along on a badge. The same on every screen
+ * that opens the menu, as on the web.
  * Signed out, a plain person. SwiftUI: a circular capacity gauge.
  *
  * As Apple Maps' avatar beside its search field, it sits in a bubble of the
@@ -30,13 +33,6 @@ import { glassPalette } from "@/theme/colors";
  * whatever frame it is given (58 pt), so it is scaled down rather than
  * framed.
  */
-
-const ICONS: Record<RankKey, SFSymbol> = {
-  sprout: "leaf",
-  sapling: "camera.macro",
-  young: "tree",
-  veteran: "tree.fill",
-};
 
 const percent = new Intl.NumberFormat(LANG, {
   style: "percent",
@@ -77,7 +73,9 @@ export function ProfileAvatar({
             <Gauge
               value={rank.progress}
               currentValueLabel={
-                <Image systemName={ICONS[rank.key]} color={brand.tint} />
+                <RNHostView matchContents>
+                  <Rock />
+                </RNHostView>
               }
               modifiers={[gaugeStyle("circularCapacity"), tint(brand.tint)]}
             />
@@ -129,5 +127,36 @@ function Fit({
     >
       <ZStack modifiers={[fixedSize()]}>{children}</ZStack>
     </ZStack>
+  );
+}
+
+/**
+ * The Figma's rock and tree (scripts/app-art.ts, from 1058:958 and
+ * 1058:959): the off-white stone, the brown tree over it, tilted a little
+ * as the Figma draws it. Sized for the gauge's natural 58 pt.
+ */
+function Rock() {
+  return (
+    <View style={{ width: 40, height: 40 }}>
+      <RNImage
+        source={ART["profile-rock"]}
+        tintColor={glassPalette.text}
+        style={{ position: "absolute", width: 40, height: 40 }}
+        resizeMode="contain"
+      />
+      <RNImage
+        source={ART["profile-tree"]}
+        tintColor={glassPalette.ink}
+        style={{
+          position: "absolute",
+          left: 5,
+          top: 2,
+          width: 30,
+          height: 35,
+          transform: [{ rotate: "-1.25deg" }],
+        }}
+        resizeMode="contain"
+      />
+    </View>
   );
 }

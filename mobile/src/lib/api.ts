@@ -225,6 +225,17 @@ export async function uploadPhoto(
  * report of demo mode's made-up tree (shared/demo.ts) is answered here
  * and never sent.
  */
+/**
+ * Takes back a photo just uploaded but never sent with a report (the
+ * photo's bin, or taking another). Best effort: a copy left behind is
+ * never shown.
+ */
+export async function discardUpload(path: string): Promise<void> {
+  await request("/api/uploads", { method: "DELETE", body: { path } }).catch(
+    () => undefined,
+  );
+}
+
 export async function createContribution(
   body: CreateContributionInput,
 ): Promise<Contribution> {
