@@ -2,23 +2,8 @@ import type { ComponentProps, ReactElement, ReactNode, RefObject } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { Menu } from "../../components";
 import { useAuth } from "../../lib/auth";
-import { ADDRESS, LANG, SOURCE_URL } from "../../lib/config";
 import { cx } from "../../lib/cx";
-import {
-  ADDRESSES,
-  LANGUAGES,
-  setAddress,
-  setLanguage,
-  t,
-  type Address,
-  type Lang,
-} from "../../lib/i18n";
-import {
-  setThemeSetting,
-  THEME_SETTINGS,
-  useThemeSetting,
-  type ThemeSetting,
-} from "../../lib/theme";
+import { t } from "../../lib/i18n";
 import {
   LeafIcon,
   LocateIcon,
@@ -210,29 +195,16 @@ export function RailButton({
 
 /**
  * The menu behind the desktop rail's menu button and the phone's profile
- * button: who is signed in (by pseudonymous username, never the email),
- * the collection, the leaderboard, the theme, the language, how to address the person (in
- * Hebrew and Arabic), signing in or out, and a link to the source code
- * (the AGPL licence asks for one). The map
- * screens have no header, so this is where those live.
+ * button, kept to the main things: who is signed in (by pseudonymous
+ * username, never the email), the collection, the leaderboard, finishing
+ * the account's setup if it needs it, the settings (theme, language,
+ * address, passkeys, source code: pages/settings), and signing in or out.
+ * The map screens have no header, so this is where those live.
  */
 export function AppMenu({ trigger }: { trigger: ReactElement }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const theme = useThemeSetting();
-  const { user, profile, loading, needsPasskey, signOut, saveAddress } =
-    useAuth();
-
-  async function chooseAddress(address: Address) {
-    if (address === ADDRESS) return;
-    // Save it with the profile first: the page reloads in the new form.
-    if (user) {
-      await saveAddress(address).catch((error: unknown) =>
-        console.error("Could not save the address:", error),
-      );
-    }
-    setAddress(address);
-  }
+  const { user, profile, loading, needsPasskey, signOut } = useAuth();
 
   return (
     <Menu trigger={trigger}>
@@ -249,87 +221,13 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
       <Menu.Item onClick={() => navigate("/leaderboard")}>
         {t.nav.leaderboard}
       </Menu.Item>
-      {user && !loading ? (
-        needsPasskey ? (
-          <Menu.Item onClick={() => navigate("/signin")}>
-            {t.auth.finishSetup}
-          </Menu.Item>
-        ) : (
-          <Menu.Item
-            onClick={() =>
-              navigate("/signin", {
-                state: {
-                  step: "passkey",
-                  mode: "add",
-                  from: location.pathname,
-                },
-              })
-            }
-          >
-            {t.auth.addPasskey}
-          </Menu.Item>
-        )
+      {user && !loading && needsPasskey ? (
+        <Menu.Item onClick={() => navigate("/signin")}>
+          {t.auth.finishSetup}
+        </Menu.Item>
       ) : null}
-
-      <Menu.Separator />
-      <Menu.Group label={t.theme.label}>
-        <Menu.RadioGroup
-          value={theme}
-          onValueChange={(value: ThemeSetting) => setThemeSetting(value)}
-        >
-          {THEME_SETTINGS.map((setting) => (
-            <Menu.RadioItem key={setting} value={setting} closeOnClick={false}>
-              {t.theme[setting]}
-            </Menu.RadioItem>
-          ))}
-        </Menu.RadioGroup>
-      </Menu.Group>
-
-      <Menu.Separator />
-      <Menu.Group label={t.language}>
-        <Menu.RadioGroup
-          value={LANG}
-          onValueChange={(lang: Lang) => {
-            if (lang !== LANG) setLanguage(lang);
-          }}
-        >
-          {(Object.keys(LANGUAGES) as Lang[]).map((lang) => (
-            <Menu.RadioItem
-              key={lang}
-              value={lang}
-              lang={lang}
-              dir={LANGUAGES[lang].dir}
-            >
-              {LANGUAGES[lang].name}
-            </Menu.RadioItem>
-          ))}
-        </Menu.RadioGroup>
-      </Menu.Group>
-
-      {/* English has no gendered address, so nothing to choose. */}
-      {LANG === "en" ? null : (
-        <>
-          <Menu.Separator />
-          <Menu.Group label={t.address.label}>
-            <Menu.RadioGroup
-              value={ADDRESS}
-              onValueChange={(address: Address) => void chooseAddress(address)}
-            >
-              {ADDRESSES.map((address) => (
-                <Menu.RadioItem key={address} value={address}>
-                  {t.address[address]}
-                </Menu.RadioItem>
-              ))}
-            </Menu.RadioGroup>
-          </Menu.Group>
-        </>
-      )}
-
-      <Menu.Separator />
-      <Menu.Item
-        render={<a href={SOURCE_URL} target="_blank" rel="noreferrer" />}
-      >
-        {t.nav.source}
+      <Menu.Item onClick={() => navigate("/settings")}>
+        {t.nav.settings}
       </Menu.Item>
 
       {loading ? null : (

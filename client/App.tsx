@@ -29,6 +29,7 @@ const LeaderboardPage = lazy(
   () => import("./pages/leaderboard/LeaderboardPage"),
 );
 const ReviewPage = lazy(() => import("./pages/review/ReviewPage"));
+const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
 const SignInPage = lazy(() => import("./pages/signin/SignInPage"));
 const AuthCallbackPage = lazy(() => import("./pages/auth/AuthCallbackPage"));
 const EventsPage = lazy(() => import("./pages/events/EventsPage"));
@@ -100,6 +101,7 @@ export function App() {
                     <Route element={<MapLayout />}>
                       <Route path="/" element={<HomePage />} />
                       <Route path="/signin" element={<SignInPage />} />
+                      <Route path="/settings" element={<SettingsPage />} />
                       <Route path="/walk" element={<HomePage />} />
                       <Route path="/route" element={<RouteChoicePage />} />
                       <Route path="/summary" element={<SummaryPage />} />

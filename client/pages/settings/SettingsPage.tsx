@@ -1,0 +1,170 @@
+import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router";
+import { BackChevron, MapScreen } from "../../features/map";
+import { useAuth } from "../../lib/auth";
+import { ADDRESS, LANG, SOURCE_URL } from "../../lib/config";
+import {
+  ADDRESSES,
+  LANGUAGES,
+  setAddress,
+  setLanguage,
+  t,
+  type Address,
+  type Lang,
+} from "../../lib/i18n";
+import {
+  setThemeSetting,
+  THEME_SETTINGS,
+  useThemeSetting,
+  type ThemeSetting,
+} from "../../lib/theme";
+import styles from "./SettingsPage.module.css";
+
+/**
+ * What the menu (features/map/chrome.tsx) keeps out of the way: the theme,
+ * the language, how to address the person (in Hebrew and Arabic), adding
+ * a passkey, and the source code (the AGPL licence asks for a link).
+ * Open to everyone: the theme and language need no account.
+ *
+ * The Figma has no settings screen, so it is drawn in Ready for dev's
+ * language for the route suggestions (1058:525): over the map, a brown
+ * pill for the title as the destination's, and light 14px cards below,
+ * the chosen option yellow as the chosen route's card.
+ */
+export default function SettingsPage() {
+  const location = useLocation();
+  const theme = useThemeSetting();
+  const { user, loading, needsPasskey, saveAddress } = useAuth();
+
+  async function chooseAddress(address: Address) {
+    if (address === ADDRESS) return;
+    // Save it with the profile first: the page reloads in the new form.
+    if (user) {
+      await saveAddress(address).catch((error: unknown) =>
+        console.error("Could not save the address:", error),
+      );
+    }
+    setAddress(address);
+  }
+
+  return (
+    <MapScreen
+      title={t.nav.settings}
+      phone="float"
+      desktop="float"
+      back="/"
+      // The h1 is the screen's own; the pill shows it.
+      banner={
+        <p className={styles.title} aria-hidden="true">
+          {t.nav.settings}
+        </p>
+      }
+    >
+      <div className={styles.cards} data-peek-end>
+        <Choices
+          name="theme"
+          label={t.theme.label}
+          value={theme}
+          options={THEME_SETTINGS.map((setting) => ({
+            value: setting,
+            label: t.theme[setting],
+          }))}
+          onChange={(value) => setThemeSetting(value as ThemeSetting)}
+        />
+        <Choices
+          name="lang"
+          label={t.language}
+          value={LANG}
+          options={(Object.keys(LANGUAGES) as Lang[]).map((lang) => ({
+            value: lang,
+            label: (
+              <span lang={lang} dir={LANGUAGES[lang].dir}>
+                {LANGUAGES[lang].name}
+              </span>
+            ),
+          }))}
+          onChange={(value) => {
+            if (value !== LANG) setLanguage(value as Lang);
+          }}
+        />
+        {/* English has no gendered address, so nothing to choose. */}
+        {LANG === "en" ? null : (
+          <Choices
+            name="address"
+            label={t.address.label}
+            value={ADDRESS}
+            options={ADDRESSES.map((address) => ({
+              value: address,
+              label: t.address[address],
+            }))}
+            onChange={(value) => void chooseAddress(value as Address)}
+          />
+        )}
+
+        {user && !loading && !needsPasskey ? (
+          <Link
+            className={styles.row}
+            to="/signin"
+            state={{ step: "passkey", mode: "add", from: location.pathname }}
+          >
+            {t.auth.addPasskey}
+            <Forward />
+          </Link>
+        ) : null}
+        <a
+          className={styles.row}
+          href={SOURCE_URL}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t.nav.source}
+          <Forward />
+        </a>
+      </div>
+    </MapScreen>
+  );
+}
+
+/** A group of choices on one card, the chosen one yellow. */
+function Choices({
+  name,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  value: string;
+  options: { value: string; label: ReactNode }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset className={styles.card}>
+      <legend className={styles.label}>{label}</legend>
+      <div className={styles.choices}>
+        {options.map((option) => (
+          <label key={option.value} className={styles.choice}>
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** The back chevron turned to point onwards. */
+function Forward() {
+  return (
+    <span className={styles.forward}>
+      <BackChevron size={18} />
+    </span>
+  );
+}
