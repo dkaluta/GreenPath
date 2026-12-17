@@ -16,7 +16,8 @@ import { useCollection } from "../../features/collection/hooks";
 import type { TreeKind } from "../../features/collection/kinds";
 import { challengeFor, rankFor } from "../../features/collection/progress";
 import { RankIcon } from "../../features/collection/RankIcon";
-import { BackChevron, MapScreen, useBack } from "../../features/map";
+import { ProfileMenu } from "../../features/collection/ProfileMenu";
+import { BackChevron, useBack } from "../../features/map";
 import { JoinReviewers } from "../../features/review/JoinReviewers";
 
 import actions from "../../features/verifications/actions.module.css";
@@ -163,9 +164,10 @@ export default function CollectionPage() {
 }
 
 /**
- * The page around the garden. Phones: the Figma's page, a back chevron
- * before the title and the count under it. Desktop: the map's floating
- * panel, with the count first in it.
+ * The page around the garden: the Figma's page, a back chevron before the
+ * title and the count under it. On a laptop the same page, its column in
+ * the middle of the light background, with the menu at the title's end:
+ * the garden is a page of its own in the Figma, not a panel over the map.
  */
 function Frame({
   subtitle,
@@ -180,35 +182,31 @@ function Frame({
 
   const sub = subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null;
 
-  if (isDesktop) {
-    return (
-      <MapScreen title={t.collection.title}>
-        <div className={styles.panel}>
-          {sub}
-          {children}
-        </div>
-      </MapScreen>
-    );
-  }
-
   return (
     <main className={styles.page} aria-labelledby={titleId}>
-      <header className={styles.header}>
-        <button
-          type="button"
-          className={styles.back}
-          aria-label={t.nav.back}
-          title={t.nav.back}
-          onClick={goBack}
-        >
-          <BackChevron size={26} />
-        </button>
-        <h1 id={titleId} className={styles.title}>
-          {t.collection.title}
-        </h1>
-      </header>
-      {sub}
-      {children}
+      <div className={styles.column}>
+        <header className={styles.header}>
+          <button
+            type="button"
+            className={styles.back}
+            aria-label={t.nav.back}
+            title={t.nav.back}
+            onClick={goBack}
+          >
+            <BackChevron size={26} />
+          </button>
+          <h1 id={titleId} className={styles.title}>
+            {t.collection.title}
+          </h1>
+          {isDesktop ? (
+            <span className={styles.menu}>
+              <ProfileMenu />
+            </span>
+          ) : null}
+        </header>
+        {sub}
+        {children}
+      </div>
     </main>
   );
 }

@@ -18,6 +18,7 @@ import { takeHandOff, type WalkState } from "@/navigation/handoff";
 import { turnSymbol } from "@/navigation/symbols";
 import { useGuidance } from "@/navigation/useGuidance";
 import { readReported } from "@/navigation/reported";
+import { openReportSheet } from "@/navigation/reportSheet";
 import { WalkDone, type WalkResult } from "@/navigation/WalkDone";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { colors, radii } from "@/theme/colors";
@@ -295,7 +296,9 @@ function Navigation({
                 trees: Math.max(0, readReported().size - reportedBefore),
               });
             }}
-            onReport={() => router.push("/contribute")}
+            onReport={() =>
+              openReportSheet(here.status === "found" ? here.point : null)
+            }
           />
         </BrandGlass>
       )}

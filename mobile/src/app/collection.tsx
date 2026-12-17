@@ -6,13 +6,15 @@ import {
 } from "@client/features/collection/kinds";
 import { Button, ContentUnavailableView, Host } from "@expo/ui/swift-ui";
 import type { Collection } from "@shared/schemas/verification";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useMemo, useState, type ReactNode } from "react";
 import {
+  ActionSheetIOS,
   ActivityIndicator,
+  Alert,
   Linking,
   Pressable,
   ScrollView,
@@ -23,7 +25,7 @@ import {
 import { font, Text } from "@/theme/type";
 import { TreeArt } from "@/art/TreeArt";
 import { PaperGrain } from "@/components/PaperGrain";
-import { getCollection } from "@/lib/api";
+import { deletePhoto, getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fill, LANG, LANGUAGES, t } from "@/lib/i18n";
 import { colors, radii } from "@/theme/colors";
@@ -53,6 +55,8 @@ type Found = {
   kind: TreeKind;
   at: string;
   street: string | null;
+  /** The person's own sent photo of this species, if any: theirs to delete. */
+  photoPath: string | null;
 };
 
 /** Every confirmation, newest first, with its species' name and kind. */
@@ -65,6 +69,7 @@ function foundTrees(data: Collection): Found[] {
         kind: kindFor({ latin: species.species }),
         at: verification.at,
         street: verification.street,
+        photoPath: species.photo_path,
       })),
     )
     .sort((a, b) => b.at.localeCompare(a.at));
@@ -166,7 +171,11 @@ export default function CollectionScreen() {
             // sky blue card. Content, so no glass on them.
             <View style={styles.cards}>
               {shown.map((tree) => (
-                <TreeRow key={tree.key} tree={tree} />
+                <TreeRow
+                  key={tree.key}
+                  tree={tree}
+                  onDeleted={() => void collection.refetch()}
+                />
               ))}
             </View>
           )}
@@ -370,19 +379,72 @@ function Tab({
   );
 }
 
-function TreeRow({ tree }: { tree: Found }) {
+/**
+ * A row as the Figma's (1058:984): the tree's drawing at the start, its
+ * name and where and when it was checked, and a chevron at the end. With a
+ * photo of the person's own, tapping it offers to delete that photo, as the
+ * web's species page does.
+ */
+function TreeRow({ tree, onDeleted }: { tree: Found; onDeleted: () => void }) {
+  const queryClient = useQueryClient();
   const date = shortDate(tree.at);
   const detail = tree.street
     ? fill(t.collection.garden.verified, { date, street: tree.street })
     : fill(t.collection.garden.verifiedNoStreet, { date });
+  const words = t.collection.deletePhoto;
+  const path = tree.photoPath;
+
+  function remove(photo: string) {
+    deletePhoto(photo)
+      .then(() => {
+        void Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Success,
+        );
+        void queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
+        onDeleted();
+        Alert.alert(words.done);
+      })
+      .catch(() => Alert.alert(words.failed));
+  }
+
+  function openActions(photo: string) {
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: tree.name,
+        options: [words.label, t.contribute.cancel],
+        destructiveButtonIndex: 0,
+        cancelButtonIndex: 1,
+      },
+      (index) => {
+        if (index !== 0) return;
+        Alert.alert(words.title, words.body, [
+          { text: t.contribute.cancel, style: "cancel" },
+          {
+            text: words.confirm,
+            style: "destructive",
+            onPress: () => remove(photo),
+          },
+        ]);
+      },
+    );
+  }
+
   return (
-    <View
-      style={[styles.row, styles.treeRow, styles.card]}
-      accessible
+    <Pressable
+      style={({ pressed }) => [
+        styles.row,
+        styles.treeRow,
+        styles.card,
+        pressed && path ? styles.cardPressed : null,
+      ]}
+      disabled={!path}
+      onPress={path ? () => openActions(path) : undefined}
+      accessibilityRole={path ? "button" : undefined}
       accessibilityLabel={`${tree.name}, ${detail}`}
+      accessibilityHint={path ? words.label : undefined}
     >
       <View style={styles.rowIcon}>
-        <TreeArt kind={tree.kind} height={42} color={colors.tint} />
+        <TreeArt kind={tree.kind} height={45} color={colors.tint} />
       </View>
       <View style={styles.rowText}>
         <Text style={styles.name} numberOfLines={1}>
@@ -392,7 +454,15 @@ function TreeRow({ tree }: { tree: Found }) {
           {detail}
         </Text>
       </View>
-    </View>
+      {path ? (
+        <SymbolView
+          name="chevron.forward"
+          size={16}
+          weight="semibold"
+          tintColor={colors.tint}
+        />
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -436,12 +506,14 @@ function ActionRow({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.groupedBackground },
+  screen: { flex: 1, backgroundColor: colors.paper },
   content: { paddingBottom: 40 },
   inset: { marginHorizontal: 36 },
+  // The Figma's "יש לך עד כה 7 עצים": 18/20, in the brown.
   subtitle: {
-    color: colors.secondaryLabel,
-    fontSize: 17,
+    color: colors.tint,
+    fontSize: 18,
+    lineHeight: 20,
     textAlign: "left",
     marginHorizontal: 20,
     marginTop: 4,
@@ -496,27 +568,31 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cell,
     overflow: "hidden",
   },
-  cards: { marginHorizontal: 16, marginTop: 18, gap: 8 },
+  // The Figma's rows: 330 wide on its 393 px phone, 10 px corners, 9 apart.
+  cards: { marginHorizontal: 32, marginTop: 18, gap: 9 },
   card: {
-    borderRadius: 14,
+    borderRadius: 10,
     borderCurve: "continuous",
     backgroundColor: colors.sky,
   },
   row: { flexDirection: "row", alignItems: "center", gap: 14 },
-  treeRow: { paddingHorizontal: 16, paddingVertical: 10, minHeight: 64 },
+  cardPressed: { opacity: 0.8 },
+  treeRow: { paddingHorizontal: 20, paddingVertical: 8, minHeight: 62 },
   separator: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.separator,
   },
   rowIcon: { width: 40, alignItems: "center" },
   rowText: { flex: 1, gap: 2 },
+  // 18/20 medium over 14, both in the brown, as the Figma's.
   name: {
     color: colors.tint,
-    fontSize: 17,
-    fontWeight: "600",
+    fontSize: 18,
+    lineHeight: 20,
+    fontWeight: "500",
     textAlign: "left",
   },
-  detail: { color: colors.tint, opacity: 0.8, fontSize: 15, textAlign: "left" },
+  detail: { color: colors.tint, fontSize: 14, textAlign: "left" },
   footnote: {
     color: colors.secondaryLabel,
     fontSize: 13,

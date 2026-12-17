@@ -68,19 +68,34 @@
   line-height: 1.25rem;
 }
 
-/* === Desktop: inside the floating panel ================================ */
-
-/* The panel's own padding is put back per part, as on the phone. */
-.panel {
+/* The page's content, in one column; full width on phones. */
+.column {
   display: flex;
   flex-direction: column;
-  margin: calc(var(--space-4) * -1);
-  padding-block: var(--space-4);
-  color: var(--color-text);
+  inline-size: 100%;
 }
 
-.panel .subtitle {
-  padding-inline: var(--space-4);
+.column > * {
+  flex: none;
+}
+
+/* The menu (the rock) at the title row's end, on laptops. */
+.menu {
+  display: flex;
+  margin-inline-start: auto;
+  padding-inline-end: var(--space-4);
+}
+
+/* === Laptop: the same page, its column in the middle =================== */
+
+@media (width >= 56rem) {
+  .page {
+    align-items: center;
+  }
+
+  .column {
+    max-inline-size: 30rem;
+  }
 }
 
 /* === Messages, and the progress under the list ========================= */

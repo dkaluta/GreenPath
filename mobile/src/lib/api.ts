@@ -25,6 +25,7 @@ import {
   coverageResponseSchema,
   type CoverageResponse,
 } from "@shared/schemas/coverage";
+import type { CreateReportInput } from "@shared/schemas/report";
 import { whereResponseSchema, type WhereResponse } from "@shared/schemas/where";
 import {
   weatherResponseSchema,
@@ -243,4 +244,21 @@ export async function createContribution(
   return contributionSchema.parse(
     await request("/api/contributions", { method: "POST", body }),
   );
+}
+
+/**
+ * A quick report from the walk, without a photo: a tree missing from the
+ * map, no shade here, or a damaged tree (POST /api/reports, as the web's
+ * report sheet).
+ */
+export async function createReport(body: CreateReportInput): Promise<void> {
+  await request("/api/reports", { method: "POST", body });
+}
+
+/**
+ * Deletes one of the person's own sent photos, and the check or report it
+ * was sent with (DELETE /api/collection/photos, as the web's species page).
+ */
+export async function deletePhoto(path: string): Promise<void> {
+  await request("/api/collection/photos", { method: "DELETE", body: { path } });
 }
