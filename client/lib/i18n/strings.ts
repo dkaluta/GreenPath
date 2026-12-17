@@ -33,7 +33,12 @@ const he = {
     signIn: "כניסה",
     signOut: "יציאה",
     source: "קוד המקור",
+    settings: "הגדרות",
     back: "חזרה",
+  },
+  settings: {
+    account: "חשבון",
+    about: "על GreenPath",
   },
   stub: {
     next: "המשך",
@@ -841,7 +846,12 @@ const ar: Strings = {
     signIn: "تسجيل الدخول",
     signOut: "تسجيل الخروج",
     source: "الشيفرة المصدرية",
+    settings: "الإعدادات",
     back: "رجوع",
+  },
+  settings: {
+    account: "الحساب",
+    about: "عن GreenPath",
   },
   stub: {
     next: "التالي",
@@ -1665,7 +1675,12 @@ const en: Strings = {
     signIn: "Sign in",
     signOut: "Sign out",
     source: "Source code",
+    settings: "Settings",
     back: "Back",
+  },
+  settings: {
+    account: "Account",
+    about: "About GreenPath",
   },
   stub: {
     next: "Next",
