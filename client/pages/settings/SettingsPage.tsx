@@ -1,6 +1,6 @@
+import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
-import { RadioGroup } from "../../components";
-import { MapScreen } from "../../features/map";
+import { BackChevron, MapScreen } from "../../features/map";
 import { useAuth } from "../../lib/auth";
 import { ADDRESS, LANG, SOURCE_URL } from "../../lib/config";
 import {
@@ -25,6 +25,11 @@ import styles from "./SettingsPage.module.css";
  * the language, how to address the person (in Hebrew and Arabic), adding
  * a passkey, and the source code (the AGPL licence asks for a link).
  * Open to everyone: the theme and language need no account.
+ *
+ * The Figma has no settings screen, so it is drawn in Ready for dev's
+ * language for the route suggestions (1058:525): over the map, a brown
+ * pill for the title as the destination's, and light 14px cards below,
+ * the chosen option yellow as the chosen route's card.
  */
 export default function SettingsPage() {
   const location = useLocation();
@@ -43,101 +48,123 @@ export default function SettingsPage() {
   }
 
   return (
-    <MapScreen title={t.nav.settings} phone="page" back="/">
-      <div className={styles.page}>
-        <section className={styles.section} aria-labelledby="settings-theme">
-          <h2 id="settings-theme" className={styles.heading}>
-            {t.theme.label}
-          </h2>
-          <RadioGroup
-            aria-labelledby="settings-theme"
-            value={theme}
-            onValueChange={(value) => setThemeSetting(value as ThemeSetting)}
-          >
-            {THEME_SETTINGS.map((setting) => (
-              <RadioGroup.Option key={setting} value={setting}>
-                {t.theme[setting]}
-              </RadioGroup.Option>
-            ))}
-          </RadioGroup>
-        </section>
-
-        <section className={styles.section} aria-labelledby="settings-lang">
-          <h2 id="settings-lang" className={styles.heading}>
-            {t.language}
-          </h2>
-          <RadioGroup
-            aria-labelledby="settings-lang"
-            value={LANG}
-            onValueChange={(value) => {
-              if (value !== LANG) setLanguage(value as Lang);
-            }}
-          >
-            {(Object.keys(LANGUAGES) as Lang[]).map((lang) => (
-              <RadioGroup.Option key={lang} value={lang}>
-                <span lang={lang} dir={LANGUAGES[lang].dir}>
-                  {LANGUAGES[lang].name}
-                </span>
-              </RadioGroup.Option>
-            ))}
-          </RadioGroup>
-        </section>
-
+    <MapScreen
+      title={t.nav.settings}
+      phone="float"
+      desktop="float"
+      back="/"
+      // The h1 is the screen's own; the pill shows it.
+      banner={
+        <p className={styles.title} aria-hidden="true">
+          {t.nav.settings}
+        </p>
+      }
+    >
+      <div className={styles.cards} data-peek-end>
+        <Choices
+          name="theme"
+          label={t.theme.label}
+          value={theme}
+          options={THEME_SETTINGS.map((setting) => ({
+            value: setting,
+            label: t.theme[setting],
+          }))}
+          onChange={(value) => setThemeSetting(value as ThemeSetting)}
+        />
+        <Choices
+          name="lang"
+          label={t.language}
+          value={LANG}
+          options={(Object.keys(LANGUAGES) as Lang[]).map((lang) => ({
+            value: lang,
+            label: (
+              <span lang={lang} dir={LANGUAGES[lang].dir}>
+                {LANGUAGES[lang].name}
+              </span>
+            ),
+          }))}
+          onChange={(value) => {
+            if (value !== LANG) setLanguage(value as Lang);
+          }}
+        />
         {/* English has no gendered address, so nothing to choose. */}
         {LANG === "en" ? null : (
-          <section
-            className={styles.section}
-            aria-labelledby="settings-address"
-          >
-            <h2 id="settings-address" className={styles.heading}>
-              {t.address.label}
-            </h2>
-            <RadioGroup
-              aria-labelledby="settings-address"
-              value={ADDRESS}
-              onValueChange={(value) => void chooseAddress(value as Address)}
-            >
-              {ADDRESSES.map((address) => (
-                <RadioGroup.Option key={address} value={address}>
-                  {t.address[address]}
-                </RadioGroup.Option>
-              ))}
-            </RadioGroup>
-          </section>
+          <Choices
+            name="address"
+            label={t.address.label}
+            value={ADDRESS}
+            options={ADDRESSES.map((address) => ({
+              value: address,
+              label: t.address[address],
+            }))}
+            onChange={(value) => void chooseAddress(value as Address)}
+          />
         )}
 
         {user && !loading && !needsPasskey ? (
-          <section
-            className={styles.section}
-            aria-labelledby="settings-account"
+          <Link
+            className={styles.row}
+            to="/signin"
+            state={{ step: "passkey", mode: "add", from: location.pathname }}
           >
-            <h2 id="settings-account" className={styles.heading}>
-              {t.settings.account}
-            </h2>
-            <Link
-              className={styles.link}
-              to="/signin"
-              state={{ step: "passkey", mode: "add", from: location.pathname }}
-            >
-              {t.auth.addPasskey}
-            </Link>
-          </section>
+            {t.auth.addPasskey}
+            <Forward />
+          </Link>
         ) : null}
-
-        <section className={styles.section} aria-labelledby="settings-about">
-          <h2 id="settings-about" className={styles.heading}>
-            {t.settings.about}
-          </h2>
-          <a
-            className={styles.link}
-            href={SOURCE_URL}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t.nav.source}
-          </a>
-        </section>
+        <a
+          className={styles.row}
+          href={SOURCE_URL}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t.nav.source}
+          <Forward />
+        </a>
       </div>
     </MapScreen>
+  );
+}
+
+/** A group of choices on one card, the chosen one yellow. */
+function Choices({
+  name,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  value: string;
+  options: { value: string; label: ReactNode }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset className={styles.card}>
+      <legend className={styles.label}>{label}</legend>
+      <div className={styles.choices}>
+        {options.map((option) => (
+          <label key={option.value} className={styles.choice}>
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** The back chevron turned to point onwards. */
+function Forward() {
+  return (
+    <span className={styles.forward}>
+      <BackChevron size={18} />
+    </span>
   );
 }
