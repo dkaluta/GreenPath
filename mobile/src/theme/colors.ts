@@ -113,6 +113,8 @@ export const colors = {
   separator: system("separator", "#d1d1d6"),
   fill: system("tertiarySystemFill", "#eeeeef"),
   danger: system("systemRed", "#c0362c"),
+  /** The Figma's pages (#f5f5f5, the garden): not iOS's grouped grey. */
+  paper: dynamic("#f5f5f5", "#1a2120"),
 
   tint: both("tint"),
   onTint: both("onTint"),
