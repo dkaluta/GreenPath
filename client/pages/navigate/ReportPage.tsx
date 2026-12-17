@@ -7,6 +7,7 @@ import actions from "../../features/verifications/actions.module.css";
 import { BottomSheet } from "../../features/verifications/BottomSheet";
 import type { StopTree } from "../../features/verifications/flow";
 import {
+  CameraIcon,
   CloseIcon,
   TreeAddIcon,
   TreeDamagedIcon,
@@ -83,7 +84,7 @@ export default function ReportPage() {
       action={
         <button
           type="button"
-          className={actions.round}
+          className={styles.close}
           aria-label={t.report.close}
           onClick={close}
         >
@@ -92,9 +93,31 @@ export default function ReportPage() {
       }
     >
       {!loading && !user ? (
-        <SignInPrompt />
+        <div className={styles.signIn}>
+          <SignInPrompt />
+        </div>
       ) : (
         <ul className={styles.kinds}>
+          {/* Photograph a tree here: the camera, then the tree is matched
+              to the map (ContributePage), and back to the walk. */}
+          <li>
+            <button
+              type="button"
+              className={styles.kind}
+              disabled={pending !== null}
+              onClick={() =>
+                navigate("/contribute", { state: { back: "/navigate" } })
+              }
+            >
+              <span className={styles.text}>
+                <span className={styles.kindTitle}>{t.report.photo.title}</span>
+                <span className={styles.hint}>{t.report.photo.hint}</span>
+              </span>
+              <span className={styles.icon}>
+                <CameraIcon />
+              </span>
+            </button>
+          </li>
           {KINDS.map(({ kind, Icon }) => {
             const words = t.report.kinds[kind];
             return (

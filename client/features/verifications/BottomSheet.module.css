@@ -18,33 +18,48 @@
   position: absolute;
   inset: 0;
   border: 0;
-  background-color: color-mix(in srgb, var(--color-overlay) 40%, transparent);
+  background-color: rgb(46 34 24 / 0.18);
   cursor: default;
 }
 
+/*
+ * The Figma's brown pane (the walk pane, 1058:766): it floats over the map
+ * with a margin all round and 22px corners, the title in its yellow.
+ */
 .panel {
+  --color-text: var(--pane-on-brown);
+  --color-text-muted: var(--pane-on-brown-muted);
+
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 0.875rem;
   max-block-size: 85vh;
   overflow-y: auto;
-  padding: var(--space-4) var(--space-4) var(--space-6);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-lg);
+  padding: 1.25rem;
+  border-radius: var(--pane-radius);
+  background-color: var(--pane-brown);
+  box-shadow: var(--pane-shadow);
+  color: var(--pane-on-brown);
   outline: none;
-  animation: rise var(--duration-base) var(--ease-out);
+  animation: rise 260ms var(--ease-out);
 }
 
 .panel:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline: var(--focus-ring-width) solid var(--pane-sun);
 }
 
 .sheet {
-  border-start-start-radius: var(--radius-card);
-  border-start-end-radius: var(--radius-card);
-  /* Clear the phone's home indicator. */
-  padding-block-end: max(var(--space-6), env(safe-area-inset-bottom));
+  margin: 0 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  padding-block-start: 0.625rem;
+}
+
+@media (width >= 56rem) {
+  .sheet {
+    align-self: center;
+    inline-size: min(26rem, calc(100% - 2rem));
+    margin-block-end: 2rem;
+  }
 }
 
 .card {
@@ -58,7 +73,7 @@
   inline-size: 2.5rem;
   block-size: 0.3rem;
   border-radius: var(--radius-full);
-  background-color: var(--color-border);
+  background-color: var(--pane-brown-raised);
 }
 
 .header {
@@ -72,9 +87,14 @@
   justify-content: center;
 }
 
+/* Figma "כותרת": 30/31, the yellow on brown. */
 .title {
-  font-size: var(--text-xl);
-  font-weight: 700;
+  margin: 0;
+  color: var(--pane-sun);
+  font-family: var(--font-titles);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
 }
 
 @keyframes rise {

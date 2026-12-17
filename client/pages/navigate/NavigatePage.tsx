@@ -357,9 +357,8 @@ function Navigation({ state }: { state: NavigationState }) {
                 </Link>
               ) : (
                 <>
-                  <Link to="/navigate/stop" className={actions.secondary}>
-                    {t.actions.stopHere}
-                  </Link>
+                  {/* One way to tell about a tree here: photograph it, or
+                      a quick report without a photo (ReportPage). */}
                   <Link to="/navigate/report" className={actions.secondary}>
                     {t.actions.report}
                   </Link>
