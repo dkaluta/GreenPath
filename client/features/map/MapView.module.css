@@ -11,18 +11,23 @@
  * MapLibre adds after it stay on top, as in the Figma. The tile is the
  * Figma's image mirrored four ways, so it repeats without seams, at the
  * Figma's grain size (1024 px of it to 393 px of phone). It is printed on
- * the map: grain.ts moves it as the map pans (--grain-x, --grain-y).
+ * the map: grain.ts pans and zooms it with the map, as two grains a zoom
+ * step apart, the second faded over the first, and the pair blended.
  */
-.map :global(.maplibregl-canvas-container)::after {
-  content: "";
+.grain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mix-blend-mode: overlay;
+  opacity: 0.33;
+  pointer-events: none;
+}
+
+.grain > div {
   position: absolute;
   inset: 0;
   background-image: url("/map/paper-grain.png");
   background-size: 786px 786px;
-  background-position: var(--grain-x, 0) var(--grain-y, 0);
-  mix-blend-mode: overlay;
-  opacity: 0.33;
-  pointer-events: none;
 }
 
 /* MapLibre's own credit button, in our shapes. */

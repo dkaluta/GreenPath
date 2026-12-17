@@ -1,17 +1,27 @@
 /**
- * Keeps Ready for dev's paper grain (MapView.module.css, the canvas
- * container's ::after) printed on the map rather than on the glass: as the
- * map pans, the grain pans with it, so the streets and trees never slide
- * under it. Zooming does not scale it (it would grow coarse close up);
- * while the zoom changes, the grain holds still at the middle of the map
- * and carries on from there.
+ * Keeps Ready for dev's paper grain (MapView.module.css) printed on the map
+ * rather than on the glass: it pans with the map and zooms with it, so the
+ * streets and trees never slide under it. Zoomed far enough, one grain
+ * would grow coarse (or shrink to a haze), so there are two, a zoom step
+ * apart: as one grows past the Figma's size it fades out and the next,
+ * half its size, fades in. At the zoom the map opened at, the grain is the
+ * Figma's, alone.
  */
 
-/** A grain tile's side in CSS pixels (MapView.module.css). */
+/** A grain tile's side in CSS pixels, at the Figma's grain size. */
 export const GRAIN_TILE = 786;
 
 type Point = { x: number; y: number };
 type LngLatLike = { lng: number; lat: number };
+
+/** One of the two grains: where its tiles start, their side, how strong. */
+export type GrainLayer = {
+  x: number;
+  y: number;
+  size: number;
+  /** The first is drawn at 1, the second over it at this. */
+  opacity: number;
+};
 
 export type GrainMap = {
   getCenter(): LngLatLike;
@@ -21,39 +31,54 @@ export type GrainMap = {
   off(type: "move", listener: () => void): unknown;
 };
 
-/** `value` folded into one tile, so the offset stays small. */
-function wrap(value: number) {
-  return ((value % GRAIN_TILE) + GRAIN_TILE) % GRAIN_TILE;
+/** `value` folded into one tile of `size`, so the offset stays small. */
+function wrap(value: number, size: number) {
+  return ((value % size) + size) % size;
 }
 
 /**
- * Calls `place` with the grain's offset in CSS pixels now and whenever the
- * map moves; returns a function that stops.
+ * The two grains for a map at `zoom`, pinned to a place on the ground drawn
+ * at `at`, when the grain was the Figma's size at `startZoom`. The heavier
+ * first; their strengths add up to the one grain.
+ */
+export function grainLayers(
+  at: Point,
+  zoom: number,
+  startZoom: number,
+): [GrainLayer, GrainLayer] {
+  const steps = zoom - startZoom;
+  const whole = Math.floor(steps);
+  // Grown by 2^part (1 to 2) and its half (½ to 1): the one nearer the
+  // Figma's size is the stronger.
+  const part = steps - whole;
+  const grown = GRAIN_TILE * 2 ** part;
+  const layer = (size: number, opacity: number): GrainLayer => ({
+    x: wrap(at.x, size),
+    y: wrap(at.y, size),
+    size,
+    opacity,
+  });
+  const big = layer(grown, 1);
+  const small = layer(grown / 2, 1);
+  // Drawing B at t over A gives (1 - t)·A + t·B.
+  return part <= 0.5
+    ? [big, { ...small, opacity: part }]
+    : [small, { ...big, opacity: 1 - part }];
+}
+
+/**
+ * Calls `place` with the two grains now and whenever the map moves or
+ * zooms; returns a function that stops.
  */
 export function followGrain(
   map: GrainMap,
-  place: (x: number, y: number) => void,
+  place: (layers: [GrainLayer, GrainLayer]) => void,
 ): () => void {
-  // The grain is pinned to a place on the ground (`anchor`), `base` from
-  // where that place is drawn.
-  let anchor = map.getCenter();
-  let zoom = map.getZoom();
-  let base: Point = { x: 0, y: 0 };
-  let offset: Point | null = null;
-  const update = () => {
-    const now = map.getZoom();
-    if (offset && now !== zoom) {
-      // Pin it afresh at the middle, where it is now, so it does not jump.
-      const center = map.getCenter();
-      const at = map.project(center);
-      anchor = center;
-      base = { x: offset.x - at.x, y: offset.y - at.y };
-      zoom = now;
-    }
-    const at = map.project(anchor);
-    offset = { x: at.x + base.x, y: at.y + base.y };
-    place(wrap(offset.x), wrap(offset.y));
-  };
+  // Pinned to where the map opened, at the zoom it opened at.
+  const anchor = map.getCenter();
+  const startZoom = map.getZoom();
+  const update = () =>
+    place(grainLayers(map.project(anchor), map.getZoom(), startZoom));
   update();
   map.on("move", update);
   return () => map.off("move", update);
