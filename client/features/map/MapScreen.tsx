@@ -227,24 +227,52 @@ export function MapScreen({
       <div className={styles.desktop}>
         <div className={styles.stage}>{map}</div>
         <Rail />
-        <main className={styles.column} aria-labelledby={titleId}>
-          <header className={styles.panelHeader}>
-            {back === false ? null : (
-              <button
-                type="button"
-                className={styles.panelBack}
-                aria-label={t.nav.back}
-                title={t.nav.back}
-                onClick={goBack}
-              >
-                <BackChevron />
-              </button>
-            )}
-            <h1 id={titleId} className={styles.panelTitle}>
-              {title}
-            </h1>
-          </header>
-          {banner ? <div className={styles.panelBanner}>{banner}</div> : null}
+        <main
+          className={
+            desktop === "light"
+              ? `${styles.column} ${styles.lightColumn}`
+              : styles.column
+          }
+          aria-labelledby={titleId}
+        >
+          {desktop !== "light" && banner ? (
+            // Panes of its own with fields across the top (the route's
+            // start and destination, the next turn): as the phone's
+            // frames, the round back
+            // button beside them and no title pane over them, which would
+            // stack two brown bars. The title stays, for screen readers.
+            <>
+              <h1 id={titleId} className={styles.visuallyHidden}>
+                {title}
+              </h1>
+              <div className={styles.panelTop}>
+                {backButton}
+                <div className={styles.panelTopBanner}>{banner}</div>
+              </div>
+            </>
+          ) : (
+            <>
+              <header className={styles.panelHeader}>
+                {back === false ? null : (
+                  <button
+                    type="button"
+                    className={styles.panelBack}
+                    aria-label={t.nav.back}
+                    title={t.nav.back}
+                    onClick={goBack}
+                  >
+                    <BackChevron />
+                  </button>
+                )}
+                <h1 id={titleId} className={styles.panelTitle}>
+                  {title}
+                </h1>
+              </header>
+              {banner ? (
+                <div className={styles.panelBanner}>{banner}</div>
+              ) : null}
+            </>
+          )}
           <div className={`${styles.panelBody} ${styles[desktop]}`}>
             {children}
           </div>
@@ -288,6 +316,7 @@ export function MapScreen({
       <BottomSheet
         title={title}
         heading="h1"
+        tone={desktop === "brown" ? "brown" : "light"}
         expanded={expanded}
         onExpandedChange={setExpanded}
       >

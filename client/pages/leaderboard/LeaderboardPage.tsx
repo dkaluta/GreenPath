@@ -29,6 +29,7 @@ export default function LeaderboardPage() {
   return (
     <MapScreen title={t.leaderboard.title} phone="page" back="/collection">
       <Tabs
+        className={styles.board}
         value={period}
         onValueChange={(value) => setPeriod(value as LeaderboardPeriod)}
       >

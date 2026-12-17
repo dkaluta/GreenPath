@@ -363,7 +363,7 @@ function Navigation({ state }: { state: NavigationState }) {
                   <Link to="/navigate/report" className={actions.secondary}>
                     {t.actions.report}
                   </Link>
-                  <Link to="/summary" className={actions.secondary}>
+                  <Link to="/summary" className={actions.primary}>
                     {t.actions.finish}
                   </Link>
                 </>

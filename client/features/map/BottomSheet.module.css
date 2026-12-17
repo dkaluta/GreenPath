@@ -78,6 +78,25 @@
 
 /* The Figma's brown pane: yellow title, light words. */
 .sheet[data-tone="brown"] {
+  /* The words and buttons on it, as on the laptop's brown panel. */
+  --color-text: var(--pane-on-brown);
+  --color-text-muted: var(--pane-on-brown-muted);
+  --color-bg: var(--pane-brown-raised);
+  --color-surface: var(--pane-brown-raised);
+  --color-surface-hover: #77624f;
+  --color-surface-active: #826c59;
+  --color-border: var(--pane-brown-raised);
+  --color-border-strong: #957f6c;
+  --color-accent: var(--pane-cta);
+  --color-accent-hover: color-mix(in oklab, var(--pane-cta), #000 8%);
+  --color-text-on-accent: var(--pane-ink);
+  --color-danger: #ffb4a8;
+
+  color-scheme: dark;
+
+  /* Figma 1058:773: 30.6px corners. */
+  border-start-start-radius: 1.875rem;
+  border-start-end-radius: 1.875rem;
   background-color: var(--pane-brown);
   color: var(--pane-on-brown);
 }

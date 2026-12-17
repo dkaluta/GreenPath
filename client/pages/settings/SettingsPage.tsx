@@ -55,7 +55,7 @@ export default function SettingsPage() {
       back="/"
       // The h1 is the screen's own; the pill shows it.
       banner={
-        <p className={styles.title} aria-hidden="true">
+        <p className={styles.title} aria-hidden="true" data-own-panes>
           {t.nav.settings}
         </p>
       }
