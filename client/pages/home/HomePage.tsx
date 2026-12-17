@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { Avatar } from "../../features/collection/Avatar";
-import { useCollection } from "../../features/collection/hooks";
-import { rankFor } from "../../features/collection/progress";
+import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import {
-  AppMenu,
   BottomSheet,
   MapControls,
   MapView,
@@ -32,8 +29,6 @@ import { useServerPlaces } from "../../features/places/useServerPlaces";
 import { useOrigin } from "../../features/routes/hooks";
 import { WalkSetup } from "../../features/routes/WalkSetup";
 import { LANG } from "../../lib/config";
-import { useAuth } from "../../lib/auth";
-import { fill } from "../../features/walks/format";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
@@ -137,9 +132,6 @@ export default function HomePage() {
     [toVerify, navigate, position],
   );
   useOpenNearby(mapRef);
-  const { user } = useAuth();
-  const collection = useCollection({ enabled: Boolean(user) });
-  const rank = rankFor(collection.data?.trees_verified ?? 0);
 
   // Search the streets as the person types, the ones near where the walk
   // will start first: the person's location (or the middle of Givatayim
@@ -223,22 +215,7 @@ export default function HomePage() {
     </>
   );
 
-  const profileButton = (
-    <AppMenu
-      trigger={
-        <button
-          type="button"
-          className={styles.profile}
-          aria-label={fill(t.progress.avatarLabel, {
-            level: rank.level,
-            rank: t.progress.ranks[rank.key],
-          })}
-        >
-          <Avatar rank={rank} />
-        </button>
-      }
-    />
-  );
+  const profileButton = <ProfileMenu />;
 
   const pills = (
     <FreeWalkPill open={walkOpen} onOpen={openWalk} onClose={closeWalk} />

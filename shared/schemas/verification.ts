@@ -68,6 +68,8 @@ export const collectionSchema = z.object({
       first_collected_at: z.string(),
       /** A signed link to the person's latest photo of it, if any. */
       photo_url: z.string().nullable(),
+      /** Where that photo is stored, to delete it with. */
+      photo_path: z.string().nullable(),
       /** The person's confirmations of it, newest first (up to 50). */
       verifications: z.array(
         z.object({ at: z.string(), street: z.string().nullable() }),

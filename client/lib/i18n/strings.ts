@@ -236,6 +236,7 @@ const he = {
       "בשליחה, התמונה משותפת ברישיון CC BY 4.0 בקרדיט ״תורמי המסלול הירוק״, ופרטי הדיווח ברישיון ODbL, כדי שיגיעו ליער העירוני הדיגיטלי.",
     retry: "לנסות שוב",
     photoAlt: "הצילום שלך(ם)",
+    deletePhoto: "למחוק את התמונה ולצלם שוב",
     camera: {
       title: "צלם/י/ו את העץ",
       hint: "הכנס/י/ו את כל העץ למסגרת. התמונה נשמרת עם המיקום והשעה.",
@@ -325,6 +326,9 @@ const he = {
       uploading: "מעלים את התמונה…",
       uploadFailed: "התמונה לא עלתה. נסה/י/ו שוב.",
       noTreeSaved: "תודה! סימנו שאין כאן עץ",
+      deletePhoto: "מחיקה",
+      usePhoto: "להמשיך עם התמונה",
+      reviewHint: "אפשר למחוק את התמונה ולצלם שוב, או להמשיך איתה",
     },
     checking: {
       title: "בודקים איזה עץ זה…",
@@ -351,15 +355,15 @@ const he = {
     },
   },
   summary: {
-    title: "[הגעת|הגעת|הגעתם] ליעד!",
+    title: "ההליכה הסתיימה",
     distance: "ק״מ",
     steps: "צעדים",
     shade: "בצל",
     trees: {
-      one: "[אימתת|אימתת|אימתתם] עץ אחד",
-      other: "[אימתת|אימתת|אימתתם] {count} עצים",
+      one: "[צילמת|צילמת|צילמתם] עץ אחד בדרך",
+      other: "[צילמת|צילמת|צילמתם] {count} עצים בדרך",
     },
-    noTrees: "הפעם לא [אימתת|אימתת|אימתתם] עצים",
+    noTrees: "הפעם לא [צילמת|צילמת|צילמתם] עצים בדרך",
     toCollection: "לגינה שלי",
     saving: "שומרים את ההליכה…",
     saveFailed: "לא הצלחנו לשמור את ההליכה.",
@@ -409,6 +413,14 @@ const he = {
     facts: "נתונים מגניבים",
     yourChecks: "האימותים שלך(ם)",
     yourPhoto: "הצילום שלך(ם) · {date}",
+    deletePhoto: {
+      label: "מחיקת הצילום",
+      title: "למחוק את הצילום?",
+      body: "גם האימות שנשלח איתו יימחק, והנקודות עליו יורדו. אי אפשר לבטל.",
+      confirm: "מחיקה",
+      done: "הצילום נמחק",
+      failed: "לא הצלחנו למחוק את הצילום. נסה/י/ו שוב.",
+    },
     firstFind: "גילוי ראשון",
     noStreet: "בלי שם רחוב",
     notInGuide:
@@ -669,7 +681,7 @@ const he = {
         "משווים את הצילום שלך(ם) לתמונה של סוג העץ: כן, לא או [לא בטוח|לא בטוחה|לא בטוחים].",
     },
     summary: {
-      title: "[הגעת|הגעת|הגעתם] ליעד!",
+      title: "ההליכה הסתיימה",
       purpose:
         "סיכום ההליכה: מרחק, צעדים, אחוז צל ועצים [שאימתת|שאימתת|שאימתתם].",
     },
@@ -1049,6 +1061,7 @@ const ar: Strings = {
       "عند الإرسال، تُنشر الصورة بترخيص CC BY 4.0 باسم «مساهمو المسار الأخضر»، وتفاصيل البلاغ بترخيص ODbL، لتصل إلى الغابة الحضرية الرقمية.",
     retry: "حاول/ي/وا مرة أخرى",
     photoAlt: "صورتك(م)",
+    deletePhoto: "حذف الصورة والتصوير من جديد",
     camera: {
       title: "صوّر/ي/وا الشجرة",
       hint: "ضع/ي/وا الشجرة كلها في الإطار. تُحفظ الصورة مع الموقع والوقت.",
@@ -1138,6 +1151,9 @@ const ar: Strings = {
       uploading: "نرفع الصورة…",
       uploadFailed: "لم تُرفع الصورة. حاول/ي/وا مرة أخرى.",
       noTreeSaved: "شكرًا! سجّلنا أنه لا توجد شجرة هنا",
+      deletePhoto: "حذف",
+      usePhoto: "المتابعة بهذه الصورة",
+      reviewHint: "يمكن حذف الصورة والتصوير من جديد، أو المتابعة بها",
     },
     checking: {
       title: "نفحص أي شجرة هذه…",
@@ -1169,15 +1185,15 @@ const ar: Strings = {
     },
   },
   summary: {
-    title: "وصلت(م) إلى الوجهة!",
+    title: "انتهت النزهة",
     distance: "كم",
     steps: "خطوات",
     shade: "في الظل",
     trees: {
-      one: "تحققت(م) من شجرة واحدة",
-      other: "الأشجار التي تحققت(م) منها: {count}",
+      one: "صوّرت(م) شجرة واحدة في الطريق",
+      other: "الأشجار التي صوّرتها(صوّرتموها) في الطريق: {count}",
     },
-    noTrees: "لم تتحقق/ي/وا من أشجار هذه المرة",
+    noTrees: "لم تصوّر/ي/وا أشجارًا في الطريق هذه المرة",
     toCollection: "إلى حديقتي",
     saving: "نحفظ النزهة…",
     saveFailed: "لم نتمكن من حفظ النزهة.",
@@ -1227,6 +1243,14 @@ const ar: Strings = {
     facts: "معلومات مدهشة",
     yourChecks: "تحققاتك(م)",
     yourPhoto: "صورتك(م) · {date}",
+    deletePhoto: {
+      label: "حذف الصورة",
+      title: "حذف الصورة؟",
+      body: "سيُحذف أيضًا التحقق الذي أُرسل معها، وتُخصم نقاطه. لا يمكن التراجع.",
+      confirm: "حذف",
+      done: "حُذفت الصورة",
+      failed: "تعذّر حذف الصورة. حاول(وا) مرة أخرى.",
+    },
     firstFind: "اكتشاف أول",
     noStreet: "بلا اسم شارع",
     notInGuide:
@@ -1500,7 +1524,7 @@ const ar: Strings = {
         "قارن/ي/وا صورتك(م) بصورة نوع الشجرة: نعم، لا، أو [غير متأكد|غير متأكدة|غير متأكدين].",
     },
     summary: {
-      title: "وصلت(م) إلى الوجهة!",
+      title: "انتهت النزهة",
       purpose:
         "ملخص المشي: المسافة والخطوات ونسبة الظل والأشجار التي تحققت(م) منها.",
     },
@@ -1882,6 +1906,7 @@ const en: Strings = {
       "By sending, you share the photo under CC BY 4.0, credited to “GreenPath contributors”, and the report’s details under ODbL, so they can reach the Digital Urban Forest.",
     retry: "Try again",
     photoAlt: "Your photo",
+    deletePhoto: "Delete the photo and take another",
     camera: {
       title: "Photograph the tree",
       hint: "Fit the whole tree in the frame. The photo is saved with the place and time.",
@@ -1974,6 +1999,9 @@ const en: Strings = {
       uploading: "Uploading the photo…",
       uploadFailed: "The photo didn't upload. Please try again.",
       noTreeSaved: "Thank you! We noted there's no tree here",
+      deletePhoto: "Delete",
+      usePhoto: "Use photo",
+      reviewHint: "Delete the photo and take another, or use it",
     },
     checking: {
       title: "Checking which tree this is…",
@@ -2005,12 +2033,15 @@ const en: Strings = {
     },
   },
   summary: {
-    title: "You made it!",
+    title: "Walk finished",
     distance: "km",
     steps: "steps",
     shade: "in shade",
-    trees: { one: "You checked 1 tree", other: "You checked {count} trees" },
-    noTrees: "You didn't check any trees this time",
+    trees: {
+      one: "You photographed 1 tree on the way",
+      other: "You photographed {count} trees on the way",
+    },
+    noTrees: "No trees photographed this time",
     toCollection: "My garden",
     saving: "Saving your walk…",
     saveFailed: "We couldn't save your walk.",
@@ -2060,6 +2091,14 @@ const en: Strings = {
     facts: "Cool facts",
     yourChecks: "Your checks",
     yourPhoto: "Your photo · {date}",
+    deletePhoto: {
+      label: "Delete photo",
+      title: "Delete this photo?",
+      body: "The check sent with it is deleted too, and its points come off. This can't be undone.",
+      confirm: "Delete",
+      done: "Photo deleted",
+      failed: "Couldn't delete the photo. Please try again.",
+    },
     firstFind: "First find",
     noStreet: "No street name",
     notInGuide:
@@ -2328,7 +2367,7 @@ const en: Strings = {
         "Compare your photo with a picture of the tree type: yes, no, or not sure.",
     },
     summary: {
-      title: "You made it!",
+      title: "Walk finished",
       purpose:
         "Your walk in numbers: distance, steps, share of shade and the trees you checked.",
     },

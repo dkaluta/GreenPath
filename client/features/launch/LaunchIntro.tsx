@@ -97,8 +97,17 @@ export function LaunchIntro() {
   );
 }
 
-/** Lets the page's own background and the browser's colour back. */
+/**
+ * Lets the page's own background back. Where the browser keeps a bar of
+ * its own over the page (Chrome on Android), it takes the map's land
+ * colour, so the bar and the map read as one.
+ */
 function launched() {
   document.documentElement.dataset.launched = "";
-  document.querySelector('meta[name="theme-color"]')?.remove();
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const land = getComputedStyle(document.documentElement)
+    .getPropertyValue("--map-land")
+    .trim();
+  if (meta && land) meta.setAttribute("content", land);
+  else meta?.remove();
 }

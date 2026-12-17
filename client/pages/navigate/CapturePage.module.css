@@ -181,8 +181,64 @@
   opacity: 0.5;
 }
 
+/*
+ * The photo just taken, under the shutter's place: delete it, or use it.
+ * Not in the Figma; its buttons: the yellow call to action (1058:780) and
+ * a quiet light one, 10.8px corners.
+ */
+.review {
+  position: absolute;
+  inset-block-end: var(--shutter-bottom);
+  inset-inline: var(--space-4);
+  display: flex;
+  gap: 0.625rem;
+  animation: review-in 180ms var(--ease-out) both;
+}
+
+@keyframes review-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+.deletePhoto,
+.usePhoto {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 3.25rem;
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: 0.675rem;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.deletePhoto {
+  background-color: rgb(255 255 255 / 0.92);
+  color: var(--pane-ink);
+}
+
+.usePhoto {
+  background-color: var(--pane-cta);
+  color: var(--pane-ink);
+}
+
+.deletePhoto:disabled,
+.usePhoto:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
 .back:focus-visible,
 .shutter:focus-visible,
+.deletePhoto:focus-visible,
+.usePhoto:focus-visible,
 .aside:focus-visible {
   outline: var(--focus-ring-width) solid var(--camera-text);
   outline-offset: var(--focus-ring-offset);
@@ -191,5 +247,9 @@
 @media (prefers-reduced-motion: reduce) {
   .shutterInner {
     transition: none;
+  }
+
+  .review {
+    animation: none;
   }
 }

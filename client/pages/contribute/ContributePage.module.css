@@ -6,6 +6,38 @@
   gap: var(--space-3);
 }
 
+/* The photo with a small bin on its corner, to delete it. */
+.photoFrame {
+  position: relative;
+  flex: none;
+}
+
+.deletePhoto {
+  position: absolute;
+  inset-block-start: -0.5rem;
+  inset-inline-end: -0.5rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--pane-brown);
+  box-shadow: 0 2px 6px rgb(46 34 24 / 0.3);
+  color: var(--pane-on-brown);
+  cursor: pointer;
+}
+
+.deletePhoto:hover {
+  background-color: var(--pane-brown-raised);
+}
+
+.deletePhoto:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus, var(--pane-ink));
+  outline-offset: 2px;
+}
+
 .photo {
   flex: none;
   inline-size: 4.5rem;

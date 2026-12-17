@@ -7,7 +7,19 @@
 <html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: the map runs up behind the phone's clock and
+         battery, one picture edge to edge; the screens keep their buttons
+         clear of them with env(safe-area-inset-*). On an iPhone home-screen
+         install the bar is see-through (black-translucent). -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <title>המסלול הירוק</title>
     <!-- Link previews. The Worker sets these for shared walks on /route
          (server/routes/sharePage.ts), with a map of the walk as the image. -->
@@ -70,8 +82,16 @@
     <script>
       try {
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          // No opening: the browser's bar is the map's land at once.
           document.documentElement.dataset.launched = "";
-          document.querySelector('meta[name="theme-color"]').remove();
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute(
+              "content",
+              document.documentElement.dataset.theme === "dark"
+                ? "#3f4f3f"
+                : "#afcbaf",
+            );
         } else if (document.documentElement.dataset.theme === "dark") {
           document
             .querySelector('meta[name="theme-color"]')

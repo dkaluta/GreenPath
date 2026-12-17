@@ -28,18 +28,6 @@
   flex: none;
 }
 
-.panelMenu .profile {
-  inline-size: 3.125rem;
-  block-size: 3.125rem;
-}
-
-/* On a light pane's title row: the light pane's brown, no shadow. */
-.panelHeader .panelMenu .profile {
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  box-shadow: none;
-}
-
 .column {
   position: absolute;
   inset-block: var(--space-4);

@@ -3,6 +3,8 @@ import { useNavigate } from "react-router";
 import { useToast } from "../../components";
 import { MapScreen } from "../../features/map";
 import {
+  discardUpload,
+  type UploadedPhoto,
   useCreateVerification,
   useUploadPhoto,
 } from "../../features/verifications/hooks";
@@ -12,7 +14,7 @@ import {
   writeFlow,
 } from "../../features/verifications/flow";
 import guide from "../../features/verifications/art/camera-guide.svg";
-import { BackIcon } from "../../features/verifications/icons";
+import { BackIcon, TrashIcon } from "../../features/verifications/icons";
 import { fileToJpeg, frameToJpeg } from "../../features/verifications/photo";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { ApiRequestError } from "../../lib/api";
@@ -49,6 +51,10 @@ export default function CapturePage() {
   const [error, setError] = useState<string | null>(null);
   /** The photo just taken, as an object URL, while it uploads. */
   const [taken, setTaken] = useState<string | null>(null);
+  /** Its upload, started at once so "use" is quick; null once deleted. */
+  const pending = useRef<Promise<UploadedPhoto> | null>(null);
+  /** "Use photo" pressed: waiting on the upload, then on to checking. */
+  const [sending, setSending] = useState(false);
 
   useEffect(
     () => () => {
@@ -93,29 +99,57 @@ export default function CapturePage() {
     };
   }, []);
 
-  async function submitPhoto(file: File | null) {
+  /**
+   * The photo shows with "delete" and "use photo"; it uploads meanwhile,
+   * so using it is quick, and deleting it takes the upload back.
+   */
+  function submitPhoto(file: File | null) {
     if (!file) return;
     setError(null);
     setTaken(URL.createObjectURL(file));
+    const done = upload.mutateAsync(file);
+    done.catch(() => undefined);
+    pending.current = done;
+  }
+
+  async function keepPhoto() {
+    const done = pending.current;
+    if (!done) return;
+    setSending(true);
     try {
-      const photo = await upload.mutateAsync(file);
+      const photo = await done;
       const next = { ...flow, treePhoto: photo, leavesPhoto: null };
       writeFlow(next);
       setFlow(next);
       navigate("/navigate/checking");
     } catch (err) {
+      pending.current = null;
       setTaken(null);
       setError(
         err instanceof ApiRequestError && err.status !== 500
           ? err.message
           : t.verify.capture.uploadFailed,
       );
+    } finally {
+      setSending(false);
     }
+  }
+
+  /** Back to the camera; the uploaded copy is deleted, not kept. */
+  function deletePhoto() {
+    const done = pending.current;
+    pending.current = null;
+    setTaken(null);
+    setError(null);
+    done?.then(
+      (photo) => discardUpload(photo.path),
+      () => undefined,
+    );
   }
 
   async function shoot() {
     if (camera === "live" && video.current?.videoWidth) {
-      await submitPhoto(await frameToJpeg(video.current).catch(() => null));
+      submitPhoto(await frameToJpeg(video.current).catch(() => null));
     } else {
       fileInput.current?.click();
     }
@@ -150,7 +184,7 @@ export default function CapturePage() {
     );
   }
 
-  const busy = upload.isPending || verify.isPending;
+  const busy = verify.isPending;
 
   return (
     <div className={styles.screen}>
@@ -197,9 +231,7 @@ export default function CapturePage() {
           </p>
         ) : null}
         <p role="status" className={styles.visuallyHidden}>
-          {upload.isPending
-            ? t.verify.capture.uploading
-            : t.verify.capture.wholeHint}
+          {taken ? t.verify.capture.reviewHint : t.verify.capture.wholeHint}
         </p>
       </div>
 
@@ -221,29 +253,55 @@ export default function CapturePage() {
             .then(submitPhoto);
         }}
       />
-      <button
-        type="button"
-        className={styles.shutter}
-        aria-label={
-          camera === "live"
-            ? `${t.verify.capture.shutter}: ${t.verify.capture.whole}`
-            : t.verify.capture.pickPhoto
-        }
-        disabled={busy || camera === "starting"}
-        aria-busy={upload.isPending}
-        onClick={() => void shoot()}
-      >
-        <span className={styles.shutterInner} />
-      </button>
+      {taken ? (
+        // The photo just taken: keep it, or delete it and take another.
+        <div className={styles.review}>
+          <button
+            type="button"
+            className={styles.deletePhoto}
+            disabled={sending}
+            onClick={deletePhoto}
+          >
+            <TrashIcon />
+            {t.verify.capture.deletePhoto}
+          </button>
+          <button
+            type="button"
+            className={styles.usePhoto}
+            disabled={sending}
+            aria-busy={sending}
+            onClick={() => void keepPhoto()}
+          >
+            {sending ? t.verify.capture.uploading : t.verify.capture.usePhoto}
+          </button>
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            className={styles.shutter}
+            aria-label={
+              camera === "live"
+                ? `${t.verify.capture.shutter}: ${t.verify.capture.whole}`
+                : t.verify.capture.pickPhoto
+            }
+            disabled={busy || camera === "starting"}
+            aria-busy={upload.isPending}
+            onClick={() => void shoot()}
+          >
+            <span className={styles.shutterInner} />
+          </button>
 
-      <button
-        type="button"
-        className={styles.aside}
-        disabled={busy}
-        onClick={noTree}
-      >
-        {t.verify.capture.noTree}
-      </button>
+          <button
+            type="button"
+            className={styles.aside}
+            disabled={busy}
+            onClick={noTree}
+          >
+            {t.verify.capture.noTree}
+          </button>
+        </>
+      )}
     </div>
   );
 }

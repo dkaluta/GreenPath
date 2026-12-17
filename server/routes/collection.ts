@@ -1,7 +1,8 @@
-import type { Collection } from "@shared/schemas/verification";
+import { type Collection, photoPathSchema } from "@shared/schemas/verification";
 import { Hono } from "hono";
+import { z } from "zod";
 import type { AppEnv } from "../env";
-import { fail } from "../lib/errors";
+import { fail, validate } from "../lib/errors";
 import { IMAGE_BUCKET, IMAGE_URL_TTL_SECONDS } from "../lib/storage";
 import { createAdminClient } from "../lib/supabase";
 
@@ -184,10 +185,72 @@ export const collection = new Hono<AppEnv>()
       ...built,
       species: built.species.map(({ photo_path, ...entry }) => ({
         ...entry,
+        photo_path,
         photo_url:
           signed?.data?.find((item) => item.path === photo_path)?.signedUrl ??
           null,
       })),
     };
     return c.json(result);
-  });
+  })
+
+  /*
+   * DELETE /api/collection/photos { path } - deletes one of the person's
+   * own photos after it was sent, and the check or report it was sent
+   * with: neither means anything without the photo, and a report's photo
+   * may be shared on (routes/photos.ts) only while the report is there.
+   * The person's points and garden follow, since both are counted from
+   * these rows.
+   */
+  .delete(
+    "/photos",
+    validate("json", z.object({ path: photoPathSchema })),
+    async (c) => {
+      const { path } = c.req.valid("json");
+      const userId = c.get("user").id;
+      if (!path.startsWith(`${userId}/`)) {
+        return fail(c, 404, "not_found", "There is no such photo.");
+      }
+
+      const db = createAdminClient(c.env);
+      const [checks, reports] = await Promise.all([
+        db
+          .from("tree_verifications")
+          .delete()
+          .eq("user_id", userId)
+          .or(`tree_photo_path.eq.${path},leaves_photo_path.eq.${path}`)
+          .select("tree_photo_path, leaves_photo_path")
+          .returns<
+            {
+              tree_photo_path: string | null;
+              leaves_photo_path: string | null;
+            }[]
+          >(),
+        db
+          .from("tree_contributions")
+          .delete()
+          .eq("user_id", userId)
+          .eq("photo_path", path)
+          .select("photo_path")
+          .returns<{ photo_path: string }[]>(),
+      ]);
+      if (checks.error || reports.error) {
+        console.error("delete photo failed:", checks.error ?? reports.error);
+        return fail(c, 500, "database_error", "Could not delete the photo.");
+      }
+      if (!checks.data.length && !reports.data.length) {
+        return fail(c, 404, "not_found", "There is no such photo.");
+      }
+
+      // The photo, and a leaves photo sent with the same check.
+      const paths = new Set<string>([path]);
+      for (const row of checks.data) {
+        if (row.leaves_photo_path) paths.add(row.leaves_photo_path);
+      }
+      const { error } = await db.storage.from(IMAGE_BUCKET).remove([...paths]);
+      // The rows are gone, so nothing links to the file any more; a file
+      // left behind is only tidied, not shown.
+      if (error) console.error("delete photo file failed:", error);
+      return c.body(null, 204);
+    },
+  );

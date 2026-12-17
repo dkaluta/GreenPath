@@ -11,9 +11,9 @@ import {
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import { BottomSheet } from "./BottomSheet";
-import { AppMenu, BackChevron, MapButton, MapControls } from "./chrome";
+import { BackChevron, MapButton, MapControls } from "./chrome";
 import { useBack, useLocate } from "./hooks";
-import { ProfileIcon } from "./icons";
+import { ProfileMenu } from "../collection/ProfileMenu";
 import { MapView, type MapHandle } from "./MapView";
 import { useOpenNearby } from "./startView";
 import type { LngLat, MapLine, MapMarker } from "./overlays";
@@ -169,15 +169,7 @@ export function MapScreen({
       </MapButton>
     );
 
-  const menuButton = (
-    <AppMenu
-      trigger={
-        <MapButton label={t.home.profile} className={styles.profile}>
-          <ProfileIcon />
-        </MapButton>
-      }
-    />
-  );
+  const menuButton = <ProfileMenu />;
 
   if (!isDesktop && phone === "page") {
     return (

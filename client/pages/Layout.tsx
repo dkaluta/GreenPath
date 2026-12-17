@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { Spinner } from "../components";
-import { AppMenu, MapButton } from "../features/map";
-import { MenuIcon } from "../features/map/icons";
+import { ProfileMenu } from "../features/collection/ProfileMenu";
 import { useAuth } from "../lib/auth";
 import { COURSE_CREDITS, COURSE_GITHUB, SHOW_DEMOS } from "../lib/config";
 import { t } from "../lib/i18n";
@@ -54,13 +53,7 @@ export function Layout() {
             GitHub
           </a>
           {SHOW_DEMOS ? <Link to="/demos">Demos</Link> : null}
-          <AppMenu
-            trigger={
-              <MapButton label={t.home.menu} className={styles.menu}>
-                <MenuIcon />
-              </MapButton>
-            }
-          />
+          <ProfileMenu />
         </nav>
       </header>
 

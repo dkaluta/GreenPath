@@ -35,7 +35,11 @@ import { TreeCamera, type Shot } from "../../features/contributions/TreeCamera";
 import { useDemoMode } from "../../features/demo/mode";
 import { MapScreen, type LngLat, type MapMarker } from "../../features/map";
 import { useTrees } from "../../features/routes/hooks";
-import type { UploadedPhoto } from "../../features/verifications/hooks";
+import {
+  discardUpload,
+  type UploadedPhoto,
+} from "../../features/verifications/hooks";
+import { TrashIcon } from "../../features/verifications/icons";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { VerifiedTree } from "../../features/verifications/VerifiedTree";
 import {
@@ -146,14 +150,25 @@ export default function ContributePage() {
     if (!demo) startUpload(next.file);
   }
 
+  /** Stops the photo's upload, and deletes the copy if it got there. */
+  function dropUpload() {
+    const current = uploading.current;
+    uploading.current = null;
+    if (!current) return;
+    current.controller.abort();
+    current.done.then(
+      (photo) => discardUpload(photo.path),
+      () => undefined,
+    );
+  }
+
   function cancel() {
-    uploading.current?.controller.abort();
+    dropUpload();
     navigate("/", { replace: true });
   }
 
   function retake() {
-    uploading.current?.controller.abort();
-    uploading.current = null;
+    dropUpload();
     setUpload(null);
     setShot(null);
     setPreview(null);
@@ -298,7 +313,23 @@ export default function ContributePage() {
 
   const photoCard = preview ? (
     <div className={styles.photoRow}>
-      <img src={preview} alt={t.contribute.photoAlt} className={styles.photo} />
+      <span className={styles.photoFrame}>
+        <img
+          src={preview}
+          alt={t.contribute.photoAlt}
+          className={styles.photo}
+        />
+        {/* Delete this photo: back to the camera for another. */}
+        <button
+          type="button"
+          className={styles.deletePhoto}
+          aria-label={t.contribute.deletePhoto}
+          title={t.contribute.deletePhoto}
+          onClick={retake}
+        >
+          <TrashIcon />
+        </button>
+      </span>
       <UploadStatus
         upload={upload}
         onRetry={() => shot && startUpload(shot.file)}

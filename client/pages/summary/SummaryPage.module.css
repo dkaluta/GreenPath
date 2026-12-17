@@ -1,4 +1,171 @@
-/* Inside <MapScreen>: a full page on phones, the floating panel on desktop. */
+/*
+ * A small card over the map (MapScreen's float), not a page: the Figma's
+ * brown walk pane (1058:766), 22px corners, the title in its yellow, and
+ * its yellow button (1058:780). The empty state below keeps the plain look.
+ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border-radius: var(--pane-radius);
+  background-color: var(--pane-brown);
+  box-shadow: var(--pane-shadow);
+  color: var(--pane-on-brown);
+  animation: card-up 260ms var(--ease-out) both;
+}
+
+@keyframes card-up {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  color: var(--pane-sun);
+  font-family: var(--font-titles);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.95rem;
+}
+
+/* The desktop panel already names the screen in its brown header. */
+@media (width >= 56rem) {
+  .title {
+    display: none;
+  }
+}
+
+.card .check {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin: 0;
+  flex: none;
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+}
+
+.card .stats {
+  padding-block: 0.25rem;
+  border-radius: var(--pane-radius-inner);
+  background-color: var(--pane-brown-raised);
+}
+
+.card .stats > div + div {
+  border-inline-start-color: rgb(245 245 245 / 0.18);
+}
+
+.card .stats dt {
+  color: var(--pane-on-brown-muted);
+}
+
+.card .stats dd {
+  color: var(--pane-on-brown);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.card .trees {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-size: 1.125rem;
+}
+
+.card .species {
+  color: var(--pane-on-brown-muted);
+  font-size: 0.875rem;
+}
+
+.card .status:empty {
+  display: none;
+}
+
+.card .status {
+  margin: 0;
+  color: var(--pane-on-brown-muted);
+  font-size: 0.875rem;
+}
+
+/* The sign-in note is a light card of its own: its words in the ink. */
+.signIn {
+  color: var(--pane-ink);
+}
+
+.error {
+  margin: 0;
+  color: var(--pane-sun);
+  font-size: 0.875rem;
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.primary,
+.quiet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.675rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.primary {
+  min-block-size: 3.25rem;
+  margin-block-start: 0.25rem;
+  background-color: var(--pane-cta);
+  color: var(--pane-ink);
+}
+
+.primary:hover {
+  background-color: color-mix(in oklab, var(--pane-cta), #000 8%);
+}
+
+/* As the Figma's "לא עכשיו ›". */
+.quiet {
+  min-block-size: 2.25rem;
+  color: var(--pane-on-brown);
+  font-size: 1rem;
+}
+
+.quiet::after {
+  content: " ›";
+  white-space: pre;
+}
+
+.quiet:hover {
+  text-decoration: underline;
+}
+
+.primary:focus-visible,
+.quiet:focus-visible,
+.retry:focus-visible {
+  outline: var(--focus-ring-width) solid var(--pane-sun);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
 
 .check {
   display: grid;
