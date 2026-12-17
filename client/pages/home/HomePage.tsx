@@ -84,10 +84,16 @@ export default function HomePage() {
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
   const [filters, setFilters] = useState<MapFilters>(startFilters);
-  /** Phone only: the search sheet, up while searching. */
+  /** Phone only: searching, with the recents or results dropped down under
+      the field (the Figma's light card), not in a sheet the keyboard
+      would cover. */
   const [searching, setSearching] = useState(false);
-  const [sheetExpanded, setSheetExpanded] = useState(false);
-  const sheet = walkOpen ? "walk" : searching ? "search" : null;
+  const sheet = walkOpen ? "walk" : null;
+  const stopSearching = () => {
+    setSearching(false);
+    setQuery("");
+    searchRef.current?.blur();
+  };
 
   const { position, locate } = useLocate(mapRef);
 
@@ -164,7 +170,6 @@ export default function HomePage() {
 
   const openWalk = () => {
     setSearching(false);
-    setSheetExpanded(false);
     navigate("/walk");
   };
   const closeWalk = () => navigate("/", { replace: true });
@@ -291,12 +296,26 @@ export default function HomePage() {
       <div className={styles.phoneTop}>
         <div className={styles.searchRow}>
           {searchBox}
-          {profileButton}
+          {searching ? (
+            <button
+              type="button"
+              className={styles.cancelSearch}
+              onClick={stopSearching}
+            >
+              {t.places.cancel}
+            </button>
+          ) : (
+            profileButton
+          )}
         </div>
-        {pills}
+        {searching ? (
+          <div className={styles.dropdown}>{destinationContent}</div>
+        ) : (
+          pills
+        )}
       </div>
 
-      {sheet ? null : (
+      {sheet || searching ? null : (
         <>
           <button
             type="button"
@@ -323,21 +342,13 @@ export default function HomePage() {
 
       {sheet ? (
         <BottomSheet
-          title={sheet === "walk" ? t.walk.question : t.home.searchLabel}
-          tone={sheet === "walk" ? "brown" : "light"}
-          expanded={sheet === "walk" || sheetExpanded}
-          onExpandedChange={setSheetExpanded}
-          onClose={() => {
-            setSearching(false);
-            setSheetExpanded(false);
-            if (walkOpen) closeWalk();
-          }}
+          title={t.walk.question}
+          tone="brown"
+          expanded
+          onExpandedChange={() => {}}
+          onClose={closeWalk}
         >
-          {sheet === "walk" ? (
-            <WalkSetup heading={false} />
-          ) : (
-            destinationContent
-          )}
+          <WalkSetup heading={false} />
         </BottomSheet>
       ) : null}
     </div>

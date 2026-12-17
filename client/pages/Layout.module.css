@@ -97,6 +97,24 @@
   background-color: var(--map-land);
 }
 
+/* Each screen comes in with a short fade from the map's land colour, so
+   going from one to the next reads as one map, not a page swap. */
+.fullBleed > :not(.loading) {
+  animation: screen-in 220ms var(--ease-out) both;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fullBleed > :not(.loading) {
+    animation: none;
+  }
+}
+
 .loading {
   display: grid;
   place-items: center;

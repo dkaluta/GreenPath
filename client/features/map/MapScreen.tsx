@@ -226,9 +226,6 @@ export function MapScreen({
     return (
       <div className={styles.desktop}>
         <div className={styles.stage}>{map}</div>
-        {/* The Figma has no rail: the menu is the profile button, in the
-            map's top corner across from the panes. */}
-        <div className={styles.desktopProfile}>{menuButton}</div>
         <main
           className={
             desktop === "light"
@@ -250,6 +247,9 @@ export function MapScreen({
               <div className={styles.panelTop}>
                 {backButton}
                 <div className={styles.panelTopBanner}>{banner}</div>
+                {/* The menu at the row's end, where the home screen has
+                    its profile ring beside the search. */}
+                <div className={styles.panelMenu}>{menuButton}</div>
               </div>
             </>
           ) : (
@@ -269,6 +269,7 @@ export function MapScreen({
                 <h1 id={titleId} className={styles.panelTitle}>
                   {title}
                 </h1>
+                <div className={styles.panelMenu}>{menuButton}</div>
               </header>
               {banner ? (
                 <div className={styles.panelBanner}>{banner}</div>

@@ -1,6 +1,6 @@
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { DemoBadge } from "./features/demo/DemoBadge";
 import { LaunchIntro } from "./features/launch/LaunchIntro";
@@ -44,6 +44,39 @@ const ElementsDemoPage = lazy(() => import("./pages/demos/ElementsDemoPage"));
 const VizDemoPage = lazy(() => import("./pages/demos/VizDemoPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
+/**
+ * The screens of the walk, fetched while the app sits idle after opening,
+ * so going from one to the next does not stop on a spinner. The same
+ * imports as above: each file is still downloaded once.
+ */
+const WALK_SCREENS = [
+  () => import("./pages/home/HomePage"),
+  () => import("./pages/route/RouteChoicePage"),
+  () => import("./pages/navigate/NavigatePage"),
+  () => import("./pages/navigate/StopPage"),
+  () => import("./pages/navigate/ReportPage"),
+  () => import("./pages/summary/SummaryPage"),
+  () => import("./pages/collection/CollectionPage"),
+  () => import("./pages/leaderboard/LeaderboardPage"),
+  () => import("./pages/settings/SettingsPage"),
+  () => import("./pages/signin/SignInPage"),
+];
+
+function usePreloadScreens() {
+  useEffect(() => {
+    const load = () => {
+      for (const screen of WALK_SCREENS) void screen().catch(() => {});
+    };
+    // Safari has no requestIdleCallback: a few seconds after opening, then.
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(load, { timeout: 5000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(load, 3000);
+    return () => clearTimeout(id);
+  }, []);
+}
+
 // Holds the data fetched from the server, so two pages asking for the same
 // thing only cause one request. See client/features/events/ for how it's used.
 const queryClient = new QueryClient({
@@ -66,6 +99,7 @@ const queryClient = new QueryClient({
  * logged in to see it.
  */
 export function App() {
+  usePreloadScreens();
   return (
     <QueryClientProvider client={queryClient}>
       <DirectionProvider direction={DIRECTION}>
