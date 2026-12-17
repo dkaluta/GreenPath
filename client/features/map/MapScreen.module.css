@@ -99,8 +99,10 @@
   switches, buttons) reads in either theme without knowing which pane it is on.
 */
 .panelBanner,
+.panelTopBanner,
 .light,
-.float {
+.float,
+.page {
   --color-text: var(--pane-ink);
   --color-text-muted: var(--pane-ink-muted);
   --color-bg: #ffffff;
@@ -167,6 +169,68 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
+}
+
+/*
+  A light page (sign in, the garden, the leaderboard): one light pane with
+  its title on it in brown, back chevron first, as the Figma's garden
+  (1058:984), instead of a brown title pane over a light one. One shadow
+  round the whole pane: each part's own would show where they meet.
+*/
+.lightColumn {
+  gap: 0;
+  filter: drop-shadow(0 4px 16px rgb(46 34 24 / 0.16));
+}
+
+.lightColumn > * {
+  box-shadow: none;
+}
+
+.lightColumn .panelHeader {
+  --color-accent: var(--pane-ink);
+
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background-color: var(--pane-light);
+  color: var(--pane-ink);
+}
+
+.lightColumn .panelBack:hover {
+  background-color: color-mix(in srgb, var(--pane-ink) 8%, transparent);
+}
+
+.lightColumn > :not(:first-child) {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+.lightColumn > :not(:first-child, :last-child) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.lightColumn > .panelBody {
+  padding-block-start: var(--space-2);
+}
+
+/* Fields of their own across the top, the round back button beside them
+   (as .floatTop on the phone). */
+.panelTop {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.panelTop .back {
+  flex: none;
+  inline-size: 3.125rem; /* as tall as the fields */
+  block-size: 3.125rem;
+}
+
+.panelTopBanner {
+  flex: 1;
+  min-inline-size: 0;
 }
 
 .panelBody {
@@ -243,7 +307,7 @@
   margin: 0;
   padding: 0;
   overflow-y: auto;
-  background-color: var(--color-surface);
+  background-color: var(--pane-light);
 }
 
 .pageHeader {
@@ -254,19 +318,28 @@
   align-items: center;
   gap: var(--space-3);
   padding: calc(env(safe-area-inset-top) + var(--space-3)) var(--space-4) var(--space-3);
-  background-color: var(--color-surface);
+  background-color: var(--pane-light);
 }
 
+/* As the Figma's garden (1058:984): a bare chevron, then the title. */
 .pageHeader .back,
 .pageHeader .profile {
   box-shadow: none;
-  background-color: var(--color-bg);
+  background: none;
 }
 
+.pageHeader .back {
+  inline-size: 1.75rem;
+  margin-inline-end: calc(var(--space-3) * -1 + 0.25rem);
+}
+
+/* Figma "כותרת גדולה": 30/31, medium. */
 .pageTitle {
   flex: 1;
-  font-size: var(--text-2xl);
-  font-weight: 700;
+  font-family: var(--font-titles);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
 }
 
 .pageBody {

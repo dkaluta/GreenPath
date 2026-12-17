@@ -207,7 +207,7 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
   const { user, profile, loading, needsPasskey, signOut } = useAuth();
 
   return (
-    <Menu trigger={trigger}>
+    <Menu trigger={trigger} className={styles.appMenu}>
       {user && profile ? (
         <Menu.Group label={t.auth.signedInAs}>
           <p className={styles.username}>
