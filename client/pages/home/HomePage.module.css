@@ -41,6 +41,39 @@
   flex: 1;
 }
 
+/* While searching, "ביטול" stands where the avatar was. */
+.cancelSearch {
+  flex: none;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--pane-ink);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* The recents or results under the search: a light card as the Figma's
+   fields (#f5f5f5, 14px corners), ending above the keyboard
+   (--visible-height, client/lib/useKeyboardSafeArea.ts). */
+.dropdown {
+  --color-text: var(--pane-ink);
+  --color-text-muted: var(--pane-ink-muted);
+  --color-surface-hover: #ebe8e4;
+
+  inline-size: 100%;
+  max-block-size: calc(var(--visible-height, 100dvh) - env(safe-area-inset-top) - 7.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+  border-radius: 0.875rem;
+  background-color: var(--pane-light);
+  box-shadow: var(--pane-shadow);
+  color: var(--pane-ink);
+  color-scheme: light;
+}
+
 /* Figma Ready for dev, home (1058:951): the avatar at the end, bare. */
 .profile {
   display: inline-flex;
@@ -477,4 +510,26 @@
 .pill:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
+}
+
+/* The panes and the search's dropdown come in softly, not at once. */
+.column,
+.dropdown,
+.panelBody {
+  animation: soft-in 200ms var(--ease-out) both;
+}
+
+@keyframes soft-in {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column,
+  .dropdown,
+  .panelBody {
+    animation: none;
+  }
 }

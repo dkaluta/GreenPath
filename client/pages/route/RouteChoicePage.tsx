@@ -440,7 +440,7 @@ export default function RouteChoicePage() {
           ) : null}
           {/* On phones the cards show, as in the Figma, with "יוצאים" just
               under them; the rest scrolls up from below. */}
-          <fieldset className={styles.options} data-peek-end>
+          <fieldset className={styles.options}>
             <legend className={styles.visuallyHidden}>{t.route.options}</legend>
             {described.map((option) => (
               <RouteOption
@@ -452,7 +452,9 @@ export default function RouteChoicePage() {
               />
             ))}
           </fieldset>
-          <div className={styles.actions}>
+          {/* The cards and "יוצאים" show whole above the bottom edge; the
+              rest scrolls up from under it. */}
+          <div className={styles.actions} data-peek-end>
             {canGo ? (
               <button
                 type="button"
@@ -469,32 +471,41 @@ export default function RouteChoicePage() {
                 {walk ? t.route.goLoop : t.route.go}
               </button>
             ) : null}
-            <button
-              type="button"
-              className={styles.action}
-              onClick={() => void share()}
-            >
-              {t.route.share}
-            </button>
-            {phone ? null : (
+          </div>
+          {/* The Figma shows only the routes; sharing, printing, the
+              climbs and the credits wait behind one quiet line. */}
+          <details className={styles.extras}>
+            <summary className={styles.extrasToggle}>
+              {t.route.moreOptions}
+            </summary>
+            <div className={styles.actions}>
               <button
                 type="button"
                 className={styles.action}
-                onClick={() => void print()}
+                onClick={() => void share()}
               >
-                {t.route.print}
+                {t.route.share}
               </button>
-            )}
-          </div>
-          <div className={styles.more}>
-            <HillsChoice />
-            {city ? (
-              <p className={styles.subtitle}>
-                {fill(t.route.inCity, { city })}
-              </p>
-            ) : null}
-            <p className={styles.credits}>{t.route.credits}</p>
-          </div>
+              {phone ? null : (
+                <button
+                  type="button"
+                  className={styles.action}
+                  onClick={() => void print()}
+                >
+                  {t.route.print}
+                </button>
+              )}
+            </div>
+            <div className={styles.more}>
+              <HillsChoice />
+              {city ? (
+                <p className={styles.subtitle}>
+                  {fill(t.route.inCity, { city })}
+                </p>
+              ) : null}
+              <p className={styles.credits}>{t.route.credits}</p>
+            </div>
+          </details>
           {chosen
             ? createPortal(
                 <PrintSheet

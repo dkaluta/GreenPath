@@ -6,6 +6,7 @@ import { MenuIcon } from "../features/map/icons";
 import { useAuth } from "../lib/auth";
 import { COURSE_CREDITS, COURSE_GITHUB, SHOW_DEMOS } from "../lib/config";
 import { t } from "../lib/i18n";
+import { useKeyboardSafeArea } from "../lib/useKeyboardSafeArea";
 import styles from "./Layout.module.css";
 
 /**
@@ -17,6 +18,7 @@ import styles from "./Layout.module.css";
  * https://reactrouter.com/start/declarative/routing#layout-routes
  */
 export function MapLayout() {
+  useKeyboardSafeArea();
   return (
     <div className={styles.fullBleed}>
       <Suspense

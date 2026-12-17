@@ -75,24 +75,31 @@
 }
 
 /* In the fields' end corner, across the 8px between them. */
+/* On the seam between the two fields, at their end: a light 40px circle
+   with a brown ring, so it reads on both the light and the brown field. */
 .swap {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-end: 0.6875rem;
+  inset-inline-end: 0.5rem;
+  z-index: 1;
   display: grid;
   place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
   translate: 0 -50%;
-  border: 0.125rem solid var(--color-text);
+  border: 0.1875rem solid var(--pane-brown);
   border-radius: var(--radius-full);
-  background-color: var(--color-bg);
-  color: var(--color-text);
+  background-color: var(--pane-light);
+  box-shadow: 0 2px 8px rgb(46 34 24 / 0.2);
+  color: var(--pane-ink);
   cursor: pointer;
 }
 
+/* Until the person's location is known there is nothing to swap with: it
+   stays in its place, faded. */
 .swap:disabled {
-  display: none;
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* Desktop: two panes of their own over the map, as the Figma draws them:
