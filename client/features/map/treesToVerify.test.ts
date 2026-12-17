@@ -257,6 +257,8 @@ describe("verifyItemsAt", () => {
       verifyItemsAt(walk, 13).map((i) => i.type === "tree" && i.tree.id),
     ).toEqual(["b"]);
     expect(verifyItemsAt(walk, 13, "a").length).toBe(2);
+    // A whole route in view, as Ready for dev's routes (1058:525).
+    expect(verifyItemsAt(walk, 14.5).length).toBe(2);
     expect(verifyItemsAt(walk, 16).length).toBe(2);
   });
 });

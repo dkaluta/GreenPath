@@ -17,7 +17,8 @@
  *   - `markers`: MapMarker[]. Each is { id, position: [lng, lat], kind,
  *     label? }. kind "tree", "task" (a tree to check), "destination" or
  *     "start". On a walk, lines of kind "route" (what is left) and
- *     "walked" (dotted) are the design's navigation look.
+ *     "walked" (dotted) are the design's navigation look; among routes to
+ *     choose from, "chosen" (yellow) and "option" (green) its routes'.
  *   - `verify`: the trees waiting to be verified (VerifyLayer): pills with
  *     a count far out, a badge with the species' stamp close up, and on a
  *     walk the route's trees with the next one large. `onSelect` opens a

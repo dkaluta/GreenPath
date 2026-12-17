@@ -16,11 +16,8 @@ import {
   formatStep,
 } from "../../features/routes/format";
 import { useRoutes } from "../../features/routes/hooks";
-import { tilesAlongLine } from "../../features/map/treesToVerify";
-import {
-  stopTreeFrom,
-  useTreesToVerify,
-} from "../../features/map/useTreesToVerify";
+import { stopTreeFrom } from "../../features/map/useTreesToVerify";
+import { useTreesAlong } from "../../features/routes/treesAlong";
 import {
   readNavigationState,
   rerouteRequest,
@@ -79,28 +76,8 @@ export default function NavigatePage() {
   return <Navigation key={location.key} state={state} />;
 }
 
-/** Trees this close to the route, in metres, are on the way. */
-const TREE_NEAR_ROUTE_M = 15;
 /** A tree this close ahead, in metres, is being passed: not the next one. */
 const PASSED_M = 5;
-
-/**
- * One tree to verify in this many metres of route, as Ready for dev's
- * navigation spaces them (1058:685): every street tree would crowd it.
- */
-const TREE_SPACING_M = 50;
-
-/** The trees along the line, the first of each TREE_SPACING_M, in order. */
-function spacedAlong<T extends { snap: { along: number } }>(trees: T[]): T[] {
-  const kept: T[] = [];
-  for (const tree of [...trees].sort((a, b) => a.snap.along - b.snap.along)) {
-    const last = kept.at(-1);
-    if (!last || tree.snap.along - last.snap.along >= TREE_SPACING_M) {
-      kept.push(tree);
-    }
-  }
-  return kept;
-}
 
 /**
  * The "עץ לאימות" panel opens by itself this close to the next tree, once
@@ -188,21 +165,8 @@ function Navigation({ state }: { state: NavigationState }) {
   }, [route]);
 
   // The trees to verify on the way, the next one ahead large and yellow.
-  const tiles = useMemo(
-    () => tilesAlongLine(route.geometry.coordinates),
-    [route],
-  );
-  // Every tree along the way, as Ready for dev's navigation draws them.
-  const toVerify = useTreesToVerify(tiles, { anySpecies: true });
-  const onRoute = useMemo(
-    () =>
-      spacedAlong(
-        toVerify.trees
-          .map((tree) => ({ tree, snap: snapToLine(line, tree.position) }))
-          .filter(({ snap }) => snap.distance <= TREE_NEAR_ROUTE_M),
-      ),
-    [toVerify, line],
-  );
+  const toVerify = useTreesAlong(route.geometry.coordinates);
+  const { onRoute } = toVerify;
   const along = snap?.along ?? 0;
   const nextTree = useMemo(
     () =>
