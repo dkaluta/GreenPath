@@ -73,6 +73,30 @@ Navigation only starts from the person's own location: a route planned from
 somewhere else is swapped, on the first fix, for one from here to the same
 place, or a loop of the same length.
 
+### Spoken guidance
+
+The walk speaks with the phone's own voices (`expo-speech`: iOS's speech
+synthesizer, Android's TextToSpeech), in the app's language, an Enhanced voice
+where the phone has one (`src/navigation/voice.ts`, `useVoice.ts`). It says two
+things only: each turn, 40 m before it ("בעוד 40 מטרים, פנו שמאלה"), and a tree
+to check just ahead ("עץ לאימות, מימינכם, 30 מטרים"). While it speaks, it takes
+the place of the taps for those two; the taps come back whenever it is off.
+
+- **On by itself with earbuds or headphones** (wired or Bluetooth), off on the
+  phone's speaker, and it follows when they go in or come out. The speaker
+  button in the map controls (iOS: the glass capsule; Android: the floating
+  toolbar, Figma 1070:159) turns it on or off by hand, until the sound moves
+  again. The button is left out where the phone has no voice for the language.
+- **Other audio is lowered, not paused**: `modules/voice-audio` (Swift and
+  Kotlin) tells where the sound goes, and around each utterance sets iOS's audio
+  session to a voice prompt that ducks others (`.playback`, `.voicePrompt`,
+  `.duckOthers`), or asks Android for transient focus that lets others duck.
+- With the phone locked it still speaks on iOS: `audio` is in
+  `UIBackgroundModes` beside `location`.
+
+`expo-speech` and `modules/voice-audio` are native: build again after pulling
+this (`npm run mobile:ios`, `npm run mobile:android`).
+
 While navigating, location keeps coming when the phone is locked
 (`src/map/walkUpdates.ts`: the location background mode, with the blue
 indicator, started from the screen in the foreground, so "while using the app"
@@ -140,7 +164,8 @@ What it cannot do yet:
 - expo-widgets 58 updates a Live Activity without ActivityKit's
   `AlertConfiguration`, so a prompt cannot light the screen or sound an alert.
   The taps are `expo-haptics`, which iOS only plays while the app is in front:
-  with the phone locked, the prompt waits on the Lock Screen.
+  with the phone locked, the prompt waits on the Lock Screen, unless spoken
+  guidance is on (see Spoken guidance above).
 
 `expo-camera` is a native module: after pulling this, build again
 (`npm run mobile:ios`), a Metro reload is not enough.

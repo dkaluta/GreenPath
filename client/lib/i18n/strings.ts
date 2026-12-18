@@ -667,6 +667,14 @@ const he = {
       reroute: "מסלול חדש מכאן",
       rerouting: "מחפשים מסלול",
       rerouteFailed: "לא מצאנו מסלול מכאן. [נסה|נסי|נסו] שוב בעוד רגע.",
+      /** Spoken guidance on the phones: the switch, and what is said. */
+      voice: {
+        label: "הנחיות קוליות",
+        on: "ההנחיות הקוליות פועלות",
+        off: "ההנחיות הקוליות כבויות",
+        turn: "בעוד {distance}, {step}",
+        tree: "עץ לאימות, {where}",
+      },
     },
     report: {
       title: "מה רואים כאן?",
@@ -1512,6 +1520,13 @@ const ar: Strings = {
       reroute: "مسار جديد من هنا",
       rerouting: "نبحث عن مسار",
       rerouteFailed: "لم نجد مسارًا من هنا. حاول/ي/وا مرة أخرى بعد لحظة.",
+      voice: {
+        label: "الإرشادات الصوتية",
+        on: "الإرشادات الصوتية مفعّلة",
+        off: "الإرشادات الصوتية متوقفة",
+        turn: "بعد {distance}، {step}",
+        tree: "شجرة للتحقق، {where}",
+      },
     },
     report: {
       title: "ماذا [ترى|ترين|ترون] هنا؟",
@@ -2360,6 +2375,13 @@ const en: Strings = {
       reroute: "New route from here",
       rerouting: "Finding a route",
       rerouteFailed: "No route found from here. Try again in a moment.",
+      voice: {
+        label: "Voice guidance",
+        on: "Voice guidance on",
+        off: "Voice guidance off",
+        turn: "In {distance}, {step}",
+        tree: "A tree to check, {where}",
+      },
     },
     report: {
       title: "What do you see here?",
