@@ -213,7 +213,32 @@ export const collection = new Hono<AppEnv>()
       }
 
       const db = createAdminClient(c.env);
-      const [checks, reports] = await Promise.all([
+      // A report's other photos (another angle, from anyone) go with it:
+      // found first, since the rows go with the report (on delete cascade).
+      const reportIds = await db
+        .from("tree_contributions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("photo_path", path)
+        .returns<{ id: string }[]>();
+      if (reportIds.error) {
+        console.error("delete photo lookup failed:", reportIds.error);
+        return fail(c, 500, "database_error", "Could not delete the photo.");
+      }
+      const ids = (reportIds.data ?? []).map((row) => row.id);
+      const extras = ids.length
+        ? await db
+            .from("tree_contribution_photos")
+            .select("photo_path")
+            .in("contribution_id", ids)
+            .returns<{ photo_path: string }[]>()
+        : { data: [], error: null };
+      if (extras.error) {
+        console.error("delete photo lookup failed:", extras.error);
+        return fail(c, 500, "database_error", "Could not delete the photo.");
+      }
+
+      const [checks, reports, angles] = await Promise.all([
         db
           .from("tree_verifications")
           .delete()
@@ -233,20 +258,34 @@ export const collection = new Hono<AppEnv>()
           .eq("photo_path", path)
           .select("photo_path")
           .returns<{ photo_path: string }[]>(),
+        // Another angle the person added to someone's report.
+        db
+          .from("tree_contribution_photos")
+          .delete()
+          .eq("user_id", userId)
+          .eq("photo_path", path)
+          .select("photo_path")
+          .returns<{ photo_path: string }[]>(),
       ]);
-      if (checks.error || reports.error) {
-        console.error("delete photo failed:", checks.error ?? reports.error);
+      if (checks.error || reports.error || angles.error) {
+        console.error(
+          "delete photo failed:",
+          checks.error ?? reports.error ?? angles.error,
+        );
         return fail(c, 500, "database_error", "Could not delete the photo.");
       }
-      if (!checks.data.length && !reports.data.length) {
+      if (!checks.data.length && !reports.data.length && !angles.data.length) {
         return fail(c, 404, "not_found", "There is no such photo.");
       }
 
-      // The photo, and a leaves photo sent with the same check.
+      // The photo, a leaves photo sent with the same check, and the other
+      // angles of a deleted report.
       const paths = new Set<string>([path]);
       for (const row of checks.data) {
         if (row.leaves_photo_path) paths.add(row.leaves_photo_path);
       }
+      if (reports.data.length)
+        for (const row of extras.data ?? []) paths.add(row.photo_path);
       const { error } = await db.storage.from(IMAGE_BUCKET).remove([...paths]);
       // The rows are gone, so nothing links to the file any more; a file
       // left behind is only tidied, not shown.

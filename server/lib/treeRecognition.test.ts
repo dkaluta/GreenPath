@@ -19,13 +19,23 @@ import {
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
 let row: Record<string, unknown> | null;
+let extras: { photo_path: string }[] = [];
 const updates: Record<string, unknown>[] = [];
 
 vi.mock("./supabase", () => ({
   createAdminClient: () => ({
-    from: () => ({
+    from: (table: string) => ({
       select: () => ({
-        eq: () => ({ single: async () => ({ data: row, error: null }) }),
+        eq: () =>
+          table === "tree_contribution_photos"
+            ? {
+                order: () => ({
+                  limit: () => ({
+                    returns: async () => ({ data: extras, error: null }),
+                  }),
+                }),
+              }
+            : { single: async () => ({ data: row, error: null }) },
       }),
       update: (values: Record<string, unknown>) => ({
         eq: async () => {
@@ -78,6 +88,7 @@ function recognizer(answer: unknown): TreeRecognizer & { seen: unknown[] } {
 
 beforeEach(() => {
   updates.length = 0;
+  extras = [];
   row = {
     id: "c1",
     tree_id: "T1",
@@ -109,6 +120,26 @@ describe("recognizeContribution", () => {
       ai_species_he: "פיקוס השדרות",
       ai_matches_dataset: "yes",
       ai_model: "test-model",
+    });
+  });
+
+  it("looks at the other angles people added, together", async () => {
+    extras = [{ photo_path: "v/a.jpg" }, { photo_path: "w/b.jpg" }];
+    const r = recognizer({
+      is_tree: true,
+      species: "Ficus microcarpa",
+      species_he: "פיקוס השדרות",
+      confidence: 0.95,
+      matches_dataset: "yes",
+      condition: "healthy",
+      notes: null,
+    });
+    await recognizeContribution(env, "c1", r);
+    const seen = r.seen[0] as { more: unknown[] };
+    expect(seen.more).toHaveLength(2);
+    expect(updates[0]).toMatchObject({
+      ai_status: "done",
+      ai_confidence: 0.95,
     });
   });
 
@@ -207,6 +238,23 @@ describe("claudeRecognizer", () => {
       },
     });
     expect(text.text).toContain("Ficus microcarpa");
+  });
+
+  it("sends every angle of the tree, and says they are the same tree", async () => {
+    const { client, requests } = fakeClient({ parsed_output: ANSWER });
+    await claudeRecognizer(client).recognize({
+      ...INPUT,
+      more: [
+        { photo: JPEG, mediaType: "image/jpeg" },
+        // An angle the API cannot read is left out.
+        { photo: JPEG, mediaType: "image/heic" },
+      ],
+    });
+    const content = (
+      requests[0] as { messages: { content: Record<string, unknown>[] }[] }
+    ).messages[0].content;
+    expect(content.filter((part) => part.type === "image")).toHaveLength(2);
+    expect(content.at(-1)!.text).toMatch(/^2 photos of the same tree/);
   });
 
   it("throws on a refusal, so the job records a failure", async () => {

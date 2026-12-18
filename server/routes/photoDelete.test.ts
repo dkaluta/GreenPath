@@ -133,7 +133,7 @@ describe("DELETE /api/collection/photos", () => {
     expect(response.status).toBe(204);
     expect(removed).toEqual([[PHOTO, LEAVES]]);
     for (const table of ["tree_verifications", "tree_contributions"]) {
-      const call = calls.find((c) => c.table === table);
+      const call = calls.find((c) => c.table === table && c.op === "delete");
       expect(call?.op).toBe("delete");
       expect(call?.filters).toContainEqual(["eq", "user_id", USER]);
     }
@@ -147,6 +147,48 @@ describe("DELETE /api/collection/photos", () => {
     const response = await del("/api/collection/photos", PHOTO);
     expect(response.status).toBe(204);
     expect(removed).toEqual([[PHOTO]]);
+  });
+
+  it("deletes the other angles people added to a deleted report", async () => {
+    const ANGLE = `${OTHER}/55555555-5555-4555-8555-555555555555.jpg`;
+    results["tree_contributions.select"] = {
+      data: [{ id: "c1" }],
+      error: null,
+    };
+    results["tree_contribution_photos.select"] = {
+      data: [{ photo_path: ANGLE }],
+      error: null,
+    };
+    results["tree_contributions.delete"] = {
+      data: [{ photo_path: PHOTO }],
+      error: null,
+    };
+    const response = await del("/api/collection/photos", PHOTO);
+    expect(response.status).toBe(204);
+    expect(removed).toEqual([[PHOTO, ANGLE]]);
+  });
+
+  it("deletes an angle the person added to someone else's report", async () => {
+    results["tree_contribution_photos.delete"] = {
+      data: [{ photo_path: PHOTO }],
+      error: null,
+    };
+    const response = await del("/api/collection/photos", PHOTO);
+    expect(response.status).toBe(204);
+    expect(removed).toEqual([[PHOTO]]);
+    const call = calls.find(
+      (c) => c.table === "tree_contribution_photos" && c.op === "delete",
+    );
+    expect(call?.filters).toContainEqual(["eq", "user_id", USER]);
+  });
+
+  it("will not take back an angle already added to a report", async () => {
+    results["tree_contribution_photos.select"] = {
+      data: [{ id: "a1" }],
+      error: null,
+    };
+    const response = await del("/api/uploads", PHOTO);
+    expect(response.status).toBe(409);
   });
 
   it("says so when there is no such photo", async () => {

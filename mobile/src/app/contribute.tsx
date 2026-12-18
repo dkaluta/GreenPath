@@ -37,9 +37,11 @@ import { Text } from "@/theme/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TreeCamera, type Shot } from "@/contribute/TreeCamera";
 import {
+  addReportPhoto,
   ApiRequestError,
   createContribution,
   discardUpload,
+  getNearbyReports,
   getTrees,
   uploadPhoto,
   type UploadedPhoto,
@@ -53,6 +55,11 @@ import { TreeBadge } from "@/components/Brand";
 import { GlassButton } from "@/components/GlassButton";
 import { VerifiedTree } from "@/contribute/VerifiedTree";
 import { kindFor, type TreeKind } from "@client/features/collection/kinds";
+import {
+  alreadyLine,
+  photosWords,
+  reportsAround,
+} from "@client/features/contributions/angles";
 import { colors } from "@/theme/colors";
 
 /*
@@ -70,6 +77,10 @@ import { colors } from "@/theme/colors";
  * library; geotagged with a precise fix from within 30 s of the photo), the
  * place (the photo uploads meanwhile, with progress), the
  * details, and a thank-you.
+ *
+ * A tree someone already photographed says so on the place step; choosing
+ * it adds the photo to that report as another angle (POST
+ * /api/contributions/:id/photos), as on the web.
  */
 
 type Step = "camera" | "place" | "details" | "done";
@@ -81,6 +92,8 @@ type Upload =
 
 const NEW = "new";
 const PIN = "pin";
+/** A choice that is a report someone already sent: "report:<id>". */
+const REPORT = "report:";
 
 export default function ContributeScreen() {
   const params = useLocalSearchParams<{ tree?: string }>();
@@ -105,6 +118,8 @@ export default function ContributeScreen() {
   const [error, setError] = useState<string | null>(null);
   /** From pressing send until the server answers, upload wait included. */
   const [sending, setSending] = useState(false);
+  /** Photos of the tree now, when the photo went to a report as an angle. */
+  const [doneAngle, setDoneAngle] = useState<number | null>(null);
 
   const uploading = useRef<{
     controller: AbortController;
@@ -207,16 +222,48 @@ export default function ContributeScreen() {
   const effectiveChoice =
     picked ?? (trees.isSuccess && nearby.length === 0 ? NEW : null);
 
+  // Reports near the pin, for another angle of a tree already photographed.
+  // Never in demo mode: nothing there leaves the phone.
+  const reports = useQuery({
+    queryKey: ["contributions", "near", pin],
+    queryFn: ({ signal }) => getNearbyReports(pin!, signal),
+    enabled: !demo && pin !== null && (step === "place" || step === "details"),
+    staleTime: 60 * 1000,
+  });
+  const around = useMemo(
+    () =>
+      reportsAround(
+        nearby.map((near) => near.tree.id),
+        reports.data?.contributions ?? [],
+      ),
+    [nearby, reports.data],
+  );
+  /** The report the photo goes to as another angle, if it does. */
+  const angleReport = picked?.startsWith(REPORT)
+    ? (around.newTrees.find((r) => REPORT + r.id === picked) ?? null)
+    : picked
+      ? (() => {
+          const report = around.byTree.get(picked);
+          return report?.can_add ? report : null;
+        })()
+      : null;
+
   const markers = useMemo<MapMarker[]>(() => {
     const list: MapMarker[] = nearby.map(({ tree }) => ({
       id: tree.id,
       position: [tree.lng, tree.lat],
       kind: tree.id === picked ? "task" : "tree",
     }));
+    for (const report of around.newTrees)
+      list.push({
+        id: REPORT + report.id,
+        position: [report.lng, report.lat],
+        kind: REPORT + report.id === picked ? "task" : "tree",
+      });
     if (pin)
       list.push({ id: PIN, position: [pin.lng, pin.lat], kind: "destination" });
     return list;
-  }, [nearby, pin, picked]);
+  }, [nearby, around.newTrees, pin, picked]);
 
   const fit = useMemo(
     (): LngLat[] =>
@@ -297,6 +344,39 @@ export default function ContributeScreen() {
     }
   }
 
+  /** Adds the photo to a report someone already sent, as another angle. */
+  async function sendAngle(report: { id: string }) {
+    if (!shot) return;
+    if (!uploading.current) startUpload(shot.uri);
+    const pending = uploading.current;
+    if (!pending) return;
+    setError(null);
+    setSending(true);
+    try {
+      const photo = await pending.done.catch(() => {
+        throw new Error("upload");
+      });
+      const added = await addReportPhoto(report.id, {
+        photo_path: photo.path,
+        photo_location: shot.photoLocation,
+        photo_accuracy_m: shot.accuracyM,
+        captured_at: shot.capturedAt,
+        photo_licence: PHOTO_LICENCE,
+      });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setDoneAngle(added.photos);
+      setStep("done");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message === "upload"
+          ? t.contribute.errors.upload
+          : errorMessage(err),
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
   // What the photo shows. Only demo trees say, for now: real reports are
   // recognised on the server after saving.
   const identified = demoIdentification(effectiveChoice);
@@ -360,9 +440,20 @@ export default function ContributeScreen() {
         <Stack.Screen options={{ headerShown: false }} />
         <VerifiedTree photo={shot?.uri ?? null} kind={reportedKind}>
           <Text style={styles.doneTitle} accessibilityRole="header">
-            {t.contribute.done.title}
+            {doneAngle !== null
+              ? t.contribute.angle.doneTitle
+              : t.contribute.done.title}
           </Text>
-          {identified ? (
+          {doneAngle !== null ? (
+            <>
+              <Text style={styles.doneStatus}>{t.contribute.done.status}</Text>
+              <Text style={styles.doneText}>
+                {fill(t.contribute.angle.doneBody, {
+                  photos: photosWords(doneAngle, LANG, t),
+                })}
+              </Text>
+            </>
+          ) : identified ? (
             <>
               <Text style={styles.doneText}>
                 {`${t.contribute.identified}: ${LANG === "he" ? identified.he : identified.la}`}
@@ -436,15 +527,36 @@ export default function ContributeScreen() {
         ) : (
           <View style={styles.group} accessibilityRole="radiogroup">
             <Text style={styles.legend}>{t.contribute.place.nearby}</Text>
-            {nearby.map(({ tree, distance }) => (
+            {nearby.map(({ tree, distance }) => {
+              const report = around.byTree.get(tree.id);
+              const away = fill(t.contribute.place.away, {
+                distance: words.formatDistance(Math.round(distance)),
+              });
+              return (
+                <Choice
+                  key={tree.id}
+                  selected={picked === tree.id}
+                  onPress={() => setChoice(tree.id)}
+                  label={treeName(tree)}
+                  detail={
+                    report ? `${away} · ${alreadyLine(report, LANG, t)}` : away
+                  }
+                />
+              );
+            })}
+            {around.newTrees.map((report) => (
               <Choice
-                key={tree.id}
-                selected={picked === tree.id}
-                onPress={() => setChoice(tree.id)}
-                label={treeName(tree)}
-                detail={fill(t.contribute.place.away, {
-                  distance: words.formatDistance(Math.round(distance)),
+                key={report.id}
+                selected={picked === REPORT + report.id}
+                onPress={() => setChoice(REPORT + report.id)}
+                label={fill(t.contribute.angle.newReported, {
+                  species: report.species ?? t.contribute.angle.unknown,
                 })}
+                detail={`${fill(t.contribute.place.away, {
+                  distance: words.formatDistance(
+                    Math.round(metresBetween(report, pin!)),
+                  ),
+                })} · ${alreadyLine(report, LANG, t)}`}
               />
             ))}
             <Choice
@@ -454,16 +566,34 @@ export default function ContributeScreen() {
             />
           </View>
         )}
+        {angleReport ? (
+          <Text style={styles.muted}>
+            {angleReport.confidence !== null
+              ? `${t.contribute.angle.hint} ${fill(t.contribute.angle.confidence, { percent: percent.format(angleReport.confidence) })}`
+              : t.contribute.angle.hint}
+          </Text>
+        ) : null}
         {errorLine}
         <View style={styles.actions}>
-          <Button
-            label={t.contribute.next}
-            disabled={!effectiveChoice}
-            onPress={() => {
-              setError(null);
-              setStep("details");
-            }}
-          />
+          {angleReport ? (
+            <Button
+              label={t.contribute.angle.add}
+              busy={sending}
+              disabled={
+                sending || upload?.state === "failed" || !angleReport.can_add
+              }
+              onPress={() => void sendAngle(angleReport)}
+            />
+          ) : (
+            <Button
+              label={t.contribute.next}
+              disabled={!effectiveChoice || Boolean(picked?.startsWith(REPORT))}
+              onPress={() => {
+                setError(null);
+                setStep("details");
+              }}
+            />
+          )}
           <Button
             label={t.contribute.place.retake}
             variant="secondary"
@@ -771,6 +901,9 @@ function errorMessage(err: unknown) {
       return t.contribute.errors.alreadyReported;
     if (err.code === "stale_photo") return t.contribute.errors.stale;
     if (err.code === "unknown_tree") return t.contribute.errors.unknownTree;
+    if (err.code === "too_far") return t.contribute.errors.tooFar;
+    if (err.code === "enough_photos") return t.contribute.errors.enoughPhotos;
+    if (err.code === "already_added") return t.contribute.errors.alreadyAdded;
   }
   return t.contribute.errors.failed;
 }

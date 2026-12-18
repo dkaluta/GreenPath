@@ -1,10 +1,13 @@
 import type {
+  AddContributionPhotoInput,
+  AddedPhoto,
   Contribution,
   CreateContributionInput,
+  NearbyContributions,
 } from "@shared/schemas/contribution";
 import { demoContribution, isDemoTree } from "@shared/demo";
 import { isApiError } from "@shared/index";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiRequestError } from "../../lib/api";
 import { supabase } from "../../lib/supabase";
 import type { UploadedPhoto } from "../verifications/hooks";
@@ -87,5 +90,37 @@ export function sendContribution(
 export function useCreateContribution() {
   return useMutation({
     mutationFn: (input: CreateContributionInput) => sendContribution(input),
+  });
+}
+
+/** The reports near a point that a photo could be added to. */
+export function useNearbyReports(point: { lat: number; lng: number } | null) {
+  const key = point ? `${point.lat.toFixed(5)},${point.lng.toFixed(5)}` : "";
+  return useQuery({
+    queryKey: ["contributions", "near", key],
+    queryFn: ({ signal }) =>
+      api<NearbyContributions>(
+        `/api/contributions/near?lat=${point!.lat}&lng=${point!.lng}`,
+        { signal },
+      ),
+    enabled: point !== null,
+    staleTime: 60 * 1000,
+  });
+}
+
+/** Adds another angle to a report, once its photo is uploaded. */
+export function useAddReportPhoto() {
+  return useMutation({
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: AddContributionPhotoInput;
+    }) =>
+      api<AddedPhoto>(`/api/contributions/${id}/photos`, {
+        method: "POST",
+        body: input,
+      }),
   });
 }

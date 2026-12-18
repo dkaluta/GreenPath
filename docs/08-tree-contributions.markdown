@@ -39,12 +39,42 @@ Cancel works at every step and stops the upload.
 The geotag comes from the phone and can be faked by someone determined. The
 checks stop old gallery photos and casual mistakes; review stops the rest.
 
+## More angles
+
+A tree someone already photographed can get more photos: another angle, the
+leaves, the bark. On the place step (web and phone), a tree near the pin that
+has a report says so ("כבר צולם · 2 תמונות"), and new trees someone reported
+there are listed too. Choosing one shows how sure recognition is so far and
+"הוספת התמונה" in place of "המשך": the photo goes to that report, with no
+details to fill in, and the thanks says how many photos the tree has now.
+
+- `GET /api/contributions/near?lat=&lng=` lists the reports within 30 m, one per
+  tree (the first report of a dataset tree; a new tree linked to an earlier one
+  is that one), with the species as reported or recognised, the number of
+  photos, recognition's confidence and whether the caller can still add one.
+  Nothing about who sent them.
+- `POST /api/contributions/:id/photos` adds one. The same checks as a report's
+  own photo: the caller's own upload, taken in the last 30 minutes, geotagged to
+  50 m and within 30 m of the tree. Not to a rejected report. At most 4 extra
+  photos a report (`MAX_EXTRA_PHOTOS`), 2 of them from one person
+  (`MAX_EXTRA_PHOTOS_EACH`), the reporter included.
+- They are kept in `tree_contribution_photos`
+  (`supabase/migrations/20261218120000_tree_contribution_photos.sql`), and the
+  reviewer sees them beside the report's own photo.
+- Adding one queues recognition again, on every photo of the tree together
+  (below).
+- They earn no points and add nothing to the garden: the report already counts
+  that tree once. Deleting a sent photo deletes an angle the person added;
+  deleting a report deletes its other angles too, whoever took them.
+
 ## Image recognition
 
 `server/lib/treeRecognition.ts` runs after the report is saved (through
 `waitUntil`, so it never slows the person down) and fills the `ai_*` columns:
 whether it is a tree, the species, how sure, whether it matches the dataset's
-species, and the condition. It is a hint for review, never a decision.
+species, and the condition. It is a hint for review, never a decision. With
+[more angles](#more-angles), it looks at the report's photo and theirs together
+(up to five), and is told they are the same tree.
 
 ### Claude
 
@@ -63,7 +93,8 @@ from platform.claude.com, `sk-ant-...`) in `.env` for local runs and as a Worker
 `ai_status = 'skipped'`, exactly as before, and nothing calls the API. Never put
 the key in a `VITE_` variable or in code.
 
-Cost: one request with one photo per report.
+Cost: one request with one photo per report, and one more request, with all the
+tree's photos, per angle added.
 
 ### Re-running
 

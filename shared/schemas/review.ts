@@ -45,6 +45,11 @@ export const reviewItemSchema = z.object({
   captured_at: z.string(),
   /** A signed link to the photo, valid for an hour; null if it is gone. */
   photo_url: z.string().nullable(),
+  /**
+   * Signed links to the other angles people added (tree_contribution_photos),
+   * oldest first. Missing from servers that predate them.
+   */
+  more_photo_urls: z.array(z.string()).optional(),
   created_at: z.string(),
   /** What the person added. */
   species: z.string().nullable(),
