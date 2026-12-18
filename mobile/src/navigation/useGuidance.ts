@@ -31,7 +31,7 @@ import {
   type WalkShade,
 } from "@client/features/walks/walkShade";
 import { getRoutes } from "@/lib/api";
-import { DIRECTION, fill, t } from "@/lib/i18n";
+import { DIRECTION, fill, LANG, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import type { LngLat, MapLine, MapMarker } from "@/map/MapView";
@@ -39,13 +39,15 @@ import type { WalkState } from "@/navigation/handoff";
 import { readReported } from "@/navigation/reported";
 import { turnSymbol } from "@/navigation/symbols";
 import { useTreePrompts } from "@/navigation/useTreePrompts";
+import { useVoice, type Voice } from "@/navigation/useVoice";
 import { useWalkActivity } from "@/navigation/useWalkActivity";
+import { treeToSay, turnToSay, type TurnWords } from "@/navigation/voice";
 
 /*
  * Turn by turn along a route, without the screen: where the person is on
  * the line, the step ahead and the words for it, leaving the route and the
- * new route from here, the trees to verify on the way, the taps at each
- * turn and the Live Activity. The steps, the snapping and the rerouting
+ * new route from here, the trees to verify on the way, the spoken turns
+ * (with earbuds in) or else the taps at each turn, and the Live Activity. The steps, the snapping and the rerouting
  * are the web's (client/features/routes/), so both apps guide the same
  * way. app/navigate.tsx (iOS) and app/navigate.android.tsx draw it.
  */
@@ -55,6 +57,21 @@ const PASSED_M = 5;
 
 /** A tap of the phone this close to each turn. */
 const BUZZ_M = 20;
+
+/** Distances as spoken: "40 מטרים", not "40 מ׳". */
+const spokenMetres = new Intl.NumberFormat(LANG, {
+  style: "unit",
+  unit: "meter",
+  unitDisplay: "long",
+  maximumFractionDigits: 0,
+});
+const sayDistance = (m: number) => spokenMetres.format(m);
+
+const TURN_WORDS: TurnWords = {
+  template: t.screens.navigate.voice.turn,
+  distance: sayDistance,
+  step: (step) => words.formatStep(step),
+};
 
 export function useGuidance(
   state: WalkState,
@@ -140,7 +157,16 @@ export function useGuidance(
         ];
   }, [route]);
 
-  useBuzzAtTurns(progress.current, step, progress.toStep, progress.arrived);
+  // Spoken with earbuds in (or when switched on); else a tap of the phone.
+  const voice = useVoice();
+  useSayTurns(voice, progress.current, step, progress.toStep, progress.arrived);
+  useBuzzAtTurns(
+    progress.current,
+    step,
+    progress.toStep,
+    progress.arrived,
+    voice.on,
+  );
 
   const found = useQuery({
     queryKey: ["reroute", reroute],
@@ -199,8 +225,23 @@ export function useGuidance(
         : null,
     now: tracked.timestamp ?? 0,
     discovery: state.discovery ?? false,
+    quiet: voice.on,
   });
   const prompt = trees.prompt;
+  // A new tree to check is said once, as it appears.
+  const promptId = prompt?.tree.tree.id ?? null;
+  useEffect(() => {
+    if (!prompt) return;
+    voice.say(
+      treeToSay(
+        t.screens.navigate.voice.tree,
+        t.verify.side[prompt.tree.side],
+        sayDistance(Math.round(prompt.distance / 10) * 10),
+      ),
+    );
+    // Only for a new prompt, not as its distance counts down.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promptId]);
   // The trees to verify on the way: a stamp each, the next one ahead (the
   // one prompted for, else the first not yet passed) large and yellow.
   const walkedTo = snap?.along ?? 0;
@@ -305,15 +346,39 @@ export function useGuidance(
     dismissPrompt: trees.dismiss,
     verify,
     photograph,
+    voice,
   };
 }
 
-/** A tap as the person nears each turn, and a success tap at the end. */
+/** Each turn said once as the person nears it, while the voice is on. */
+function useSayTurns(
+  voice: Voice,
+  current: number,
+  step: Step,
+  toStep: number,
+  arrived: boolean,
+) {
+  const said = useRef<number | null>(null);
+  const { on, say } = voice;
+  useEffect(() => {
+    if (!on || arrived) return;
+    const text = turnToSay(current, step, toStep, said.current, TURN_WORDS);
+    if (!text) return;
+    said.current = current;
+    say(text);
+  }, [on, say, current, step, toStep, arrived]);
+}
+
+/**
+ * A tap as the person nears each turn, unless the turn is spoken, and a
+ * success tap at the end (the end is never spoken).
+ */
 function useBuzzAtTurns(
   current: number,
   step: Step,
   toStep: number,
   arrived: boolean,
+  spoken: boolean,
 ) {
   const buzzed = useRef<number | null>(null);
   useEffect(() => {
@@ -329,6 +394,6 @@ function useBuzzAtTurns(
     if (step.kind !== "turn" || toStep > BUZZ_M || buzzed.current === current)
       return;
     buzzed.current = current;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-  }, [current, step.kind, toStep, arrived]);
+    if (!spoken) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+  }, [current, step.kind, toStep, arrived, spoken]);
 }

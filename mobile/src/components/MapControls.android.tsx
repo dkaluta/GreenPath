@@ -21,6 +21,7 @@ import { LANG, t } from "@/lib/i18n";
 import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
 import { Text } from "@/theme/type";
 import { m3, shape } from "@/android/m3";
+import type { VoiceSwitch } from "@/navigation/voice";
 
 /*
  * Android's MapControls (the Figma's "Android · M3 Expressive"): the map's
@@ -83,11 +84,14 @@ export function MapControls({
   filters,
   onToggleFilter,
   onEnd,
+  voice,
   style,
 }: {
   onLocate?: () => void;
   /** Navigation (Android only): ending the walk, first in the toolbar. */
   onEnd?: () => void;
+  /** Navigation: spoken guidance on or off, after ending (Figma 1070:159). */
+  voice?: VoiceSwitch;
   filters?: MapFilters;
   onToggleFilter?: (filter: MapFilter) => void;
   credits?: boolean;
@@ -110,6 +114,20 @@ export function MapControls({
         >
           <SymbolView name="xmark" size={24} tintColor={m3.onAction} />
         </Pressable>
+      ) : null}
+      {voice ? (
+        <ToolButton
+          icon={voice.on ? "speaker.wave.2.fill" : "speaker.slash.fill"}
+          label={
+            voice.on
+              ? t.screens.navigate.voice.on
+              : t.screens.navigate.voice.off
+          }
+          onPress={() => {
+            void Haptics.selectionAsync();
+            voice.onToggle();
+          }}
+        />
       ) : null}
       <ToolButton
         icon="map.fill"

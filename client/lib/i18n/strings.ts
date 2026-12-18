@@ -709,6 +709,14 @@ const he = {
           other: "{count} עצים נבדקו בהליכה הזו",
         },
       },
+      /** Spoken guidance on the phones: the switch, and what is said. */
+      voice: {
+        label: "הנחיות קוליות",
+        on: "ההנחיות הקוליות פועלות",
+        off: "ההנחיות הקוליות כבויות",
+        turn: "בעוד {distance}, {step}",
+        tree: "עץ לאימות, {where}",
+      },
     },
     report: {
       title: "מה רואים כאן?",
@@ -1743,6 +1751,13 @@ const ar: Strings = {
           other: "تم فحص {count} أشجار في هذا المشي",
         },
       },
+      voice: {
+        label: "الإرشادات الصوتية",
+        on: "الإرشادات الصوتية مفعّلة",
+        off: "الإرشادات الصوتية متوقفة",
+        turn: "بعد {distance}، {step}",
+        tree: "شجرة للتحقق، {where}",
+      },
     },
     report: {
       title: "ماذا [ترى|ترين|ترون] هنا؟",
@@ -2771,6 +2786,13 @@ const en: Strings = {
           one: "1 tree checked on this walk",
           other: "{count} trees checked on this walk",
         },
+      },
+      voice: {
+        label: "Voice guidance",
+        on: "Voice guidance on",
+        off: "Voice guidance off",
+        turn: "In {distance}, {step}",
+        tree: "A tree to check, {where}",
       },
     },
     report: {

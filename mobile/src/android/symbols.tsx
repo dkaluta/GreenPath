@@ -57,6 +57,7 @@ export const SF_TO_MATERIAL: Record<string, AndroidSymbol> = {
   plus: "add",
   ruler: "straighten",
   "shoeprints.fill": "footprint",
+  "speaker.slash.fill": "volume_off",
   "speaker.wave.2.fill": "volume_up",
   "square.and.arrow.up": "share",
   "square.3.layers.3d": "layers",

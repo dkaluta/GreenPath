@@ -123,6 +123,7 @@ function Navigation({
     dismissPrompt,
     verify,
     photograph,
+    voice,
   } = useGuidance(state, onNewRoute, walkedRef);
 
   return (
@@ -150,6 +151,9 @@ function Navigation({
 
       <MapControls
         credits
+        voice={
+          voice.available ? { on: voice.on, onToggle: voice.toggle } : undefined
+        }
         style={{
           position: "absolute",
           bottom: insets.bottom + 8 + panelHeight + 12,

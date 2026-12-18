@@ -20,8 +20,9 @@ import {
 /**
  * The tree to photograph just ahead, while walking: the rules are in
  * ./treePrompts.ts. The trees come from GET /api/trees along the route,
- * once per walk. A new prompt taps the phone twice, lightly (a haptic,
- * not a sound); the turn taps are single and heavier.
+ * once per walk. A new prompt taps the phone twice, lightly, unless it is
+ * spoken (`quiet`, while the voice is on: useVoice.ts); the turn taps are
+ * single and heavier.
  *
  * `along` is where the person is on the line, or null while there is no
  * fix or they are off the route: then nothing is prompted. `now` is the
@@ -33,12 +34,15 @@ export function useTreePrompts({
   along,
   now,
   discovery,
+  quiet = false,
 }: {
   route: Route;
   line: Line;
   along: number | null;
   now: number;
   discovery: boolean;
+  /** The prompt is spoken: no taps. */
+  quiet?: boolean;
 }) {
   const tiles = useMemo(() => tilesAlong(route.geometry.coordinates), [route]);
   const results = useQueries({
@@ -107,10 +111,12 @@ export function useTreePrompts({
   }
   const { prompt } = tracked;
 
-  // Two light taps for each new prompt.
+  // Two light taps for each new prompt, when it is not spoken.
   const promptId = prompt?.tree.tree.id ?? null;
   useEffect(() => {
-    if (promptId) void tapTwice();
+    if (promptId && !quiet) void tapTwice();
+    // Only for a new prompt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promptId]);
 
   /** "Not now": hides the prompt; the tree is not asked about again. */

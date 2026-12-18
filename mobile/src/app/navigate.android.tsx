@@ -97,6 +97,7 @@ function Navigation({
     dismissPrompt,
     verify,
     photograph,
+    voice,
   } = useGuidance(state, onNewRoute);
 
   const finish = () => {
@@ -158,6 +159,9 @@ function Navigation({
 
       <MapControls
         credits
+        voice={
+          voice.available ? { on: voice.on, onToggle: voice.toggle } : undefined
+        }
         onEnd={finish}
         style={{
           position: "absolute",

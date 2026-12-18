@@ -100,6 +100,12 @@ These are decisions, not suggestions. Code that breaks one is a bug.
   walking screen (`/navigate`) runs in desktop browsers too. It follows the
   person's location, asks for it if need be, and offers a new route when they
   are off this one.
+- On the phone apps the walk also speaks, with the phone's own voices in the
+  app's language: only the turns and a tree to check ahead. It is on by itself
+  while the sound goes to earbuds or headphones and off on the phone's speaker,
+  a switch on the walk screen overrides that, and other audio is lowered under
+  it, not paused. While it speaks, it replaces the taps; the taps stay for when
+  it is off. See [mobile/README.md](../mobile/README.md).
 - Reporting and checking trees (the rest of `/navigate`, and `/contribute`) need
   a camera and a precise location, so they run only on **mobile web** and in the
   **React Native** app. On a desktop browser those routes show a "continue on

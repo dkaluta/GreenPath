@@ -34,6 +34,7 @@ import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
 import { colors, glassPalette } from "@/theme/colors";
+import type { VoiceSwitch } from "@/navigation/voice";
 import { BrandGlass } from "./Brand";
 
 /*
@@ -97,9 +98,12 @@ export function MapControls({
   credits = false,
   filters,
   onToggleFilter,
+  voice,
   style,
 }: {
   onLocate?: () => void;
+  /** Navigation: turning the spoken guidance on or off. */
+  voice?: VoiceSwitch;
   /** With onToggleFilter: "What to show on the map" in the map menu. */
   filters?: MapFilters;
   onToggleFilter?: (filter: MapFilter) => void;
@@ -126,7 +130,7 @@ export function MapControls({
   const slot = frame(SLOT);
   const solid = useMap3D();
   const to = solid ? t.map.to2d : t.map.to3d;
-  const rows = 2 + (onLocate ? 1 : 0) + (credits ? 1 : 0);
+  const rows = 2 + (voice ? 1 : 0) + (onLocate ? 1 : 0) + (credits ? 1 : 0);
   const height = rows * SLOT.height;
 
   return (
@@ -213,6 +217,32 @@ export function MapControls({
               {to.text}
             </Text>
           </Button>
+          {voice ? <Divider modifiers={[padding({ horizontal: 12 })]} /> : null}
+          {voice ? (
+            <Button
+              onPress={() => {
+                void Haptics.selectionAsync();
+                voice.onToggle();
+              }}
+              modifiers={[
+                buttonStyle("plain"),
+                accessibilityLabel(
+                  voice.on
+                    ? t.screens.navigate.voice.on
+                    : t.screens.navigate.voice.off,
+                ),
+              ]}
+            >
+              <Image
+                systemName={
+                  voice.on ? "speaker.wave.2.fill" : "speaker.slash.fill"
+                }
+                size={20}
+                color={voice.on ? brand.tint : "secondary"}
+                modifiers={[slot]}
+              />
+            </Button>
+          ) : null}
           {onLocate ? (
             <Divider modifiers={[padding({ horizontal: 12 })]} />
           ) : null}
