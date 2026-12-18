@@ -131,10 +131,77 @@ export const contributionSchema = z.object({
   created_at: z.string(),
 });
 
+// --- More angles of a tree already reported ---------------------------------
+
+/**
+ * A report can have this many photos besides its own, from anyone: another
+ * angle, the leaves, the bark. Recognition looks at them all together.
+ */
+export const MAX_EXTRA_PHOTOS = 4;
+/** ...and one person can add at most this many of them to one report. */
+export const MAX_EXTRA_PHOTOS_EACH = 2;
+
+/** What the browser sends: POST /api/contributions/:id/photos. */
+export const addContributionPhotoSchema = z.object({
+  photo_path: photoPathSchema,
+  /** The geotag, read at the shutter: within MATCH_RADIUS_M of the tree. */
+  photo_location: pointSchema,
+  photo_accuracy_m: z
+    .number()
+    .min(0)
+    .max(
+      MAX_PHOTO_ACCURACY_M,
+      "The location is not precise enough. Wait for a better signal and take the photo again.",
+    ),
+  captured_at: z.iso.datetime({ offset: true }),
+  photo_licence: z.literal(PHOTO_LICENCE).optional(),
+});
+
+/**
+ * A report near a point, as GET /api/contributions/near lists it, to offer
+ * another angle of it. Nothing about who sent it, except whether it was the
+ * caller.
+ */
+export const nearbyContributionSchema = z.object({
+  id: z.string(),
+  kind: contributionKindSchema,
+  /** The יע"ד tree, or null for a new tree. */
+  tree_id: z.string().nullable(),
+  lat: z.number(),
+  lng: z.number(),
+  /** The species as reported or, else, as recognised; null if unknown. */
+  species: z.string().nullable(),
+  /** Photos of it so far, the report's own included. */
+  photos: z.number().int().positive(),
+  /** How sure recognition is of the species, 0 to 1, once it has run. */
+  confidence: z.number().min(0).max(1).nullable(),
+  /** Whether the caller can still add a photo to it. */
+  can_add: z.boolean(),
+});
+
+export const nearbyContributionsSchema = z.object({
+  contributions: z.array(nearbyContributionSchema),
+});
+
+/** What POST /api/contributions/:id/photos answers. */
+export const addedPhotoSchema = z.object({
+  id: z.string(),
+  contribution_id: z.string(),
+  /** Photos of the tree now, the report's own included. */
+  photos: z.number().int().positive(),
+  ai_status: z.enum(["queued", "done", "failed", "skipped"]),
+});
+
 export type ContributionKind = z.infer<typeof contributionKindSchema>;
 export type TreeCondition = z.infer<typeof treeConditionSchema>;
 export type CreateContributionInput = z.input<typeof createContributionSchema>;
 export type Contribution = z.infer<typeof contributionSchema>;
+export type AddContributionPhotoInput = z.input<
+  typeof addContributionPhotoSchema
+>;
+export type NearbyContribution = z.infer<typeof nearbyContributionSchema>;
+export type AddedPhoto = z.infer<typeof addedPhotoSchema>;
+export type NearbyContributions = z.infer<typeof nearbyContributionsSchema>;
 
 /** Metres between two points: an equirectangular approximation, fine for a street. */
 export function metresBetween(

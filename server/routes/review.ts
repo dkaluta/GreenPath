@@ -139,6 +139,11 @@ export interface ReviewStore {
   related(row: ReviewRow): Promise<ReviewRow[]>;
   usernames(userIds: string[]): Promise<Map<string, string>>;
   photoUrls(paths: string[]): Promise<Map<string, string>>;
+  /**
+   * The other angles of these reports (tree_contribution_photos), as
+   * storage paths per report id, oldest first.
+   */
+  morePhotos?(ids: string[]): Promise<Map<string, string[]>>;
   /** Sets the decision only if the report is still pending; null if not. */
   decide(id: string, decision: Decided): Promise<ReviewRow | null>;
 }
@@ -300,6 +305,25 @@ export function supabaseReviewStore(db: SupabaseClient): ReviewStore {
         ),
       );
     },
+    async morePhotos(ids) {
+      if (ids.length === 0) return new Map();
+      const { data, error } = await db
+        .from("tree_contribution_photos")
+        .select("contribution_id, photo_path")
+        .in("contribution_id", ids)
+        .order("created_at");
+      if (error) throw error;
+      const found = new Map<string, string[]>();
+      for (const row of (data ?? []) as {
+        contribution_id: string;
+        photo_path: string;
+      }[]) {
+        const list = found.get(row.contribution_id) ?? [];
+        list.push(row.photo_path);
+        found.set(row.contribution_id, list);
+      }
+      return found;
+    },
     async decide(id, decision) {
       const { data, error } = await table()
         .update(decision)
@@ -327,9 +351,15 @@ async function toItems(
     if (row.reviewed_by && UUID.test(row.reviewed_by))
       people.add(row.reviewed_by);
   }
+  const more = (await store.morePhotos?.(rows.map((row) => row.id))) ?? null;
   const [names, photos] = await Promise.all([
     store.usernames([...people]),
-    store.photoUrls([...new Set(rows.map((row) => row.photo_path))]),
+    store.photoUrls([
+      ...new Set([
+        ...rows.map((row) => row.photo_path),
+        ...[...(more?.values() ?? [])].flat(),
+      ]),
+    ]),
   ]);
   return rows.map((row) => ({
     id: row.id,
@@ -342,6 +372,14 @@ async function toItems(
     photo_accuracy_m: row.photo_accuracy_m,
     captured_at: row.captured_at,
     photo_url: photos.get(row.photo_path) ?? null,
+    ...(more
+      ? {
+          more_photo_urls: (more.get(row.id) ?? []).flatMap((path) => {
+            const url = photos.get(path);
+            return url ? [url] : [];
+          }),
+        }
+      : {}),
     created_at: row.created_at,
     species: row.species,
     condition: row.condition,

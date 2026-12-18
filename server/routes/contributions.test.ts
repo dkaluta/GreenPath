@@ -352,3 +352,157 @@ describe("POST /api/contributions", () => {
     expect(response.status).toBe(500);
   });
 });
+
+describe("another angle of a reported tree", () => {
+  const REPORT = "44444444-4444-4444-8444-444444444444";
+
+  function addPhoto(body: unknown, id = REPORT) {
+    return app.request(
+      `/api/contributions/${id}/photos`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+      env,
+    );
+  }
+
+  beforeEach(() => {
+    results["tree_contributions.select"] = {
+      data: { id: REPORT, ...HERE, status: "pending" },
+      error: null,
+    };
+    results["tree_contribution_photos.insert"] = {
+      data: { id: "p1" },
+      error: null,
+    };
+  });
+
+  it("adds the photo to the report, as the caller's", async () => {
+    results["tree_contribution_photos.select"] = {
+      data: [{ user_id: OTHER }],
+      error: null,
+    };
+    const response = await addPhoto(photo());
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      contribution_id: REPORT,
+      photos: 3,
+      ai_status: "skipped",
+    });
+    const [insert] = inserts();
+    expect(insert.table).toBe("tree_contribution_photos");
+    expect(insert.payload).toMatchObject({
+      contribution_id: REPORT,
+      user_id: USER,
+      photo_path: PHOTO,
+    });
+  });
+
+  it("refuses someone else's photo, an old one, or one taken away from the tree", async () => {
+    const theirs = await addPhoto(
+      photo({
+        photo_path: `${OTHER}/33333333-3333-4333-8333-333333333333.jpg`,
+      }),
+    );
+    expect(theirs.status).toBe(403);
+    const old = await addPhoto(
+      photo({
+        captured_at: new Date(Date.now() - 60 * 60_000).toISOString(),
+      }),
+    );
+    expect(old.status).toBe(400);
+    const far = await addPhoto(
+      photo({ photo_location: { lat: HERE.lat + 0.001, lng: HERE.lng } }),
+    );
+    expect(far.status).toBe(400);
+    expect(await far.json()).toMatchObject({ error: { code: "too_far" } });
+    expect(inserts()).toEqual([]);
+  });
+
+  it("has no report to add to once it was rejected", async () => {
+    results["tree_contributions.select"] = {
+      data: { id: REPORT, ...HERE, status: "rejected" },
+      error: null,
+    };
+    expect((await addPhoto(photo())).status).toBe(404);
+  });
+
+  it("stops at enough photos, and at two from one person", async () => {
+    results["tree_contribution_photos.select"] = {
+      data: [OTHER, OTHER, "a", "b"].map((user_id) => ({ user_id })),
+      error: null,
+    };
+    const full = await addPhoto(photo());
+    expect(await full.json()).toMatchObject({
+      error: { code: "enough_photos" },
+    });
+    results["tree_contribution_photos.select"] = {
+      data: [{ user_id: USER }, { user_id: USER }],
+      error: null,
+    };
+    const mine = await addPhoto(photo());
+    expect(mine.status).toBe(409);
+    expect(await mine.json()).toMatchObject({
+      error: { code: "already_added" },
+    });
+    expect(inserts()).toEqual([]);
+  });
+});
+
+describe("reports near a point", () => {
+  const row = (over: Record<string, unknown>) => ({
+    id: "r",
+    kind: "confirm",
+    tree_id: "T1",
+    ...HERE,
+    species: null,
+    ai_species: "Ficus microcarpa",
+    ai_confidence: 0.6,
+    user_id: OTHER,
+    duplicate_of: null,
+    created_at: "2026-12-01T10:00:00Z",
+    ...over,
+  });
+
+  it("lists one report per tree, with its photos and nobody's id", async () => {
+    results["tree_contributions.select"] = {
+      data: [
+        row({ id: "a" }),
+        // A later report of the same tree is not listed again.
+        row({ id: "b", created_at: "2026-12-02T10:00:00Z" }),
+        row({ id: "c", kind: "new", tree_id: null, species: "Olea" }),
+        // A new tree linked to an earlier one is that one.
+        row({ id: "d", kind: "new", tree_id: null, duplicate_of: "c" }),
+      ],
+      error: null,
+    };
+    results["tree_contribution_photos.select"] = {
+      data: [
+        { contribution_id: "a", user_id: USER },
+        { contribution_id: "a", user_id: USER },
+      ],
+      error: null,
+    };
+    const response = await app.request(
+      `/api/contributions/near?lat=${HERE.lat}&lng=${HERE.lng}`,
+      {},
+      env,
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      contributions: Record<string, unknown>[];
+    };
+    expect(body.contributions.map((r) => r.id).sort()).toEqual(["a", "c"]);
+    const a = body.contributions.find((r) => r.id === "a")!;
+    expect(a).toMatchObject({
+      photos: 3,
+      species: "Ficus microcarpa",
+      confidence: 0.6,
+      // The caller added two already.
+      can_add: false,
+    });
+    expect(JSON.stringify(body)).not.toContain(OTHER);
+  });
+});

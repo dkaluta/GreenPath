@@ -36,6 +36,11 @@ import {
   contributionSchema,
   type Contribution,
   type CreateContributionInput,
+  addedPhotoSchema,
+  nearbyContributionsSchema,
+  type AddContributionPhotoInput,
+  type AddedPhoto,
+  type NearbyContributions,
 } from "@shared/schemas/contribution";
 import { isApiError } from "@shared/index";
 import Constants from "expo-constants";
@@ -243,6 +248,28 @@ export async function createContribution(
   if (isDemoTree(body.tree_id)) return demoContribution(body);
   return contributionSchema.parse(
     await request("/api/contributions", { method: "POST", body }),
+  );
+}
+
+/** Reports near a point that another angle could be added to. */
+export async function getNearbyReports(
+  point: { lat: number; lng: number },
+  signal?: AbortSignal,
+): Promise<NearbyContributions> {
+  return nearbyContributionsSchema.parse(
+    await request(`/api/contributions/near?lat=${point.lat}&lng=${point.lng}`, {
+      signal,
+    }),
+  );
+}
+
+/** Adds another angle of a tree to someone's report. */
+export async function addReportPhoto(
+  id: string,
+  body: AddContributionPhotoInput,
+): Promise<AddedPhoto> {
+  return addedPhotoSchema.parse(
+    await request(`/api/contributions/${id}/photos`, { method: "POST", body }),
   );
 }
 

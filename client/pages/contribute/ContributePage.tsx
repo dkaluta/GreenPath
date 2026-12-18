@@ -27,8 +27,15 @@ import {
   Textarea,
 } from "../../components";
 import {
+  alreadyLine,
+  photosWords,
+  reportsAround,
+} from "../../features/contributions/angles";
+import {
   uploadPhoto,
+  useAddReportPhoto,
   useCreateContribution,
+  useNearbyReports,
 } from "../../features/contributions/hooks";
 import { kindFor, type TreeKind } from "../../features/collection/kinds";
 import { TreeCamera, type Shot } from "../../features/contributions/TreeCamera";
@@ -62,6 +69,8 @@ type Upload =
 
 const NEW = "new";
 const PIN = "pin";
+/** A choice that is a report someone already sent: "report:<id>". */
+const REPORT = "report:";
 
 /**
  * "Report a tree": photograph a tree there and then, put the pin where it
@@ -72,6 +81,11 @@ const PIN = "pin";
  * Four steps, each can be cancelled: the camera (live only, geotagged at
  * the shutter), the place (the photo uploads meanwhile, with progress), the
  * details, and a thank-you.
+ *
+ * A tree someone already photographed says so on the place step; choosing
+ * it adds the photo to that report as another angle (POST
+ * /api/contributions/:id/photos), with no details to fill in, and
+ * recognition looks at all its photos again.
  */
 export default function ContributePage() {
   const navigate = useNavigate();
@@ -80,6 +94,7 @@ export default function ContributePage() {
   const back = (useLocation().state as { back?: string } | null)?.back ?? "/";
   const { user, loading } = useAuth();
   const create = useCreateContribution();
+  const addAngle = useAddReportPhoto();
   // ?tree=: a tree chosen on the map, for now only demo mode's.
   const [params] = useSearchParams();
   const demo = useDemoMode();
@@ -101,6 +116,8 @@ export default function ContributePage() {
   const [sending, setSending] = useState(false);
   /** The kind of tree sent, for the thanks. */
   const [doneKind, setDoneKind] = useState<TreeKind>("other");
+  /** Photos of the tree now, when the photo went to a report as an angle. */
+  const [doneAngle, setDoneAngle] = useState<number | null>(null);
 
   const uploading = useRef<{
     controller: AbortController;
@@ -199,6 +216,29 @@ export default function ContributePage() {
   }, [pin, trees.data, demo, presetDemo]);
   const chosen: Tree | null =
     nearby.find((near) => near.tree.id === choice)?.tree ?? null;
+
+  // Reports near the pin, for another angle of a tree already photographed.
+  // Never in demo mode: nothing there leaves the device.
+  const reports = useNearbyReports(
+    !demo && pin && (step === "place" || step === "details") ? pin : null,
+  );
+  const around = useMemo(
+    () =>
+      reportsAround(
+        nearby.map((near) => near.tree.id),
+        reports.data?.contributions ?? [],
+      ),
+    [nearby, reports.data],
+  );
+  /** The report the photo goes to as another angle, if it does. */
+  const angleReport = choice?.startsWith(REPORT)
+    ? (around.newTrees.find((r) => REPORT + r.id === choice) ?? null)
+    : choice
+      ? (() => {
+          const report = around.byTree.get(choice);
+          return report?.can_add ? report : null;
+        })()
+      : null;
   // No trees around: it can only be a new one.
   const effectiveChoice =
     choice ?? (trees.isSuccess && nearby.length === 0 ? NEW : null);
@@ -209,10 +249,16 @@ export default function ContributePage() {
       position: [tree.lng, tree.lat],
       kind: tree.id === choice ? "task" : "tree",
     }));
+    for (const report of around.newTrees)
+      list.push({
+        id: REPORT + report.id,
+        position: [report.lng, report.lat],
+        kind: REPORT + report.id === choice ? "task" : "tree",
+      });
     if (pin)
       list.push({ id: PIN, position: [pin.lng, pin.lat], kind: "destination" });
     return list;
-  }, [nearby, pin, choice]);
+  }, [nearby, around.newTrees, pin, choice]);
 
   const fit = useMemo(
     (): LngLat[] =>
@@ -272,6 +318,45 @@ export default function ContributePage() {
       {
         onSuccess: () => {
           setDoneKind(reportedKind);
+          setStep("done");
+        },
+        onError: (err) => setError(errorMessage(err)),
+        onSettled: () => setSending(false),
+      },
+    );
+  }
+
+  /** Adds the photo to a report someone already sent, as another angle. */
+  async function sendAngle(report: { id: string }) {
+    if (!shot) return;
+    if (!uploading.current) startUpload(shot.file);
+    const pending = uploading.current;
+    if (!pending) return;
+    setError(null);
+    setSending(true);
+    let photo: UploadedPhoto;
+    try {
+      photo = await pending.done;
+    } catch {
+      setSending(false);
+      setError(t.contribute.errors.upload);
+      return;
+    }
+    addAngle.mutate(
+      {
+        id: report.id,
+        input: {
+          photo_path: photo.path,
+          photo_location: shot.photoLocation,
+          photo_accuracy_m: shot.accuracyM,
+          captured_at: shot.capturedAt,
+          photo_licence: PHOTO_LICENCE,
+        },
+      },
+      {
+        onSuccess: (added) => {
+          setDoneKind(reportedKind);
+          setDoneAngle(added.photos);
           setStep("done");
         },
         onError: (err) => setError(errorMessage(err)),
@@ -363,8 +448,21 @@ export default function ContributePage() {
   if (step === "done") {
     return (
       <VerifiedTree photo={preview} kind={doneKind}>
-        <h2 className={styles.doneTitle}>{t.contribute.done.title}</h2>
-        {identified ? (
+        <h2 className={styles.doneTitle}>
+          {doneAngle !== null
+            ? t.contribute.angle.doneTitle
+            : t.contribute.done.title}
+        </h2>
+        {doneAngle !== null ? (
+          <>
+            <span className={styles.pending}>{t.contribute.done.status}</span>
+            <p className={styles.doneText}>
+              {fill(t.contribute.angle.doneBody, {
+                photos: photosWords(doneAngle, LANG, t),
+              })}
+            </p>
+          </>
+        ) : identified ? (
           <>
             <p className={styles.doneText}>
               {t.contribute.identified}:{" "}
@@ -423,14 +521,37 @@ export default function ContributePage() {
               value={choice ?? ""}
               onValueChange={(value) => setChoice(String(value))}
             >
-              {nearby.map(({ tree, distance }) => (
-                <RadioGroup.Option key={tree.id} value={tree.id}>
+              {nearby.map(({ tree, distance }) => {
+                const report = around.byTree.get(tree.id);
+                return (
+                  <RadioGroup.Option key={tree.id} value={tree.id}>
+                    <span className={styles.option}>
+                      <span>{treeName(tree)}</span>
+                      <span className={styles.muted}>
+                        {fill(t.contribute.place.away, {
+                          distance: formatDistance(Math.round(distance)),
+                        })}
+                        {report ? ` · ${alreadyLine(report, LANG, t)}` : null}
+                      </span>
+                    </span>
+                  </RadioGroup.Option>
+                );
+              })}
+              {around.newTrees.map((report) => (
+                <RadioGroup.Option key={report.id} value={REPORT + report.id}>
                   <span className={styles.option}>
-                    <span>{treeName(tree)}</span>
+                    <span dir="auto">
+                      {fill(t.contribute.angle.newReported, {
+                        species: report.species ?? t.contribute.angle.unknown,
+                      })}
+                    </span>
                     <span className={styles.muted}>
                       {fill(t.contribute.place.away, {
-                        distance: formatDistance(Math.round(distance)),
+                        distance: formatDistance(
+                          Math.round(metresBetween(report, pin!)),
+                        ),
                       })}
+                      {` · ${alreadyLine(report, LANG, t)}`}
                     </span>
                   </span>
                 </RadioGroup.Option>
@@ -442,17 +563,41 @@ export default function ContributePage() {
           </fieldset>
         )}
 
+        {angleReport ? (
+          <p className={styles.muted}>
+            {t.contribute.angle.hint}
+            {angleReport.confidence !== null
+              ? ` ${fill(t.contribute.angle.confidence, {
+                  percent: formatPercent(angleReport.confidence),
+                })}`
+              : null}
+          </p>
+        ) : null}
         {errorLine}
         <div className={styles.actions}>
-          <Button
-            disabled={!effectiveChoice}
-            onClick={() => {
-              setError(null);
-              setStep("details");
-            }}
-          >
-            {t.contribute.next}
-          </Button>
+          {angleReport ? (
+            <Button
+              loading={sending}
+              disabled={
+                sending ||
+                upload?.state === "failed" ||
+                (angleReport.kind === "new" && !angleReport.can_add)
+              }
+              onClick={() => void sendAngle(angleReport)}
+            >
+              {t.contribute.angle.add}
+            </Button>
+          ) : (
+            <Button
+              disabled={!effectiveChoice || choice?.startsWith(REPORT)}
+              onClick={() => {
+                setError(null);
+                setStep("details");
+              }}
+            >
+              {t.contribute.next}
+            </Button>
+          )}
           <Button variant="secondary" onClick={retake}>
             {t.contribute.place.retake}
           </Button>
@@ -642,6 +787,9 @@ function errorMessage(err: unknown) {
       return t.contribute.errors.alreadyReported;
     if (err.code === "stale_photo") return t.contribute.errors.stale;
     if (err.code === "unknown_tree") return t.contribute.errors.unknownTree;
+    if (err.code === "too_far") return t.contribute.errors.tooFar;
+    if (err.code === "enough_photos") return t.contribute.errors.enoughPhotos;
+    if (err.code === "already_added") return t.contribute.errors.alreadyAdded;
   }
   return t.contribute.errors.failed;
 }

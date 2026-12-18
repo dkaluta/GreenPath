@@ -280,6 +280,24 @@ function Detail({
         ) : (
           <p className={styles.muted}>{t.review.noPhoto}</p>
         )}
+        {item.more_photo_urls?.length ? (
+          <div className={styles.moreAngles}>
+            <p className={styles.muted}>
+              {fill(t.review.moreAngles, {
+                count: item.more_photo_urls.length,
+              })}
+            </p>
+            {item.more_photo_urls.map((url, i) => (
+              <a key={url} href={url} target="_blank" rel="noreferrer">
+                <img
+                  className={styles.thumb}
+                  src={url}
+                  alt={fill(t.review.moreAngle, { n: i + 2 })}
+                />
+              </a>
+            ))}
+          </div>
+        ) : null}
         <div className={styles.mapBox}>
           <MapView
             className={styles.map}
