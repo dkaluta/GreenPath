@@ -1,3 +1,7 @@
+import {
+  areaChallengesSchema,
+  type AreaChallenges,
+} from "@shared/schemas/areaChallenge";
 import { demoContribution, isDemoTree } from "@shared/demo";
 import {
   collectionSchema,
@@ -144,6 +148,20 @@ export async function rerollUsername(): Promise<Profile> {
 /** GET /api/collection: the species collected and the streets helped. */
 export async function getCollection(signal?: AbortSignal): Promise<Collection> {
   return collectionSchema.parse(await request("/api/collection", { signal }));
+}
+
+/** GET /api/challenges/area: an already mapped area's challenges. */
+export async function getAreaChallenges(
+  point: { lat: number; lng: number },
+  signal?: AbortSignal,
+): Promise<AreaChallenges> {
+  const query = new URLSearchParams({
+    lat: point.lat.toFixed(3),
+    lng: point.lng.toFixed(3),
+  });
+  return areaChallengesSchema.parse(
+    await request(`/api/challenges/area?${query.toString()}`, { signal }),
+  );
 }
 
 /** GET /api/trees: the יע"ד trees in a box (minLng,minLat,maxLng,maxLat). */

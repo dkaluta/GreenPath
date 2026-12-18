@@ -10,6 +10,7 @@ import { routeWords } from "./words";
 export const {
   formatDuration,
   formatDistance,
+  formatMoment,
   formatShade,
   formatClimb,
   formatSunny,

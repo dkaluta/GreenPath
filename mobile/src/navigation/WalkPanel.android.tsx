@@ -42,6 +42,7 @@ export function WalkPanel({
   shade,
   arrived,
   loop,
+  moment,
   onFinish,
 }: {
   seconds: number;
@@ -50,6 +51,8 @@ export function WalkPanel({
   shade: number;
   arrived: boolean;
   loop: boolean;
+  /** A small line under the numbers: "100 m to the next tree". */
+  moment?: string | null;
   onFinish: () => void;
 }) {
   const now = useNow();
@@ -98,6 +101,11 @@ export function WalkPanel({
           onPress={onFinish}
         />
       </View>
+      {moment ? (
+        <Text style={styles.moment} accessibilityLiveRegion="polite">
+          {moment}
+        </Text>
+      ) : null}
       <View style={styles.row}>
         <View
           style={styles.track}
@@ -163,6 +171,13 @@ const styles = StyleSheet.create({
   host: { width: "100%" },
   shade: { flexDirection: "row", alignItems: "center", gap: 4 },
   shadeText: { color: m3.onPane, fontSize: 14, fontWeight: "600" },
+  // "left" is the start side: React Native swaps it in right-to-left.
+  moment: {
+    color: m3.onPaneAccent,
+    fontSize: 15,
+    fontWeight: "600",
+    textAlign: "left",
+  },
   arrived: {
     flex: 1,
     color: m3.onPaneAccent,

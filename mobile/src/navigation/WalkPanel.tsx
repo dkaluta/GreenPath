@@ -42,6 +42,7 @@ export function WalkPanel({
   shade,
   arrived,
   loop,
+  moment,
   onFinish,
   onReport,
 }: {
@@ -55,6 +56,8 @@ export function WalkPanel({
   arrived: boolean;
   /** A loop arrives back at its start. */
   loop: boolean;
+  /** A small line under the numbers: "100 m to the next tree". */
+  moment?: string | null;
   onFinish: () => void;
   /** Tell about a tree here: photograph it (the report-a-tree screen). */
   onReport?: () => void;
@@ -115,6 +118,12 @@ export function WalkPanel({
           />
         </View>
       </View>
+
+      {moment ? (
+        <Text style={styles.moment} accessibilityLiveRegion="polite">
+          {moment}
+        </Text>
+      ) : null}
 
       <View style={styles.progressRow}>
         <View
@@ -188,6 +197,13 @@ const styles = StyleSheet.create({
   shade: { flexDirection: "row", alignItems: "center", gap: 4 },
   shadeIcon: { width: 16, height: 16 },
   shadeText: { color: colors.secondaryLabel, fontSize: 13, fontWeight: "600" },
+  // "left" is the start side: React Native swaps it in right-to-left.
+  moment: {
+    color: colors.label,
+    fontSize: 15,
+    fontWeight: "600",
+    textAlign: "left",
+  },
   arrivedIcon: { width: 36, height: 36 },
   arrived: {
     flex: 1,

@@ -98,6 +98,13 @@
   font-size: var(--text-sm);
 }
 
+/* The small moment under the numbers: the next tree, a kilometre walked. */
+.moment {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
 .notice {
   color: var(--color-danger);
 }

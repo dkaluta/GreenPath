@@ -84,7 +84,8 @@ export default function RootLayout() {
               options={{
                 title: t.screens.walk.title,
                 presentation: "formSheet",
-                sheetAllowedDetents: [0.56],
+                // Pulled up, an area already mapped shows its challenges.
+                sheetAllowedDetents: [0.56, 0.86],
                 sheetGrabberVisible: true,
                 headerShown: false,
               }}

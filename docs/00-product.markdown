@@ -397,3 +397,18 @@ mechanism is still being designed.
 - **Routing engine** (November 2026): our own small router on Workers over a
   precomputed street graph of the pilot city, scored for shade. See Technology
   above and [6. Shade routing](06-shade-routing.markdown).
+- **Small moments on the walk** (December 2026, mid-course review): under the
+  time left, navigation shows one short line at a time, nearest thing first:
+  "עוד 100 מ׳ לעץ הבא" within 300 m of the next tree on the route, "כמעט שם" on
+  the last 150 m, a kilometre walked, halfway (on walks of 800 m or more), then
+  the trees checked on this walk. Nothing about shade there: that is the
+  summary's. The rules are `client/features/routes/moments.ts`, shared by the
+  web and both phone apps.
+- **Challenges for mapped areas** (December 2026, mid-course review): where at
+  least 80% of the 20 or more trees within 400 m of the start have a settled
+  check, the free-walk setup offers "מבט שני" (check again trees whose last
+  check is over 90 days old, up to 3) and "גיוון" (trees of up to 5 different
+  genera in the area this month), with the person's progress this month.
+  `GET /api/challenges/area` (logged in), worked out in
+  `server/lib/areaChallenges.ts`; the area's numbers are in
+  `shared/schemas/areaChallenge.ts`.

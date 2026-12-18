@@ -693,6 +693,22 @@ const he = {
       reroute: "מסלול חדש מכאן",
       rerouting: "מחפשים מסלול",
       rerouteFailed: "לא מצאנו מסלול מכאן. [נסה|נסי|נסו] שוב בעוד רגע.",
+      /**
+       * One small line under the time left: how close the next tree is,
+       * a kilometre walked, halfway, trees checked (features/routes/
+       * moments.ts). Nothing about shade: that is the walk's summary.
+       */
+      moments: {
+        nextTree: "עוד {distance} לעץ הבא",
+        nextTreeFar: "העץ הבא בעוד {distance}",
+        almost: "כמעט שם, עוד {distance}",
+        behind: "{distance} כבר מאחוריך(ם)",
+        halfway: "חצי דרך מאחוריך(ם)",
+        checked: {
+          one: "עץ אחד נבדק בהליכה הזו",
+          other: "{count} עצים נבדקו בהליכה הזו",
+        },
+      },
     },
     report: {
       title: "מה רואים כאן?",
@@ -736,6 +752,23 @@ const he = {
     question: "כמה זמן או כמה רחוק?",
     startFrom: "מתחילים מ",
     yourLocation: "המיקום שלך(ם)",
+    /**
+     * Where nearly every tree around has been checked: challenges that
+     * give a reason to walk it again (GET /api/challenges/area).
+     */
+    area: {
+      title: "האזור הזה כבר ממופה",
+      body: "{percent} מהעצים כאן כבר נבדקו. משהו חדש לעשות בדרך:",
+      progress: "{done} מתוך {goal}",
+      secondLook: {
+        title: "מבט שני",
+        body: "[בדוק|בדקי|בדקו] שוב {goal} עצים שנבדקו לפני יותר משלושה חודשים: העונה התחלפה",
+      },
+      variety: {
+        title: "גיוון",
+        body: "[מצא ובדוק|מצאי ובדקי|מצאו ובדקו] עצים מ־{goal} סוגים שונים כאן החודש",
+      },
+    },
   },
   places: {
     change: "שינוי",
@@ -1592,6 +1625,17 @@ const ar: Strings = {
       reroute: "مسار جديد من هنا",
       rerouting: "نبحث عن مسار",
       rerouteFailed: "لم نجد مسارًا من هنا. حاول/ي/وا مرة أخرى بعد لحظة.",
+      moments: {
+        nextTree: "باقٍ {distance} إلى الشجرة التالية",
+        nextTreeFar: "الشجرة التالية بعد {distance}",
+        almost: "اقتربت(م)، باقٍ {distance}",
+        behind: "قطعت(م) {distance}",
+        halfway: "قطعت(م) نصف الطريق",
+        checked: {
+          one: "تم فحص شجرة واحدة في هذا المشي",
+          other: "تم فحص {count} أشجار في هذا المشي",
+        },
+      },
     },
     report: {
       title: "ماذا [ترى|ترين|ترون] هنا؟",
@@ -1638,6 +1682,19 @@ const ar: Strings = {
     question: "كم من الوقت أو كم من المسافة؟",
     startFrom: "نبدأ من",
     yourLocation: "موقعك(م)",
+    area: {
+      title: "هذه المنطقة مرسومة على الخريطة",
+      body: "تم فحص {percent} من الأشجار هنا. شيء جديد في الطريق:",
+      progress: "{done} من {goal}",
+      secondLook: {
+        title: "نظرة ثانية",
+        body: "[افحص|افحصي|افحصوا] مجددًا {goal} أشجار فُحصت قبل أكثر من ثلاثة أشهر: تغيّر الموسم",
+      },
+      variety: {
+        title: "تنوّع",
+        body: "[جد|جدي|جدوا] و[افحص|افحصي|افحصوا] أشجارًا من {goal} أنواع مختلفة هنا هذا الشهر",
+      },
+    },
   },
   places: {
     change: "تغيير",
@@ -2494,6 +2551,17 @@ const en: Strings = {
       reroute: "New route from here",
       rerouting: "Finding a route",
       rerouteFailed: "No route found from here. Try again in a moment.",
+      moments: {
+        nextTree: "{distance} to the next tree",
+        nextTreeFar: "Next tree in {distance}",
+        almost: "Almost there, {distance} to go",
+        behind: "{distance} behind you",
+        halfway: "Halfway there",
+        checked: {
+          one: "1 tree checked on this walk",
+          other: "{count} trees checked on this walk",
+        },
+      },
     },
     report: {
       title: "What do you see here?",
@@ -2540,6 +2608,19 @@ const en: Strings = {
     question: "How long or how far?",
     startFrom: "Starting from",
     yourLocation: "Your location",
+    area: {
+      title: "This area is already mapped",
+      body: "{percent} of the trees here have been checked. Something new on the way:",
+      progress: "{done} of {goal}",
+      secondLook: {
+        title: "Second look",
+        body: "Check {goal} trees again that were last checked over three months ago: the season has changed",
+      },
+      variety: {
+        title: "Variety",
+        body: "Find and check trees of {goal} different kinds here this month",
+      },
+    },
   },
   places: {
     change: "Change",
