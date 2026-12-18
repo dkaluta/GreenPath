@@ -182,9 +182,13 @@ as Hebrew.
     page (summary, match, collection, sign-in) are a full page with the same
     back and menu buttons on top. The report and stop sheets rise over the map
     too, and the camera stays a full-screen dark viewfinder.
-  - Route choice draws the routes on the map: the chosen one in its shaded
-    (green) and sunny stretches, the others faded; tapping one chooses it.
-    Navigation draws the chosen route the same way.
+  - Route choice draws the routes on the map: the chosen one yellow, the others
+    green; tapping one chooses it. Over the chosen one's yellow, each sunny
+    stretch (a run of pieces less than half shaded, 20 m or longer) is amber, so
+    a high share of shade cannot hide one long stretch in the sun; a key under
+    the cards gives the longest one. Navigation draws what is left of the walk
+    the same way (`routeLines` and `walkLines` in
+    `client/features/routes/lines.ts`).
 - The rail, the app menu and the round map buttons are in
   `client/features/map/chrome.tsx`. The app menu (the rail's menu button on
   desktop, the profile button on phones) holds the pseudonymous username, the

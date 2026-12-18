@@ -1,6 +1,7 @@
 import type { Route, RouteRequest } from "@shared/schemas/route";
 import { directions, type Step } from "@client/features/routes/directions";
 import { verifyTreeFrom } from "@client/features/map/treesToVerify";
+import { walkLines } from "@client/features/routes/lines";
 import { rerouteRequest } from "@client/features/routes/navigation";
 import {
   measureLine,
@@ -10,7 +11,6 @@ import {
   routeAhead,
   snapToLine,
   trackOffRoute,
-  walkedPart,
   type OffRoute,
   type Snap,
 } from "@client/features/routes/progress";
@@ -92,21 +92,12 @@ export function useGuidance(
     [route, line, snap],
   );
 
-  // What is left is yellow, what is walked dotted (Figma 723:5958).
-  const lines = useMemo<MapLine[]>(() => {
-    if (!snap || !ahead)
-      return [
-        { id: "route", coordinates: route.geometry.coordinates, kind: "route" },
-      ];
-    return [
-      { id: "walked", coordinates: walkedPart(line, snap), kind: "walked" },
-      {
-        id: "route",
-        coordinates: ahead.route.geometry.coordinates,
-        kind: "route",
-      },
-    ];
-  }, [route, line, snap, ahead]);
+  // What is left is yellow with its sunny stretches amber, what is walked
+  // dotted (Figma 723:5958).
+  const lines = useMemo<MapLine[]>(
+    () => walkLines(route, line, snap),
+    [route, line, snap],
+  );
   const markers = useMemo<MapMarker[]>(() => {
     const coords = route.geometry.coordinates;
     const start: MapMarker = {
