@@ -409,6 +409,15 @@ export function MapView({
           `/contribute?tree=${encodeURIComponent(tree.id)}`,
         );
     };
+    // A tree with an id has stories: short notes, on a page of their own.
+    const openStories = (tree: MapTree, name: string) => {
+      popup.remove();
+      if (tree.id)
+        void navigateRef.current(
+          `/tree/${encodeURIComponent(tree.id)}/stories`,
+          { state: { name } },
+        );
+    };
     const visible = (ids: readonly string[]) =>
       ids.filter((id) => map.getLayer(id));
     // A card that opens under a floating panel (the desktop's search
@@ -448,7 +457,7 @@ export function MapView({
         popup
           .setOffset(8)
           .setLngLat(position)
-          .setDOMContent(treeCard(tapped.tree, walk, verify))
+          .setDOMContent(treeCard(tapped.tree, walk, verify, openStories))
           .addTo(map);
         keepCardInView();
         return;
@@ -1013,6 +1022,7 @@ function treeCard(
   tree: MapTree,
   walk: ((name: string) => void) | null,
   onVerify?: (tree: MapTree) => void,
+  onStories?: (tree: MapTree, name: string) => void,
 ) {
   const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
   const { card, add, link, walkButton } = cardBuilder();
@@ -1024,6 +1034,15 @@ function treeCard(
   add("p", styles.treeFacts, facts);
   walkButton(walk, title);
   if (url) link(t.map.tree.page, url);
+  if (tree.id && onStories) {
+    const button = add(
+      "button",
+      styles.treeStories,
+      t.stories.open,
+    ) as HTMLButtonElement;
+    button.type = "button";
+    button.addEventListener("click", () => onStories(tree, title));
+  }
   if (tree.demo && tree.id && onVerify) {
     const button = add(
       "button",

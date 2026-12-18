@@ -2,6 +2,16 @@ import {
   areaChallengesSchema,
   type AreaChallenges,
 } from "@shared/schemas/areaChallenge";
+import {
+  storiesSchema,
+  storySchema,
+  storyTreesSchema,
+  type CreateStoryInput,
+  type Stories,
+  type Story,
+  type StoryReportReason,
+  type StoryTrees,
+} from "@shared/schemas/story";
 import { demoContribution, isDemoTree } from "@shared/demo";
 import {
   collectionSchema,
@@ -306,4 +316,57 @@ export async function createReport(body: CreateReportInput): Promise<void> {
  */
 export async function deletePhoto(path: string): Promise<void> {
   await request("/api/collection/photos", { method: "DELETE", body: { path } });
+}
+
+/** GET /api/stories: the short notes about a tree, newest first. */
+export async function getStories(
+  treeId: string,
+  signal?: AbortSignal,
+): Promise<Stories> {
+  const query = new URLSearchParams({ tree: treeId });
+  return storiesSchema.parse(
+    await request(`/api/stories?${query.toString()}`, { signal }),
+  );
+}
+
+/** POST /api/stories: adds the person's note, standing by the tree. */
+export async function addStory(input: CreateStoryInput): Promise<Story> {
+  return storySchema.parse(
+    await request("/api/stories", { method: "POST", body: input }),
+  );
+}
+
+/** POST or DELETE /api/stories/:id/helpful: marks a note helpful, or not. */
+export async function markHelpful(id: string, marked: boolean): Promise<void> {
+  await request(`/api/stories/${encodeURIComponent(id)}/helpful`, {
+    method: marked ? "POST" : "DELETE",
+  });
+}
+
+/** GET /api/stories/trees: the trees in a box that have notes. */
+export async function getStoryTrees(
+  bbox: readonly number[],
+  signal?: AbortSignal,
+): Promise<StoryTrees> {
+  return storyTreesSchema.parse(
+    await request(`/api/stories/trees?bbox=${bbox.join(",")}`, { signal }),
+  );
+}
+
+/** POST /api/stories/:id/report: reports someone else's note. */
+export async function reportStory(
+  id: string,
+  reason: StoryReportReason,
+): Promise<void> {
+  await request(`/api/stories/${encodeURIComponent(id)}/report`, {
+    method: "POST",
+    body: { reason },
+  });
+}
+
+/** DELETE /api/stories/:id: takes the person's own note back. */
+export async function deleteStory(id: string): Promise<void> {
+  await request(`/api/stories/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }

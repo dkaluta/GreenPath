@@ -13,6 +13,7 @@ import { fonts } from "./routes/fonts";
 import { health } from "./routes/health";
 import { leaderboard } from "./routes/leaderboard";
 import { challenges } from "./routes/challenges";
+import { stories } from "./routes/stories";
 import { maintenance } from "./routes/maintenance";
 import { me } from "./routes/me";
 import { photos } from "./routes/photos";
@@ -81,6 +82,7 @@ app.route("/api/collection", collection);
 app.route("/api/contributions", contributions);
 app.route("/api/leaderboard", leaderboard);
 app.route("/api/challenges", challenges);
+app.route("/api/stories", stories);
 // Tree reports, for reviewers only (the route checks).
 app.route("/api/review", review);
 

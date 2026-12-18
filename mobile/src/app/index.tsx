@@ -46,6 +46,7 @@ import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
 import { colors, palette } from "@/theme/colors";
 import { useWeatherNow } from "@/lib/weather";
+import { useStoryMarks } from "@/map/useStoryMarks";
 import { useTreesToVerify } from "@/map/useTreesToVerify";
 import {
   tilesForView,
@@ -84,6 +85,8 @@ export default function Home() {
     [view],
   );
   const verifyTrees = useTreesToVerify(tiles);
+  // A small mark on trees that have notes (tree stories).
+  const storyMarks = useStoryMarks(tiles);
   const verify = useMemo(
     () => ({
       trees: verifyTrees,
@@ -193,6 +196,7 @@ export default function Home() {
         }
         onViewChange={setView}
         verify={verify}
+        markers={storyMarks}
         weather={weather}
       />
       {demo ? (

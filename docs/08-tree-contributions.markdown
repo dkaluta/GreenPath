@@ -272,6 +272,46 @@ in `supabase/migrations/20261201130000_leaderboard.sql`, which do all the
 counting; only the service role may call them. The response may be cached
 privately for a minute.
 
+## Tree stories
+
+A short note about a tree, built from set phrases: there is no free text
+anywhere in the feature. A note is one template with each blank filled from a
+fixed word list, for example "{thing} ahead" with "shade", "Try {activity}
+here", or "This tree {quality} {season}" (`STORY_TEMPLATES` and `STORY_WORDS` in
+`shared/schemas/story.ts`). Only the keys are stored, and every template and
+word has its own Hebrew, Arabic and English text (`stories.templates` and
+`stories.words` in `client/lib/i18n/strings.ts`), so a note shows in the
+reader's language. To add a phrase or a word, add its key to the lists and its
+text in all three languages; the tests check that none is missing.
+
+- **Where:** a tapped tree's card on the map (web and phone) opens its notes:
+  `/tree/:id/stories` on the web, `mobile/src/app/stories.tsx` on the phone.
+  Trees with notes get a small sun dot on the map (`kind: "story"` markers, from
+  `GET /api/stories/trees`).
+- **Who:** nobody. A note is shown with the day and no sign of who wrote it: no
+  username, no name. Only its writer is told it is theirs ("your note"), so they
+  can delete it. No user id or username leaves the server with a note.
+- **Writing:** only standing by the tree: a location read just now (at most 2
+  minutes old), precise to 35 m, within 30 m of the tree as the tree data has
+  it. One note per person per tree, five active notes per tree, ten a day.
+- **Helpful:** anyone else can mark a note helpful. The most helpful come first.
+  A note nobody marked helpful in 60 days fades: it is dimmed, goes last, and
+  frees its place on a full tree. Each mark is a leaderboard point for the
+  writer, up to three a note; a note does not count as a tree
+  (`supabase/migrations/20261218140000_story_points.sql`).
+- **Reporting:** a note can be reported as not true, no longer so, or something
+  else. Whoever reported it no longer sees it; three reports set `hidden_at` and
+  hide it from everyone. Nothing unhides it from the app: look in
+  `tree_story_reports` and clear `hidden_at` in the SQL editor, or delete the
+  note.
+- **API** (`server/routes/stories.ts`, all signed in): `GET /api/stories?tree=`,
+  `GET /api/stories/trees?bbox=`, `POST /api/stories`,
+  `POST|DELETE /api/stories/:id/helpful`, `POST /api/stories/:id/report`,
+  `DELETE /api/stories/:id`.
+- **Tables:** `tree_stories`, `tree_story_helpful` and `tree_story_reports`
+  (`supabase/migrations/20261218130000_tree_stories.sql`), row level security on
+  with no policies, as every table here.
+
 ## Demo mode
 
 For showing the app live: one made-up tree, "the elusive plastic chair tree" (עץ
