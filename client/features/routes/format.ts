@@ -12,6 +12,7 @@ export const {
   formatDistance,
   formatShade,
   formatClimb,
+  formatSunny,
   formatTrees,
   formatWalkValue,
   formatStep,

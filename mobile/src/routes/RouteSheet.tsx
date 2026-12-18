@@ -436,7 +436,7 @@ function RouteList({
       {options.map((o) => {
         const chosen = o.route === selected;
         const ink = chosen ? brand.onSun : brand.tint;
-        const label = `${t.route.names[o.name]}, ${words.formatShade(o.route.shade, shadeHour)}, ${words.formatDuration(o.route.duration_s)}`;
+        const label = `${t.route.names[o.name]}, ${words.formatShade(o.route.shade, shadeHour)}, ${words.formatDuration(o.route.duration_s)}, ${words.formatSunny(o.route)}`;
         return (
           <HStack
             key={o.route.id}
@@ -563,6 +563,8 @@ function Details({
                 })}
               </Text>
             </HStack>
+            {/* The amber stretches on the map, and the longest of them. */}
+            <Text modifiers={[secondary]}>{words.formatSunny(route)}</Text>
           </VStack>
         </Section>
         <Section>

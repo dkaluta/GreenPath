@@ -2,6 +2,7 @@ import type { Route, WalkUnit } from "@shared/schemas/route";
 import type { Lang } from "../../lib/i18n/languages";
 import type { Strings } from "../../lib/i18n/strings";
 import type { Step } from "./directions";
+import { longestSunny } from "./lines";
 
 /*
  * Numbers and names on the route screens, for any language. No browser
@@ -114,6 +115,18 @@ export function routeWords(lang: Lang, t: Strings) {
     if (descentM >= FLAT_M)
       parts.push(t.hills.descent.replace("{height}", height(descentM)));
     return parts.join(" · ");
+  }
+
+  /**
+   * "הקטע הארוך ביותר בשמש: 350 מ׳": the longest of the route's sunny
+   * stretches, the amber ones on the map, so a high share of shade cannot
+   * hide one long walk in the sun.
+   */
+  function formatSunny(route: Route) {
+    const longest = longestSunny(route);
+    return longest > 0
+      ? fill(t.route.sunny.longest, { distance: formatDistance(longest) })
+      : t.route.sunny.none;
   }
 
   function formatTrees(count: number) {
@@ -238,6 +251,7 @@ export function routeWords(lang: Lang, t: Strings) {
     formatDistance,
     formatShade,
     formatClimb,
+    formatSunny,
     formatTrees,
     formatWalkValue,
     formatStep,

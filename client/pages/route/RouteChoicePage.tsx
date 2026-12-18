@@ -21,6 +21,7 @@ import {
   formatDuration,
   formatShade,
   formatStep,
+  formatSunny,
   formatWalkValue,
 } from "../../features/routes/format";
 import {
@@ -74,8 +75,8 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * elsewhere. To a destination, the start and destination show as two rows,
  * as in Apple Maps: either can be changed, and they can be swapped.
  *
- * The routes are drawn on the map: the chosen one in shaded (green) and
- * sunny stretches, the others faded; tapping one chooses it. On phones the
+ * The routes are drawn on the map: the chosen one yellow with its sunny
+ * stretches amber on top, the others green; tapping one chooses it. On phones the
  * screen is the Figma's route suggestions (1058:525): the start and
  * destination float across the top of the map and the route cards at the
  * bottom, with "יוצאים" peeking under them and the rest (sharing, the climbs
@@ -452,6 +453,14 @@ export default function RouteChoicePage() {
               />
             ))}
           </fieldset>
+          {/* The key to the amber on the chosen route: its sunny stretches,
+              and how long the longest is. */}
+          {selected ? (
+            <p className={styles.sunnyKey}>
+              <span className={styles.sunnySwatch} aria-hidden />
+              {formatSunny(selected)}
+            </p>
+          ) : null}
           {/* The cards and "יוצאים" show whole above the bottom edge; the
               rest scrolls up from under it. */}
           <div className={styles.actions} data-peek-end>
@@ -561,6 +570,8 @@ function RouteOption({
           a: option.detail,
           b: formatClimb(route.ascent_m, route.descent_m),
         })}
+        {" · "}
+        {formatSunny(route)}
         {shadeHour === null ? null : (
           <>
             {" · "}
@@ -624,6 +635,7 @@ function PrintSheet({
           <span className={styles.detail}>
             {formatClimb(route.ascent_m, route.descent_m)}
           </span>
+          <span className={styles.detail}>{formatSunny(route)}</span>
         </span>
         <span className={styles.optionNumbers}>
           <span className={styles.time}>

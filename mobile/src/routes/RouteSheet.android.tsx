@@ -290,7 +290,7 @@ function RouteList({
             onPress={() => (chosen ? onOpen() : onChoose(o.route))}
             accessibilityRole="radio"
             accessibilityState={{ checked: chosen }}
-            accessibilityLabel={`${t.route.names[o.name]}, ${shade}, ${time}`}
+            accessibilityLabel={`${t.route.names[o.name]}, ${shade}, ${time}, ${words.formatSunny(o.route)}`}
             android_ripple={{ color: "rgba(88, 69, 55, 0.12)" }}
             style={[
               styles.row,
@@ -360,6 +360,8 @@ function Details({
             b: words.formatShade(route.shade, shadeHour),
           })}
         </Text>
+        {/* The amber stretches on the map, and the longest of them. */}
+        <Text style={styles.muted}>{words.formatSunny(route)}</Text>
       </View>
       <View style={styles.steps}>
         <View style={styles.step}>

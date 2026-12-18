@@ -757,6 +757,11 @@ const he = {
       forChallenge: "נחשב לאתגר",
     },
     lowShade: "מעט צל באזור",
+    /** The chosen route's sunny stretches, amber on the map. */
+    sunny: {
+      longest: "הקטע הארוך ביותר בשמש: {distance}",
+      none: "בלי קטעים ארוכים בשמש",
+    },
     destinationHeading: "ליעד",
     toPlace: "אל {name}",
     freeHeading: "הליכה חופשית · סיבוב של {length}",
@@ -1605,6 +1610,10 @@ const ar: Strings = {
       forChallenge: "يُحتسب للتحدي",
     },
     lowShade: "ظل قليل في المنطقة",
+    sunny: {
+      longest: "أطول مقطع في الشمس: {distance}",
+      none: "لا مقاطع طويلة في الشمس",
+    },
     destinationHeading: "إلى الوجهة",
     toPlace: "إلى {name}",
     freeHeading: "مشي حر · جولة {length}",
@@ -2453,6 +2462,10 @@ const en: Strings = {
       forChallenge: "Counts for the challenge",
     },
     lowShade: "Little shade around here",
+    sunny: {
+      longest: "Longest stretch in the sun: {distance}",
+      none: "No long stretches in the sun",
+    },
     destinationHeading: "To your destination",
     toPlace: "To {name}",
     freeHeading: "Free walk · a {length} loop",

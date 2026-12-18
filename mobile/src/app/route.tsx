@@ -42,8 +42,9 @@ import { RouteSheet, SHEET_LOW, type SheetState } from "@/routes/RouteSheet";
  * person's location, else the middle of Givatayim; `at` (ISO 8601 with an
  * offset) for when the walk starts, else now.
  *
- * The routes are drawn on the map, the chosen one in its shaded and sunny
- * stretches and the others faded; tapping a line or a row chooses it.
+ * The routes are drawn on the map, the chosen one yellow with its sunny
+ * stretches amber on top and the others green; tapping a line or a row
+ * chooses it.
  */
 export default function RouteScreen() {
   const params = useLocalSearchParams<{

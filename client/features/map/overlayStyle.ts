@@ -90,23 +90,24 @@ const verifyFade: ExpressionSpecification = [
 const forRoute = (route: number, other: number): ExpressionSpecification => [
   "match",
   kind,
-  ["route", "chosen", "option"],
+  ["route", "chosen", "option", "exposed"],
   route,
   other,
 ];
 
 /**
- * Route lines, drawn over the streets: the shaded and sunny stretches of
- * a route to choose, and on a walk, what is left (yellow with a dark
+ * Route lines, drawn over the streets: the routes to choose, the chosen
+ * one's sunny stretches amber over its yellow ("exposed"), and on a walk, what is left (yellow with a dark
  * yellow edge and a dashed brown line down its middle, as Ready for dev's
  * navigation, Figma 1058:784) and what is walked (dark dots on a light
  * line).
  */
 export function lineLayers(colors: MapColors): LayerSpecification[] {
-  // The walked part, and the routes to choose from, have no edge.
+  // The walked part, the routes to choose from and their sunny stretches
+  // have no edge.
   const edged: ExpressionSpecification = [
     "!",
-    ["in", kind, ["literal", ["walked", "chosen", "option"]]],
+    ["in", kind, ["literal", ["walked", "chosen", "option", "exposed"]]],
   ];
   return [
     {
@@ -157,6 +158,10 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
             colors.route,
             "option",
             colors.tree,
+            // A sunny stretch: the map's sun amber, darker than the yellow
+            // under it, so it reads in light and dark alike.
+            "exposed",
+            colors.sun,
             colors.shade,
           ],
         ],

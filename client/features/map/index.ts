@@ -18,7 +18,9 @@
  *     label? }. kind "tree", "task" (a tree to check), "destination" or
  *     "start". On a walk, lines of kind "route" (what is left) and
  *     "walked" (dotted) are the design's navigation look; among routes to
- *     choose from, "chosen" (yellow) and "option" (green) its routes'.
+ *     choose from, "chosen" (yellow) and "option" (green) its routes'. Over
+ *     either yellow, "exposed" marks a sunny stretch in amber
+ *     (routeLines and exposedLines in features/routes/lines.ts).
  *   - `verify`: the trees waiting to be verified (VerifyLayer): pills with
  *     a count far out, a badge with the species' stamp close up, and on a
  *     walk the route's trees with the next one large. `onSelect` opens a
