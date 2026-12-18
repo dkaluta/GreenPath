@@ -8,8 +8,8 @@ import { stories } from "./stories";
  * answered from `results` by "table.op", in order when given a list. The
  * tree data around the person is `nearby`.
  *
- * What these guard: no user id leaves the server; only set phrases are
- * taken, never free text; a note is written by the tree, from a fresh
+ * What these guard: no user id or username leaves the server with a
+ * note; only set phrases are taken, never free text; a note is written by the tree, from a fresh
  * location; one note per person per tree, and a full tree takes no more;
  * nobody marks or reports their own note; three reports hide a note; a
  * reported note is not shown again to whoever reported it.
@@ -133,7 +133,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/stories", () => {
-  it("shows notes with usernames, never user ids, the helpful first", async () => {
+  it("shows notes with no sign of who wrote them, the helpful first", async () => {
     results = {
       "tree_stories.select": [
         { data: [row("a", OTHER), row("b", ME, 2)], error: null },
@@ -147,19 +147,15 @@ describe("GET /api/stories", () => {
         ],
         error: null,
       },
-      "profiles.select": {
-        data: [
-          { id: OTHER, username: "brave olive tree" },
-          { id: ME, username: "quiet green fig" },
-        ],
-        error: null,
-      },
     };
     const response = await send(`?tree=${encodeURIComponent(TREE)}`, "GET");
     expect(response.status).toBe(200);
     const text = await response.text();
     expect(text).not.toContain(OTHER);
     expect(text).not.toContain(ME);
+    expect(text).not.toContain("username");
+    // Usernames are not even looked up.
+    expect(calls.some((c) => c.table === "profiles")).toBe(false);
     const body = JSON.parse(text) as {
       stories: Record<string, unknown>[];
       can_add: boolean;
@@ -171,7 +167,6 @@ describe("GET /api/stories", () => {
     expect(body.stories[1]).toMatchObject({
       template: "ahead",
       words: { thing: "shade" },
-      username: "brave olive tree",
       marked: false,
       faded: false,
     });
@@ -186,10 +181,6 @@ describe("GET /api/stories", () => {
         { data: [row("old", OTHER, 90)], error: null },
         { data: [], error: null },
       ],
-      "profiles.select": {
-        data: [{ id: OTHER, username: "brave olive tree" }],
-        error: null,
-      },
     };
     const body = (await (await send(`?tree=${TREE}`, "GET")).json()) as {
       stories: { faded: boolean }[];
@@ -206,10 +197,6 @@ describe("GET /api/stories", () => {
         { data: [], error: null },
       ],
       "tree_story_reports.select": { data: [{ story_id: "a" }], error: null },
-      "profiles.select": {
-        data: [{ id: OTHER, username: "brave olive tree" }],
-        error: null,
-      },
     };
     const body = (await (await send(`?tree=${TREE}`, "GET")).json()) as {
       stories: { id: string }[];
@@ -250,7 +237,7 @@ describe("GET /api/stories/trees", () => {
 });
 
 describe("POST /api/stories", () => {
-  it("saves a note from set phrases, with the writer's username", async () => {
+  it("saves a note from set phrases, with no name on it", async () => {
     results = {
       "tree_stories.insert": {
         data: { id: STORY, created_at: "2026-12-18T10:00:00Z" },
@@ -263,7 +250,6 @@ describe("POST /api/stories", () => {
       id: STORY,
       template: "season",
       words: { quality: "smells", season: "spring" },
-      username: "quiet green fig",
       created_at: "2026-12-18T10:00:00Z",
       helpful: 0,
       marked: false,

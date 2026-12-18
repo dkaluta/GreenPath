@@ -721,7 +721,7 @@ const he = {
     open: "פתקים על העץ",
     title: "פתקים על העץ",
     intro:
-      "פתקים קצרים מאנשים שעמדו ליד העץ הזה. כל פתק מופיע עם שם המשתמש של מי שכתב אותו.",
+      "פתקים קצרים מאנשים שעמדו ליד העץ הזה. בלי שמות: לא רואים מי כתב מה.",
     empty: "עוד אין פתקים על העץ הזה.",
     add: "פתק חדש",
     choose: "[בחר|בחרי|בחרו] משפט",
@@ -737,7 +737,7 @@ const he = {
     full: "על העץ הזה כבר יש מספיק פתקים. [סמן|סמני|סמנו] את המועילים, והחלשים יפנו מקום.",
     signIn: "כדי לקרוא ולהשאיר פתקים צריך להתחבר.",
     signInAction: "התחברות",
-    by: "מאת",
+    yours: "הפתק שלך(ם)",
     helpful: "מועיל",
     helpfulCount: { one: "אדם אחד סימן מועיל", other: "{count} סימנו מועיל" },
     faded: "אף אחד עוד לא סימן מועיל",
@@ -1670,7 +1670,7 @@ const ar: Strings = {
     open: "ملاحظات عن الشجرة",
     title: "ملاحظات عن الشجرة",
     intro:
-      "ملاحظات قصيرة من أشخاص وقفوا بجانب هذه الشجرة. تظهر كل ملاحظة مع اسم المستخدم لمن كتبها.",
+      "ملاحظات قصيرة من أشخاص وقفوا بجانب هذه الشجرة. بدون أسماء: لا يظهر من كتب ماذا.",
     empty: "لا توجد ملاحظات عن هذه الشجرة بعد.",
     add: "ملاحظة جديدة",
     choose: "[اختر|اختاري|اختاروا] جملة",
@@ -1686,7 +1686,7 @@ const ar: Strings = {
     full: "على هذه الشجرة ما يكفي من الملاحظات. [ضع|ضعي|ضعوا] علامة على المفيدة، وستفسح الضعيفة المكان.",
     signIn: "لقراءة الملاحظات وتركها يجب تسجيل الدخول.",
     signInAction: "تسجيل الدخول",
-    by: "بقلم",
+    yours: "ملاحظتك(م)",
     helpful: "مفيدة",
     helpfulCount: {
       one: "شخص واحد وجدها مفيدة",
@@ -2621,7 +2621,7 @@ const en: Strings = {
     open: "Notes on this tree",
     title: "Notes on this tree",
     intro:
-      "Short notes from people who stood by this tree. Each shows the username of whoever wrote it.",
+      "Short notes from people who stood by this tree. No names: nobody sees who wrote what.",
     empty: "No notes on this tree yet.",
     add: "New note",
     choose: "Choose a phrase",
@@ -2637,7 +2637,7 @@ const en: Strings = {
     full: "This tree has enough notes. Mark the helpful ones, and the weak ones make room.",
     signIn: "Sign in to read and leave notes.",
     signInAction: "Sign in",
-    by: "By",
+    yours: "Your note",
     helpful: "Helpful",
     helpfulCount: {
       one: "1 person found it helpful",

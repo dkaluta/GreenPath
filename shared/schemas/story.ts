@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { metresBetween } from "./contribution";
-import { usernameSchema } from "./profile";
 import { pointSchema, treeIdSchema } from "./report";
 
 /*
@@ -12,7 +11,8 @@ import { pointSchema, treeIdSchema } from "./report";
  * client/lib/i18n/strings.ts (stories.templates and stories.words).
  *
  * Written only by someone standing at the tree, with a fresh, precise
- * location; one note per person per tree, a few per tree. Others mark a
+ * location; one note per person per tree, a few per tree. Shown with no
+ * sign of who wrote it: only the writer sees that a note is theirs. Others mark a
  * note helpful: the best stay, notes nobody found helpful fade, and the
  * writer gets a small leaderboard point per mark. See server/routes/
  * stories.ts and "Tree stories" in docs/08-tree-contributions.markdown.
@@ -140,13 +140,14 @@ export const storySchema = z.object({
   id: z.string(),
   template: z.string(),
   words: storyWordsSchema,
-  /** The writer's generated username: show it left to right. */
-  username: usernameSchema,
   created_at: z.string(),
   /** How many people marked it helpful, and whether the asker did. */
   helpful: z.number().int().nonnegative(),
   marked: z.boolean(),
-  /** Written by the asker: they may delete it, not mark or report it. */
+  /**
+   * Written by the asker: they may delete it, not mark or report it. The
+   * only sign of a note's writer, and only the writer ever sees it.
+   */
   mine: z.boolean(),
   /** Nobody found it helpful for a while: shown dimmed, last. */
   faded: z.boolean(),

@@ -24,8 +24,9 @@ import { findTrees } from "./trees";
 
 /*
  * Tree stories (mid-course review): a short note about a tree, built from
- * set phrases (shared/schemas/story.ts), signed only with the writer's
- * generated username. No free text is ever taken or stored.
+ * set phrases (shared/schemas/story.ts). No free text is ever taken or
+ * stored, and a note is shown with no sign of who wrote it: not a name,
+ * not a username. Only its writer is told it is theirs (`mine`).
  *
  *   GET    /api/stories?tree=ID        the tree's notes, best first
  *   GET    /api/stories/trees?bbox=    trees in a box that have notes
@@ -35,9 +36,8 @@ import { findTrees } from "./trees";
  *   POST   /api/stories/:id/report     report someone else's note
  *   DELETE /api/stories/:id            take one's own back
  *
- * Nobody's user id leaves the server: a note says only whether it is the
- * asker's own. A note is written from a fresh, precise location within
- * STORY_NEAR_M of the tree, one per person per tree, a few per tree. Notes
+ * Nobody's user id or username leaves the server with a note. A note is
+ * written from a fresh, precise location within STORY_NEAR_M of the tree, one per person per tree, a few per tree. Notes
  * nobody marks helpful fade and free their place (rankStories). Each mark
  * is a leaderboard point for the writer, up to three a note
  * (20261218140000_story_points.sql). A note the asker reported is not
@@ -135,18 +135,6 @@ export const stories = new Hono<AppEnv>()
         for (const row of data) reported.add(row.story_id);
       }
 
-      const writers = [...new Set(rows.map((row) => row.user_id))];
-      const names = new Map<string, string>();
-      if (writers.length > 0) {
-        const { data, error } = await db
-          .from("profiles")
-          .select("id, username")
-          .in("id", writers)
-          .returns<{ id: string; username: string }[]>();
-        if (error) throw error;
-        for (const row of data) names.set(row.id, row.username);
-      }
-
       // Hidden ones count too: hiding a note does not free the writer.
       const { data: own, error: ownError } = await db
         .from("tree_stories")
@@ -158,14 +146,12 @@ export const stories = new Hono<AppEnv>()
 
       const body: Stories = {
         stories: ranked.shown.flatMap(({ story, faded }): Story[] => {
-          const username = names.get(story.user_id);
-          if (!username || reported.has(story.id)) return [];
+          if (reported.has(story.id)) return [];
           return [
             {
               id: story.id,
               template: story.template,
               words: story.words,
-              username,
               created_at: story.created_at,
               helpful: story.helpful,
               marked: story.marks.has(userId),
@@ -257,11 +243,9 @@ export const stories = new Hono<AppEnv>()
       if (rankStories(await treeStories(db, tree.id)).full)
         return fail(c, 409, "tree_full", "This tree has enough notes");
 
-      // The username the note is shown with, made now if this is the first.
-      const profile = await getOrCreateProfile(
-        supabaseProfileStore(db),
-        userId,
-      );
+      // Not shown with the note: the profile is what puts the writer on
+      // the leaderboard when the note is marked helpful.
+      await getOrCreateProfile(supabaseProfileStore(db), userId);
       const { data: saved, error: insertError } = await db
         .from("tree_stories")
         .insert({
@@ -286,7 +270,6 @@ export const stories = new Hono<AppEnv>()
         id: saved.id,
         template: input.template,
         words: input.words,
-        username: profile.username,
         created_at: saved.created_at,
         helpful: 0,
         marked: false,

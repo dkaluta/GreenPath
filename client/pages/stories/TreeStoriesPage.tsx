@@ -33,8 +33,9 @@ import styles from "./TreeStoriesPage.module.css";
 
 /**
  * Tree stories (mid-course review): short notes about one tree, built from
- * set phrases and shown in the reader's language, each with its writer's
- * generated username and the day, the most helpful first; notes nobody
+ * set phrases and shown in the reader's language, with the day and no
+ * sign of who wrote them (only the writer sees "your note"), the most
+ * helpful first; notes nobody
  * found helpful for a while are dimmed. One's own note is written by the
  * tree: choose a phrase, its words, then "write from here" reads a fresh,
  * precise location. Opened from a tapped tree's card on the map, which
@@ -255,7 +256,7 @@ function StoryCard({
     <li className={cx(styles.card, story.faded && styles.faded)}>
       <p className={styles.body}>{text}</p>
       <p className={styles.meta}>
-        {t.stories.by} <bdi dir="ltr">{story.username}</bdi> ·{" "}
+        {story.mine ? `${t.stories.yours} · ` : null}
         <time dateTime={story.created_at}>
           {storyDate(story.created_at, LANG)}
         </time>

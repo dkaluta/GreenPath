@@ -42,8 +42,8 @@ import { colors } from "@/theme/colors";
 /**
  * Tree stories (mid-course review), on the iPhone and Android alike: the
  * short notes about one tree, built from set phrases and shown in the
- * reader's language, each with its writer's generated username and the
- * day, the most helpful first; notes nobody found helpful for a while are
+ * reader's language, with the day and no sign of who wrote them (only
+ * the writer sees "your note"), the most helpful first; notes nobody found helpful for a while are
  * dimmed. One's own note is written by the tree: choose a phrase and its
  * words, then "write from here" reads a fresh, precise location. Opened
  * from a tapped tree's card on the map (map/MapView.tsx) as a modal. The
@@ -341,10 +341,8 @@ function StoryCard({
     <View style={[styles.card, story.faded && styles.faded]}>
       <Text style={styles.body}>{text}</Text>
       <Text style={styles.meta}>
-        {/* The username is English words: kept left to right. */}
-        {t.stories.by} {"\u2066"}
-        {story.username}
-        {"\u2069"} · {storyDate(story.created_at, LANG)}
+        {story.mine ? `${t.stories.yours} · ` : ""}
+        {storyDate(story.created_at, LANG)}
       </Text>
       {count ? <Text style={styles.meta}>{count}</Text> : null}
       {reporting ? (

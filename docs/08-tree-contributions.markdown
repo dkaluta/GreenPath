@@ -257,8 +257,9 @@ text in all three languages; the tests check that none is missing.
   `/tree/:id/stories` on the web, `mobile/src/app/stories.tsx` on the phone.
   Trees with notes get a small sun dot on the map (`kind: "story"` markers, from
   `GET /api/stories/trees`).
-- **Who:** each note shows its writer's generated username (left to right) and
-  the day, nothing else. No user id leaves the server.
+- **Who:** nobody. A note is shown with the day and no sign of who wrote it: no
+  username, no name. Only its writer is told it is theirs ("your note"), so they
+  can delete it. No user id or username leaves the server with a note.
 - **Writing:** only standing by the tree: a location read just now (at most 2
   minutes old), precise to 35 m, within 30 m of the tree as the tree data has
   it. One note per person per tree, five active notes per tree, ten a day.
