@@ -23,6 +23,8 @@ export type MapLine = {
    * "option" each other one (green), as Ready for dev's routes (1058:525).
    * "exposed" is a sunny stretch of the chosen route or of what is left of
    * a walk, amber over its yellow, as wide (features/routes/lines.ts).
+   * "reference" is the short route, thin and grey, shown only to compare
+   * with, not to choose (features/routes/reference.ts).
    */
   kind?:
     | "shade"
@@ -32,7 +34,8 @@ export type MapLine = {
     | "walked"
     | "chosen"
     | "option"
-    | "exposed";
+    | "exposed"
+    | "reference";
   /** Faded, for a route that is not the selected one. */
   dimmed?: boolean;
   /** Overrides the colour of the kind. Prefer a kind, so dark mode works. */

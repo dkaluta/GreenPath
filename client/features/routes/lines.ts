@@ -7,25 +7,31 @@ import {
   type Line,
   type Snap,
 } from "./progress";
+import { referenceLine } from "./reference";
 
 /**
  * The routes as map lines, as Ready for dev draws them (1058:525): the
  * others green underneath, the chosen one yellow on top, and over it each
  * of its sunny stretches (sunnyStretches), so a route that is shaded on
- * the whole cannot hide one long walk in the sun. Ids are
- * "<route id>:<n>".
+ * the whole cannot hide one long walk in the sun. The short route, when
+ * given, lies thin and grey under them all, to compare with
+ * (reference.ts). Ids are "<route id>:<n>".
  */
 export function routeLines(
   routes: Route[],
   selected: Route | undefined,
+  reference: Route | null = null,
 ): MapLine[] {
-  const lines: MapLine[] = routes
-    .filter((route) => route !== selected)
-    .map((route) => ({
-      id: `${route.id}:0`,
-      coordinates: route.geometry.coordinates,
-      kind: "option",
-    }));
+  const lines: MapLine[] = reference ? [referenceLine(reference)] : [];
+  routes
+    .filter((route) => route !== selected && route !== reference)
+    .forEach((route) =>
+      lines.push({
+        id: `${route.id}:0`,
+        coordinates: route.geometry.coordinates,
+        kind: "option",
+      }),
+    );
   if (selected) {
     lines.push(
       {

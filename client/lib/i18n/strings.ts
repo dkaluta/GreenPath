@@ -768,6 +768,15 @@ const he = {
       longest: "הקטע הארוך ביותר בשמש: {distance}",
       none: "בלי קטעים ארוכים בשמש",
     },
+    /** The short route, shown for comparison only (reference.ts). */
+    reference: {
+      line: "{name} לשם השוואה: {time}, {shade}",
+      faster: "{time} מהר יותר",
+      sameTime: "בערך באותו זמן",
+      lessShade: "{percent} פחות צל",
+      moreShade: "{percent} יותר צל",
+      sameShade: "אותו צל בערך",
+    },
     destinationHeading: "ליעד",
     toPlace: "אל {name}",
     freeHeading: "הליכה חופשית · סיבוב של {length}",
@@ -1625,6 +1634,14 @@ const ar: Strings = {
     sunny: {
       longest: "أطول مقطع في الشمس: {distance}",
       none: "لا مقاطع طويلة في الشمس",
+    },
+    reference: {
+      line: "{name} للمقارنة: {time}، {shade}",
+      faster: "أسرع بـ{time}",
+      sameTime: "في الوقت نفسه تقريبًا",
+      lessShade: "ظل أقل بـ{percent}",
+      moreShade: "ظل أكثر بـ{percent}",
+      sameShade: "الظل نفسه تقريبًا",
     },
     destinationHeading: "إلى الوجهة",
     toPlace: "إلى {name}",
@@ -2484,6 +2501,14 @@ const en: Strings = {
     sunny: {
       longest: "Longest stretch in the sun: {distance}",
       none: "No long stretches in the sun",
+    },
+    reference: {
+      line: "{name}, for comparison: {time}, {shade}",
+      faster: "{time} faster",
+      sameTime: "about the same time",
+      lessShade: "{percent} less shade",
+      moreShade: "{percent} more shade",
+      sameShade: "about the same shade",
     },
     destinationHeading: "To your destination",
     toPlace: "To {name}",

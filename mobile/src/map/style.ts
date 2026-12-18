@@ -63,6 +63,7 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
     poi: "#a9d3a9",
     badge: "#91a890",
     "badge-stamp": "#d1e5d1",
+    reference: "#c9c8c2",
   },
 };
 

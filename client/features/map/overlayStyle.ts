@@ -95,19 +95,33 @@ const forRoute = (route: number, other: number): ExpressionSpecification => [
   other,
 ];
 
+/** A third of `width` for the short route drawn to compare with. */
+const thin = (width: ExpressionSpecification): ExpressionSpecification => [
+  "match",
+  kind,
+  "reference",
+  ["/", width, 3],
+  width,
+];
+
 /**
  * Route lines, drawn over the streets: the routes to choose, the chosen
- * one's sunny stretches amber over its yellow ("exposed"), and on a walk, what is left (yellow with a dark
- * yellow edge and a dashed brown line down its middle, as Ready for dev's
- * navigation, Figma 1058:784) and what is walked (dark dots on a light
+ * one's sunny stretches amber over its yellow ("exposed"), the short route
+ * thin and grey to compare with ("reference"), and on a walk, what is left
+ * (yellow with a dark yellow edge and a dashed brown line down its middle,
+ * as Ready for dev's navigation, Figma 1058:784) and what is walked (dark dots on a light
  * line).
  */
 export function lineLayers(colors: MapColors): LayerSpecification[] {
-  // The walked part, the routes to choose from and their sunny stretches
-  // have no edge.
+  // The walked part, the routes to choose from, their sunny stretches and
+  // the short route to compare with have no edge.
   const edged: ExpressionSpecification = [
     "!",
-    ["in", kind, ["literal", ["walked", "chosen", "option", "exposed"]]],
+    [
+      "in",
+      kind,
+      ["literal", ["walked", "chosen", "option", "exposed", "reference"]],
+    ],
   ];
   return [
     {
@@ -162,13 +176,15 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
             // under it, so it reads in light and dark alike.
             "exposed",
             colors.sun,
+            "reference",
+            colors.reference,
             colors.shade,
           ],
         ],
         "line-width": byZoom(
-          [12, forRoute(3, 3)],
-          [16.5, forRoute(6.5, 8)],
-          [18, forRoute(9, 12)],
+          [12, thin(forRoute(3, 3))],
+          [16.5, thin(forRoute(6.5, 8))],
+          [18, thin(forRoute(9, 12))],
         ),
         "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
       },

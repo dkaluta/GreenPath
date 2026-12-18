@@ -11,6 +11,7 @@ import * as Haptics from "expo-haptics";
 import { Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { routeLines } from "@client/features/routes/lines";
+import { splitRoutes } from "@client/features/routes/reference";
 import { OUTSIDE_CODES, outsideText } from "@client/features/routes/outside";
 import { shareUrl } from "@client/features/routes/share";
 import { SITE_URL } from "@shared/app";
@@ -44,7 +45,8 @@ import { RouteSheet, SHEET_LOW, type SheetState } from "@/routes/RouteSheet";
  *
  * The routes are drawn on the map, the chosen one yellow with its sunny
  * stretches amber on top and the others green; tapping a line or a row
- * chooses it.
+ * chooses it. The short route is a thin grey line and one sentence under
+ * the rows, for comparison only.
  */
 export default function RouteScreen() {
   const params = useLocalSearchParams<{
@@ -106,20 +108,26 @@ export default function RouteScreen() {
   const [chosenId, setChosenId] = useState<string | null>(null);
   // המסלול הירוק first, as Apple Maps leads with its suggested route; the
   // names still come from the server's order (shadiest first).
+  // The short route is there to compare with, not to choose
+  // (client/features/routes/reference.ts): no row, no callout.
+  const { choices, reference } = useMemo(() => splitRoutes(routes), [routes]);
   const described = useMemo(() => {
-    const all = words.describeRoutes(routes);
+    const all = words
+      .describeRoutes(routes)
+      .filter((o) => o.route !== reference);
     return [
       ...all.filter((o) => o.name === "green"),
       ...all.filter((o) => o.name !== "green"),
     ];
-  }, [routes]);
+  }, [routes, reference]);
   // המסלול הירוק unless the person picks another, as Apple Maps starts on
   // its suggested route.
   const green = described.find((o) => o.name === "green")?.route;
-  const selected = routes.find((r) => r.id === chosenId) ?? green ?? routes[0];
+  const selected =
+    choices.find((r) => r.id === chosenId) ?? green ?? choices[0];
   const callouts = useMemo<MapCallout[]>(() => {
-    if (routes.length < 2) return [];
-    const points = calloutPoints(routes);
+    if (choices.length < 2) return [];
+    const points = calloutPoints(choices);
     return described.map((o) => ({
       id: o.route.id,
       position: points.get(o.route.id)!,
@@ -127,8 +135,11 @@ export default function RouteScreen() {
       subtitle: t.route.names[o.name],
       chosen: o.route === selected,
     }));
-  }, [routes, described, selected]);
-  const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
+  }, [choices, described, selected]);
+  const lines = useMemo(
+    () => routeLines(choices, selected, reference),
+    [choices, selected, reference],
+  );
   const markers = useMemo<MapMarker[]>(() => {
     const end = selected?.geometry.coordinates.at(-1);
     return end ? [{ id: "end", position: end, kind: "destination" }] : [];
@@ -176,6 +187,10 @@ export default function RouteScreen() {
             options: described,
             selected,
             shadeHour: query.data?.shade_hour ?? null,
+            comparison:
+              selected && reference
+                ? words.formatComparison(selected, reference)
+                : null,
             onChoose: (route) => {
               void Haptics.selectionAsync();
               setChosenId(route.id);
@@ -206,7 +221,7 @@ export default function RouteScreen() {
           shown.current = view.bounds;
         }}
         onLinePress={(id) => {
-          const route = routes.find((r) => id.startsWith(`${r.id}:`));
+          const route = choices.find((r) => id.startsWith(`${r.id}:`));
           if (route) {
             void Haptics.selectionAsync();
             setChosenId(route.id);

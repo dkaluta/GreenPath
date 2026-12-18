@@ -3,6 +3,7 @@ import type { Lang } from "../../lib/i18n/languages";
 import type { Strings } from "../../lib/i18n/strings";
 import type { Step } from "./directions";
 import { longestSunny } from "./lines";
+import { compareWithReference } from "./reference";
 
 /*
  * Numbers and names on the route screens, for any language. No browser
@@ -129,6 +130,28 @@ export function routeWords(lang: Lang, t: Strings) {
       : t.route.sunny.none;
   }
 
+  /**
+   * The short route against the chosen one, in one sentence: "המסלול הקצר
+   * לשם השוואה: 4 דק׳ מהר יותר, 17% פחות צל". Under a minute, or under a
+   * percentage point of shade, counts as the same.
+   */
+  function formatComparison(chosen: Route, reference: Route) {
+    const words = t.route.reference;
+    const { fasterS, lessShade } = compareWithReference(chosen, reference);
+    const time =
+      fasterS >= 60
+        ? fill(words.faster, { time: formatDuration(fasterS) })
+        : words.sameTime;
+    const points = Math.round(Math.abs(lessShade) * 100) / 100;
+    const shade =
+      points < 0.01
+        ? words.sameShade
+        : fill(lessShade > 0 ? words.lessShade : words.moreShade, {
+            percent: percent.format(points),
+          });
+    return fill(words.line, { name: t.route.names.fastest, time, shade });
+  }
+
   function formatTrees(count: number) {
     return t.route.trees.replace("{count}", plain.format(count));
   }
@@ -252,6 +275,7 @@ export function routeWords(lang: Lang, t: Strings) {
     formatShade,
     formatClimb,
     formatSunny,
+    formatComparison,
     formatTrees,
     formatWalkValue,
     formatStep,

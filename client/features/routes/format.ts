@@ -13,6 +13,7 @@ export const {
   formatShade,
   formatClimb,
   formatSunny,
+  formatComparison,
   formatTrees,
   formatWalkValue,
   formatStep,

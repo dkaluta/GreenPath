@@ -69,6 +69,7 @@
      to verify, the pin and the location dot. */
   --map-route: #f1f58d; /* what is left of the walk; the next tree */
   --map-route-casing: #cfd25e;
+  --map-reference: #7d7b74; /* the short route, drawn thin for comparison only */
   --map-walked: #ffffff; /* what is walked: dark dots on a light line */
   --map-walked-dots: #584537;
   --map-badge: #f5f5f5; /* a tree to verify, a cluster's pill */
@@ -263,4 +264,5 @@
   --map-poi: #a9d3a9;
   --map-badge: #91a890;
   --map-badge-stamp: #d1e5d1;
+  --map-reference: #c9c8c2;
 }

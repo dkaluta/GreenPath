@@ -45,6 +45,8 @@ export type SheetState =
       selected: Route | undefined;
       onChoose: (route: Route) => void;
       shadeHour: number | null;
+      /** The short route against the chosen one, for comparison only. */
+      comparison?: string | null;
     };
 
 export type Ends = {
@@ -165,6 +167,7 @@ export function RouteSheet({
             options={state.options}
             selected={state.selected}
             shadeHour={state.shadeHour}
+            comparison={state.comparison ?? null}
             free={free}
             onChoose={state.onChoose}
             onGo={onGo}
@@ -252,6 +255,7 @@ function RouteList({
   options,
   selected,
   shadeHour,
+  comparison,
   free,
   onChoose,
   onGo,
@@ -260,6 +264,7 @@ function RouteList({
   options: DescribedRoute[];
   selected: Route | undefined;
   shadeHour: number | null;
+  comparison: string | null;
   free: boolean;
   onChoose: (route: Route) => void;
   onGo: () => void;
@@ -314,6 +319,10 @@ function RouteList({
           </Pressable>
         );
       })}
+      {/* The short route, thin and grey on the map, in one line. */}
+      {comparison ? (
+        <Text style={[styles.muted, styles.comparison]}>{comparison}</Text>
+      ) : null}
       <Pressable
         onPress={onGo}
         accessibilityRole="button"
@@ -481,6 +490,7 @@ const styles = StyleSheet.create({
   },
   body: { color: m3.onSurface, fontSize: 16, textAlign: "center" },
   muted: { color: m3.onSurfaceVariant, fontSize: 14, textAlign: "left" },
+  comparison: { marginTop: 10, paddingHorizontal: 4 },
   tonal: {
     backgroundColor: m3.surfaceHigh,
     borderRadius: shape.full,
