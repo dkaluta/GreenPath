@@ -1,3 +1,10 @@
+import {
+  storiesSchema,
+  storySchema,
+  type Stories,
+  type Story,
+  type StoryReportReason,
+} from "@shared/schemas/story";
 import { demoContribution, isDemoTree } from "@shared/demo";
 import {
   collectionSchema,
@@ -261,4 +268,43 @@ export async function createReport(body: CreateReportInput): Promise<void> {
  */
 export async function deletePhoto(path: string): Promise<void> {
   await request("/api/collection/photos", { method: "DELETE", body: { path } });
+}
+
+/** GET /api/stories: the short notes about a tree, newest first. */
+export async function getStories(
+  treeId: string,
+  signal?: AbortSignal,
+): Promise<Stories> {
+  const query = new URLSearchParams({ tree: treeId });
+  return storiesSchema.parse(
+    await request(`/api/stories?${query.toString()}`, { signal }),
+  );
+}
+
+/** POST /api/stories: adds the person's note about a tree. */
+export async function addStory(treeId: string, body: string): Promise<Story> {
+  return storySchema.parse(
+    await request("/api/stories", {
+      method: "POST",
+      body: { tree_id: treeId, body },
+    }),
+  );
+}
+
+/** POST /api/stories/:id/report: reports someone else's note. */
+export async function reportStory(
+  id: string,
+  reason: StoryReportReason,
+): Promise<void> {
+  await request(`/api/stories/${encodeURIComponent(id)}/report`, {
+    method: "POST",
+    body: { reason },
+  });
+}
+
+/** DELETE /api/stories/:id: takes the person's own note back. */
+export async function deleteStory(id: string): Promise<void> {
+  await request(`/api/stories/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }

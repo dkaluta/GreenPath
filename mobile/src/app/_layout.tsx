@@ -51,6 +51,10 @@ export default function RootLayout() {
               name="collection"
               options={{ title: t.collection.title, presentation: "modal" }}
             />
+            <Stack.Screen
+              name="stories"
+              options={{ title: t.stories.title, presentation: "modal" }}
+            />
             {/* A fade, not a slide: the map seems to stay, as in Apple Maps. */}
             <Stack.Screen
               name="route"

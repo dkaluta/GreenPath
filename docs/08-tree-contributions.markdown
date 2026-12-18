@@ -241,6 +241,31 @@ in `supabase/migrations/20261201130000_leaderboard.sql`, which do all the
 counting; only the service role may call them. The response may be cached
 privately for a minute.
 
+## Tree stories
+
+A short note about a tree (a memory, who planted it, what goes on around it),
+from the card of a tapped tree on the map: `/tree/:id/stories` on the web,
+`mobile/src/app/stories.tsx` on the phone. Each note is shown with its writer's
+pseudonymous username (left to right, as everywhere) and the day, and nothing
+else about them; the note itself is shown with `dir="auto"`.
+
+- `GET /api/stories?tree=ID`, `POST /api/stories`,
+  `POST /api/stories/:id/report`, `DELETE /api/stories/:id`, all signed in
+  (`server/routes/stories.ts`). No user id leaves the server: a note says only
+  whether it is the asker's own.
+- At most 280 characters, one note per person per tree, ten a day. A note with a
+  link, an email address or a phone number (nine digits or more) is refused, so
+  a note cannot point at a person; the screens say so while typing
+  (`storyProblem` in `shared/schemas/story.ts`).
+- Anyone else can report a note as offensive, giving away someone's details,
+  spam, or something else. Whoever reported it no longer sees it; three reports
+  set `hidden_at` and hide it from everyone. Nothing unhides it from the app:
+  look in `tree_story_reports` and clear `hidden_at` in the SQL editor, or
+  delete the note.
+- Tables `tree_stories` and `tree_story_reports`
+  (`supabase/migrations/20261218130000_tree_stories.sql`), row level security on
+  with no policies, as every table here.
+
 ## Demo mode
 
 For showing the app live: one made-up tree, "the elusive plastic chair tree" (עץ

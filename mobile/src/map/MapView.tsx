@@ -927,6 +927,7 @@ function MapCard({
   onWalk,
   link,
   action,
+  more,
   children,
 }: {
   title: string;
@@ -937,6 +938,8 @@ function MapCard({
   link: { label: string; url: string } | null;
   /** One more button under the link, as "verify this tree". */
   action?: { label: string; onPress: () => void } | null;
+  /** A second link, as a tree's stories. */
+  more?: { label: string; onPress: () => void } | null;
   children?: ReactNode;
 }) {
   return (
@@ -980,6 +983,15 @@ function MapCard({
           hitSlop={8}
         >
           <Text style={treeStyles.link}>{link.label}</Text>
+        </Pressable>
+      ) : null}
+      {more ? (
+        <Pressable
+          onPress={more.onPress}
+          accessibilityRole="button"
+          hitSlop={8}
+        >
+          <Text style={treeStyles.link}>{more.label}</Text>
         </Pressable>
       ) : null}
       {action ? (
@@ -1027,6 +1039,19 @@ function TreeCard({
       action={
         id && onVerify
           ? { label: t.map.tree.verify, onPress: () => onVerify(id) }
+          : null
+      }
+      // Short notes about the tree, on a screen of their own.
+      more={
+        tree.id
+          ? {
+              label: t.stories.open,
+              onPress: () =>
+                router.push({
+                  pathname: "/stories",
+                  params: { tree: tree.id!, name: title },
+                }),
+            }
           : null
       }
     >
