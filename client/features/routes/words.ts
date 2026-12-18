@@ -2,6 +2,7 @@ import type { Route, WalkUnit } from "@shared/schemas/route";
 import type { Lang } from "../../lib/i18n/languages";
 import type { Strings } from "../../lib/i18n/strings";
 import type { Step } from "./directions";
+import { walkMoment, type MomentInput } from "./moments";
 
 /*
  * Numbers and names on the route screens, for any language. No browser
@@ -233,9 +234,18 @@ export function routeWords(lang: Lang, t: Strings) {
     });
   }
 
+  /** The small line under the time left while walking (./moments.ts). */
+  function formatMoment(input: MomentInput) {
+    return walkMoment(input, t, {
+      formatDistance,
+      formatCount: (n) => plain.format(n),
+    });
+  }
+
   return {
     formatDuration,
     formatDistance,
+    formatMoment,
     formatShade,
     formatClimb,
     formatTrees,

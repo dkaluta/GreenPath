@@ -477,6 +477,67 @@
   color: var(--pane-on-brown);
 }
 
+/* An area already mapped: its challenges, under the button. */
+.areaCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--pane-brown-raised);
+}
+
+.areaTitle {
+  margin: 0;
+  color: var(--pane-sun);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.areaBody {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.areaList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.areaItem {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.areaName {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+.areaGoal {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.areaProgress {
+  inline-size: 100%;
+  block-size: 0.375rem;
+  accent-color: var(--pane-sun);
+}
+
+.areaCount {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 /* --- Route choice: share and print, and the printed page ------------------ */
 
 /* Shown only in print (RouteChoicePage's PrintSheet, a child of <body>). */

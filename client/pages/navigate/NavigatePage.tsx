@@ -12,6 +12,7 @@ import { directions, type Step } from "../../features/routes/directions";
 import {
   formatDistance,
   formatDuration,
+  formatMoment,
   formatShade,
   formatStep,
 } from "../../features/routes/format";
@@ -36,6 +37,7 @@ import {
 } from "../../features/routes/progress";
 import actions from "../../features/verifications/actions.module.css";
 import type { StopTree } from "../../features/verifications/flow";
+import { readWalk } from "../../features/walks/session";
 import { t } from "../../lib/i18n";
 import styles from "./NavigatePage.module.css";
 import { StopPrompt } from "./StopPrompt";
@@ -251,6 +253,16 @@ function Navigation({ state }: { state: NavigationState }) {
   };
 
   const remaining = ahead?.length ?? line.total;
+  // One small line under the numbers: the next tree, a kilometre, halfway.
+  const moment = snap
+    ? formatMoment({
+        along,
+        total: line.total,
+        nextTreeM: nextTree ? nextTree.snap.along - along : null,
+        checked: readWalk()?.trees.length ?? 0,
+        arrived: progress.arrived,
+      })
+    : null;
   const seconds =
     route.distance_m > 0
       ? (route.duration_s * remaining) / route.distance_m
@@ -317,6 +329,9 @@ function Navigation({ state }: { state: NavigationState }) {
                   {formatDistance(remaining)} ·{" "}
                   {formatShade(ahead?.shade ?? route.shade)}
                 </span>
+                {moment ? (
+                  <span className={styles.moment}>{moment}</span>
+                ) : null}
               </p>
             )}
 

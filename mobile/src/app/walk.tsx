@@ -4,6 +4,7 @@ import {
   Host,
   HStack,
   Image,
+  ProgressView,
   Spacer,
   Text,
   VStack,
@@ -29,6 +30,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { LANG, t } from "@/lib/i18n";
 import { walkParam } from "@/lib/params";
+import { useAreaChallenges } from "@/routes/useAreaChallenges";
 import { words } from "@/lib/words";
 import { GLASS_SCHEME, glassPalette } from "@/theme/colors";
 
@@ -53,6 +55,8 @@ export default function WalkSetup() {
   const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
   const limits = WALK_LIMITS[unit];
   const shown = words.formatWalkValue(unit, value);
+  // An area already mapped: a reason to walk it again.
+  const area = useAreaChallenges();
 
   const step = (direction: 1 | -1) => {
     const next = value + direction * limits.step;
@@ -254,6 +258,69 @@ export default function WalkSetup() {
             frame({ maxWidth: Infinity }),
           ]}
         />
+
+        {area ? (
+          <VStack alignment="leading" spacing={12}>
+            <VStack alignment="leading" spacing={2}>
+              <Text
+                modifiers={[
+                  font({ textStyle: "headline", weight: "bold" }),
+                  foregroundStyle(green),
+                ]}
+              >
+                {area.title}
+              </Text>
+              <Text
+                modifiers={[
+                  font({ textStyle: "footnote" }),
+                  foregroundStyle({ type: "hierarchical", style: "secondary" }),
+                ]}
+              >
+                {area.body}
+              </Text>
+            </VStack>
+            {area.items.map((item) => (
+              <VStack key={item.key} alignment="leading" spacing={4}>
+                <HStack>
+                  <Text
+                    modifiers={[
+                      font({ textStyle: "subheadline", weight: "semibold" }),
+                    ]}
+                  >
+                    {item.title}
+                  </Text>
+                  <Spacer />
+                  <Text
+                    modifiers={[
+                      font({ textStyle: "footnote", weight: "semibold" }),
+                      foregroundStyle({
+                        type: "hierarchical",
+                        style: "secondary",
+                      }),
+                    ]}
+                  >
+                    {item.progress}
+                  </Text>
+                </HStack>
+                <Text
+                  modifiers={[
+                    font({ textStyle: "footnote" }),
+                    foregroundStyle({
+                      type: "hierarchical",
+                      style: "secondary",
+                    }),
+                  ]}
+                >
+                  {item.body}
+                </Text>
+                <ProgressView
+                  value={item.done / item.goal}
+                  modifiers={[tint(brand.sun)]}
+                />
+              </VStack>
+            ))}
+          </VStack>
+        ) : null}
         <Spacer />
       </VStack>
     </Host>

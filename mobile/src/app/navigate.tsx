@@ -97,6 +97,7 @@ function Navigation({
     setReroute,
     remaining,
     seconds,
+    moment,
     instruction,
     countdown,
     prompt,
@@ -288,6 +289,7 @@ function Navigation({
             shade={ahead?.shade ?? route.shade}
             arrived={progress.arrived}
             loop={route.kind === "loop"}
+            moment={moment}
             onFinish={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
               setDone({

@@ -4,7 +4,10 @@ import { useNavigate } from "react-router";
 import { Button } from "../../components";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
+import { useUserLocation } from "../map";
 import { StartPicker, type Start } from "../places/StartPicker";
+import { AreaChallengesCard } from "./AreaChallengesCard";
+import { useAreaChallenges } from "./areaChallenges";
 import { startParams } from "./startParams";
 import { formatWalkValue } from "./format";
 import styles from "./screen.module.css";
@@ -29,6 +32,14 @@ export function WalkSetup({ heading = true }: { heading?: boolean }) {
     meters: WALK_LIMITS.meters.initial,
     steps: WALK_LIMITS.steps.initial,
   });
+
+  // Where the walk starts: the place chosen, else the person's location if
+  // they allowed it before (no prompt here). A mapped area has challenges.
+  const here = useUserLocation();
+  const point =
+    start ??
+    (here.position ? { lng: here.position[0], lat: here.position[1] } : null);
+  const area = useAreaChallenges(point);
 
   const limits = WALK_LIMITS[unit];
   const value = values[unit];
@@ -97,6 +108,8 @@ export function WalkSetup({ heading = true }: { heading?: boolean }) {
       >
         {t.walk.findRoute}
       </Button>
+
+      {area.data ? <AreaChallengesCard area={area.data} /> : null}
     </div>
   );
 }

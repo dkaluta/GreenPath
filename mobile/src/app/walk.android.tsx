@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/theme/type";
 import { LANG, t } from "@/lib/i18n";
 import { walkParam } from "@/lib/params";
+import { useAreaChallenges } from "@/routes/useAreaChallenges";
 import { words } from "@/lib/words";
 import { m3, shape } from "@/android/m3";
 
@@ -32,6 +33,8 @@ export default function WalkSetup() {
   const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
   const limits = WALK_LIMITS[unit];
   const shown = words.formatWalkValue(unit, value);
+  // An area already mapped: a reason to walk it again.
+  const area = useAreaChallenges();
   const canLess = value - limits.step >= limits.min;
   const canMore = value + limits.step <= limits.max;
 
@@ -152,6 +155,38 @@ export default function WalkSetup() {
         <SymbolView name="figure.walk" size={26} tintColor={m3.onAction} />
         <Text style={styles.goText}>{t.walk.findRoute}</Text>
       </Pressable>
+
+      {area ? (
+        <View style={styles.area}>
+          <Text style={styles.areaTitle} accessibilityRole="header">
+            {area.title}
+          </Text>
+          <Text style={styles.areaBody}>{area.body}</Text>
+          {area.items.map((item) => (
+            <View key={item.key} style={styles.areaItem}>
+              <View style={styles.areaRow}>
+                <Text style={styles.areaName}>{item.title}</Text>
+                <Text style={styles.areaCount}>{item.progress}</Text>
+              </View>
+              <Text style={styles.areaBody}>{item.body}</Text>
+              <View
+                style={styles.areaTrack}
+                accessible
+                accessibilityRole="progressbar"
+                accessibilityLabel={`${item.title}: ${item.progress}`}
+                accessibilityValue={{ min: 0, max: item.goal, now: item.done }}
+              >
+                <View
+                  style={[
+                    styles.areaBar,
+                    { width: `${(item.done / item.goal) * 100}%` },
+                  ]}
+                />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -263,4 +298,30 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   goText: { color: m3.onAction, fontSize: 20, fontWeight: "600" },
+  // An area already mapped. "left" is the start side in right-to-left.
+  area: { gap: 10 },
+  areaTitle: {
+    color: m3.onPaneAccent,
+    fontSize: 18,
+    fontWeight: "600",
+    textAlign: "left",
+  },
+  areaBody: { color: m3.onPaneMuted, fontSize: 14, textAlign: "left" },
+  areaItem: { gap: 4 },
+  areaRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  areaName: {
+    flex: 1,
+    color: m3.onPane,
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "left",
+  },
+  areaCount: { color: m3.onPaneMuted, fontSize: 14 },
+  areaTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: m3.paneRaised,
+    overflow: "hidden",
+  },
+  areaBar: { height: 6, borderRadius: 3, backgroundColor: m3.onPaneAccent },
 });

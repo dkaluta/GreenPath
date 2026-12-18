@@ -26,6 +26,7 @@ import { words } from "@/lib/words";
 import { useLocation } from "@/map/location";
 import type { LngLat, MapLine, MapMarker } from "@/map/MapView";
 import type { WalkState } from "@/navigation/handoff";
+import { readReported } from "@/navigation/reported";
 import { turnSymbol } from "@/navigation/symbols";
 import { useTreePrompts } from "@/navigation/useTreePrompts";
 import { useWalkActivity } from "@/navigation/useWalkActivity";
@@ -198,6 +199,22 @@ export function useGuidance(
     prompt?.tree.tree.id ??
     onRoute.find((t) => t.along > walkedTo + PASSED_M)?.tree.id ??
     null;
+  // One small line under the numbers (client/features/routes/moments.ts):
+  // the next tree, a kilometre, halfway, the trees reported on this walk.
+  const [reportedBefore] = useState(() => readReported().size);
+  const nextAlong = onRoute.find((t) => t.along > walkedTo + PASSED_M)?.along;
+  const moment =
+    snap && here.status === "found"
+      ? words.formatMoment({
+          along: walkedTo,
+          total: line.total,
+          nextTreeM:
+            prompt?.distance ??
+            (nextAlong === undefined ? null : nextAlong - walkedTo),
+          checked: Math.max(0, readReported().size - reportedBefore),
+          arrived: progress.arrived,
+        })
+      : null;
   const verify = useMemo(
     () => ({
       trees: onRoute.map((t) => t.tree),
@@ -263,6 +280,7 @@ export function useGuidance(
     setReroute,
     remaining,
     seconds,
+    moment,
     instruction,
     countdown,
     prompt,
