@@ -1,35 +1,43 @@
 import {
-  STORY_MAX_LENGTH,
+  STORY_FIX_ACCURACY_M,
   STORY_REPORT_REASONS,
+  STORY_TEMPLATE_KEYS,
   type Story,
   type StoryReportReason,
+  type StoryTemplate,
 } from "@shared/schemas/story";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useLocation, useParams } from "react-router";
 import { Dialog, RadioGroup, Spinner } from "../../components";
-import { MapScreen } from "../../features/map";
+import { MapScreen, useUserLocation } from "../../features/map";
 import {
   useAddStory,
   useDeleteStory,
+  useHelpful,
   useReportStory,
   useStories,
 } from "../../features/stories/hooks";
 import {
-  draftNotes,
+  helpfulLine,
   storyDate,
   storyError,
+  storyText,
+  templateChoices,
 } from "../../features/stories/words";
 import actions from "../../features/verifications/actions.module.css";
 import { ApiRequestError } from "../../lib/api";
 import { LANG } from "../../lib/config";
+import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import styles from "./TreeStoriesPage.module.css";
 
 /**
- * Tree stories (mid-course review): short notes about one tree, each with
- * its writer's pseudonymous username and the day, newest first; a box to
- * add one's own (one per tree); and a way to report someone else's note or
- * delete one's own. Opened from a tapped tree's card on the map, which
+ * Tree stories (mid-course review): short notes about one tree, built from
+ * set phrases and shown in the reader's language, each with its writer's
+ * generated username and the day, the most helpful first; notes nobody
+ * found helpful for a while are dimmed. One's own note is written by the
+ * tree: choose a phrase, its words, then "write from here" reads a fresh,
+ * precise location. Opened from a tapped tree's card on the map, which
  * passes the tree's name as location state. The Figma has no frame for
  * it: it follows the leaderboard's cards.
  */
@@ -53,14 +61,6 @@ export default function TreeStoriesPage() {
           </p>
         ) : (
           <>
-            {stories.data.can_add ? (
-              <AddStory treeId={id} onDone={() => setStatus(null)} />
-            ) : (
-              <p className={styles.note}>{t.stories.told}</p>
-            )}
-            <p role="status" className={styles.note}>
-              {status}
-            </p>
             {stories.data.stories.length === 0 ? (
               <p className={styles.note}>{t.stories.empty}</p>
             ) : (
@@ -75,6 +75,18 @@ export default function TreeStoriesPage() {
                 ))}
               </ul>
             )}
+            <p role="status" className={styles.note}>
+              {status}
+            </p>
+            {stories.data.can_add ? (
+              <AddStory treeId={id} onDone={() => setStatus(null)} />
+            ) : (
+              <p className={styles.note}>
+                {stories.data.full && !stories.data.stories.some((s) => s.mine)
+                  ? t.stories.full
+                  : t.stories.told}
+              </p>
+            )}
           </>
         )}
       </div>
@@ -83,69 +95,146 @@ export default function TreeStoriesPage() {
 }
 
 function AddStory({ treeId, onDone }: { treeId: string; onDone: () => void }) {
-  const [draft, setDraft] = useState("");
+  const [template, setTemplate] = useState<StoryTemplate | null>(null);
+  const [words, setWords] = useState<Record<string, string>>({});
+  const [locating, setLocating] = useState(false);
+  const here = useUserLocation({ auto: false });
   const add = useAddStory(treeId);
-  const notes = draftNotes(t, draft, LANG);
-  const error =
-    notes.problem ??
-    (add.error
+  const choices = template ? templateChoices(t, template) : [];
+  const ready =
+    template !== null && choices.every((choice) => words[choice.slot]);
+
+  // Asked for "write from here": send once a precise fix arrives. Worked
+  // out while rendering, as the fixes come.
+  if (
+    locating &&
+    template &&
+    here.position &&
+    here.accuracy !== null &&
+    here.accuracy <= STORY_FIX_ACCURACY_M &&
+    here.timestamp !== null &&
+    !add.isPending
+  ) {
+    setLocating(false);
+    const [lng, lat] = here.position;
+    add.mutate(
+      {
+        template,
+        words,
+        location: { lat, lng },
+        accuracy_m: here.accuracy,
+        located_at: new Date(here.timestamp).toISOString(),
+      },
+      {
+        onSuccess: () => {
+          setTemplate(null);
+          setWords({});
+          onDone();
+        },
+      },
+    );
+  }
+  if (locating && here.error) setLocating(false);
+
+  const error = here.error
+    ? t.stories.errors.location
+    : add.error
       ? storyError(
           t,
           add.error instanceof ApiRequestError ? add.error.code : undefined,
         )
-      : null);
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!notes.ready || add.isPending) return;
-    add.mutate(draft.trim(), {
-      onSuccess: () => {
-        setDraft("");
-        onDone();
-      },
-    });
-  };
+      : null;
 
   return (
-    <form className={styles.form} onSubmit={submit}>
-      <label className={styles.label} htmlFor="story-body">
-        {t.stories.label}
-      </label>
-      <p id="story-hint" className={styles.hint}>
-        {t.stories.hint}
-      </p>
-      <textarea
-        id="story-body"
-        className={styles.textarea}
-        dir="auto"
-        rows={4}
-        maxLength={STORY_MAX_LENGTH + 20}
-        placeholder={t.stories.placeholder}
-        value={draft}
-        aria-describedby="story-hint story-left"
-        aria-invalid={Boolean(error) || notes.tooLong}
-        onChange={(event) => setDraft(event.target.value)}
-      />
-      <p
-        id="story-left"
-        className={notes.tooLong ? styles.over : styles.hint}
-        aria-live="polite"
-      >
-        {notes.left}
-      </p>
+    <section className={styles.form} aria-labelledby="story-add">
+      <h2 id="story-add" className={styles.label}>
+        {t.stories.add}
+      </h2>
+
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>{t.stories.choose}</legend>
+        {STORY_TEMPLATE_KEYS.map((key) => (
+          <label
+            key={key}
+            className={cx(styles.choice, template === key && styles.chosen)}
+          >
+            <input
+              type="radio"
+              name="story-template"
+              value={key}
+              checked={template === key}
+              onChange={() => {
+                setTemplate(key);
+                setWords({});
+              }}
+            />
+            {storyText(t, key, {})}
+          </label>
+        ))}
+      </fieldset>
+
+      {choices.map((choice) => (
+        <fieldset key={choice.slot} className={styles.fieldset}>
+          <legend className={styles.visuallyHidden}>
+            {storyText(t, template!, words)}
+          </legend>
+          <div className={styles.words}>
+            {choice.words.map(({ word, text }) => (
+              <label
+                key={word}
+                className={cx(
+                  styles.word,
+                  words[choice.slot] === word && styles.chosen,
+                )}
+              >
+                <input
+                  type="radio"
+                  name={`story-${choice.slot}`}
+                  value={word}
+                  checked={words[choice.slot] === word}
+                  onChange={() =>
+                    setWords((current) => ({ ...current, [choice.slot]: word }))
+                  }
+                />
+                {text}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+
+      {template ? (
+        <p className={styles.preview}>
+          <span className={styles.previewLabel}>{t.stories.preview}</span>
+          <span className={styles.previewText} aria-live="polite">
+            {storyText(t, template, words)}
+          </span>
+        </p>
+      ) : null}
+
+      <p className={styles.hint}>{t.stories.hereHint}</p>
       {error ? (
         <p role="alert" className={actions.error}>
           {error}
         </p>
       ) : null}
       <button
-        type="submit"
+        type="button"
         className={actions.primary}
-        disabled={!notes.ready || add.isPending}
+        disabled={!ready || locating || add.isPending}
+        onClick={() => {
+          add.reset();
+          setLocating(true);
+          here.start();
+        }}
       >
-        {add.isPending ? t.stories.sending : t.stories.send}
+        {add.isPending
+          ? t.stories.sending
+          : locating
+            ? t.stories.locating
+            : t.stories.locate}
       </button>
-    </form>
+    </section>
   );
 }
 
@@ -159,16 +248,24 @@ function StoryCard({
   onStatus: (status: string) => void;
 }) {
   const remove = useDeleteStory(treeId);
+  const helpful = useHelpful(treeId);
+  const text = storyText(t, story.template, story.words);
+  if (!text) return null;
   return (
-    <li className={styles.card}>
-      <p className={styles.body} dir="auto">
-        {story.body}
-      </p>
+    <li className={cx(styles.card, story.faded && styles.faded)}>
+      <p className={styles.body}>{text}</p>
       <p className={styles.meta}>
         {t.stories.by} <bdi dir="ltr">{story.username}</bdi> ·{" "}
         <time dateTime={story.created_at}>
           {storyDate(story.created_at, LANG)}
         </time>
+      </p>
+      <p className={styles.meta}>
+        {story.helpful > 0
+          ? helpfulLine(t, story.helpful, LANG)
+          : story.faded
+            ? t.stories.faded
+            : null}
       </p>
       <div className={styles.cardActions}>
         {story.mine ? (
@@ -186,7 +283,23 @@ function StoryCard({
             {t.stories.delete}
           </button>
         ) : (
-          <ReportStory story={story} treeId={treeId} onStatus={onStatus} />
+          <>
+            <button
+              type="button"
+              className={cx(actions.quiet, story.marked && styles.marked)}
+              aria-pressed={story.marked}
+              disabled={helpful.isPending}
+              onClick={() =>
+                helpful.mutate(
+                  { id: story.id, marked: !story.marked },
+                  { onError: () => onStatus(t.stories.errors.failed) },
+                )
+              }
+            >
+              {t.stories.helpful}
+            </button>
+            <ReportStory story={story} treeId={treeId} onStatus={onStatus} />
+          </>
         )}
       </div>
     </li>
@@ -203,7 +316,7 @@ function ReportStory({
   onStatus: (status: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState<StoryReportReason>("rude");
+  const [reason, setReason] = useState<StoryReportReason>("wrong");
   const report = useReportStory(treeId);
   const send = () =>
     report.mutate(
@@ -234,7 +347,7 @@ function ReportStory({
             className={actions.secondary}
             onClick={() => setOpen(false)}
           >
-            {t.stories.reportCancel}
+            {t.stories.cancel}
           </button>
           <button
             type="button"

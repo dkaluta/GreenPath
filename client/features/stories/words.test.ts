@@ -1,38 +1,69 @@
-import { storyProblem } from "@shared/schemas/story";
+import {
+  STORY_TEMPLATES,
+  STORY_WORDS,
+  STORY_TEMPLATE_KEYS,
+  type StorySlot,
+} from "@shared/schemas/story";
 import { describe, expect, it } from "vitest";
 import { STRINGS } from "../../lib/i18n/strings";
-import { draftNotes, storyDate, storyError } from "./words";
+import {
+  helpfulLine,
+  storyDate,
+  storyError,
+  storyText,
+  templateChoices,
+} from "./words";
 
-describe("storyProblem", () => {
-  it("finds links, emails and phone numbers", () => {
-    expect(storyProblem("https://x.org")).toBe("link");
-    expect(storyProblem("look at trees.co.il")).toBe("link");
-    expect(storyProblem("a@b.com")).toBe("contact");
-    expect(storyProblem("+972 54 123 4567")).toBe("contact");
-    expect(storyProblem("050-1234567")).toBe("contact");
+describe("storyText", () => {
+  it("fills a template in the reader's language", () => {
+    const words = { quality: "smells", season: "spring" };
+    expect(storyText(STRINGS.en, "season", words)).toBe(
+      "This tree smells wonderful in spring",
+    );
+    expect(storyText(STRINGS.he, "season", words)).toBe(
+      "העץ הזה מריח נפלא באביב",
+    );
+    expect(storyText(STRINGS.ar, "season", words)).toBe(
+      "هذه الشجرة رائحتها رائعة في الربيع",
+    );
+    expect(storyText(STRINGS.en, "ahead", { thing: "shade" })).toBe(
+      "Shade ahead",
+    );
   });
 
-  it("lets ordinary notes through, numbers and all", () => {
-    expect(storyProblem("נטעו אותו ב־1948")).toBeNull();
-    expect(storyProblem("Between 1948-1950, 12 m tall.")).toBeNull();
-    expect(storyProblem("هنا نجلس كل مساء")).toBeNull();
+  it("shows blanks not chosen yet as …", () => {
+    expect(storyText(STRINGS.en, "season", { quality: "blooms" })).toBe(
+      "This tree blooms …",
+    );
+  });
+
+  it("gives null for keys it does not know", () => {
+    expect(storyText(STRINGS.en, "poem", {})).toBeNull();
+    expect(storyText(STRINGS.en, "ahead", { thing: "unicorns" })).toBeNull();
+  });
+
+  it("has every template and word in the three languages", () => {
+    for (const lang of ["he", "ar", "en"] as const) {
+      const t = STRINGS[lang];
+      for (const template of STORY_TEMPLATE_KEYS) {
+        const text = t.stories.templates[template];
+        for (const slot of STORY_TEMPLATES[template])
+          expect(text).toContain(`{${slot}}`);
+      }
+      for (const slot of Object.keys(STORY_WORDS) as StorySlot[])
+        for (const word of STORY_WORDS[slot])
+          expect(
+            (t.stories.words[slot] as Record<string, string>)[word],
+          ).toBeTruthy();
+    }
   });
 });
 
-describe("draftNotes", () => {
-  it("counts what is left and says why it would be refused", () => {
-    const notes = draftNotes(STRINGS.en, "call 054-123-4567", "en");
-    expect(notes.problem).toBe(STRINGS.en.stories.errors.story_contact);
-    expect(notes.ready).toBe(false);
-    expect(draftNotes(STRINGS.en, "Hello", "en")).toMatchObject({
-      left: "275 characters left",
-      ready: true,
-    });
-    expect(draftNotes(STRINGS.he, "א".repeat(300), "he")).toMatchObject({
-      tooLong: true,
-      ready: false,
-    });
-    expect(draftNotes(STRINGS.ar, "   ", "ar").ready).toBe(false);
+describe("templateChoices", () => {
+  it("lists each blank's words", () => {
+    const choices = templateChoices(STRINGS.en, "season");
+    expect(choices.map((c) => c.slot)).toEqual(["quality", "season"]);
+    expect(choices[1].words.map((w) => w.text)).toContain("in winter");
   });
 });
 
@@ -41,9 +72,10 @@ describe("storyError", () => {
     for (const lang of ["he", "ar", "en"] as const) {
       const t = STRINGS[lang];
       for (const code of [
-        "story_link",
-        "story_contact",
+        "too_far",
+        "stale_location",
         "already_told",
+        "tree_full",
         "too_many_stories",
         "already_reported",
       ])
@@ -53,8 +85,10 @@ describe("storyError", () => {
   });
 });
 
-describe("storyDate", () => {
-  it("writes the day in the language", () => {
+describe("dates and counts", () => {
+  it("writes them in the language", () => {
     expect(storyDate("2026-12-01T10:00:00Z", "en")).toBe("December 1, 2026");
+    expect(helpfulLine(STRINGS.en, 1, "en")).toBe("1 person found it helpful");
+    expect(helpfulLine(STRINGS.en, 4, "en")).toBe("4 found it helpful");
   });
 });

@@ -243,26 +243,40 @@ privately for a minute.
 
 ## Tree stories
 
-A short note about a tree (a memory, who planted it, what goes on around it),
-from the card of a tapped tree on the map: `/tree/:id/stories` on the web,
-`mobile/src/app/stories.tsx` on the phone. Each note is shown with its writer's
-pseudonymous username (left to right, as everywhere) and the day, and nothing
-else about them; the note itself is shown with `dir="auto"`.
+A short note about a tree, built from set phrases: there is no free text
+anywhere in the feature. A note is one template with each blank filled from a
+fixed word list, for example "{thing} ahead" with "shade", "Try {activity}
+here", or "This tree {quality} {season}" (`STORY_TEMPLATES` and `STORY_WORDS` in
+`shared/schemas/story.ts`). Only the keys are stored, and every template and
+word has its own Hebrew, Arabic and English text (`stories.templates` and
+`stories.words` in `client/lib/i18n/strings.ts`), so a note shows in the
+reader's language. To add a phrase or a word, add its key to the lists and its
+text in all three languages; the tests check that none is missing.
 
-- `GET /api/stories?tree=ID`, `POST /api/stories`,
-  `POST /api/stories/:id/report`, `DELETE /api/stories/:id`, all signed in
-  (`server/routes/stories.ts`). No user id leaves the server: a note says only
-  whether it is the asker's own.
-- At most 280 characters, one note per person per tree, ten a day. A note with a
-  link, an email address or a phone number (nine digits or more) is refused, so
-  a note cannot point at a person; the screens say so while typing
-  (`storyProblem` in `shared/schemas/story.ts`).
-- Anyone else can report a note as offensive, giving away someone's details,
-  spam, or something else. Whoever reported it no longer sees it; three reports
-  set `hidden_at` and hide it from everyone. Nothing unhides it from the app:
-  look in `tree_story_reports` and clear `hidden_at` in the SQL editor, or
-  delete the note.
-- Tables `tree_stories` and `tree_story_reports`
+- **Where:** a tapped tree's card on the map (web and phone) opens its notes:
+  `/tree/:id/stories` on the web, `mobile/src/app/stories.tsx` on the phone.
+  Trees with notes get a small sun dot on the map (`kind: "story"` markers, from
+  `GET /api/stories/trees`).
+- **Who:** each note shows its writer's generated username (left to right) and
+  the day, nothing else. No user id leaves the server.
+- **Writing:** only standing by the tree: a location read just now (at most 2
+  minutes old), precise to 35 m, within 30 m of the tree as the tree data has
+  it. One note per person per tree, five active notes per tree, ten a day.
+- **Helpful:** anyone else can mark a note helpful. The most helpful come first.
+  A note nobody marked helpful in 60 days fades: it is dimmed, goes last, and
+  frees its place on a full tree. Each mark is a leaderboard point for the
+  writer, up to three a note; a note does not count as a tree
+  (`supabase/migrations/20261218140000_story_points.sql`).
+- **Reporting:** a note can be reported as not true, no longer so, or something
+  else. Whoever reported it no longer sees it; three reports set `hidden_at` and
+  hide it from everyone. Nothing unhides it from the app: look in
+  `tree_story_reports` and clear `hidden_at` in the SQL editor, or delete the
+  note.
+- **API** (`server/routes/stories.ts`, all signed in): `GET /api/stories?tree=`,
+  `GET /api/stories/trees?bbox=`, `POST /api/stories`,
+  `POST|DELETE /api/stories/:id/helpful`, `POST /api/stories/:id/report`,
+  `DELETE /api/stories/:id`.
+- **Tables:** `tree_stories`, `tree_story_helpful` and `tree_story_reports`
   (`supabase/migrations/20261218130000_tree_stories.sql`), row level security on
   with no policies, as every table here.
 

@@ -25,12 +25,6 @@
   display: none;
 }
 
-.over {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: var(--text-sm);
-}
-
 .form {
   display: flex;
   flex-direction: column;
@@ -38,24 +32,92 @@
 }
 
 .label {
+  margin: 0;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
-.textarea {
-  inline-size: 100%;
-  min-block-size: 6rem;
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  resize: vertical;
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.textarea:focus-visible {
+.legend {
+  margin-block-end: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A phrase or a word to choose: a pill, the chosen one in the sun. */
+.choice,
+.word {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  cursor: pointer;
+}
+
+.choice input,
+.word input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice:has(input:focus-visible),
+.word:has(input:focus-visible) {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
+}
+
+.chosen {
+  border-color: var(--pane-sun);
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+}
+
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 0.625rem;
+  background-color: var(--pane-sky);
+  color: var(--pane-ink);
+}
+
+.previewLabel {
+  color: var(--pane-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.previewText {
+  font-size: var(--text-base);
+  font-weight: 500;
 }
 
 .list {
@@ -82,8 +144,7 @@
   margin: 0;
   font-size: var(--text-base);
   line-height: 1.5;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
+  font-weight: 500;
 }
 
 .meta {
@@ -92,9 +153,24 @@
   font-size: var(--text-sm);
 }
 
+/* Nobody found it helpful for a while: dimmed, last. */
+.faded {
+  opacity: 0.6;
+}
+
+.meta:empty {
+  display: none;
+}
+
 .cardActions {
   display: flex;
   justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.cardActions .marked {
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
 }
 
 .cardActions button {

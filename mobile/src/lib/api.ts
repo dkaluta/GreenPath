@@ -1,9 +1,12 @@
 import {
   storiesSchema,
   storySchema,
+  storyTreesSchema,
+  type CreateStoryInput,
   type Stories,
   type Story,
   type StoryReportReason,
+  type StoryTrees,
 } from "@shared/schemas/story";
 import { demoContribution, isDemoTree } from "@shared/demo";
 import {
@@ -281,13 +284,27 @@ export async function getStories(
   );
 }
 
-/** POST /api/stories: adds the person's note about a tree. */
-export async function addStory(treeId: string, body: string): Promise<Story> {
+/** POST /api/stories: adds the person's note, standing by the tree. */
+export async function addStory(input: CreateStoryInput): Promise<Story> {
   return storySchema.parse(
-    await request("/api/stories", {
-      method: "POST",
-      body: { tree_id: treeId, body },
-    }),
+    await request("/api/stories", { method: "POST", body: input }),
+  );
+}
+
+/** POST or DELETE /api/stories/:id/helpful: marks a note helpful, or not. */
+export async function markHelpful(id: string, marked: boolean): Promise<void> {
+  await request(`/api/stories/${encodeURIComponent(id)}/helpful`, {
+    method: marked ? "POST" : "DELETE",
+  });
+}
+
+/** GET /api/stories/trees: the trees in a box that have notes. */
+export async function getStoryTrees(
+  bbox: readonly number[],
+  signal?: AbortSignal,
+): Promise<StoryTrees> {
+  return storyTreesSchema.parse(
+    await request(`/api/stories/trees?bbox=${bbox.join(",")}`, { signal }),
   );
 }
 
