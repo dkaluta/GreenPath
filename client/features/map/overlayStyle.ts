@@ -95,6 +95,15 @@ const forRoute = (route: number, other: number): ExpressionSpecification => [
   other,
 ];
 
+/** A third of `width` for the short route drawn to compare with. */
+const thin = (width: ExpressionSpecification): ExpressionSpecification => [
+  "match",
+  kind,
+  "reference",
+  ["/", width, 3],
+  width,
+];
+
 /**
  * Route lines, drawn over the streets: the shaded and sunny stretches of
  * a route to choose, and on a walk, what is left (yellow with a dark
@@ -103,10 +112,11 @@ const forRoute = (route: number, other: number): ExpressionSpecification => [
  * line).
  */
 export function lineLayers(colors: MapColors): LayerSpecification[] {
-  // The walked part, and the routes to choose from, have no edge.
+  // The walked part, the routes to choose from and the short route to
+  // compare with have no edge.
   const edged: ExpressionSpecification = [
     "!",
-    ["in", kind, ["literal", ["walked", "chosen", "option"]]],
+    ["in", kind, ["literal", ["walked", "chosen", "option", "reference"]]],
   ];
   return [
     {
@@ -157,13 +167,15 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
             colors.route,
             "option",
             colors.tree,
+            "reference",
+            colors.reference,
             colors.shade,
           ],
         ],
         "line-width": byZoom(
-          [12, forRoute(3, 3)],
-          [16.5, forRoute(6.5, 8)],
-          [18, forRoute(9, 12)],
+          [12, thin(forRoute(3, 3))],
+          [16.5, thin(forRoute(6.5, 8))],
+          [18, thin(forRoute(9, 12))],
         ),
         "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
       },

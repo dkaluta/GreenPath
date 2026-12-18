@@ -17,6 +17,7 @@ import { Button, Spinner, useToast } from "../../components";
 import { directions } from "../../features/routes/directions";
 import {
   formatClimb,
+  formatComparison,
   formatDistance,
   formatDuration,
   formatShade,
@@ -43,6 +44,7 @@ import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
 import { OUTSIDE_CODES, outsideText } from "../../features/routes/outside";
 import type { NavigationState } from "../../features/routes/navigation";
 import { routeLines } from "../../features/routes/lines";
+import { splitRoutes } from "../../features/routes/reference";
 import { useTreesAlong } from "../../features/routes/treesAlong";
 import { shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
@@ -75,7 +77,9 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * as in Apple Maps: either can be changed, and they can be swapped.
  *
  * The routes are drawn on the map: the chosen one in shaded (green) and
- * sunny stretches, the others faded; tapping one chooses it. On phones the
+ * sunny stretches, the others faded; tapping one chooses it. The short
+ * route is no card but a thin grey line and one sentence under the cards,
+ * for comparison only (features/routes/reference.ts). On phones the
  * screen is the Figma's route suggestions (1058:525): the start and
  * destination float across the top of the map and the route cards at the
  * bottom, with "יוצאים" peeking under them and the rest (sharing, the climbs
@@ -226,8 +230,15 @@ export default function RouteChoicePage() {
       });
     }
   };
-  const selected = routes.find((r) => r.id === chosenId) ?? routes[0];
-  const described = useMemo(() => describeRoutes(routes), [routes]);
+  // The short route is there to compare with, not to choose (reference.ts).
+  const { choices, reference } = useMemo(() => splitRoutes(routes), [routes]);
+  const selected = choices.find((r) => r.id === chosenId) ?? choices[0];
+  // Named among all the routes, so the others keep their names and lines
+  // ("4 min more than the fastest"); the short one gets no card.
+  const described = useMemo(
+    () => describeRoutes(routes).filter((option) => option.route !== reference),
+    [routes, reference],
+  );
   const chosen = described.find((option) => option.route === selected);
 
   // "Let's go" whenever there are routes, on a computer too and from a start
@@ -320,7 +331,10 @@ export default function RouteChoicePage() {
     };
   }, [print]);
 
-  const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
+  const lines = useMemo(
+    () => routeLines(choices, selected, reference),
+    [choices, selected, reference],
+  );
   const markers = useMemo(() => markersFor(selected), [selected]);
   // The trees to check along the chosen route, the first one large and
   // yellow, as Ready for dev's routes (1058:525). Not tappable here.
@@ -452,6 +466,13 @@ export default function RouteChoicePage() {
               />
             ))}
           </fieldset>
+          {/* The short route, thin and grey on the map, in one sentence. */}
+          {selected && reference ? (
+            <p className={styles.reference}>
+              <span className={styles.referenceSwatch} aria-hidden />
+              {formatComparison(selected, reference)}
+            </p>
+          ) : null}
           {/* The cards and "יוצאים" show whole above the bottom edge; the
               rest scrolls up from under it. */}
           <div className={styles.actions} data-peek-end>

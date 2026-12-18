@@ -185,6 +185,12 @@ as Hebrew.
   - Route choice draws the routes on the map: the chosen one in its shaded
     (green) and sunny stretches, the others faded; tapping one chooses it.
     Navigation draws the chosen route the same way.
+  - The short route (המסלול הקצר) is for comparison only, not a choice: no card,
+    but a thin grey line under the others (`--map-reference`) and one line under
+    the cards against the chosen route, such as "המסלול הקצר לשם השוואה: 4 דק׳
+    מהר יותר, 17% פחות צל" (the shade in percentage points). The shady routes
+    stay the ones to pick. When it is the only route found, it stays a choice
+    (`client/features/routes/reference.ts`).
 - The rail, the app menu and the round map buttons are in
   `client/features/map/chrome.tsx`. The app menu (the rail's menu button on
   desktop, the profile button on phones) holds the pseudonymous username, the

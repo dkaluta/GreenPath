@@ -136,6 +136,32 @@
 }
 
 /*
+  The short route, for comparison only, under the cards: a thin bar in its
+  map grey, and what it saves and costs against the chosen route.
+*/
+.reference {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  /* On the map: a quiet card, as "More options", readable in both themes. */
+  padding: var(--space-2) var(--space-3);
+  border-radius: 0.675rem;
+  background-color: var(--color-bg);
+  font-size: 0.875rem;
+  color: var(--color-text);
+  text-align: start;
+}
+
+.referenceSwatch {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 0.1875rem;
+  border-radius: var(--radius-pill);
+  background: var(--map-reference);
+}
+
+/*
   The Figma's route cards (1058:603): 14px corners, 23px above and below,
   18.6px at the sides, 18/20 type. The chosen one yellow with dark text in
   both themes; the others the page's colours. Ten pixels apart.

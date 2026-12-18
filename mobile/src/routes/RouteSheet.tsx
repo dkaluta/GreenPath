@@ -79,6 +79,11 @@ export type SheetState =
        * (RoutesResponse.shade_hour); null for trees only.
        */
       shadeHour: number | null;
+      /**
+       * The short route against the chosen one, shown for comparison only
+       * (client/features/routes/reference.ts); none without one.
+       */
+      comparison?: string | null;
     };
 
 export type Ends = {
@@ -247,6 +252,7 @@ export function RouteSheet({
                         options={state.options}
                         selected={state.selected}
                         shadeHour={state.shadeHour}
+                        comparison={state.comparison ?? null}
                         free={free}
                         onChoose={state.onChoose}
                         onGo={onGo}
@@ -417,6 +423,7 @@ function RouteList({
   options,
   selected,
   shadeHour,
+  comparison,
   free,
   onChoose,
   onGo,
@@ -425,6 +432,7 @@ function RouteList({
   options: DescribedRoute[];
   selected: Route | undefined;
   shadeHour: number | null;
+  comparison: string | null;
   free: boolean;
   onChoose: (route: Route) => void;
   onGo: () => void;
@@ -478,6 +486,18 @@ function RouteList({
           </HStack>
         );
       })}
+      {/* The short route, thin and grey on the map, in one line. */}
+      {comparison ? (
+        <Text
+          modifiers={[
+            font({ size: 14 }),
+            foregroundStyle(brand.tint),
+            padding({ horizontal: 4 }),
+          ]}
+        >
+          {comparison}
+        </Text>
+      ) : null}
       <Button
         onPress={onGo}
         modifiers={[
