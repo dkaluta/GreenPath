@@ -61,6 +61,7 @@ import {
 } from "./shade.ts";
 import { addSun, DEFAULT_PBF } from "./sun.ts";
 import { FOOTPATHS, isWalkable } from "./walkable.ts";
+import { accessBytes, isStairsWay } from "./access.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
@@ -132,9 +133,15 @@ type OsmNode = { id: number; lat: number; lon: number };
 /** Size of one OSM download tile, in degrees (about 2 km). */
 const OSM_TILE_DEG = 0.02;
 
-/** One Overpass query for the streets in a box, retried across servers. */
-async function fetchOverpass(box: string): Promise<string> {
-  const query = `[out:json][timeout:110];way["highway"](${box});(._;>;);out body;`;
+/**
+ * One Overpass query, by default for the streets in a box, retried across
+ * servers.
+ */
+async function fetchOverpass(
+  box: string,
+  body = `way["highway"](${box});(._;>;);out body;`,
+): Promise<string> {
+  const query = `[out:json][timeout:110];${body}`;
   for (let attempt = 0, wait = 10_000; ; attempt++) {
     const server = OVERPASS[attempt % OVERPASS.length];
     let status: number | string;
@@ -217,6 +224,22 @@ async function fetchOsm(): Promise<{
     else if (element.type === "way") ways.push(element);
   }
   return { ways, nodes };
+}
+
+/** The benches in the area (amenity=bench nodes), cached like the streets. */
+async function fetchBenches(): Promise<{ lng: number; lat: number }[]> {
+  const file = join(CITY_CACHE, "benches.json");
+  if (!existsSync(file)) {
+    const box = `${AREA.minLat},${AREA.minLng},${AREA.maxLat},${AREA.maxLng}`;
+    await writeFile(
+      file,
+      await fetchOverpass(box, `node["amenity"="bench"](${box});out body;`),
+    );
+  }
+  const data = JSON.parse(await readFile(file, "utf8")) as {
+    elements: OsmNode[];
+  };
+  return data.elements.map((node) => ({ lng: node.lon, lat: node.lat }));
 }
 
 /**
@@ -389,7 +412,13 @@ async function buildCity(
   // Graph nodes are the OSM nodes of walkable ways; edges are consecutive pairs.
   const nodeIndex = new Map<number, number>();
   const coords: LngLat[] = [];
-  const edges: { a: number; b: number; length: number; shade: number }[] = [];
+  const edges: {
+    a: number;
+    b: number;
+    length: number;
+    shade: number;
+    stairs: boolean;
+  }[] = [];
   const indexOf = (osmId: number) => {
     let i = nodeIndex.get(osmId);
     if (i === undefined) {
@@ -416,6 +445,7 @@ async function buildCity(
         a,
         b,
         length,
+        stairs: isStairsWay(way.tags),
         shade: shadeOf(
           coords[a],
           coords[b],
@@ -461,6 +491,22 @@ async function buildCity(
     i === 0 ? d : d - decimetres[i - 1],
   );
 
+  // Stairs and benches, for gentle routes (scripts/pilot/access.ts).
+  const benches = await fetchBenches();
+  const access = accessBytes(
+    {
+      lng: outCoords.map((c) => c[0]),
+      lat: outCoords.map((c) => c[1]),
+      a: outEdges.map((e) => remap.get(e.a)!),
+      b: outEdges.map((e) => remap.get(e.b)!),
+    },
+    outEdges.map((e) => e.stairs),
+    benches,
+  );
+  console.log(
+    `${benches.length} benches, ${outEdges.filter((e) => e.stairs).length} pieces of stairs`,
+  );
+
   const origin: LngLat = [AREA.minLng, AREA.minLat];
   const graph = {
     version: 2,
@@ -485,6 +531,8 @@ async function buildCity(
     // Node heights above sea level in decimetres: elevation[0] is node 0's,
     // then each is the change from the node before.
     elevation: elevationDeltas,
+    // Per edge: bit 0 stairs, the bits above the benches on it.
+    access: Array.from(access),
   };
   const dataDir = join(ROOT, "server", "data");
   mkdirSync(dataDir, { recursive: true });

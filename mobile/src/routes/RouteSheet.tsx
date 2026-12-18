@@ -15,6 +15,7 @@ import {
   Section,
   Spacer,
   Text,
+  Toggle,
   VStack,
 } from "@expo/ui/swift-ui";
 import { TreeMorph } from "./TreeMorph";
@@ -98,6 +99,7 @@ export function RouteSheet({
   onDismiss,
   onGo,
   onShare,
+  gentle,
   onDetentChange,
   onTopChange,
 }: {
@@ -112,6 +114,11 @@ export function RouteSheet({
   onDismiss?: () => void;
   onGo: () => void;
   onShare?: () => void;
+  /**
+   * Step-free routes for strollers and walkers (hills "gentle"): the
+   * switch, and whether it is on.
+   */
+  gentle?: { on: boolean; onChange: (on: boolean) => void };
   onDetentChange?: (detent: PresentationDetent) => void;
   /** The sheet's top edge on screen, on every frame of a drag. */
   onTopChange?: (y: number) => void;
@@ -205,6 +212,29 @@ export function RouteSheet({
                 {folded ? null : (
                   <>
                     <EndsCard ends={ends} />
+                    {gentle ? (
+                      <VStack alignment="leading" spacing={4}>
+                        <Toggle
+                          isOn={gentle.on}
+                          label={t.hills.gentle}
+                          systemImage="figure.and.child.holdinghands"
+                          onIsOnChange={gentle.onChange}
+                        />
+                        {gentle.on ? (
+                          <Text
+                            modifiers={[
+                              font({ textStyle: "footnote" }),
+                              foregroundStyle({
+                                type: "hierarchical",
+                                style: "secondary",
+                              }),
+                            ]}
+                          >
+                            {t.hills.gentleHint}
+                          </Text>
+                        ) : null}
+                      </VStack>
+                    ) : null}
                     {state.kind === "loading" ? (
                       <VStack
                         spacing={10}
@@ -552,7 +582,8 @@ function Details({
               })}
             </Text>
             <Text modifiers={[secondary]}>
-              {words.formatClimb(route.ascent_m, route.descent_m)}
+              {words.formatGentle(route) ??
+                words.formatClimb(route.ascent_m, route.descent_m)}
             </Text>
             <HStack spacing={6}>
               <Image systemName="leaf.fill" size={13} color={brand.leaf} />

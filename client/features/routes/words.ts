@@ -116,6 +116,42 @@ export function routeWords(lang: Lang, t: Strings) {
     return parts.join(" · ");
   }
 
+  /**
+   * What a gentle route (hills "gentle") is like for a stroller or a
+   * walker: "בלי מדרגות · 3 ספסלים · 40 מ׳ תלולים". Only what the server
+   * knew (Route.stairs_m and the rest); null when it said nothing.
+   */
+  function formatGentle(route: Route) {
+    const parts: string[] = [];
+    if (route.stairs_m !== undefined)
+      parts.push(
+        route.stairs_m > 0
+          ? fill(t.hills.gentleWords.stairs, {
+              length: metres.format(route.stairs_m),
+            })
+          : t.hills.gentleWords.stepFree,
+      );
+    if (route.benches !== undefined)
+      parts.push(
+        route.benches === 0
+          ? t.hills.gentleWords.noBenches
+          : route.benches === 1
+            ? t.hills.gentleWords.oneBench
+            : fill(t.hills.gentleWords.benches, {
+                count: plain.format(route.benches),
+              }),
+      );
+    if (route.steep_m !== undefined)
+      parts.push(
+        route.steep_m >= FLAT_M * 10
+          ? fill(t.hills.gentleWords.steep, {
+              length: metres.format(Math.round(route.steep_m / 10) * 10),
+            })
+          : t.hills.gentleWords.noSteep,
+      );
+    return parts.length > 0 ? parts.join(" · ") : null;
+  }
+
   function formatTrees(count: number) {
     return t.route.trees.replace("{count}", plain.format(count));
   }
@@ -238,6 +274,7 @@ export function routeWords(lang: Lang, t: Strings) {
     formatDistance,
     formatShade,
     formatClimb,
+    formatGentle,
     formatTrees,
     formatWalkValue,
     formatStep,

@@ -52,8 +52,10 @@
   display: grid;
   place-items: center;
   min-block-size: 2.75rem;
+  padding-inline: var(--space-1);
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
+  text-align: center;
   cursor: pointer;
 }
 

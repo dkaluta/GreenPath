@@ -1,4 +1,5 @@
 import {
+  GENTLE_MAX_GRADE,
   targetToMeters,
   WALK_SPEED_MPS,
   type Hills,
@@ -7,7 +8,7 @@ import {
   type RouteKind,
   type WalkTarget,
 } from "@shared/schemas/route";
-import type { Graph } from "./graph";
+import { benchesOf, isStairs, type Graph } from "./graph";
 import { searchState, withPenalty, type EdgePenalty } from "./search";
 
 /*
@@ -29,9 +30,17 @@ import { searchState, withPenalty, type EdgePenalty } from "./search";
  * hill part is inside the shade factor, so a climb in the sun costs more
  * than one in the shade.
  *
+ * Gentle routes (hills "gentle", for strollers, walkers and older people)
+ * cost like avoiding hills, and more: a stretch steeper than
+ * GENTLE_MAX_GRADE, up or down, counts GENTLE_STEEP_COST times its length,
+ * stairs GENTLE_STAIRS_COST times, so they are used only when there is no
+ * other way at all, and a piece with a bench on it a little less than its
+ * length (GENTLE_BENCH_SHARE), so a rest is never far.
+ *
  * A* with straight-line distance as the guide is exact when no street costs
- * less than its length, which holds except when seeking hills; then the
- * guide is scaled down by SEEK_FLOOR so it stays exact.
+ * less than its length, which holds except when seeking hills or on gentle
+ * routes; then the guide is scaled down by SEEK_FLOOR or GENTLE_BENCH_SHARE
+ * so it stays exact.
  */
 
 /** The β values tried for a route to a destination, sun-tolerant to shade-loving. */
@@ -46,6 +55,17 @@ export const STEEP_DESCENT_COST_M = 4;
 export const SEEK_GAIN = 8;
 /** ...down to at most this share of it. */
 export const SEEK_FLOOR = 0.4;
+/** Gentle routes: a stretch steeper than GENTLE_MAX_GRADE costs this × its length. */
+export const GENTLE_STEEP_COST = 6;
+/** Gentle routes: stairs cost this × their length: only when nothing else goes. */
+export const GENTLE_STAIRS_COST = 50;
+/** Gentle routes: a piece with a bench costs this share of its length. */
+export const GENTLE_BENCH_SHARE = 0.85;
+/**
+ * A grade is measured over at least this many metres: the heights come
+ * from a 30 m elevation model, so a 3 m piece's grade is mostly noise.
+ */
+const MIN_GRADE_RUN_M = 10;
 /** Rises below this along a route are DEM noise and are not counted. */
 const CLIMB_NOISE_M = 0.5;
 
@@ -103,8 +123,14 @@ export function edgeCost(
  * changes by `rise` metres (negative going down). Never below
  * SEEK_FLOOR × length, and never below length unless seeking hills.
  */
-export function hillLength(length: number, rise: number, hills: Hills) {
+export function hillLength(length: number, rise: number, hills: Hills): number {
   if (hills === "ignore" || length <= 0) return length;
+  if (hills === "gentle") {
+    const flat = hillLength(length, rise, "avoid");
+    return isSteep(length, rise)
+      ? flat + (GENTLE_STEEP_COST - 1) * length
+      : flat;
+  }
   if (hills === "seek") {
     return (
       length * Math.max(SEEK_FLOOR, 1 - (SEEK_GAIN * Math.abs(rise)) / length)
@@ -113,6 +139,30 @@ export function hillLength(length: number, rise: number, hills: Hills) {
   const climb = Math.max(0, rise);
   const steepDrop = Math.max(0, -rise - STEEP_DESCENT_GRADE * length);
   return length + CLIMB_COST_M * climb + STEEP_DESCENT_COST_M * steepDrop;
+}
+
+/** Whether a piece is too steep for a stroller, up or down. */
+export function isSteep(length: number, rise: number) {
+  return Math.abs(rise) / Math.max(length, MIN_GRADE_RUN_M) > GENTLE_MAX_GRADE;
+}
+
+/**
+ * What stairs and benches do to a piece's cost (Graph.access): only gentle
+ * routes mind them.
+ */
+export function accessFactor(access: number, hills: Hills) {
+  if (hills !== "gentle") return 1;
+  if (isStairs(access)) return GENTLE_STAIRS_COST;
+  return benchesOf(access) > 0 ? GENTLE_BENCH_SHARE : 1;
+}
+
+/** How much of the straight-line distance the A* guide may count. */
+function guideShare(hills: Hills) {
+  return hills === "seek"
+    ? SEEK_FLOOR
+    : hills === "gentle"
+      ? GENTLE_BENCH_SHARE
+      : 1;
 }
 
 /**
@@ -132,8 +182,9 @@ export function findPath(
   // Reused between searches; see search.ts.
   const state = searchState(graph);
   const heap = state.heap;
-  const guide = hills === "seek" ? SEEK_FLOOR : 1;
+  const guide = guideShare(hills);
   const height = graph.elevation;
+  const access = graph.access;
 
   state.begin();
   state.reach(start, 0, -1, -1);
@@ -154,7 +205,7 @@ export function findPath(
           hillLength(graph.length[e], height[next] - height[node], hills),
           shade[e],
           beta,
-          penalty ? penalty[e] : 1,
+          (penalty ? penalty[e] : 1) * accessFactor(access[e], hills),
         );
       if (c < state.costOf(next)) {
         state.reach(next, c, e, node);
@@ -205,6 +256,28 @@ export function climb(graph: Graph, path: Path) {
     base = graph.elevation[n];
   }
   return { ascent, descent };
+}
+
+/**
+ * What a gentle route reports: metres of stairs and of steep stretches,
+ * and the benches on the way. Stairs and benches only where the graph has
+ * them (Graph.hasAccess).
+ */
+export function gentleMeasure(graph: Graph, path: Path) {
+  let stairs = 0;
+  let steep = 0;
+  let benches = 0;
+  path.edges.forEach((e, i) => {
+    const length = graph.length[e];
+    const rise =
+      graph.elevation[path.nodes[i + 1]] - graph.elevation[path.nodes[i]];
+    if (isSteep(length, rise)) steep += length;
+    if (isStairs(graph.access[e])) stairs += length;
+    benches += benchesOf(graph.access[e]);
+  });
+  return graph.hasAccess
+    ? { stairs_m: Math.round(stairs), steep_m: Math.round(steep), benches }
+    : { steep_m: Math.round(steep) };
 }
 
 /** The share of the shorter path's length that the two paths share. */
@@ -284,7 +357,7 @@ export function routeToDestination(
   return measured.map((m, i) => {
     const kind: RouteKind =
       i === 0 ? "shadiest" : m === fastest ? "fastest" : "balanced";
-    return toRoute(graph, m.path, kind, `d${i}`, countTrees, shade);
+    return toRoute(graph, m.path, kind, `d${i}`, countTrees, shade, hills);
   });
 }
 
@@ -356,7 +429,7 @@ export function freeWalk(
   }
   if (chosen.length === 0) throw new NoRouteError();
   return chosen.map((path, i) =>
-    toRoute(graph, path, "loop", `w${i}`, countTrees, shade),
+    toRoute(graph, path, "loop", `w${i}`, countTrees, shade, hills),
   );
 }
 
@@ -477,6 +550,7 @@ function toRoute(
   id: string,
   countTrees: (route: Route) => number,
   shadeOf: ArrayLike<number>,
+  hills: Hills = "avoid",
 ): Route {
   const { length, shade } = measure(graph, path, shadeOf);
   const { ascent, descent } = climb(graph, path);
@@ -497,6 +571,7 @@ function toRoute(
     trees: 0,
     ascent_m: Math.round(ascent),
     descent_m: Math.round(descent),
+    ...(hills === "gentle" ? gentleMeasure(graph, path) : {}),
   };
   route.trees = countTrees(route);
   return route;

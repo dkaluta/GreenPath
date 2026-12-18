@@ -32,7 +32,36 @@ export type RawGraph = {
    * graphs without it, which then have the trees-only shade at every hour.
    */
   sun?: { day: string; hours: number[]; shade: number[] };
+  /**
+   * Per edge, what gentle routes care about, as one byte: bit 0 set when
+   * the piece is stairs (OSM highway=steps), and the bits above it the
+   * benches whose nearest piece it is, within BENCH_REACH_M, up to 127
+   * (each bench counts on one piece only, so a route can add them up). Written by the
+   * builds (accessByte); missing in graphs built before it, where gentle
+   * routes keep only to gentle slopes.
+   */
+  access?: number[];
 };
+
+/** A bench this close to a street piece, in metres, is on the way. */
+export const BENCH_REACH_M = 20;
+
+/** The access byte of one edge (RawGraph.access). */
+export function accessByte(stairs: boolean, benches: number) {
+  return (
+    (Math.min(127, Math.max(0, Math.round(benches))) << 1) | (stairs ? 1 : 0)
+  );
+}
+
+/** Whether an access byte says stairs. */
+export function isStairs(access: number) {
+  return (access & 1) === 1;
+}
+
+/** The benches an access byte counts. */
+export function benchesOf(access: number) {
+  return access >> 1;
+}
 
 /**
  * What a Graph is made from: the JSON above, or the same arrays as typed
@@ -40,11 +69,12 @@ export type RawGraph = {
  */
 export type GraphSource = Omit<
   RawGraph,
-  "nodes" | "edges" | "elevation" | "sun"
+  "nodes" | "edges" | "elevation" | "sun" | "access"
 > & {
   nodes: ArrayLike<number>;
   edges: ArrayLike<number>;
   elevation?: ArrayLike<number>;
+  access?: ArrayLike<number>;
   sun?: { day: string; hours: number[]; shade: ArrayLike<number> };
 };
 
@@ -82,6 +112,10 @@ export class Graph {
   readonly length: Float32Array;
   /** Trees only, the same at every hour. */
   readonly shade: Float32Array;
+  /** Per edge: stairs and benches (RawGraph.access), 0 where unknown. */
+  readonly access: Uint8Array;
+  /** Whether the graph was built with stairs and benches. */
+  readonly hasAccess: boolean;
   /** The clock hours with building shadows (empty without them). */
   readonly sunHours: readonly number[];
   private readonly sunShade?: ArrayLike<number>;
@@ -133,6 +167,12 @@ export class Graph {
       this.length[e] = raw.edges[4 * e + 2] / 10;
       this.shade[e] = raw.edges[4 * e + 3] / 100;
     }
+    this.hasAccess = !!raw.access;
+    if (raw.access && raw.access.length !== edges)
+      throw new Error("One access byte per edge");
+    this.access = raw.access
+      ? Uint8Array.from(raw.access)
+      : new Uint8Array(edges);
     this.sunHours = raw.sun?.hours ?? [];
     if (raw.sun) {
       if (raw.sun.shade.length !== this.sunHours.length * edges)

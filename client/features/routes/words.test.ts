@@ -68,3 +68,29 @@ describe("formatShade", () => {
     );
   });
 });
+
+describe("a step-free route's line", () => {
+  const gentle = (lang: "he" | "ar" | "en", over: Partial<Route>) =>
+    routeWords(lang, STRINGS[lang]).formatGentle(loop(over));
+
+  it("says there are no stairs, how many benches and how much is steep", () => {
+    expect(gentle("he", { stairs_m: 0, benches: 3, steep_m: 0 })).toBe(
+      "בלי מדרגות · 3 ספסלים בדרך · בלי קטעים תלולים",
+    );
+    expect(gentle("en", { stairs_m: 0, benches: 1, steep_m: 64 })).toBe(
+      "No stairs · 1 bench on the way · 60 m steep",
+    );
+  });
+
+  it("counts benches in Arabic without agreeing a plural", () => {
+    expect(gentle("ar", { benches: 12 })).toBe("مقاعد على الطريق: 12");
+  });
+
+  it("says what is left when the graph knows only the slopes", () => {
+    expect(gentle("en", { steep_m: 0 })).toBe("No steep stretches");
+  });
+
+  it("is nothing for a route that is not step-free", () => {
+    expect(gentle("he", {})).toBeNull();
+  });
+});

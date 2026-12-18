@@ -54,7 +54,9 @@ import { gzipSync } from "node:zlib";
 import { encodeGraph } from "../../server/lib/routing/packed.ts";
 import { SUN_DAY, SUN_HOURS } from "../../shared/sun.ts";
 import { MAX_SHADOW_M } from "../pilot/shadows.ts";
+import { accessBytes, isStairsWay } from "../pilot/access.ts";
 import { FOOTPATHS, isWalkable } from "../pilot/walkable.ts";
+import { readAmenities } from "./amenities.ts";
 import {
   assembleRings,
   Coverage,
@@ -188,6 +190,7 @@ async function main() {
   const boundaryWays = new Map<number, number[]>();
   const streets: number[][] = [];
   const footpaths: boolean[] = [];
+  const stairWays: boolean[] = [];
   let refs = 0;
   await readPbf(pbf, {
     way(id, nodes, tags) {
@@ -198,6 +201,7 @@ async function main() {
         footpaths.push(
           FOOTPATHS.has(tags.highway) || tags.footway !== undefined,
         );
+        stairWays.push(isStairsWay(tags));
         refs += nodes.length;
       }
     },
@@ -288,6 +292,7 @@ async function main() {
   const edgeA: number[] = [];
   const edgeB: number[] = [];
   const edgeFootpath: number[] = [];
+  const edgeStairs: number[] = [];
   const indexOfNode = (k: number) => {
     if (graphIndex[k] < 0) {
       graphIndex[k] = order.length;
@@ -305,6 +310,7 @@ async function main() {
       edgeA.push(indexOfNode(p));
       edgeB.push(indexOfNode(q));
       edgeFootpath.push(footpaths[w] ? 1 : 0);
+      edgeStairs.push(stairWays[w] ? 1 : 0);
     }
   }
   log(`${order.length} nodes and ${edgeA.length} street pieces in the area`);
@@ -421,6 +427,22 @@ async function main() {
       before = dm;
     }
   }
+  // Stairs and benches, for gentle routes (scripts/pilot/access.ts).
+  const benches = (
+    await readAmenities(pbf, {
+      west: minLng,
+      south: minLat,
+      east: maxLng,
+      north: maxLat,
+    })
+  ).filter((amenity) => amenity.properties.kind === "bench");
+  const access = accessBytes(
+    streetPieces,
+    Uint8Array.from(keptEdges, (e) => edgeStairs[e]),
+    benches,
+  );
+  log(`${benches.length} benches placed on the streets`);
+
   const bbox = [minLng, minLat, maxLng, maxLat].map(round4);
   const packed = encodeGraph({
     area: "israel",
@@ -430,6 +452,7 @@ async function main() {
     edges,
     elevation,
     sun: sun ? { day: sunDay, hours: [...SUN_HOURS], shade: sun } : undefined,
+    access,
   });
 
   const outline = polygons.map((rings) =>
