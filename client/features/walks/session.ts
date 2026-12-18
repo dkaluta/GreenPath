@@ -1,7 +1,14 @@
 import type { CreateWalkInput } from "@shared/schemas/walk";
 import type { VerificationAnswer } from "@shared/schemas/verification";
 import type { Point } from "@shared/schemas/report";
-import { useEffect } from "react";
+import type { Route } from "@shared/schemas/route";
+import type { Line } from "../routes/progress";
+import {
+  stepWalkShade,
+  walkShadeCoverage,
+  type Fix,
+  type WalkShade,
+} from "./walkShade";
 
 /*
  * The walk in progress, kept on the phone until it ends.
@@ -10,19 +17,17 @@ import { useEffect } from "react";
  * the camera is open, does not lose the walk. When the summary screen
  * opens, the walk is sent to POST /api/walks and cleared.
  *
- * For the navigation screen: call useWalkTracker() while navigating, so the
- * distance is measured from the phone's location. If the routing knows
- * which streets are shaded, pass `isShaded` and the summary gets a share of
- * shade; without it, the summary shows the shade as unknown.
+ * The navigation screen starts a walk with startWalk() when "Let's go" is
+ * pressed, and passes each GPS fix to recordFix(): snapped to the route,
+ * it adds the metres walked and, along the route, their shade
+ * (walkShade.ts). So the summary shows how shaded the walk actually was,
+ * beside the planned route's share.
  */
 
 const KEY = "greenpath.walk";
 
 /** Average adult step, used when the phone gives no step count. */
 const METERS_PER_STEP = 0.75;
-
-/** GPS fixes worse than this are ignored, so standing still adds nothing. */
-const MAX_ACCURACY_M = 35;
 
 export type WalkTree = {
   treeId: string | null;
@@ -37,6 +42,14 @@ export type WalkSession = {
   shadeKnownM: number;
   shadedM: number;
   lastPoint: Point | null;
+  /**
+   * How far along the current route lastPoint was, in metres; null when
+   * it was off the route or on an earlier one. Missing in walks saved
+   * before it was kept.
+   */
+  lastAlong?: number | null;
+  /** The planned route's share of shade, from route choice; null if none. */
+  plannedShade?: number | null;
   trees: WalkTree[];
 };
 
@@ -65,18 +78,35 @@ export function clearWalk() {
   }
 }
 
-/** The walk in progress, starting one now if there is none. */
-export function ensureWalk(): WalkSession {
-  const existing = readWalk();
-  if (existing) return existing;
-  const walk: WalkSession = {
+function newWalk(plannedShade: number | null): WalkSession {
+  return {
     startedAt: new Date().toISOString(),
     distanceM: 0,
     shadeKnownM: 0,
     shadedM: 0,
     lastPoint: null,
+    lastAlong: null,
+    plannedShade,
     trees: [],
   };
+}
+
+/** The walk in progress, starting one now if there is none. */
+export function ensureWalk(): WalkSession {
+  const existing = readWalk();
+  if (existing) return existing;
+  const walk = newWalk(null);
+  writeWalk(walk);
+  return walk;
+}
+
+/**
+ * A new walk, on "Let's go": whatever was left of an earlier one (a walk
+ * never summed up) does not add to it. `plannedShade` is the chosen
+ * route's share of shade, for the summary to compare.
+ */
+export function startWalk(plannedShade: number | null): WalkSession {
+  const walk = newWalk(plannedShade);
   writeWalk(walk);
   return walk;
 }
@@ -88,73 +118,61 @@ export function recordTree(tree: WalkTree) {
   writeWalk(walk);
 }
 
-/** Adds a stretch of walking. `shaded` is null when there is no shade data. */
-export function addDistance(meters: number, shaded: boolean | null) {
-  const walk = ensureWalk();
-  walk.distanceM += meters;
-  if (shaded !== null) {
-    walk.shadeKnownM += meters;
-    if (shaded) walk.shadedM += meters;
-  }
-  writeWalk(walk);
-}
-
-/** Distance between two points on the earth, in meters. */
-export function metersBetween(a: Point, b: Point) {
-  const R = 6_371_000;
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-/** Adds a GPS fix to the walk. */
-export function recordPosition(
-  point: Point,
-  accuracyM: number,
-  isShaded?: (from: Point, to: Point) => boolean,
-) {
-  if (accuracyM > MAX_ACCURACY_M) return;
-  const walk = ensureWalk();
-  const last = walk.lastPoint;
-  walk.lastPoint = point;
-  writeWalk(walk);
-  if (!last) return;
-  const meters = metersBetween(last, point);
-  // Movement smaller than the GPS's own error is noise, not walking.
-  if (meters < accuracyM) {
-    walk.lastPoint = last;
-    writeWalk(walk);
-    return;
-  }
-  addDistance(meters, isShaded ? isShaded(last, point) : null);
+/** The walk's shade, as walkShade.ts counts it. */
+function shadeOf(walk: WalkSession): WalkShade {
+  return {
+    walkedM: walk.distanceM,
+    knownM: walk.shadeKnownM,
+    shadedM: walk.shadedM,
+    last: walk.lastPoint
+      ? {
+          point: [walk.lastPoint.lng, walk.lastPoint.lat],
+          along: walk.lastAlong ?? null,
+        }
+      : null,
+  };
 }
 
 /**
- * Measures the walk from the phone's location while mounted. For the
- * navigation screen.
+ * Adds a GPS fix on `route` to the walk: the metres since the last fix,
+ * and along the route their shade.
  */
-export function useWalkTracker(isShaded?: (from: Point, to: Point) => boolean) {
-  useEffect(() => {
-    ensureWalk();
-    if (!("geolocation" in navigator)) return;
-    const id = navigator.geolocation.watchPosition(
-      (position) =>
-        recordPosition(
-          { lat: position.coords.latitude, lng: position.coords.longitude },
-          position.coords.accuracy,
-          isShaded,
-        ),
-      () => {
-        // No location: the walk is still recorded, just without distance.
-      },
-      { enableHighAccuracy: true, maximumAge: 5000 },
-    );
-    return () => navigator.geolocation.clearWatch(id);
-  }, [isShaded]);
+export function recordFix(route: Route, line: Line, fix: Fix) {
+  const walk = ensureWalk();
+  const before = shadeOf(walk);
+  const after = stepWalkShade(before, route, line, fix);
+  if (after === before) return;
+  walk.distanceM = after.walkedM;
+  walk.shadeKnownM = after.knownM;
+  walk.shadedM = after.shadedM;
+  walk.lastPoint = after.last
+    ? { lat: after.last.point[1], lng: after.last.point[0] }
+    : null;
+  walk.lastAlong = after.last?.along ?? null;
+  writeWalk(walk);
+}
+
+/**
+ * A new route from here, after leaving the old one: the walk goes on, but
+ * the next fix is not measured along the old route.
+ */
+export function routeChanged() {
+  const walk = readWalk();
+  if (!walk) return;
+  walk.lastAlong = null;
+  writeWalk(walk);
+}
+
+/**
+ * The walk's shade beside the plan, for the summary: the planned route's
+ * share (null if unknown), and how much of the walk the walked share
+ * covers (0 to 1; the rest was off the route).
+ */
+export function shadeReport(walk: WalkSession) {
+  return {
+    planned: walk.plannedShade ?? null,
+    coverage: walkShadeCoverage(shadeOf(walk)),
+  };
 }
 
 /** What the summary shows, from the walk on the phone. */

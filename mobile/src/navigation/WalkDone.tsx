@@ -7,6 +7,10 @@ import { fill, LANG, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { glassPalette, radii } from "@/theme/colors";
 import { Text } from "@/theme/type";
+import {
+  shadeReportLines,
+  type ShadeReport,
+} from "@client/features/walks/shadeWords";
 
 /** What a walk came to, from when it started until "finish". */
 export type WalkResult = {
@@ -16,9 +20,15 @@ export type WalkResult = {
   minutes: number;
   /** Trees photographed on the way. */
   trees: number;
+  /** The shade of the walk taken, beside the planned route's. */
+  shade?: ShadeReport;
 };
 
 const plain = new Intl.NumberFormat(LANG);
+const percent = new Intl.NumberFormat(LANG, {
+  style: "percent",
+  maximumFractionDigits: 0,
+});
 
 /**
  * The end of a walk, as the web's (client/pages/summary/SummaryPage.tsx):
@@ -45,6 +55,11 @@ export function WalkDone({
       })
     : t.summary.noTrees;
 
+  // The walk's own shade, as the web's summary: the share walked, then the
+  // plan's and how much of the walk was measured.
+  const shade = result.shade;
+  const shadeLines = shade ? shadeReportLines(LANG, t, shade) : [];
+
   function leave(then?: "/collection") {
     void Haptics.selectionAsync();
     router.dismissAll();
@@ -59,8 +74,23 @@ export function WalkDone({
       <View style={styles.stats}>
         <Stat value={distance.number} label={distance.unit} />
         <Stat value={minutes.number} label={minutes.unit} />
-        <Stat value={plain.format(result.trees)} label={t.summary.treesUnit} />
+        {shade ? (
+          <Stat
+            value={shade.walked === null ? "–" : percent.format(shade.walked)}
+            label={t.summary.shade}
+          />
+        ) : (
+          <Stat
+            value={plain.format(result.trees)}
+            label={t.summary.treesUnit}
+          />
+        )}
       </View>
+      {shadeLines.map((line) => (
+        <Text key={line} style={styles.shadeLine}>
+          {line}
+        </Text>
+      ))}
       <Text style={styles.trees}>{trees}</Text>
       <GlassButton
         tone="sun"
@@ -123,4 +153,10 @@ const styles = StyleSheet.create({
   },
   label: { color: glassPalette.text, opacity: 0.7, fontSize: 13 },
   trees: { color: glassPalette.text, fontSize: 17, textAlign: "left" },
+  shadeLine: {
+    color: glassPalette.text,
+    opacity: 0.7,
+    fontSize: 14,
+    textAlign: "left",
+  },
 });

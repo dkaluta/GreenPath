@@ -236,11 +236,29 @@ export function routeAhead(route: Route, line: Line, snap: Snap) {
     },
     segment_shade: route.segment_shade.slice(snap.index),
   };
-  let shaded = 0;
-  for (let i = snap.index; i < coords.length - 1; i++) {
-    const start = i === snap.index ? snap.along : line.along[i];
-    shaded += (route.segment_shade[i] ?? 0) * (line.along[i + 1] - start);
-  }
   const length = line.total - snap.along;
+  const shaded = shadedBetween(route, line, snap.along, line.total);
   return { route: ahead, length, shade: length > 0 ? shaded / length : 0 };
+}
+
+/**
+ * The shaded metres of the route between two distances along it, in
+ * either order: each piece's segment_shade times the part of it that lies
+ * between them.
+ */
+export function shadedBetween(
+  route: Route,
+  line: Line,
+  from: number,
+  to: number,
+): number {
+  const a = Math.max(0, Math.min(from, to));
+  const b = Math.min(line.total, Math.max(from, to));
+  let shaded = 0;
+  for (let i = 0; i < line.coords.length - 1; i++) {
+    const start = Math.max(a, line.along[i]);
+    const end = Math.min(b, line.along[i + 1]);
+    if (end > start) shaded += (route.segment_shade[i] ?? 0) * (end - start);
+  }
+  return shaded;
 }

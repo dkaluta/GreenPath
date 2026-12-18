@@ -189,6 +189,13 @@ as Hebrew.
     the cards gives the longest one. Navigation draws what is left of the walk
     the same way (`routeLines` and `walkLines` in
     `client/features/routes/lines.ts`).
+  - The summary's shade is the walk actually taken, not the plan: each location
+    fix on the walk, snapped to the route, adds the metres since the last and,
+    along the route, their shade (`client/features/walks/walkShade.ts`). Under
+    it, the planned route's share, and when part of the walk was off the route
+    (no shade data there), how much of it the figure covers. The web keeps it in
+    the walk on the device and sends the walked share to `POST /api/walks`; the
+    iPhone's walk card shows the same.
 - The rail, the app menu and the round map buttons are in
   `client/features/map/chrome.tsx`. The app menu (the rail's menu button on
   desktop, the profile button on phones) holds the pseudonymous username, the
