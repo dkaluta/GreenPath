@@ -251,9 +251,15 @@ to a graph's gzipped size.
   - `seek`, for a workout: a slope, up or down, counts for `1 − 8 × grade` of
     its length, but never less than 40% of it.
   - `ignore`: the city is flat (the old behaviour).
+  - `gentle`, **step-free**, for strollers, walkers and older people: as
+    `avoid`, and a stretch steeper than 5% (`GENTLE_MAX_GRADE`, up or down,
+    measured over at least 10 m) counts 6 times its length, stairs 50 times
+    (taken only when nothing else gets there), and a piece with a bench on it
+    85% of its length, so the way passes places to rest. See
+    [Stairs and benches](#stairs-and-benches) below.
 - A*, guided by the straight-line distance, is exact because no street costs
-  less than its length; when seeking hills the guide is scaled by 0.4, the least
-  a street can cost per metre.
+  less than its length; when seeking hills the guide is scaled by 0.4, and on
+  step-free routes by 0.85, the least a street can cost per metre.
 - **To a destination**: run with β = 0, 1, 3 and 8, drop near-duplicates (over
   85% shared length). When that leaves one route, make its streets 1.6× dearer
   and look again. Routes are sorted by shade share, shadiest first, and labelled
@@ -285,6 +291,10 @@ to a graph's gzipped size.
 - The route screen shows the climb on each option ("עלייה 24 מ׳ · ירידה 10 מ׳",
   or "כמעט בלי עליות" under 3 m), and a switch above them for fewer climbs (the
   default) or more (`/route?...&hills=seek`).
+- Step-free routes also carry `stairs_m`, `steep_m` and `benches`, and the route
+  screen says "בלי מדרגות · 3 ספסלים בדרך · בלי קטעים תלולים" in place of the
+  climb. The switch has a third choice, "בלי מדרגות" (`hills=gentle`), on the
+  web and on the phone.
 - On Givatayim's hill, avoiding climbs changes few routes: most of the climbing
   between two points on the hill cannot be avoided, because the streets go over
   it. It does drop needless ups and downs. Seeking climbs roughly doubles them
@@ -305,6 +315,23 @@ to a graph's gzipped size.
   request rounded to about 10 m). The CPU per request fits the free plan's 10
   ms; if it ever stops fitting, the ways out are the paid plan, fewer variants,
   or the Cache API.
+
+### Stairs and benches
+
+Each street piece has one more byte, `access` in the graph (`RawGraph.access` in
+`server/lib/routing/graph.ts`, and a last section of the packed file): bit 0
+says it is stairs (OSM `highway=steps`), the bits above it count the benches
+(`amenity=bench`) whose nearest piece it is, within 20 m, so every bench counts
+once and a route can add them up. `scripts/pilot/access.ts` works them out for
+both builds: the city build reads the benches from Overpass (cached as
+`benches.json` beside the streets), the country build from the same extract as
+the fountains and benches of the map's tiles (`scripts/country/amenities.ts`).
+
+Graphs built before it have no `access`: there step-free routes keep away only
+from steep stretches, answer without `stairs_m` and `benches`, and the route
+screen says so ("באזור הזה עוד אין לנו נתונים על מדרגות וספסלים..."). The
+bundled cities' graphs need `npm run pilot:build` again to get them, and the
+country graph `npm run country:build`.
 
 ### Trees API
 

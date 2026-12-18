@@ -22,6 +22,8 @@ import type { GraphSource } from "./graph";
  *               int32 × nodes     height changes, if `elevation`
  *               uint8 × hours·edges   shade per hour in percent, hour by
  *                                     hour, if `sun` (see graph.ts)
+ *               uint8 × edges     stairs and benches, if `access`
+ *                                 (RawGraph.access)
  */
 
 const MAGIC = "GPG1";
@@ -34,6 +36,8 @@ type Header = {
   edges: number;
   elevation: boolean;
   sun?: { day: string; hours: number[] };
+  /** Missing in files packed before it: no access bytes. */
+  access?: boolean;
 };
 
 const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
@@ -50,6 +54,9 @@ export function encodeGraph(raw: GraphSource): Uint8Array {
   const sunBytes = raw.sun ? raw.sun.hours.length * edges : 0;
   if (raw.sun && raw.sun.shade.length !== sunBytes)
     throw new Error("One shade per edge and hour");
+  if (raw.access && raw.access.length !== edges)
+    throw new Error("One access byte per edge");
+  const accessBytes = raw.access ? edges : 0;
   const header: Header = {
     area: raw.area,
     bbox: raw.bbox,
@@ -58,11 +65,12 @@ export function encodeGraph(raw: GraphSource): Uint8Array {
     edges,
     elevation: !!raw.elevation,
     ...(raw.sun ? { sun: { day: raw.sun.day, hours: raw.sun.hours } } : {}),
+    ...(raw.access ? { access: true } : {}),
   };
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));
   const start = align4(8 + headerBytes.length);
   const ints = 2 * nodes + 4 * edges + (raw.elevation ? nodes : 0);
-  const bytes = new Uint8Array(start + 4 * ints + sunBytes);
+  const bytes = new Uint8Array(start + 4 * ints + sunBytes + accessBytes);
 
   bytes.set(new TextEncoder().encode(MAGIC), 0);
   new DataView(bytes.buffer).setUint32(4, headerBytes.length, true);
@@ -72,6 +80,7 @@ export function encodeGraph(raw: GraphSource): Uint8Array {
   body.set(raw.edges, 2 * nodes);
   if (raw.elevation) body.set(raw.elevation, 2 * nodes + 4 * edges);
   if (raw.sun) bytes.set(raw.sun.shade, start + 4 * ints);
+  if (raw.access) bytes.set(raw.access, start + 4 * ints + sunBytes);
   return bytes;
 }
 
@@ -92,7 +101,8 @@ export function decodeGraph(bytes: Uint8Array): GraphSource {
   const total = ints + (header.elevation ? header.nodes : 0);
   const start = align4(8 + headerLength);
   const sunBytes = header.sun ? header.sun.hours.length * header.edges : 0;
-  if (bytes.byteLength < start + 4 * total + sunBytes)
+  const accessBytes = header.access ? header.edges : 0;
+  if (bytes.byteLength < start + 4 * total + sunBytes + accessBytes)
     throw new Error("The packed graph is cut short");
 
   // An Int32Array view needs a 4-byte-aligned offset in its buffer.
@@ -117,6 +127,12 @@ export function decodeGraph(bytes: Uint8Array): GraphSource {
             start + 4 * total + sunBytes,
           ),
         }
+      : undefined,
+    access: header.access
+      ? bytes.subarray(
+          start + 4 * total + sunBytes,
+          start + 4 * total + sunBytes + accessBytes,
+        )
       : undefined,
   };
 }

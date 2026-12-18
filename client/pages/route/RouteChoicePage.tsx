@@ -18,6 +18,7 @@ import { directions } from "../../features/routes/directions";
 import {
   formatClimb,
   formatComparison,
+  formatGentle,
   formatDistance,
   formatDuration,
   formatShade,
@@ -507,7 +508,15 @@ export default function RouteChoicePage() {
           </div>
           {/* The Figma shows only the routes; sharing, printing, the
               climbs and the credits wait behind one quiet line. */}
-          <details className={styles.extras}>
+          {/* Step-free where the graph has no stairs or benches yet: say
+              that only the slopes were looked at. */}
+          {hills === "gentle" &&
+          routes.some((route) => route.stairs_m === undefined) ? (
+            <p className={styles.note}>{t.hills.gentleUnknown}</p>
+          ) : null}
+          {/* Open when the walk is not the default one, so the choice
+              that made these routes shows. */}
+          <details className={styles.extras} open={hills !== "avoid"}>
             <summary className={styles.extrasToggle}>
               {t.route.moreOptions}
             </summary>
@@ -592,7 +601,8 @@ function RouteOption({
       <span className={styles.optionDetail}>
         {fill(t.route.details.joined, {
           a: option.detail,
-          b: formatClimb(route.ascent_m, route.descent_m),
+          b:
+            formatGentle(route) ?? formatClimb(route.ascent_m, route.descent_m),
         })}
         {" · "}
         {formatSunny(route)}
@@ -657,7 +667,8 @@ function PrintSheet({
           <span className={styles.kind}>{t.route.names[option.name]}</span>
           <span className={styles.detail}>{option.detail}</span>
           <span className={styles.detail}>
-            {formatClimb(route.ascent_m, route.descent_m)}
+            {formatGentle(route) ??
+              formatClimb(route.ascent_m, route.descent_m)}
           </span>
           <span className={styles.detail}>{formatSunny(route)}</span>
         </span>

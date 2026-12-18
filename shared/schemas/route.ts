@@ -83,9 +83,19 @@ export const walkTargetSchema = z
 /**
  * What to do about hills. avoid (the default): climbing costs extra, and so
  * do steep descents. seek: slopes, up or down, are welcome, for a workout.
- * ignore: route as if the city were flat.
+ * ignore: route as if the city were flat. gentle: for a stroller, a walker
+ * or an older person: no stairs where the street graph knows of them, steep
+ * stretches up or down kept short, and streets with a bench on them
+ * preferred (see server/lib/routing/router.ts).
  */
-export const hillsSchema = z.enum(["avoid", "seek", "ignore"]);
+export const hillsSchema = z.enum(["avoid", "seek", "ignore", "gentle"]);
+
+/**
+ * A stretch steeper than this grade, up or down, is hard going with a
+ * stroller or a walker. Gentle routes keep away from them, and say how much
+ * of the way is steeper. About 1 in 20; wheelchair ramps stop at 1 in 12.
+ */
+export const GENTLE_MAX_GRADE = 0.05;
 
 /**
  * When the walk starts, as an ISO 8601 time with its offset
@@ -174,6 +184,15 @@ export const routeSchema = z.object({
   /** Metres climbed and metres descended along the way, whole metres. */
   ascent_m: z.number().nonnegative(),
   descent_m: z.number().nonnegative(),
+  /**
+   * Gentle routes only (hills "gentle"), and only where the street graph
+   * has the data: metres of stairs on the way (0: step-free), metres of it
+   * steeper than GENTLE_MAX_GRADE, and benches within about 20 m of it.
+   * Missing when it is not known.
+   */
+  stairs_m: z.number().nonnegative().optional(),
+  steep_m: z.number().nonnegative().optional(),
+  benches: z.number().int().nonnegative().optional(),
 });
 
 export const routesResponseSchema = z.object({

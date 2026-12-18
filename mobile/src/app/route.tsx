@@ -55,6 +55,7 @@ export default function RouteScreen() {
     walk?: string;
     name?: string;
     at?: string;
+    hills?: string;
   }>();
   const name = params.name?.trim();
   const from = parsePoint(params.from);
@@ -81,13 +82,17 @@ export default function RouteScreen() {
       ? params.at
       : walkTime(),
   );
+  // Step-free, for strollers and walkers: the switch in the sheet, or
+  // `hills=gentle` in a shared link.
+  const [gentle, setGentle] = useState(params.hills === "gentle");
+  const hills = gentle ? "gentle" : "avoid";
   // A new object each render is fine: React Query compares keys by value.
   const request: RouteRequest | null = !origin
     ? null
     : walk
-      ? { kind: "free", from: origin, target: walk, at }
+      ? { kind: "free", from: origin, target: walk, at, hills }
       : to
-        ? { kind: "destination", from: origin, to, at }
+        ? { kind: "destination", from: origin, to, at, hills }
         : null;
 
   const query = useQuery({
@@ -276,6 +281,7 @@ export default function RouteScreen() {
           to: walk ? null : (name ?? t.route.destinationHeading),
         }}
         free={Boolean(walk)}
+        gentle={{ on: gentle, onChange: setGentle }}
         onGo={() => {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           setLeaving("navigate");
@@ -292,7 +298,7 @@ export default function RouteScreen() {
                     walk,
                     start: null,
                     origin,
-                    hills: "avoid",
+                    hills,
                     routeId: selected?.id,
                   }),
                 })

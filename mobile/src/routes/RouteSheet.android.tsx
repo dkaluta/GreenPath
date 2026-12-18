@@ -10,6 +10,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -64,6 +65,7 @@ export function RouteSheet({
   onDismiss,
   onGo,
   onShare,
+  gentle,
   onDetentChange,
   onTopChange,
 }: {
@@ -76,6 +78,11 @@ export function RouteSheet({
   onDismiss?: () => void;
   onGo: () => void;
   onShare?: () => void;
+  /**
+   * Step-free routes for strollers and walkers (hills "gentle"): the
+   * switch, and whether it is on.
+   */
+  gentle?: { on: boolean; onChange: (on: boolean) => void };
   onDetentChange?: (detent: PresentationDetent) => void;
   onTopChange?: (y: number) => void;
 }) {
@@ -141,7 +148,24 @@ export function RouteSheet({
             ends={ends}
             bottom={insets.bottom}
           />
-        ) : index === 0 ? null : state.kind === "loading" ? (
+        ) : null}
+        {!details && index > 0 && gentle ? (
+          <View style={styles.gentle}>
+            <View style={styles.gentleRow}>
+              <Text style={styles.body}>{t.hills.gentle}</Text>
+              <Switch
+                value={gentle.on}
+                onValueChange={gentle.onChange}
+                accessibilityLabel={t.hills.gentle}
+                trackColor={{ true: m3.pane }}
+              />
+            </View>
+            {gentle.on ? (
+              <Text style={styles.muted}>{t.hills.gentleHint}</Text>
+            ) : null}
+          </View>
+        ) : null}
+        {details ? null : index === 0 ? null : state.kind === "loading" ? (
           <View style={styles.center}>
             <Host matchContents>
               <LoadingIndicator color={m3.pane} modifiers={[size(64, 64)]} />
@@ -361,7 +385,8 @@ function Details({
           })}
         </Text>
         <Text style={styles.muted}>
-          {words.formatClimb(route.ascent_m, route.descent_m)}
+          {words.formatGentle(route) ??
+            words.formatClimb(route.ascent_m, route.descent_m)}
         </Text>
         <Text style={styles.leaf}>
           {fill(t.route.details.joined, {
@@ -420,6 +445,13 @@ function Details({
 }
 
 const styles = StyleSheet.create({
+  gentle: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  gentleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
   ends: { position: "absolute", start: 16, end: 16, gap: 2 },
   field: {
     minHeight: 56,

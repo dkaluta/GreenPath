@@ -856,6 +856,20 @@ const he = {
     climb: "עלייה {height}",
     descent: "ירידה {height}",
     flat: "כמעט בלי עליות",
+    gentle: "בלי מדרגות",
+    gentleHint:
+      "לעגלות, להליכונים ולמי שהולך לאט: בלי מדרגות ובלי קטעים תלולים, ועם ספסלים בדרך.",
+    gentleUnknown:
+      "באזור הזה עוד אין לנו נתונים על מדרגות וספסלים, אז המסלול נמנע רק מקטעים תלולים.",
+    gentleWords: {
+      stepFree: "בלי מדרגות",
+      stairs: "{length} מדרגות",
+      oneBench: "ספסל אחד בדרך",
+      benches: "{count} ספסלים בדרך",
+      noBenches: "אין ספסלים בדרך",
+      steep: "{length} תלולים",
+      noSteep: "בלי קטעים תלולים",
+    },
   },
 };
 
@@ -1723,6 +1737,20 @@ const ar: Strings = {
     climb: "صعود {height}",
     descent: "نزول {height}",
     flat: "شبه مستوٍ",
+    gentle: "بلا درج",
+    gentleHint:
+      "لعربات الأطفال والمشّايات ولمن يمشي ببطء: بلا درج ولا مقاطع شديدة الانحدار، ومع مقاعد على الطريق.",
+    gentleUnknown:
+      "لا تتوفر لدينا بعد بيانات عن الدرج والمقاعد في هذه المنطقة، لذا يتجنب المسار المقاطع شديدة الانحدار فقط.",
+    gentleWords: {
+      stepFree: "بلا درج",
+      stairs: "{length} من الدرج",
+      oneBench: "مقعد واحد على الطريق",
+      benches: "مقاعد على الطريق: {count}",
+      noBenches: "لا مقاعد على الطريق",
+      steep: "{length} شديدة الانحدار",
+      noSteep: "بلا مقاطع شديدة الانحدار",
+    },
   },
 };
 
@@ -2591,6 +2619,20 @@ const en: Strings = {
     climb: "{height} up",
     descent: "{height} down",
     flat: "Almost flat",
+    gentle: "Step-free",
+    gentleHint:
+      "For strollers, walkers and anyone taking it slowly: no stairs, no steep stretches, and benches on the way.",
+    gentleUnknown:
+      "We have no stairs or benches for this area yet, so the route only keeps away from steep stretches.",
+    gentleWords: {
+      stepFree: "No stairs",
+      stairs: "{length} of stairs",
+      oneBench: "1 bench on the way",
+      benches: "{count} benches on the way",
+      noBenches: "No benches on the way",
+      steep: "{length} steep",
+      noSteep: "No steep stretches",
+    },
   },
 };
 

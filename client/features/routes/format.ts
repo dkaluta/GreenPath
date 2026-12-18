@@ -14,6 +14,7 @@ export const {
   formatClimb,
   formatSunny,
   formatComparison,
+  formatGentle,
   formatTrees,
   formatWalkValue,
   formatStep,
