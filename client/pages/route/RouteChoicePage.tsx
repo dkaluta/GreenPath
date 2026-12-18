@@ -28,6 +28,7 @@ import {
   type DescribedRoute,
 } from "../../features/routes/names";
 import { fill } from "../../features/walks/format";
+import { startWalk } from "../../features/walks/session";
 import {
   MapScreen,
   type LngLat,
@@ -459,14 +460,16 @@ export default function RouteChoicePage() {
               <button
                 type="button"
                 className={styles.go}
-                onClick={() =>
+                onClick={() => {
+                  // A new walk, measured from here on, against this plan.
+                  startWalk(selected?.shade ?? null);
                   navigate("/navigate", {
                     state: {
                       route: selected,
                       request: request ?? undefined,
                     } satisfies NavigationState,
-                  })
-                }
+                  });
+                }}
               >
                 {walk ? t.route.goLoop : t.route.go}
               </button>

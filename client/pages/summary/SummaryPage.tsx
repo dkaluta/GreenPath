@@ -16,10 +16,13 @@ import { useFinishWalk, useWalks } from "../../features/walks/hooks";
 import {
   clearWalk,
   readWalk,
+  shadeReport,
   summarizeWalk,
   toWalkInput,
 } from "../../features/walks/session";
+import { shadeReportLines } from "../../features/walks/shadeWords";
 import { useAuth } from "../../lib/auth";
+import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./SummaryPage.module.css";
 
@@ -33,6 +36,10 @@ type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
  * destination, so it says the walk is over, not that they arrived. The
  * card is the Figma's brown walk pane (1058:766): the title in its yellow,
  * the walk's numbers, the trees photographed, and its yellow button.
+ *
+ * Its shade is the walk actually taken, measured along the route on the
+ * way (features/walks/walkShade.ts), with the planned route's share under
+ * it: a walk that left the shaded route shows it.
  *
  * Opening this screen ends the walk on the phone (features/walks/session)
  * and records it with POST /api/walks. Without a walk in progress it shows
@@ -94,6 +101,15 @@ export default function SummaryPage() {
   }
 
   const trees = shown.trees;
+  // The walk's own shade is the number above; under it, the plan's, and
+  // how much of the walk was measured. Only for the walk on this device:
+  // a walk from the server keeps no plan.
+  const shadeLines = local
+    ? shadeReportLines(LANG, t, {
+        walked: shown.shade_share,
+        ...shadeReport(local),
+      })
+    : [];
   const species = [
     ...new Set(trees.map((tree) => speciesName(tree.species)).filter(Boolean)),
   ];
@@ -131,6 +147,13 @@ export default function SummaryPage() {
             </dd>
           </div>
         </dl>
+        {shadeLines.length ? (
+          <div className={styles.shadeReport}>
+            {shadeLines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        ) : null}
 
         <p className={styles.trees}>
           {trees.length

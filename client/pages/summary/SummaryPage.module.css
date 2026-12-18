@@ -71,6 +71,19 @@
   font-weight: 500;
 }
 
+/* Under the walked shade: the planned route's, and how much was measured. */
+.shadeReport {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--pane-on-brown-muted);
+  font-size: 0.875rem;
+  text-align: start;
+}
+
+.shadeReport > p {
+  margin: 0;
+}
+
 .card .trees {
   display: grid;
   gap: 0.25rem;

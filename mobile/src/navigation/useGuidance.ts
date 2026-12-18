@@ -19,7 +19,17 @@ import * as Location from "expo-location";
 import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
+import {
+  stepWalkShade,
+  type WalkShade,
+} from "@client/features/walks/walkShade";
 import { getRoutes } from "@/lib/api";
 import { DIRECTION, fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
@@ -48,6 +58,12 @@ const BUZZ_M = 20;
 export function useGuidance(
   state: WalkState,
   onNewRoute: (state: WalkState) => void,
+  /**
+   * The walk actually taken, for the card at the end: each fix adds the
+   * metres since the last and, along this route, their shade. Kept by the
+   * screen, so it lasts across new routes from here.
+   */
+  walkedRef?: MutableRefObject<WalkShade>,
 ) {
   useKeepAwake();
   const { route } = state;
@@ -84,6 +100,16 @@ export function useGuidance(
     });
   }
   const { snap, off } = tracked;
+  useEffect(() => {
+    if (!walkedRef || !snap || here.status !== "found") return;
+    walkedRef.current = stepWalkShade(walkedRef.current, route, line, {
+      point: [here.point.lng, here.point.lat],
+      accuracy: here.accuracy,
+      snap,
+    });
+    // Once per fix: the fix's time stands for it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tracked.timestamp]);
   const progress = progressAlong(line, steps, snap?.along ?? 0);
   const step = steps[progress.current];
   const next = progress.next === null ? null : steps[progress.next];

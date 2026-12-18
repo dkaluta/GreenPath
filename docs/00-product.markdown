@@ -185,6 +185,13 @@ as Hebrew.
   - Route choice draws the routes on the map: the chosen one in its shaded
     (green) and sunny stretches, the others faded; tapping one chooses it.
     Navigation draws the chosen route the same way.
+  - The summary's shade is the walk actually taken, not the plan: each location
+    fix on the walk, snapped to the route, adds the metres since the last and,
+    along the route, their shade (`client/features/walks/walkShade.ts`). Under
+    it, the planned route's share, and when part of the walk was off the route
+    (no shade data there), how much of it the figure covers. The web keeps it in
+    the walk on the device and sends the walked share to `POST /api/walks`; the
+    iPhone's walk card shows the same.
 - The rail, the app menu and the round map buttons are in
   `client/features/map/chrome.tsx`. The app menu (the rail's menu button on
   desktop, the profile button on phones) holds the pseudonymous username, the

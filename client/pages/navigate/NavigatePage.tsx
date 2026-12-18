@@ -40,6 +40,7 @@ import { t } from "../../lib/i18n";
 import styles from "./NavigatePage.module.css";
 import { StopPrompt } from "./StopPrompt";
 import { setMap3D } from "../../features/map/view3d";
+import { recordFix, routeChanged } from "../../features/walks/session";
 
 /**
  * Figma 1058:685, navigation: turn-by-turn along the route chosen on
@@ -103,15 +104,17 @@ function Navigation({ state }: { state: NavigationState }) {
   // screen never shows a fix without its place on the route.
   const [tracked, setTracked] = useState<{
     position: LngLat | null;
+    accuracy: number | null;
     snap: Snap | null;
     off: OffRoute;
-  }>({ position: null, snap: null, off: ON_ROUTE });
+  }>({ position: null, accuracy: null, snap: null, off: ON_ROUTE });
   if (here.position !== tracked.position) {
     const snap = here.position
       ? snapToLine(line, here.position, tracked.snap?.along ?? 0)
       : null;
     setTracked({
       position: here.position,
+      accuracy: here.accuracy,
       snap,
       off:
         snap && here.timestamp !== null
@@ -125,6 +128,19 @@ function Navigation({ state }: { state: NavigationState }) {
     });
   }
   const { snap, off } = tracked;
+
+  // The walk actually taken, for the summary: each fix adds the metres
+  // since the last and, along this route, their shade (walks/walkShade.ts).
+  // A new route (or a reload) starts measuring along it afresh.
+  useEffect(() => routeChanged(), []);
+  useEffect(() => {
+    if (!tracked.position || !tracked.snap) return;
+    recordFix(route, line, {
+      point: tracked.position,
+      accuracy: tracked.accuracy,
+      snap: tracked.snap,
+    });
+  }, [tracked, route, line]);
 
   const progress = progressAlong(line, steps, snap?.along ?? 0);
   const step = steps[progress.current];

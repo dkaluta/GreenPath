@@ -363,6 +363,12 @@ const he = {
     distance: "ק״מ",
     steps: "צעדים",
     shade: "בצל",
+    /** The shade of the walk taken, beside the planned route's. */
+    walkedShade: {
+      planned: "במסלול שתוכנן: {percent} צל",
+      partly: "נמדד על {percent} מההליכה. השאר היה מחוץ למסלול, בלי נתוני צל.",
+      unknown: "לא היה מיקום בדרך, אז הצל בהליכה עצמה לא נמדד.",
+    },
     trees: {
       one: "[צילמת|צילמת|צילמתם] עץ אחד בדרך",
       other: "[צילמת|צילמת|צילמתם] {count} עצים בדרך",
@@ -1198,6 +1204,12 @@ const ar: Strings = {
     distance: "كم",
     steps: "خطوات",
     shade: "في الظل",
+    walkedShade: {
+      planned: "في المسار المخطّط: {percent} ظل",
+      partly:
+        "قيس على {percent} من المشي. الباقي كان خارج المسار، بلا بيانات ظل.",
+      unknown: "لم يكن هناك موقع في الطريق، فلم يُقَس الظل في المشي نفسه.",
+    },
     trees: {
       one: "صوّرت(م) شجرة واحدة في الطريق",
       other: "الأشجار التي صوّرتها(صوّرتموها) في الطريق: {count}",
@@ -2051,6 +2063,13 @@ const en: Strings = {
     distance: "km",
     steps: "steps",
     shade: "in shade",
+    walkedShade: {
+      planned: "Planned route: {percent} shade",
+      partly:
+        "Measured on {percent} of the walk. The rest was off the route, with no shade data.",
+      unknown:
+        "There was no location on the way, so the walk's own shade wasn't measured.",
+    },
     trees: {
       one: "You photographed 1 tree on the way",
       other: "You photographed {count} trees on the way",

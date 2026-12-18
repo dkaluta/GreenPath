@@ -3,7 +3,14 @@ import { stampFor } from "@client/features/map/markerIcons";
 import * as Haptics from "expo-haptics";
 import { router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import {
+  NO_WALK_SHADE,
+  onNewRoute as walkOnNewRoute,
+  walkShadeCoverage,
+  walkShadeShare,
+  type WalkShade,
+} from "@client/features/walks/walkShade";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Text } from "@/theme/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,6 +48,10 @@ export default function NavigateScreen() {
   useEffect(() => setMap3D(false), []);
   const [state, setState] = useState<WalkState | null>(takeHandOff);
   const [generation, setGeneration] = useState(0);
+  // The walk actually taken, across new routes from here, and the share of
+  // shade of the route chosen, for the card at the end.
+  const walkedRef = useRef<WalkShade>(NO_WALK_SHADE);
+  const [planned] = useState(() => state?.route.shade ?? null);
 
   if (!state) {
     return (
@@ -58,7 +69,10 @@ export default function NavigateScreen() {
     <Navigation
       key={generation}
       state={state}
+      walkedRef={walkedRef}
+      planned={planned}
       onNewRoute={(next) => {
+        walkedRef.current = walkOnNewRoute(walkedRef.current);
         setState(next);
         setGeneration((n) => n + 1);
       }}
@@ -68,9 +82,13 @@ export default function NavigateScreen() {
 
 function Navigation({
   state,
+  walkedRef,
+  planned,
   onNewRoute,
 }: {
   state: WalkState;
+  walkedRef: MutableRefObject<WalkShade>;
+  planned: number | null;
   onNewRoute: (state: WalkState) => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -104,7 +122,7 @@ function Navigation({
     dismissPrompt,
     verify,
     photograph,
-  } = useGuidance(state, onNewRoute);
+  } = useGuidance(state, onNewRoute, walkedRef);
 
   return (
     <View style={styles.screen}>
@@ -294,6 +312,11 @@ function Navigation({
                 meters: Math.max(0, line.total - remaining),
                 minutes: (Date.now() - startedAt) / 60_000,
                 trees: Math.max(0, readReported().size - reportedBefore),
+                shade: {
+                  walked: walkShadeShare(walkedRef.current),
+                  planned,
+                  coverage: walkShadeCoverage(walkedRef.current),
+                },
               });
             }}
             onReport={() =>
