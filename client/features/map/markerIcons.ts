@@ -200,6 +200,7 @@ export const iconNames = {
   pill: (stamp: Stamp, digits: 1 | 2 | 3, c: MarkerColors) =>
     `gp-pill-${stamp}-${digits}-${tag(c.badge)}`,
   pin: "gp-pin",
+  sparkle: "gp-sparkle",
   amenity: (glyph: AmenityGlyph, c: MarkerColors) =>
     `gp-amenity-${glyph}-${tag(c.badge)}`,
   amenityNext: (glyph: AmenityGlyph) => `gp-amenity-next-${glyph}`,
@@ -326,6 +327,39 @@ export function amenityNextIcon(
 }
 
 /** The destination: a dark pin with a light edge and a yellow dot. */
+/** The sparkle's size; the map scales it with the zoom (style.ts). */
+export const SPARKLE_PX = 24;
+
+/**
+ * A rare tree (shared/rarity.ts): a four-pointed star with a small one
+ * beside it, in the route's yellow with a brown edge, the colours of the
+ * chosen tree, so it reads on a green crown in light and dark.
+ */
+export function sparkleIcon(c: MarkerColors): MarkerIcon {
+  const d = SPARKLE_PX;
+  const star = (cx: number, cy: number, r: number) => {
+    const k = r * 0.16;
+    return (
+      `M${round(cx)} ${round(cy - r)}` +
+      `Q${round(cx + k)} ${round(cy - k)} ${round(cx + r)} ${round(cy)}` +
+      `Q${round(cx + k)} ${round(cy + k)} ${round(cx)} ${round(cy + r)}` +
+      `Q${round(cx - k)} ${round(cy + k)} ${round(cx - r)} ${round(cy)}` +
+      `Q${round(cx - k)} ${round(cy - k)} ${round(cx)} ${round(cy - r)}Z`
+    );
+  };
+  const edge = d * 0.06;
+  return {
+    name: iconNames.sparkle,
+    width: d,
+    height: d,
+    svg: svg(
+      d,
+      d,
+      `<path d="${star(d * 0.42, d * 0.58, d * 0.38)}${star(d * 0.8, d * 0.2, d * 0.16)}" fill="${c.route}" stroke="${c.marker}" stroke-width="${round(edge)}" stroke-linejoin="round"/>`,
+    ),
+  };
+}
+
 export function pinIcon(c: MarkerColors): MarkerIcon {
   return {
     name: iconNames.pin,
@@ -370,5 +404,6 @@ export function allIcons(c: MarkerColors): MarkerIcon[] {
       amenityNextIcon(glyph, c),
     ]),
     pinIcon(c),
+    sparkleIcon(c),
   ];
 }

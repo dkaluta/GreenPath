@@ -65,6 +65,8 @@ export const TREES = {
   density: "trees-density",
   shadow: "trees-shadow",
   canopy: "trees-canopy",
+  /** A sparkle on the rare trees (shared/rarity.ts), in 2D and 3D alike. */
+  rare: "trees-rare",
   /** Demo mode's made-up trees (shared/demo.ts), drawn as the real ones. */
   demoSource: "demo-trees",
   demoCanopy: "demo-trees-canopy",
@@ -142,6 +144,7 @@ export const TOGGLEABLE_LAYERS = {
     TREES.shadow,
     TREES.canopy,
     TREES.demoCanopy,
+    TREES.rare,
     OVERLAY.canopies,
   ],
 } as const;
@@ -150,6 +153,7 @@ export const TOGGLEABLE_LAYERS = {
 export const TREE_TAP_LAYERS: readonly string[] = [
   TREES.canopy,
   TREES.demoCanopy,
+  TREES.rare,
 ];
 
 /**
@@ -865,6 +869,22 @@ function treeLayers(
       minzoom: 15,
       layout: icon(),
       paint: { "icon-color": colors.tree },
+    },
+    {
+      // Over the crown it marks, upright when the map tilts, and growing
+      // with the zoom less than the crowns do, so it stays a mark.
+      id: TREES.rare,
+      type: "symbol",
+      source: TREES.source,
+      "source-layer": "trees",
+      minzoom: 15,
+      filter: ["has", "rare"],
+      layout: {
+        "icon-image": iconNames.sparkle,
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.6, 19, 1.1],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+      },
     },
   ];
 }

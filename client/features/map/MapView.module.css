@@ -114,6 +114,17 @@
   font-style: italic;
 }
 
+/* A rare tree's reason: the sun yellow and brown of a chosen tree. */
+.treeRare {
+  inline-size: fit-content;
+  border-radius: 999px;
+  background: var(--color-sun);
+  color: var(--map-marker);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+}
+
 /* Figma "הערות קטנות": 14px. */
 .treeFacts {
   color: var(--pane-on-brown);

@@ -1,7 +1,8 @@
+import type { Collection } from "@shared/schemas/verification";
 import { describe, expect, it } from "vitest";
 import { countByKind, foundTrees, kindsToFind } from "./gardenTrees";
 
-const collection = {
+const collection: Collection = {
   species: [
     {
       species: "Ficus microcarpa",
@@ -10,8 +11,8 @@ const collection = {
       photo_url: null,
       photo_path: null,
       verifications: [
-        { at: "2026-11-20T10:00:00Z", street: "רוטשילד" },
-        { at: "2026-11-01T10:00:00Z", street: null },
+        { at: "2026-11-20T10:00:00Z", street: "רוטשילד", rarity: "giant" },
+        { at: "2026-11-01T10:00:00Z", street: null, rarity: null },
       ],
     },
     {
@@ -20,7 +21,9 @@ const collection = {
       first_collected_at: "2026-11-14T10:00:00Z",
       photo_url: null,
       photo_path: null,
-      verifications: [{ at: "2026-11-14T10:00:00Z", street: "שינקין" }],
+      verifications: [
+        { at: "2026-11-14T10:00:00Z", street: "שינקין", rarity: null },
+      ],
     },
   ],
   streets_helped: 2,
@@ -31,10 +34,10 @@ const collection = {
 describe("the garden", () => {
   it("lists every check, newest first, with its kind", () => {
     const trees = foundTrees(collection);
-    expect(trees.map((tree) => [tree.kind, tree.street])).toEqual([
-      ["broad", "רוטשילד"],
-      ["flowering", "שינקין"],
-      ["broad", null],
+    expect(trees.map((tree) => [tree.kind, tree.street, tree.rarity])).toEqual([
+      ["broad", "רוטשילד", "giant"],
+      ["flowering", "שינקין", null],
+      ["broad", null, null],
     ]);
   });
 

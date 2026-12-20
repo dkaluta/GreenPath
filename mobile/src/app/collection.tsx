@@ -5,6 +5,7 @@ import {
   type TreeKind,
 } from "@client/features/collection/kinds";
 import { Button, ContentUnavailableView, Host } from "@expo/ui/swift-ui";
+import type { Rarity } from "@shared/rarity";
 import type { Collection } from "@shared/schemas/verification";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
@@ -57,6 +58,8 @@ type Found = {
   street: string | null;
   /** The person's own sent photo of this species, if any: theirs to delete. */
   photoPath: string | null;
+  /** Why the tree was rare when it was found, if it was (shared/rarity.ts). */
+  rarity: Rarity | null;
 };
 
 /** Every confirmation, newest first, with its species' name and kind. */
@@ -70,6 +73,7 @@ function foundTrees(data: Collection): Found[] {
         at: verification.at,
         street: verification.street,
         photoPath: species.photo_path,
+        rarity: verification.rarity ?? null,
       })),
     )
     .sort((a, b) => b.at.localeCompare(a.at));
@@ -393,6 +397,11 @@ function TreeRow({ tree, onDeleted }: { tree: Found; onDeleted: () => void }) {
     : fill(t.collection.garden.verifiedNoStreet, { date });
   const words = t.collection.deletePhoto;
   const path = tree.photoPath;
+  const rare = tree.rarity
+    ? fill(t.collection.garden.rareLabel, {
+        why: t.map.tree.rare[tree.rarity],
+      })
+    : null;
 
   function remove(photo: string) {
     deletePhoto(photo)
@@ -440,7 +449,7 @@ function TreeRow({ tree, onDeleted }: { tree: Found; onDeleted: () => void }) {
       disabled={!path}
       onPress={path ? () => openActions(path) : undefined}
       accessibilityRole={path ? "button" : undefined}
-      accessibilityLabel={`${tree.name}, ${detail}`}
+      accessibilityLabel={[tree.name, rare, detail].filter(Boolean).join(", ")}
       accessibilityHint={path ? words.label : undefined}
     >
       <View style={styles.rowIcon}>
@@ -454,6 +463,13 @@ function TreeRow({ tree, onDeleted }: { tree: Found; onDeleted: () => void }) {
           {detail}
         </Text>
       </View>
+      {rare ? (
+        // The map's sparkle, in the sun yellow of the count badges.
+        <View style={styles.rare}>
+          <SymbolView name="sparkles" size={12} tintColor={colors.onSun} />
+          <Text style={styles.rareText}>{t.collection.garden.rare}</Text>
+        </View>
+      ) : null}
       {path ? (
         <SymbolView
           name="chevron.forward"
@@ -551,6 +567,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: { color: colors.onSun, fontSize: 11, fontWeight: "700" },
+  rare: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: colors.sun,
+  },
+  rareText: { color: colors.onSun, fontSize: 12, fontWeight: "600" },
   tabLabel: {
     color: colors.label,
     fontSize: 11,

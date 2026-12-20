@@ -9,7 +9,9 @@
  *
  * - `trees`, at zoom 15: a point per tree with its id (מזעץ), species in
  *   Hebrew and Latin, canopy area, height and source (survey or canopy,
- *   the trees found from the air). The map overzooms them past 15.
+ *   the trees found from the air), and for the rare few a `rare` mark
+ *   (heritage, species, city or giant: shared/rarity.ts, worked out from
+ *   the whole country in rarity.ts). The map overzooms them past 15.
  * - `density`, at zooms 13 and 14: a point per occupied cell of a 64 × 64
  *   grid in each tile, with the number of trees in it, for the faint
  *   canopy hint the map draws before the trees themselves show.
@@ -23,9 +25,11 @@ import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { forEachTree, type Tree } from "../pilot/shade.ts";
+import type { Rarity } from "../../shared/rarity.ts";
 import { readAmenities, type Amenity } from "./amenities.ts";
 import { encodeTile, EXTENT, type PointLayer } from "./mvt.ts";
 import { writePmtiles, type TileBytes } from "./pmtiles-write.ts";
+import { rarityMarks } from "./rarity.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CACHE = process.env.COUNTRY_CACHE ?? join(HERE, ".cache");
@@ -65,24 +69,43 @@ const AREA = { west: 34.2, south: 29.4, east: 35.95, north: 33.45 };
 
 const byId = new Map<string, Tree>();
 let read = 0;
-await forEachTree(csv, (tree) => {
-  read++;
-  if (
-    tree.lng < AREA.west ||
-    tree.lng > AREA.east ||
-    tree.lat < AREA.south ||
-    tree.lat > AREA.north
-  )
-    return;
-  const existing = byId.get(tree.id);
-  if (!existing || (existing.source === "canopy" && tree.source === "survey"))
-    byId.set(tree.id, tree);
-});
+await forEachTree(
+  csv,
+  (tree) => {
+    read++;
+    if (
+      tree.lng < AREA.west ||
+      tree.lng > AREA.east ||
+      tree.lat < AREA.south ||
+      tree.lat > AREA.north
+    )
+      return;
+    const existing = byId.get(tree.id);
+    if (!existing || (existing.source === "canopy" && tree.source === "survey"))
+      byId.set(tree.id, tree);
+  },
+  { details: true },
+);
 const trees = [...byId.values()];
 byId.clear();
 const surveyed = trees.filter((tree) => tree.source === "survey").length;
 console.log(
   `${read} rows read, ${trees.length} trees: ${surveyed} surveyed, ${trees.length - surveyed} from the air`,
+);
+
+// Rarity is judged against the whole country, so before the tiles split it.
+const rare = new Map<Tree, Rarity>();
+const counts = new Map<Rarity, number>();
+rarityMarks(trees).forEach((mark, i) => {
+  if (!mark) return;
+  rare.set(trees[i], mark);
+  counts.set(mark, (counts.get(mark) ?? 0) + 1);
+});
+// The details were only for the marks; three million of them weigh a lot.
+for (const tree of trees) delete tree.details;
+console.log(
+  `${rare.size} rare trees: ` +
+    [...counts].map(([mark, n]) => `${n} ${mark}`).join(", "),
 );
 
 const amenities = await readAmenities(osm, AREA);
@@ -149,6 +172,7 @@ function treeTiles() {
                 : Math.round(tree.canopyM2),
             height: round1(tree.heightM),
             source: tree.source,
+            rare: rare.get(tree) ?? null,
           },
         })),
       });
@@ -242,6 +266,7 @@ const file = writePmtiles(tiles, {
           canopy: "Number",
           height: "Number",
           source: "String",
+          rare: "String",
         },
       },
       {

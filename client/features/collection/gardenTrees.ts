@@ -1,3 +1,4 @@
+import type { Rarity } from "@shared/rarity";
 import type { Collection } from "@shared/schemas/verification";
 import { KINDS, kindFor, type TreeKind } from "./kinds";
 
@@ -9,6 +10,8 @@ export type FoundTree = {
   kind: TreeKind;
   at: string;
   street: string | null;
+  /** Why the tree was rare when it was found, if it was. */
+  rarity: Rarity | null;
 };
 
 /** Every confirmation, newest first, with its species' kind. */
@@ -21,6 +24,8 @@ export function foundTrees(collection: Collection): FoundTree[] {
         kind: kindFor({ latin: entry.species }),
         at: check.at,
         street: check.street,
+        // A server from before the marks sends none.
+        rarity: check.rarity ?? null,
       })),
     )
     .sort((a, b) => b.at.localeCompare(a.at));

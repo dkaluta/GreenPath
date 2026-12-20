@@ -1,3 +1,4 @@
+import type { Rarity } from "@shared/rarity";
 import { TREE_CODE_PATTERN, treeCode } from "@shared/treeCode";
 import {
   addContributionPhotoSchema,
@@ -20,6 +21,7 @@ import { fail, validate } from "../lib/errors";
 import { ownsPhotos } from "../lib/photos";
 import { cityIdAt } from "../lib/routing/cities";
 import { createAdminClient } from "../lib/supabase";
+import { rarityOf } from "../lib/tiles/rarity";
 import { recognizeContribution, recognizerFor } from "../lib/treeRecognition";
 import { findTrees } from "./trees";
 
@@ -301,6 +303,7 @@ export const contributions = new Hono<AppEnv>()
     const recognizer = recognizerFor(c.env);
     let duplicateOf: string | null = null;
     let datasetSpecies: string | null = null;
+    let rarity: Rarity | null = null;
 
     if (input.tree_id) {
       // The tree has to be a real יע"ד tree near where the pin is.
@@ -318,6 +321,8 @@ export const contributions = new Hono<AppEnv>()
         );
       }
       datasetSpecies = tree.species_en ?? tree.genus ?? null;
+      // A rare tree keeps its mark, for the badge in the collection.
+      rarity = await rarityOf(c.env.TREE_TILES, tree.id, tree);
 
       const { data, error } = await db
         .from("tree_contributions")
@@ -381,6 +386,7 @@ export const contributions = new Hono<AppEnv>()
             ? input.tree_id
             : treeCode(input.location.lat, input.location.lng),
         dataset_species: datasetSpecies,
+        rarity,
         lat: input.location.lat,
         lng: input.location.lng,
         // Which city's leaderboard it counts on (none outside them all).

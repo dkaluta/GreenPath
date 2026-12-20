@@ -158,6 +158,8 @@ describe("pickTapped", () => {
       TREES.canopy,
       // Demo mode's trees, which open the same card.
       TREES.demoCanopy,
+      // A rare tree's sparkle opens its card too.
+      TREES.rare,
     ]);
     expect(tappableLayers({ benches: false, trees: false })).toEqual([
       AMENITIES.fountain,

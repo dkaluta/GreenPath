@@ -8,6 +8,7 @@ import {
   findEntry,
   tileId,
 } from "../../server/lib/tiles/pmtiles.ts";
+import { rarityOf, tileAt } from "../../server/lib/tiles/rarity.ts";
 import {
   readTile,
   tiles as tilesRoute,
@@ -155,5 +156,50 @@ describe("GET /api/tiles/trees/:z/:x/:y", () => {
     expect((await tilesRoute.request("/trees/a/b/c", {}, env)).status).toBe(
       400,
     );
+  });
+});
+
+describe("a tree's rarity, read from the tiles", () => {
+  // Rothschild Boulevard, and the zoom-15 tile it is in.
+  const at = { lng: 34.7745, lat: 32.0637 };
+  const [x, y] = tileAt(at.lng, at.lat);
+  const file = writePmtiles(
+    [
+      {
+        z: 15,
+        x,
+        y,
+        bytes: encodeTile([
+          {
+            name: "trees",
+            features: [
+              { x: 1, y: 1, properties: { id: "COMMON", rare: null } },
+              { x: 2, y: 2, properties: { id: "OLD", rare: "heritage" } },
+              { x: 3, y: 3, properties: { id: "ODD", rare: "shiny" } },
+            ],
+          },
+        ]),
+      },
+    ],
+    options,
+  );
+
+  it("finds the tree in its tile and gives its mark", async () => {
+    const bucket = bucketOf(file);
+    expect(await rarityOf(bucket, "OLD", at)).toBe("heritage");
+    expect(await rarityOf(bucket, "COMMON", at)).toBeNull();
+    // A mark this build does not know is no mark.
+    expect(await rarityOf(bucket, "ODD", at)).toBeNull();
+    expect(await rarityOf(bucket, "MISSING", at)).toBeNull();
+  });
+
+  it("has no mark without the tiles, rather than failing", async () => {
+    expect(await rarityOf(undefined, "OLD", at)).toBeNull();
+    const broken = {
+      get: async () => {
+        throw new Error("R2 is down");
+      },
+    } as unknown as R2Bucket;
+    expect(await rarityOf(broken, "OLD", at)).toBeNull();
   });
 });

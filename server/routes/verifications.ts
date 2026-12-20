@@ -4,6 +4,7 @@ import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import { ownsPhotos } from "../lib/photos";
 import { cityIdAt } from "../lib/routing/cities";
+import { rarityOf } from "../lib/tiles/rarity";
 import { createAdminClient } from "../lib/supabase";
 
 /*
@@ -32,6 +33,12 @@ export const verifications = new Hono<AppEnv>()
     // "No tree here" has nothing to photograph; drop any photos sent with it.
     const noTree = input.answer === "no_tree";
 
+    // A rare tree keeps its mark, for the badge in the collection.
+    const rarity =
+      input.tree_id && input.location && !noTree
+        ? await rarityOf(c.env.TREE_TILES, input.tree_id, input.location)
+        : null;
+
     const { data, error } = await createAdminClient(c.env)
       .from("tree_verifications")
       .insert({
@@ -46,6 +53,7 @@ export const verifications = new Hono<AppEnv>()
         answer: input.answer,
         tree_photo_path: noTree ? null : (input.tree_photo_path ?? null),
         leaves_photo_path: noTree ? null : (input.leaves_photo_path ?? null),
+        rarity,
       })
       .select(COLUMNS)
       .single();

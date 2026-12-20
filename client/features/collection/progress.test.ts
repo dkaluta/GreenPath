@@ -36,7 +36,7 @@ describe("challengeFor", () => {
     first_collected_at: ats[0],
     photo_url: null,
     photo_path: null,
-    verifications: ats.map((at) => ({ at, street: null })),
+    verifications: ats.map((at) => ({ at, street: null, rarity: null })),
   });
   const collection = (species: Collection["species"]): Collection => ({
     species,

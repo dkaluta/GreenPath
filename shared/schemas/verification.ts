@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RARITIES } from "../rarity";
 import { pointSchema, streetSchema, treeIdSchema } from "./report";
 
 /*
@@ -72,7 +73,12 @@ export const collectionSchema = z.object({
       photo_path: z.string().nullable(),
       /** The person's confirmations of it, newest first (up to 50). */
       verifications: z.array(
-        z.object({ at: z.string(), street: z.string().nullable() }),
+        z.object({
+          at: z.string(),
+          street: z.string().nullable(),
+          /** The tree's rarity mark when it was found (shared/rarity.ts). */
+          rarity: z.enum(RARITIES).nullable(),
+        }),
       ),
     }),
   ),

@@ -57,4 +57,5 @@ export const MARKER_IMAGES: Record<string, ImageRequireSource> = {
   "gp-pill-pine-3-91a890": require("../../assets/map/gp-pill-pine-3-91a890.png"),
   "gp-pill-pine-3-f5f5f5": require("../../assets/map/gp-pill-pine-3-f5f5f5.png"),
   "gp-pin": require("../../assets/map/gp-pin.png"),
+  "gp-sparkle": require("../../assets/map/gp-sparkle.png"),
 };
