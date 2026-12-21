@@ -297,7 +297,11 @@ describe("GET /api/collection", () => {
           photo_url: `https://signed.test/${PHOTO}`,
           photo_path: PHOTO,
           verifications: [
-            { at: "2026-11-25T10:05:00.000Z", street: "Katznelson" },
+            {
+              at: "2026-11-25T10:05:00.000Z",
+              street: "Katznelson",
+              rarity: null,
+            },
           ],
         },
       ],
@@ -397,5 +401,33 @@ describe("buildCollection", () => {
       first_collected_at: "2026-11-01T00:00:00.000Z",
       photo_path: "b",
     });
+  });
+
+  it("keeps each found tree's rarity, from checks and reports", () => {
+    const built = buildCollection(
+      [
+        row({ created_at: "2026-11-03T00:00:00.000Z", rarity: "heritage" }),
+        row({ created_at: "2026-11-02T00:00:00.000Z", rarity: "shiny" }),
+        row({ created_at: "2026-11-01T00:00:00.000Z" }),
+      ],
+      [],
+      [
+        {
+          kind: "confirm",
+          dataset_species: "Olea europaea",
+          ai_species: null,
+          photo_path: "p.jpg",
+          created_at: "2026-11-04T00:00:00.000Z",
+          rarity: "giant",
+        },
+      ],
+    );
+    expect(built.species[0].verifications.map((v) => v.rarity)).toEqual([
+      "giant",
+      "heritage",
+      // A value the app does not know, and a row from before the marks.
+      null,
+      null,
+    ]);
   });
 });

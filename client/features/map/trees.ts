@@ -1,3 +1,4 @@
+import { rarityFrom, type Rarity } from "@shared/rarity";
 import type { Lang } from "../../lib/i18n/languages";
 import type { Strings } from "../../lib/i18n/strings";
 import type { LngLat } from "./overlays";
@@ -19,6 +20,8 @@ export type MapTree = {
   canopyM2: number | null;
   heightM: number | null;
   source: "survey" | "canopy";
+  /** Why it is a rare tree, if it is one (shared/rarity.ts). */
+  rare: Rarity | null;
   /** One of demo mode's made-up trees (shared/demo.ts). */
   demo?: boolean;
 };
@@ -44,6 +47,7 @@ export function treeFromFeature(
     canopyM2: number(properties.canopy),
     heightM: number(properties.height),
     source: properties.source === "canopy" ? "canopy" : "survey",
+    rare: rarityFrom(properties.rare),
     ...(properties.demo === true ? { demo: true } : {}),
   };
 }
@@ -51,12 +55,21 @@ export function treeFromFeature(
 const fill = (template: string, n: number) =>
   template.replace("{n}", String(n));
 
-/** The tree's name, its Latin name if that is different, and a line of facts. */
+/**
+ * The tree's name, its Latin name if that is different, why it is rare if
+ * it is, and a line of facts.
+ */
 export function describeTree(
   tree: MapTree,
   words: Strings["map"]["tree"],
   lang: Lang,
-): { title: string; latin: string | null; facts: string; url: string | null } {
+): {
+  title: string;
+  latin: string | null;
+  rare: string | null;
+  facts: string;
+  url: string | null;
+} {
   const local = lang === "he" ? tree.he : null;
   const title = local ?? tree.la ?? tree.he ?? words.unknown;
   const latin = tree.la && tree.la !== title ? tree.la : null;
@@ -69,5 +82,6 @@ export function describeTree(
     .join(" · ");
   // A demo tree has no page in the national database.
   const url = tree.id && !tree.demo ? treePageUrl(tree.id) : null;
-  return { title, latin, facts, url };
+  const rare = tree.rare ? words.rare[tree.rare] : null;
+  return { title, latin, rare, facts, url };
 }

@@ -168,6 +168,7 @@ describe("street trees", () => {
     expect(describeTree(tree, STRINGS.he.map.tree, "he")).toEqual({
       title: "פיקוס השדרות",
       latin: "Ficus microcarpa",
+      rare: null,
       facts: "גובה 7 מ׳ · צמרת 49 מ״ר · נסקר ברחוב",
       url: treePageUrl("8G4P3QCR+2V3F"),
     });
@@ -177,6 +178,34 @@ describe("street trees", () => {
     expect(treePageUrl("8G4P3QCR+2V3F")).toBe(
       "https://app.digital-forest.org.il/trees/8G4P3QCR+2V3F",
     );
+  });
+
+  it("say why a rare tree is rare, and ignore marks they do not know", () => {
+    const at: [number, number] = [34.81, 32.07];
+    const giant = treeFromFeature({ source: "canopy", rare: "giant" }, at)!;
+    expect(giant.rare).toBe("giant");
+    expect(describeTree(giant, STRINGS.he.map.tree, "he").rare).toBe(
+      STRINGS.he.map.tree.rare.giant,
+    );
+    expect(treeFromFeature({ source: "survey", rare: "shiny" }, at)!.rare).toBe(
+      null,
+    );
+  });
+
+  it("draw a sparkle over the rare trees only", () => {
+    const style = buildMapStyle({
+      colors,
+      lang: "he",
+      treeTiles: treeTilesUrl("https://greenpath.org.il"),
+    });
+    const sparkle = style.layers.find((l) => l.id === TREES.rare);
+    expect(sparkle).toMatchObject({
+      type: "symbol",
+      source: TREES.source,
+      "source-layer": "trees",
+      filter: ["has", "rare"],
+      layout: { "icon-image": "gp-sparkle" },
+    });
   });
 
   it("say so when a tree was only seen from the air", () => {

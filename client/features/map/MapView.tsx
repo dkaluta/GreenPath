@@ -1024,13 +1024,19 @@ function treeCard(
   onVerify?: (tree: MapTree) => void,
   onStories?: (tree: MapTree, name: string) => void,
 ) {
-  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+  const { title, latin, rare, facts, url } = describeTree(
+    tree,
+    t.map.tree,
+    LANG,
+  );
   const { card, add, link, walkButton } = cardBuilder();
   add("p", styles.treeTitle, title);
   if (latin) {
     const element = add("p", styles.treeLatin, latin);
     element.lang = "la";
   }
+  // The same sparkle as on the map, before why it is there.
+  if (rare) add("p", styles.treeRare, `✦ ${rare}`);
   add("p", styles.treeFacts, facts);
   walkButton(walk, title);
   if (url) link(t.map.tree.page, url);

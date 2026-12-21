@@ -77,7 +77,22 @@ export type Tree = {
   heightM: number | null;
   canopyM2: number | null;
   source: "survey" | "canopy";
+  /** What only the rare-tree marks need: read when forEachTree is asked to. */
+  details?: TreeDetails;
 };
+
+/** More about a tree, for its rarity mark (scripts/country/rarity.ts). */
+export type TreeDetails = {
+  /** The municipality it stands in, in Hebrew. */
+  city: string | null;
+  /** Trunk diameter at chest height, in cm. */
+  trunkCm: number | null;
+  /** The survey calls it a heritage or historic tree, or ancient. */
+  heritage: boolean;
+};
+
+/** Words in the survey's notes that make a tree a heritage tree. */
+const HERITAGE_WORDS = /מורשת|עתיק|לשימור|ותיק מאוד/;
 
 /** What the shade test needs of a tree: where it is and its crown's area. */
 export type CrownTree = { lng: number; lat: number; canopyM2: number | null };
@@ -140,8 +155,22 @@ export async function readTreesCsv(
   });
 }
 
-/** Calls `visit` with every tree in the national CSV, in file order. */
-export async function forEachTree(csv: string, visit: (tree: Tree) => void) {
+/**
+ * Calls `visit` with every tree in the national CSV, in file order. With
+ * `details`, each tree also has its city, trunk and heritage notes.
+ */
+export async function forEachTree(
+  csv: string,
+  visit: (tree: Tree) => void,
+  { details = false }: { details?: boolean } = {},
+) {
+  // Three million trees share a few hundred city names: keep one of each.
+  const names = new Map<string, string>();
+  const intern = (name: string) => {
+    let found = names.get(name);
+    if (found === undefined) names.set(name, (found = name));
+    return found;
+  };
   if (!existsSync(csv)) {
     throw new Error(
       `Missing ${csv}.\nDownload it once (1.6 GB):\n  curl -o ${csv} ${TREES_CSV_URL}`,
@@ -186,6 +215,23 @@ export async function forEachTree(csv: string, visit: (tree: Tree) => void) {
       source:
         col("meta-collection-type") === "חישה מרחוק" ? "canopy" : "survey",
     };
+    if (details) {
+      const city = col("muni_name") || col("location-city");
+      const circumference = num(col("attributes-bark-circumference"));
+      tree.details = {
+        city: city ? intern(city.trim()) : null,
+        trunkCm:
+          num(col("attributes-bark-diameter")) ??
+          (circumference ? circumference / Math.PI : null),
+        heritage:
+          Boolean(col("importance-historic")?.trim()) ||
+          [
+            col("importance-botanical"),
+            col("attributes-genus"),
+            col("attributes-description"),
+          ].some((text) => Boolean(text) && HERITAGE_WORDS.test(text)),
+      };
+    }
     visit(tree);
   }
 }

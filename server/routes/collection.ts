@@ -1,3 +1,4 @@
+import { rarityFrom, type Rarity } from "@shared/rarity";
 import { type Collection, photoPathSchema } from "@shared/schemas/verification";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -27,6 +28,8 @@ type VerificationRow = {
   answer: string;
   tree_photo_path: string | null;
   created_at: string;
+  /** Saved from the tree tiles (lib/tiles/rarity.ts); missing on old rows. */
+  rarity?: string | null;
 };
 
 type ContributionRow = {
@@ -35,6 +38,7 @@ type ContributionRow = {
   ai_species: string | null;
   photo_path: string;
   created_at: string;
+  rarity?: string | null;
 };
 
 /** Plenty for one person; keeps a runaway account from costing a lot. */
@@ -60,7 +64,11 @@ export function buildCollection(
       first: string;
       latest: string;
       photo_path: string | null;
-      verifications: { at: string; street: string | null }[];
+      verifications: {
+        at: string;
+        street: string | null;
+        rarity: Rarity | null;
+      }[];
     }
   >();
 
@@ -76,12 +84,18 @@ export function buildCollection(
         answer: species ? "same" : "reported",
         tree_photo_path: row.photo_path,
         created_at: row.created_at,
+        rarity: row.rarity,
       };
     }),
   ];
 
   for (const row of verifications) {
     if (row.answer !== "same" || !row.species) continue;
+    const check = {
+      at: row.created_at,
+      street: row.street,
+      rarity: rarityFrom(row.rarity),
+    };
     const entry = bySpecies.get(row.species);
     if (!entry) {
       bySpecies.set(row.species, {
@@ -89,12 +103,12 @@ export function buildCollection(
         first: row.created_at,
         latest: row.created_at,
         photo_path: row.tree_photo_path,
-        verifications: [{ at: row.created_at, street: row.street }],
+        verifications: [check],
       });
       continue;
     }
     entry.count += 1;
-    entry.verifications.push({ at: row.created_at, street: row.street });
+    entry.verifications.push(check);
     if (row.created_at < entry.first) entry.first = row.created_at;
     if (row.created_at > entry.latest && row.tree_photo_path) {
       entry.latest = row.created_at;
@@ -137,7 +151,7 @@ export const collection = new Hono<AppEnv>()
     const [verifications, reports, contributions] = await Promise.all([
       supabase
         .from("tree_verifications")
-        .select("species, street, answer, tree_photo_path, created_at")
+        .select("species, street, answer, tree_photo_path, created_at, rarity")
         .eq("user_id", userId)
         .limit(ROW_LIMIT)
         .returns<VerificationRow[]>(),
@@ -150,7 +164,9 @@ export const collection = new Hono<AppEnv>()
         .returns<{ street: string | null }[]>(),
       supabase
         .from("tree_contributions")
-        .select("kind, dataset_species, ai_species, photo_path, created_at")
+        .select(
+          "kind, dataset_species, ai_species, photo_path, created_at, rarity",
+        )
         .eq("user_id", userId)
         .neq("status", "rejected")
         .limit(ROW_LIMIT)

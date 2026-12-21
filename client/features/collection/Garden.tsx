@@ -1,3 +1,4 @@
+import type { Rarity } from "@shared/rarity";
 import { Link } from "react-router";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
@@ -181,12 +182,28 @@ export function TreeList({ trees }: { trees: FoundTree[] }) {
                     : fill(t.collection.garden.verifiedNoStreet, { date })}
                 </span>
               </span>
+              {tree.rarity ? <RareBadge rarity={tree.rarity} /> : null}
               <Chevron />
             </Link>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * A rare tree's badge (shared/rarity.ts): the map's sparkle and "rare", in
+ * the sun yellow; screen readers hear why it is rare.
+ */
+export function RareBadge({ rarity }: { rarity: Rarity }) {
+  const label = fill(t.collection.garden.rareLabel, {
+    why: t.map.tree.rare[rarity],
+  });
+  return (
+    <span className={styles.rare} role="img" aria-label={label} title={label}>
+      <span aria-hidden="true">✦ {t.collection.garden.rare}</span>
+    </span>
   );
 }
 

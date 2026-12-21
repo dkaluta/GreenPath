@@ -58,6 +58,7 @@ describe("splitStyle", () => {
       "trees-density",
       "trees-shadow",
       "trees-canopy",
+      "trees-rare",
       // Demo mode's made-up trees, empty unless it is on.
       "demo-trees-canopy",
     ]);

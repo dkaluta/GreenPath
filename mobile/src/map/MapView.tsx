@@ -1024,7 +1024,11 @@ function TreeCard({
   /** Starts "report a tree" with it chosen; only demo trees offer it. */
   onVerify?: (id: string) => void;
 }) {
-  const { title, latin, facts, url } = describeTree(tree, t.map.tree, LANG);
+  const { title, latin, rare, facts, url } = describeTree(
+    tree,
+    t.map.tree,
+    LANG,
+  );
   const id = tree.demo ? tree.id : null;
   return (
     <MapCard
@@ -1056,6 +1060,11 @@ function TreeCard({
       }
     >
       {latin ? <Text style={treeStyles.latin}>{latin}</Text> : null}
+      {rare ? (
+        <View style={treeStyles.rare}>
+          <Text style={treeStyles.rareText}>{`✦ ${rare}`}</Text>
+        </View>
+      ) : null}
       <Text style={treeStyles.facts}>{facts}</Text>
     </MapCard>
   );
@@ -1119,6 +1128,15 @@ const treeStyles = StyleSheet.create({
     textAlign: "left",
   },
   facts: { color: colors.secondaryLabel, fontSize: 13, textAlign: "left" },
+  // A rare tree's reason, in the sun yellow and brown of a chosen tree.
+  rare: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: colors.sun,
+  },
+  rareText: { color: colors.onSun, fontSize: 13, fontWeight: "600" },
   walk: {
     alignSelf: "flex-start",
     marginTop: 6,
