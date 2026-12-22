@@ -55,8 +55,7 @@ export function Garden({
   return (
     <div className={styles.garden} role="img" aria-label={label}>
       <div className={styles.gardenScroll}>
-        {/* The trees' row, as wide as they are: it scrolls, and the grain
-            on it with it. */}
+        {/* The trees' row, as wide as they are: it scrolls. */}
         <div className={styles.gardenRow}>
           {drawn.map((tree, index) => {
             const width = treeWidth(tree.kind, tree.height);
@@ -79,6 +78,7 @@ export function Garden({
                   kind={tree.kind}
                   height={tree.height}
                   dashed={tree.dashed}
+                  grain
                 />
               </span>
             );

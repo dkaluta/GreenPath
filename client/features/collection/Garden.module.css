@@ -35,29 +35,6 @@
   border-block-end: 0.25rem solid currentColor;
 }
 
-/*
- * Ready for dev's "Noise & Texture" over the garden (Figma 1058:1178): the
- * map's grain, at the Figma's size (client/features/map/MapView.module.css).
- * On the row, not the frame, so it is printed on the trees and the ground
- * and scrolls with them rather than staying put while they slide under it.
- */
-.gardenRow::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 -0.25rem;
-  z-index: 1;
-  background-image: url("/map/paper-grain.png");
-  background-size: 786px 786px;
-  mix-blend-mode: overlay;
-  opacity: 0.33;
-  pointer-events: none;
-}
-
-/* At night the grain is fainter, or it lifts the dark into a grey band. */
-:root[data-theme="dark"] .gardenRow::after {
-  opacity: 0.1;
-}
-
 .gardenTree {
   display: block;
   flex: none;

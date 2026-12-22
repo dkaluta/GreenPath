@@ -46,11 +46,14 @@ export function TreeArt({
   kind,
   height,
   dashed = false,
+  grain = false,
   className,
 }: {
   kind: TreeKind;
   height: number;
   dashed?: boolean;
+  /** The garden's paper grain, printed on the tree only (not dashed ones). */
+  grain?: boolean;
   className?: string;
 }) {
   const art = ART[kind];
@@ -64,7 +67,9 @@ export function TreeArt({
   return (
     <span
       aria-hidden="true"
-      className={className ? `${styles.art} ${className}` : styles.art}
+      className={[styles.art, grain && !dashed && styles.grain, className]
+        .filter(Boolean)
+        .join(" ")}
       style={style}
     />
   );

@@ -12,7 +12,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -23,14 +29,22 @@ import {
   StyleSheet,
   useColorScheme,
   View,
+  type ViewProps,
 } from "react-native";
 import { font, Text } from "@/theme/type";
-import { TreeArt } from "@/art/TreeArt";
+import MaskedViewClass from "@react-native-masked-view/masked-view";
+import { artWidth, TreeArt } from "@/art/TreeArt";
 import { PaperGrain } from "@/components/PaperGrain";
 import { deletePhoto, getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fill, LANG, LANGUAGES, t } from "@/lib/i18n";
 import { colors, radii } from "@/theme/colors";
+
+// Its types are written against another copy of React's, which this
+// workspace's React does not take as a component; the props are these.
+const MaskedView = MaskedViewClass as unknown as ComponentType<
+  ViewProps & { maskElement: ReactElement }
+>;
 
 const count = new Intl.NumberFormat(LANG);
 const percent = new Intl.NumberFormat(LANG, { style: "percent" });
@@ -289,11 +303,11 @@ function Garden({
         contentContainerStyle={styles.garden}
       >
         {trees.map((tree, index) => (
-          <TreeArt
+          <GrainyTree
             key={tree.key}
             kind={tree.kind}
             height={gardenHeight(index)}
-            color={colors.tint}
+            grain={scheme === "dark" ? 0.1 : 0.33}
           />
         ))}
         {missing.map((kind, index) => (
@@ -305,13 +319,39 @@ function Garden({
             color={colors.secondaryLabel}
           />
         ))}
-        {/* Ready for dev's grain over the garden (Figma 1058:1178), inside
-            what scrolls so it moves with the trees; fainter at night, or it
-            lifts the dark into a grey band (as the web's). */}
-        <PaperGrain opacity={scheme === "dark" ? 0.1 : 0.33} />
       </ScrollView>
       <View style={styles.ground} />
     </View>
+  );
+}
+
+/**
+ * A found tree with Ready for dev's grain (Figma 1058:1178) printed on it
+ * and nowhere else: the brown and the grain inside the tree's shape. The
+ * grain's overlay blend needs the brown under it in the same mask, or iOS
+ * blends it with nothing and it shows as plain grey. Fainter at night, as
+ * the web's (client/features/collection/TreeArt.module.css).
+ */
+function GrainyTree({
+  kind,
+  height,
+  grain,
+}: {
+  kind: TreeKind;
+  height: number;
+  grain: number;
+}) {
+  const width = artWidth(`tree-${kind}`, height);
+  return (
+    <MaskedView
+      style={{ width, height }}
+      maskElement={<TreeArt kind={kind} height={height} color="#000" />}
+    >
+      <View
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.tint }]}
+      />
+      <PaperGrain opacity={grain} />
+    </MaskedView>
   );
 }
 
