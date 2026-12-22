@@ -351,7 +351,7 @@ language.
   `POST /api/access` (say or confirm one), `DELETE /api/access?tree=` (take
   one's own back).
 - **Table:** `tree_access_notes`
-  (`supabase/migrations/20261222130000_tree_access_notes.sql`), row level
+  (`supabase/migrations/20261222135757_tree_access_notes.sql`), row level
   security on with no policies, as every table here. No leaderboard points.
 
 ## Demo mode
