@@ -43,25 +43,12 @@ export type RawGraph = {
   access?: number[];
 };
 
-/** A bench this close to a street piece, in metres, is on the way. */
-export const BENCH_REACH_M = 20;
-
-/** The access byte of one edge (RawGraph.access). */
-export function accessByte(stairs: boolean, benches: number) {
-  return (
-    (Math.min(127, Math.max(0, Math.round(benches))) << 1) | (stairs ? 1 : 0)
-  );
-}
-
-/** Whether an access byte says stairs. */
-export function isStairs(access: number) {
-  return (access & 1) === 1;
-}
-
-/** The benches an access byte counts. */
-export function benchesOf(access: number) {
-  return access >> 1;
-}
+export {
+  accessByte,
+  BENCH_REACH_M,
+  benchesOf,
+  isStairs,
+} from "./access-format";
 
 /**
  * What a Graph is made from: the JSON above, or the same arrays as typed
