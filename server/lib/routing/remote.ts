@@ -1,3 +1,4 @@
+import type { AccessPoint } from "@shared/schemas/access";
 import { COUNTRY_ID, type CityRef } from "@shared/schemas/city";
 import type { RouteRequest, RoutesResponse } from "@shared/schemas/route";
 import type { CheckableTree, ServiceError, ServiceRoutes } from "./service";
@@ -74,11 +75,13 @@ export type RemoteAnswer =
 
 /**
  * Asks the service for routes. Null when it could not answer (down, slow,
- * or an error of its own), so the caller can answer without it.
+ * or an error of its own), so the caller can answer without it. A
+ * step-free request carries the confirmed access phrases near the walk
+ * (`access`), which the service cannot read itself.
  */
 export async function routeRemotely(
   send: RouterFetch,
-  request: RouteRequest,
+  request: RouteRequest & { access?: AccessPoint[] },
   timeoutMs = ROUTER_TIMEOUT_MS,
 ): Promise<RemoteAnswer | null> {
   let response: Response;

@@ -6,6 +6,17 @@ import {
   templateChoices,
 } from "@client/features/stories/words";
 import {
+  accessText,
+  confirmLine,
+  peopleLine,
+} from "@client/features/access/words";
+import {
+  ACCESS_PHRASE_KEYS,
+  isAccessPhrase,
+  type AccessPhrase,
+  type TreeAccess as Phrase,
+} from "@shared/schemas/access";
+import {
   STORY_FIX_ACCURACY_M,
   STORY_REPORT_REASONS,
   STORY_TEMPLATE_KEYS,
@@ -28,8 +39,11 @@ import {
 import {
   addStory,
   ApiRequestError,
+  deleteAccess,
   deleteStory,
   getStories,
+  getTreeAccess,
+  sayAccess,
   markHelpful,
   reportStory,
 } from "@/lib/api";
@@ -47,7 +61,8 @@ import { colors } from "@/theme/colors";
  * dimmed. One's own note is written by the tree: choose a phrase and its
  * words, then "write from here" reads a fresh, precise location. Opened
  * from a tapped tree's card on the map (map/MapView.tsx) as a modal. The
- * words are the web's (client/features/stories/).
+ * words are the web's (client/features/stories/). Below the notes, what
+ * people said about the pavement by the tree (TreeAccess), as on the web.
  */
 export default function StoriesScreen() {
   const { tree = "", name } = useLocalSearchParams<{
@@ -135,6 +150,7 @@ export default function StoriesScreen() {
                   : t.stories.told}
               </Text>
             )}
+            <TreeAccess treeId={tree} />
           </View>
         ) : undefined
       }
@@ -419,6 +435,206 @@ function StoryCard({
           )}
         </View>
       )}
+    </View>
+  );
+}
+
+/**
+ * Access phrases at the tree (shared/schemas/access.ts): what people said
+ * about the pavement, how many said each, never who. One per person per
+ * tree, said from a fresh, precise location: choosing someone else's
+ * confirms it; saying one's own again keeps it from fading. The web's is
+ * client/pages/stories/TreeAccess.tsx.
+ */
+function TreeAccess({ treeId }: { treeId: string }) {
+  const key = ["access", treeId];
+  const client = useQueryClient();
+  const list = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => getTreeAccess(treeId, signal),
+    enabled: treeId !== "",
+  });
+  const [choice, setChoice] = useState<AccessPhrase | null>(null);
+  // The phrase waiting for a precise fix before it is sent.
+  const [sending, setSending] = useState<AccessPhrase | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const here = useLocation(sending !== null, Location.Accuracy.High);
+  const say = useMutation({
+    mutationFn: sayAccess,
+    onSuccess: (data) => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setChoice(null);
+      client.setQueryData(key, data);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: () => deleteAccess(treeId),
+    onSuccess: () => {
+      setStatus(t.stories.access.deleted);
+      void client.invalidateQueries({ queryKey: key });
+    },
+    onError: () => setStatus(t.stories.errors.failed),
+  });
+
+  if (
+    sending &&
+    here.status === "found" &&
+    here.accuracy !== null &&
+    here.accuracy <= STORY_FIX_ACCURACY_M &&
+    !say.isPending
+  ) {
+    setSending(null);
+    say.mutate({
+      tree_id: treeId,
+      phrase: sending,
+      location: here.point,
+      accuracy_m: here.accuracy,
+      located_at: new Date(here.timestamp).toISOString(),
+    });
+  }
+  const failedToLocate =
+    here.status === "denied" || here.status === "unavailable";
+  if (sending && failedToLocate) setSending(null);
+
+  const start = (phrase: AccessPhrase) => {
+    say.reset();
+    setStatus(null);
+    here.request();
+    setSending(phrase);
+  };
+  const busy = sending !== null || say.isPending || remove.isPending;
+  const code = errorCode(say.error);
+  const error = failedToLocate
+    ? t.stories.errors.location
+    : say.error
+      ? code === "already_told"
+        ? t.stories.access.told
+        : storyError(t, code)
+      : null;
+  const data = list.data;
+  const phrases = (data?.phrases ?? []).filter((p) => isAccessPhrase(p.phrase));
+
+  return (
+    <View style={styles.form}>
+      <Text style={styles.label} accessibilityRole="header">
+        {t.stories.access.title}
+      </Text>
+      <Text style={styles.muted}>{t.stories.access.intro}</Text>
+      {list.isPending ? (
+        <ActivityIndicator color={colors.tint} />
+      ) : list.isError || !data ? (
+        <Text style={styles.error} accessibilityRole="alert">
+          {t.stories.access.loadFailed}
+        </Text>
+      ) : (
+        <>
+          {phrases.length === 0 ? (
+            <Text style={styles.muted}>{t.stories.access.empty}</Text>
+          ) : (
+            phrases.map((phrase) => (
+              <PhraseCard
+                key={phrase.phrase}
+                phrase={phrase}
+                canConfirm={data.can_add}
+                busy={busy}
+                onSay={() => start(phrase.phrase as AccessPhrase)}
+                onDelete={() => remove.mutate()}
+              />
+            ))
+          )}
+          {status ? (
+            <Text style={styles.muted} accessibilityLiveRegion="polite">
+              {status}
+            </Text>
+          ) : null}
+          {data.can_add ? (
+            <>
+              <Text style={styles.muted}>{t.stories.access.add}</Text>
+              <View style={styles.column} accessibilityRole="radiogroup">
+                {ACCESS_PHRASE_KEYS.map((phrase) => (
+                  <Pill
+                    key={phrase}
+                    text={accessText(t, phrase) ?? phrase}
+                    chosen={choice === phrase}
+                    onPress={() => setChoice(phrase)}
+                  />
+                ))}
+              </View>
+              <Text style={styles.muted}>{t.stories.access.hereHint}</Text>
+            </>
+          ) : null}
+          {error ? (
+            <Text style={styles.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+          {data.can_add ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !choice || busy }}
+              disabled={!choice || busy}
+              onPress={() => choice && start(choice)}
+              style={[styles.primary, (!choice || busy) && styles.disabled]}
+            >
+              <Text style={styles.primaryText}>
+                {say.isPending
+                  ? t.stories.sending
+                  : sending
+                    ? t.stories.locating
+                    : t.stories.access.locate}
+              </Text>
+            </Pressable>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
+
+function PhraseCard({
+  phrase,
+  canConfirm,
+  busy,
+  onSay,
+  onDelete,
+}: {
+  phrase: Phrase;
+  canConfirm: boolean;
+  busy: boolean;
+  onSay: () => void;
+  onDelete: () => void;
+}) {
+  const text = accessText(t, phrase.phrase);
+  if (!text) return null;
+  const quiet = (label: string, onPress: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      disabled={busy}
+      hitSlop={8}
+      onPress={onPress}
+      style={styles.quiet}
+    >
+      <Text style={styles.quietText}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={styles.card}>
+      <Text style={styles.body}>{text}</Text>
+      <Text style={styles.meta}>
+        {phrase.mine ? `${t.stories.access.yours} · ` : ""}
+        {peopleLine(t, phrase.people, LANG)}
+      </Text>
+      <Text style={styles.meta}>{confirmLine(t, phrase.confirmed, LANG)}</Text>
+      <View style={styles.actions}>
+        {phrase.mine ? (
+          <>
+            {quiet(t.stories.access.still, onSay)}
+            {quiet(t.stories.access.delete, onDelete)}
+          </>
+        ) : canConfirm ? (
+          quiet(t.stories.access.confirm, onSay)
+        ) : null}
+      </View>
     </View>
   );
 }

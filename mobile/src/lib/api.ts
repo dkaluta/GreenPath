@@ -12,6 +12,11 @@ import {
   type StoryReportReason,
   type StoryTrees,
 } from "@shared/schemas/story";
+import {
+  treeAccessListSchema,
+  type CreateAccessInput,
+  type TreeAccessList,
+} from "@shared/schemas/access";
 import { demoContribution, isDemoTree } from "@shared/demo";
 import {
   collectionSchema,
@@ -383,4 +388,32 @@ export async function deleteStory(id: string): Promise<void> {
   await request(`/api/stories/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
+}
+/** GET /api/access: what people said about the pavement by a tree. */
+export async function getTreeAccess(
+  treeId: string,
+  signal?: AbortSignal,
+): Promise<TreeAccessList> {
+  const query = new URLSearchParams({ tree: treeId });
+  return treeAccessListSchema.parse(
+    await request(`/api/access?${query.toString()}`, { signal }),
+  );
+}
+
+/**
+ * POST /api/access: says a phrase about the pavement, standing by the tree
+ * (confirming it, if someone else said it). Answers the tree's list.
+ */
+export async function sayAccess(
+  input: CreateAccessInput,
+): Promise<TreeAccessList> {
+  return treeAccessListSchema.parse(
+    await request("/api/access", { method: "POST", body: input }),
+  );
+}
+
+/** DELETE /api/access: takes the person's own phrase about a tree back. */
+export async function deleteAccess(treeId: string): Promise<void> {
+  const query = new URLSearchParams({ tree: treeId });
+  await request(`/api/access?${query.toString()}`, { method: "DELETE" });
 }

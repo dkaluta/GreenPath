@@ -3,7 +3,9 @@ import type { Strings } from "../../lib/i18n/strings";
 /*
  * The small line under the time left while walking (review feedback:
  * "small moments on the walk"): how close the next tree is, a kilometre
- * walked, halfway, how many trees were checked. One line at a time, the
+ * walked, halfway, how many trees were checked; on a step-free walk, a
+ * note about the pavement just ahead comes before all of them
+ * (features/access/words.ts accessAhead). One line at a time, the
  * nearest thing first, and nothing about shade, which the walk's summary
  * tells. No browser code: the phone app's guidance uses it too.
  */
@@ -29,6 +31,8 @@ export type MomentInput = {
   /** Trees checked so far on this walk. */
   checked: number;
   arrived: boolean;
+  /** A note about the pavement just ahead, in words, and the metres to it. */
+  accessAhead?: { text: string; m: number } | null;
 };
 
 type Words = {
@@ -51,6 +55,14 @@ export function walkMoment(
   const { along, total, nextTreeM, checked } = input;
   if (input.arrived || total <= 0) return null;
   const left = total - along;
+
+  if (input.accessAhead)
+    return input.accessAhead.m < 10
+      ? fill(m.accessHere, { phrase: input.accessAhead.text })
+      : fill(m.accessAhead, {
+          phrase: input.accessAhead.text,
+          distance: words.formatDistance(roundAhead(input.accessAhead.m)),
+        });
 
   if (nextTreeM !== null && nextTreeM <= NEAR_TREE_M)
     return m.nextTree.replace(
@@ -77,4 +89,8 @@ export function walkMoment(
       words.formatDistance(roundAhead(nextTreeM)),
     );
   return null;
+}
+
+function fill(text: string, values: Record<string, string>) {
+  return text.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
 }

@@ -193,6 +193,28 @@ export const routeSchema = z.object({
   stairs_m: z.number().nonnegative().optional(),
   steep_m: z.number().nonnegative().optional(),
   benches: z.number().int().nonnegative().optional(),
+  /**
+   * Gentle routes only: what people standing at trees by the way said about
+   * the pavement there (shared/schemas/access.ts), as warnings on the
+   * stretch next to each tree: `segment` is the piece of the line between
+   * geometry.coordinates[segment] and [segment + 1]. Each phrase is shown
+   * as soon as one person says it; only `confirmed` ones changed the way
+   * the route goes. In walking order. Missing when they could not be read.
+   */
+  access_notes: z
+    .array(
+      z.object({
+        tree_id: z.string(),
+        /** A key of ACCESS_PHRASES; skip one this app does not know. */
+        phrase: z.string(),
+        lat: z.number(),
+        lng: z.number(),
+        people: z.number().int().positive(),
+        confirmed: z.boolean(),
+        segment: z.number().int().nonnegative(),
+      }),
+    )
+    .optional(),
 });
 
 export const routesResponseSchema = z.object({
@@ -218,4 +240,5 @@ export type RouteRequest = z.infer<typeof routeRequestSchema>;
 export type LineString = z.infer<typeof lineStringSchema>;
 export type RouteKind = z.infer<typeof routeKindSchema>;
 export type Route = z.infer<typeof routeSchema>;
+export type RouteAccessNote = NonNullable<Route["access_notes"]>[number];
 export type RoutesResponse = z.infer<typeof routesResponseSchema>;

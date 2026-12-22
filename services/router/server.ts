@@ -26,7 +26,9 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
+import { accessPointSchema, type AccessPoint } from "@shared/schemas/access";
 import { placesQuerySchema } from "@shared/schemas/places";
+import { z } from "zod";
 import { routeRequestSchema, type RouteRequest } from "@shared/schemas/route";
 import { israelHour, sunHourIndex } from "@shared/sun";
 import { PlaceIndex, type PlacesFile } from "../../server/lib/places/search";
@@ -35,6 +37,7 @@ import { PackedTrees } from "../../server/lib/routing/packed-trees";
 import { treesQuerySchema } from "@shared/schemas/tree";
 import { Graph } from "../../server/lib/routing/graph";
 import { decodeGraph } from "../../server/lib/routing/packed";
+import { accessKey } from "../../server/lib/routing/access";
 import {
   answerRoute,
   failure,
@@ -87,16 +90,37 @@ export function loadService(path: string): RouterService {
   return { graph, built, places, trees, towns };
 }
 
-function cacheKey(request: RouteRequest) {
+/**
+ * The access phrases the Worker sends with a step-free request: the
+ * confirmed ones near the walk (server/lib/routing/access.ts). A list that
+ * does not parse is ignored, and the route is found without it.
+ */
+const accessListSchema = z.array(z.unknown()).max(200);
+
+function accessOf(body: unknown): AccessPoint[] {
+  const list = accessListSchema.safeParse(
+    (body as { access?: unknown } | null)?.access ?? [],
+  );
+  if (!list.success) return [];
+  // One by one: a phrase from a newer Worker is left out, not the rest.
+  return list.data.flatMap((item) => {
+    const point = accessPointSchema.safeParse(item);
+    return point.success ? [point.data] : [];
+  });
+}
+
+function cacheKey(request: RouteRequest, access: readonly AccessPoint[]) {
   const p = (point: { lat: number; lng: number }) =>
     `${point.lat.toFixed(4)},${point.lng.toFixed(4)}`;
   const hills = request.hills ?? "avoid";
   const hour = sunHourIndex(
     israelHour(request.at ? new Date(request.at) : new Date()),
   );
-  return request.kind === "destination"
-    ? `d|${hills}|${hour}|${p(request.from)}|${p(request.to)}`
-    : `f|${hills}|${hour}|${p(request.from)}|${request.target.unit}|${request.target.value}`;
+  const key =
+    request.kind === "destination"
+      ? `d|${hills}|${hour}|${p(request.from)}|${p(request.to)}`
+      : `f|${hills}|${hour}|${p(request.from)}|${request.target.unit}|${request.target.value}`;
+  return hills === "gentle" ? `${key}|${accessKey(access)}` : key;
 }
 
 /** The HTTP server. Call `.listen(port)` on it. */
@@ -107,7 +131,8 @@ export function createRouterServer(service: RouterService): Server {
     const parsed = routeRequestSchema.safeParse(body);
     if (!parsed.success)
       return failure(400, "invalid_input", "Not a valid route request.");
-    const key = cacheKey(parsed.data);
+    const access = accessOf(body);
+    const key = cacheKey(parsed.data, access);
     const hit = cache.get(key);
     if (hit) return hit;
     const answer = answerRoute(
@@ -116,6 +141,7 @@ export function createRouterServer(service: RouterService): Server {
       parsed.data,
       service.trees,
       service.towns?.at(parsed.data.from) ?? null,
+      access,
     );
     if (answer.status === 200) {
       if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);

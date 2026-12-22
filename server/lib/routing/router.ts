@@ -8,6 +8,7 @@ import {
   type RouteKind,
   type WalkTarget,
 } from "@shared/schemas/route";
+import type { AccessMarks } from "./access";
 import { benchesOf, isStairs, type Graph } from "./graph";
 import { searchState, withPenalty, type EdgePenalty } from "./search";
 
@@ -35,7 +36,9 @@ import { searchState, withPenalty, type EdgePenalty } from "./search";
  * GENTLE_MAX_GRADE, up or down, counts GENTLE_STEEP_COST times its length,
  * stairs GENTLE_STAIRS_COST times, so they are used only when there is no
  * other way at all, and a piece with a bench on it a little less than its
- * length (GENTLE_BENCH_SHARE), so a rest is never far.
+ * length (GENTLE_BENCH_SHARE), so a rest is never far. Access phrases that
+ * enough people confirmed at a tree by the way (`marks`, ./access.ts) make
+ * their piece dearer, or as cheap as one with a bench.
  *
  * A* with straight-line distance as the guide is exact when no street costs
  * less than its length, which holds except when seeking hills or on gentle
@@ -147,13 +150,15 @@ export function isSteep(length: number, rise: number) {
 }
 
 /**
- * What stairs and benches do to a piece's cost (Graph.access): only gentle
- * routes mind them.
+ * What stairs and benches (Graph.access) and confirmed access phrases
+ * (`mark`, ./access.ts) do to a piece's cost: only gentle routes mind them.
+ * Never below GENTLE_BENCH_SHARE, so the A* guide stays exact.
  */
-export function accessFactor(access: number, hills: Hills) {
+export function accessFactor(access: number, hills: Hills, mark = 1) {
   if (hills !== "gentle") return 1;
-  if (isStairs(access)) return GENTLE_STAIRS_COST;
-  return benchesOf(access) > 0 ? GENTLE_BENCH_SHARE : 1;
+  if (isStairs(access)) return GENTLE_STAIRS_COST * Math.max(1, mark);
+  const base = benchesOf(access) > 0 ? GENTLE_BENCH_SHARE : 1;
+  return Math.max(GENTLE_BENCH_SHARE, base * mark);
 }
 
 /** How much of the straight-line distance the A* guide may count. */
@@ -177,6 +182,7 @@ export function findPath(
   penalty?: Float32Array,
   hills: Hills = "avoid",
   shade: ArrayLike<number> = graph.shade,
+  marks?: AccessMarks,
 ): Path | null {
   if (start === goal) return { nodes: [start], edges: [] };
   // Reused between searches; see search.ts.
@@ -185,6 +191,7 @@ export function findPath(
   const guide = guideShare(hills);
   const height = graph.elevation;
   const access = graph.access;
+  const marked = hills === "gentle" ? marks : undefined;
 
   state.begin();
   state.reach(start, 0, -1, -1);
@@ -205,7 +212,8 @@ export function findPath(
           hillLength(graph.length[e], height[next] - height[node], hills),
           shade[e],
           beta,
-          (penalty ? penalty[e] : 1) * accessFactor(access[e], hills),
+          (penalty ? penalty[e] : 1) *
+            accessFactor(access[e], hills, marked ? (marked.get(e) ?? 1) : 1),
         );
       if (c < state.costOf(next)) {
         state.reach(next, c, e, node);
@@ -311,13 +319,23 @@ export function routeToDestination(
   countTrees: (route: Route) => number = () => 0,
   hills: Hills = "avoid",
   shade: ArrayLike<number> = graph.shade,
+  marks?: AccessMarks,
 ): Route[] {
   const start = snap(graph, from);
   const goal = snap(graph, to);
   const found: Path[] = [];
 
   for (const beta of DESTINATION_BETAS) {
-    const path = findPath(graph, start, goal, beta, undefined, hills, shade);
+    const path = findPath(
+      graph,
+      start,
+      goal,
+      beta,
+      undefined,
+      hills,
+      shade,
+      marks,
+    );
     if (
       path &&
       path.edges.length > 0 &&
@@ -341,6 +359,7 @@ export function routeToDestination(
         penalty.factors,
         hills,
         shade,
+        marks,
       );
       if (path && isNew(graph, found, path, SAME_ROUTE_OVERLAP))
         found.push(path);
@@ -376,6 +395,7 @@ export function freeWalk(
   countTrees: (route: Route) => number = () => 0,
   hills: Hills = "avoid",
   shade: ArrayLike<number> = graph.shade,
+  marks?: AccessMarks,
 ): Route[] {
   const start = snap(graph, from);
   const wanted = targetToMeters(target);
@@ -390,7 +410,16 @@ export function freeWalk(
     // Streets are not straight lines: about 1.2 × the straight distance.
     let side = wanted / 3.6;
     for (let attempt = 0; attempt < LOOP_ATTEMPTS; attempt++) {
-      const loop = triangle(graph, start, reach, bearing, side, hills, shade);
+      const loop = triangle(
+        graph,
+        start,
+        reach,
+        bearing,
+        side,
+        hills,
+        shade,
+        marks,
+      );
       if (!loop) break;
       const m = measure(graph, loop, shade);
       const ratio = wanted / m.length;
@@ -492,6 +521,7 @@ function triangle(
   side: number,
   hills: Hills,
   shade: ArrayLike<number>,
+  marks?: AccessMarks,
 ) {
   // The node closest to the point `side` metres away along `angle`, among
   // those a short walk away (see CORNER_WINDING) and not right at the start.
@@ -529,6 +559,7 @@ function triangle(
         penalty.factors,
         hills,
         shade,
+        marks,
       );
       if (!leg) return null;
       addPenalty(penalty, leg, LOOP_PENALTY);

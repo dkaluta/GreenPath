@@ -729,6 +729,9 @@ const he = {
         almost: "כמעט שם, עוד {distance}",
         behind: "{distance} כבר מאחוריך(ם)",
         halfway: "חצי דרך מאחוריך(ם)",
+        /** A note about the pavement on a step-free walk (Route.access_notes). */
+        accessAhead: "בעוד {distance}: {phrase}",
+        accessHere: "כאן: {phrase}",
         checked: {
           one: "עץ אחד נבדק בהליכה הזו",
           other: "{count} עצים נבדקו בהליכה הזו",
@@ -899,6 +902,36 @@ const he = {
         thorns: "קוצים",
       },
     },
+    /**
+     * Access phrases (shared/schemas/access.ts): what the pavement by the
+     * tree is like for a stroller or a walker. A section of the same page.
+     */
+    access: {
+      title: "המדרכה ליד העץ",
+      intro:
+        "מה אמרו אנשים שעמדו כאן על הדרך עם עגלה, הליכון או כיסא גלגלים. מופיע כאזהרה במסלולים בלי מדרגות.",
+      empty: "עוד אף אחד לא אמר משהו על המדרכה כאן.",
+      phrases: {
+        roots: "שורשים מרימים את המדרכה",
+        lowBranches: "ענפים נמוכים",
+        narrowed: "המדרכה צרה כאן",
+        shadedBench: "ספסל בצל כאן",
+      },
+      people: { one: "אדם אחד אמר", other: "{count} אמרו" },
+      confirmed: "אושר, ונלקח בחשבון במסלולים",
+      waiting: "ייכנס לבחירת המסלול כש-{count} אנשים יאמרו",
+      yours: "[אמרת|אמרת|אמרתם] את זה",
+      confirm: "נכון, זה כאן",
+      still: "עדיין כך",
+      add: "מה יש על המדרכה כאן?",
+      choose: "[בחר|בחרי|בחרו] משפט",
+      hereHint: "את זה אומרים רק ליד העץ: נבדוק איפה [אתה|את|אתם].",
+      locate: "[שלח|שלחי|שלחו] מכאן",
+      told: "[אמרת|אמרת|אמרתם] כבר משהו על המדרכה כאן.",
+      delete: "מחיקה",
+      deleted: "נמחק.",
+      loadFailed: "לא הצלחנו לטעון את מה שנאמר על המדרכה.",
+    },
     errors: {
       too_far: "צריך לעמוד ליד העץ כדי להשאיר עליו פתק.",
       stale_location: "המיקום ישן מדי. [נסה|נסי|נסו] שוב.",
@@ -1062,6 +1095,13 @@ const he = {
       noBenches: "אין ספסלים בדרך",
       steep: "{length} תלולים",
       noSteep: "בלי קטעים תלולים",
+    },
+    /** Access phrases by the way (Route.access_notes), on step-free routes. */
+    access: {
+      one: "הערה אחת על המדרכה בדרך",
+      other: "{count} הערות על המדרכה בדרך",
+      people: "{count} אמרו",
+      unconfirmed: "עוד לא אושר",
     },
   },
 };
@@ -1794,6 +1834,8 @@ const ar: Strings = {
         almost: "اقتربت(م)، باقٍ {distance}",
         behind: "قطعت(م) {distance}",
         halfway: "قطعت(م) نصف الطريق",
+        accessAhead: "بعد {distance}: {phrase}",
+        accessHere: "هنا: {phrase}",
         checked: {
           one: "تم فحص شجرة واحدة في هذا المشي",
           other: "تم فحص {count} أشجار في هذا المشي",
@@ -1958,6 +2000,32 @@ const ar: Strings = {
         thorns: "أشواك",
       },
     },
+    access: {
+      title: "الرصيف بجانب الشجرة",
+      intro:
+        "ما قاله أشخاص وقفوا هنا عن الطريق مع عربة أطفال أو مشّاية أو كرسي متحرك. يظهر كتنبيه في المسارات بلا درج.",
+      empty: "لم يقل أحد شيئًا عن الرصيف هنا بعد.",
+      phrases: {
+        roots: "الجذور ترفع الرصيف",
+        lowBranches: "أغصان منخفضة",
+        narrowed: "الرصيف ضيّق هنا",
+        shadedBench: "مقعد في الظل هنا",
+      },
+      people: { one: "قالها شخص واحد", other: "قالها {count}" },
+      confirmed: "مؤكَّد، ويؤخذ بالحسبان في المسارات",
+      waiting: "يدخل في اختيار المسار عندما يقوله {count} أشخاص",
+      yours: "[قلتَ|قلتِ|قلتم] هذا",
+      confirm: "صحيح، هذا هنا",
+      still: "ما زال كذلك",
+      add: "ماذا يوجد على الرصيف هنا؟",
+      choose: "[اختر|اختاري|اختاروا] عبارة",
+      hereHint: "يُقال هذا بجانب الشجرة فقط: سنتحقق من موقعك(م).",
+      locate: "[أرسل|أرسلي|أرسلوا] من هنا",
+      told: "[قلتَ|قلتِ|قلتم] شيئًا عن الرصيف هنا من قبل.",
+      delete: "حذف",
+      deleted: "تم الحذف.",
+      loadFailed: "تعذّر تحميل ما قيل عن الرصيف.",
+    },
     errors: {
       too_far: "يجب الوقوف بجانب الشجرة لترك ملاحظة عليها.",
       stale_location: "الموقع قديم جدًا. حاول/ي/وا مرة أخرى.",
@@ -2120,6 +2188,12 @@ const ar: Strings = {
       noBenches: "لا مقاعد على الطريق",
       steep: "{length} شديدة الانحدار",
       noSteep: "بلا مقاطع شديدة الانحدار",
+    },
+    access: {
+      one: "ملاحظة واحدة عن الرصيف على الطريق",
+      other: "ملاحظات عن الرصيف على الطريق: {count}",
+      people: "قالها {count}",
+      unconfirmed: "لم يُؤكَّد بعد",
     },
   },
 };
@@ -2854,6 +2928,8 @@ const en: Strings = {
         almost: "Almost there, {distance} to go",
         behind: "{distance} behind you",
         halfway: "Halfway there",
+        accessAhead: "In {distance}: {phrase}",
+        accessHere: "Here: {phrase}",
         checked: {
           one: "1 tree checked on this walk",
           other: "{count} trees checked on this walk",
@@ -3018,6 +3094,32 @@ const en: Strings = {
         thorns: "thorns",
       },
     },
+    access: {
+      title: "The pavement by this tree",
+      intro:
+        "What people who stood here said about getting by with a stroller, a walker or a wheelchair. Shown as a warning on step-free routes.",
+      empty: "Nobody has said anything about the pavement here yet.",
+      phrases: {
+        roots: "Roots lift the pavement",
+        lowBranches: "Low branches",
+        narrowed: "Sidewalk narrowed",
+        shadedBench: "Bench in the shade here",
+      },
+      people: { one: "1 person said so", other: "{count} said so" },
+      confirmed: "Confirmed, and step-free routes take it into account",
+      waiting: "Counts for route choice once {count} people say it",
+      yours: "You said this",
+      confirm: "Yes, it's here",
+      still: "Still so",
+      add: "What is the pavement like here?",
+      choose: "Choose a phrase",
+      hereHint: "This is said by the tree only: we'll check where you are.",
+      locate: "Send from here",
+      told: "You have already said something about the pavement here.",
+      delete: "Delete",
+      deleted: "Deleted.",
+      loadFailed: "Could not load what was said about the pavement.",
+    },
     errors: {
       too_far: "Stand by the tree to leave a note on it.",
       stale_location: "That location is too old. Try again.",
@@ -3181,6 +3283,12 @@ const en: Strings = {
       noBenches: "No benches on the way",
       steep: "{length} steep",
       noSteep: "No steep stretches",
+    },
+    access: {
+      one: "1 note about the pavement on the way",
+      other: "{count} notes about the pavement on the way",
+      people: "{count} said so",
+      unconfirmed: "Not confirmed yet",
     },
   },
 };

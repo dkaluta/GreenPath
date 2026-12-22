@@ -151,6 +151,34 @@
   text-align: start;
 }
 
+/* Notes about the pavement on a step-free route, as the map marks them. */
+.accessNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accessNote {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-text);
+  text-align: start;
+}
+
+.accessSwatch {
+  flex: none;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 2.5px solid var(--map-marker, currentColor);
+  border-radius: 50%;
+  background: var(--map-sun);
+}
+
 .sunnySwatch {
   flex: none;
   inline-size: 1.25rem;
