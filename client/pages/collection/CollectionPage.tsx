@@ -33,8 +33,10 @@ import styles from "./CollectionPage.module.css";
  * many of it they have; and one row per tree, newest first, to its kind's
  * page. Below, their rank and the month's challenge.
  *
- * On phones the Figma's own page (back chevron and title, no map); on
- * desktop the floating panel over the map, in the same look.
+ * On phones the Figma's own page (back chevron and title, no map), in one
+ * column. On laptops the same page in two: the garden, its tabs and the
+ * list on the start side, and the rank, the challenge and the links in a
+ * narrower column beside them.
  */
 export default function CollectionPage() {
   const collection = useCollection();
@@ -83,30 +85,32 @@ export default function CollectionPage() {
 
   return (
     <Frame subtitle={count}>
-      <Garden trees={trees} toFind={kindsToFind(counts)} label={count} />
-      <KindTabs
-        total={trees.length}
-        counts={counts}
-        selected={kind}
-        onSelect={setKind}
-      />
+      <div className={styles.main}>
+        <Garden trees={trees} toFind={kindsToFind(counts)} label={count} />
+        <KindTabs
+          total={trees.length}
+          counts={counts}
+          selected={kind}
+          onSelect={setKind}
+        />
 
-      {trees.length === 0 ? (
-        <div className={styles.message}>
-          <p className={styles.muted}>{t.collection.empty}</p>
-          <Link to="/" className={actions.primary}>
-            {t.actions.backToMap}
-          </Link>
-        </div>
-      ) : shown.length === 0 ? (
-        <div className={styles.message}>
-          <p className={styles.muted}>{t.collection.garden.toFind}</p>
-        </div>
-      ) : (
-        <TreeList trees={shown} />
-      )}
+        {trees.length === 0 ? (
+          <div className={styles.message}>
+            <p className={styles.muted}>{t.collection.empty}</p>
+            <Link to="/" className={actions.primary}>
+              {t.actions.backToMap}
+            </Link>
+          </div>
+        ) : shown.length === 0 ? (
+          <div className={styles.message}>
+            <p className={styles.muted}>{t.collection.garden.toFind}</p>
+          </div>
+        ) : (
+          <TreeList trees={shown} />
+        )}
+      </div>
 
-      <section className={styles.progress}>
+      <aside className={styles.progress}>
         <p className={styles.streets}>
           {plural(t.collection.streetsCount, data.streets_helped)}
         </p>
@@ -158,15 +162,15 @@ export default function CollectionPage() {
         </Link>
 
         <JoinReviewers />
-      </section>
+      </aside>
     </Frame>
   );
 }
 
 /**
  * The page around the garden: the Figma's page, a back chevron before the
- * title and the count under it. On a laptop the same page, its column in
- * the middle of the light background, with the menu at the title's end:
+ * title and the count under it. On a laptop the same page, with the menu at
+ * the title's end and the content in two columns (CollectionPage.module.css):
  * the garden is a page of its own in the Figma, not a panel over the map.
  */
 function Frame({
