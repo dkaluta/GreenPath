@@ -60,6 +60,46 @@ describe("the routing service", () => {
     expect(((await res.json()) as ServiceRoutes).routes[0].kind).toBe("loop");
   });
 
+  it("goes round confirmed access phrases on step-free routes", async () => {
+    const walk = {
+      kind: "destination",
+      from: { lat: 32.0712, lng: 34.8105 },
+      to: { lat: 32.0655, lng: 34.8031 },
+      hills: "gentle",
+    };
+    const plain = (await (await post(walk)).json()) as ServiceRoutes;
+    const line = plain.routes[0].geometry.coordinates;
+    // Roots by the middle of the first route's longest piece, said by
+    // enough people.
+    let longest = 0;
+    for (let i = 1; i + 1 < line.length; i++)
+      if (
+        Math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]) >
+        Math.hypot(
+          line[longest + 1][0] - line[longest][0],
+          line[longest + 1][1] - line[longest][1],
+        )
+      )
+        longest = i;
+    const lng = (line[longest][0] + line[longest + 1][0]) / 2;
+    const lat = (line[longest][1] + line[longest + 1][1]) / 2;
+    const roots = { tree_id: "T", lat, lng, phrase: "roots", people: 3 };
+    const res = await post({
+      ...walk,
+      // One from a newer Worker is left out, not the whole list.
+      access: [roots, { ...roots, tree_id: "U", phrase: "puddle" }],
+    });
+    expect(res.status).toBe(200);
+    const round = (await res.json()) as ServiceRoutes;
+    expect(round.routes[0].geometry.coordinates).not.toEqual(line);
+
+    // The same without enough people: as if nothing were said.
+    const few = (await (
+      await post({ ...walk, access: [{ ...roots, people: 2 }] })
+    ).json()) as ServiceRoutes;
+    expect(few.routes[0].geometry.coordinates).toEqual(line);
+  });
+
   it("answers outside_pilot_area far from the graph", async () => {
     const res = await post({
       kind: "destination",

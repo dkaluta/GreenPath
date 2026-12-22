@@ -48,9 +48,11 @@ export type MapMarker = {
   /**
    * "tree" is green, "task" (a tree to check) is sun yellow, "destination"
    * is the dark pin, "start" the small ringed dot where a walk began,
-   * "story" the small mark on a tree that has notes (tree stories).
+   * "story" the small mark on a tree that has notes (tree stories),
+   * "access" a sun dot ringed dark on a step-free route, where someone said
+   * something about the pavement (Route.access_notes).
    */
-  kind?: "tree" | "task" | "destination" | "start" | "story";
+  kind?: "tree" | "task" | "destination" | "start" | "story" | "access";
   /** Text under the marker, already in the current language. */
   label?: string;
   color?: string;

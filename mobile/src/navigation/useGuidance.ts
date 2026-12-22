@@ -1,4 +1,5 @@
 import type { Route, RouteRequest } from "@shared/schemas/route";
+import { accessAhead } from "@client/features/access/words";
 import { directions, type Step } from "@client/features/routes/directions";
 import { verifyTreeFrom } from "@client/features/map/treesToVerify";
 import { walkLines } from "@client/features/routes/lines";
@@ -271,6 +272,7 @@ export function useGuidance(
             (nextAlong === undefined ? null : nextAlong - walkedTo),
           checked: Math.max(0, readReported().size - reportedBefore),
           arrived: progress.arrived,
+          accessAhead: accessAhead(t, route, line, walkedTo),
         })
       : null;
   const verify = useMemo(

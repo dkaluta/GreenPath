@@ -18,15 +18,24 @@ import { trees } from "./trees";
 
 /** The tree ids tree_verifications says somebody has settled. */
 let settled: string[] = [];
+/** The rows of tree_access_notes, for step-free routes. */
+let accessRows: unknown[] = [];
 vi.mock("../lib/supabase", () => ({
   createAdminClient: () => ({
-    from: () => {
+    from: (table: string) => {
       const query = {
         select: () => query,
         in: () => query,
+        gte: () => query,
+        lte: () => query,
+        limit: () => query,
+        returns: () => query,
         then: (resolve: (value: unknown) => void) =>
           resolve({
-            data: settled.map((tree_id) => ({ tree_id })),
+            data:
+              table === "tree_access_notes"
+                ? accessRows
+                : settled.map((tree_id) => ({ tree_id })),
             error: null,
           }),
       };
@@ -87,7 +96,10 @@ function service(status: number, body: unknown) {
   return fetch;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  accessRows = [];
+});
 
 describe("routes outside the bundled cities", () => {
   it("are outside the area when there is no routing service", async () => {
@@ -341,5 +353,77 @@ describe("a destination too far to walk", () => {
       "too_far",
     );
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("step-free routes and access phrases", () => {
+  /** A phrase said by `people` people at a tree 5 m off ROUTE's line. */
+  const said = (tree: string, phrase: string, people: number) =>
+    Array.from({ length: people }, () => ({
+      tree_id: tree,
+      lat: 31.7767 + 0.00005,
+      lng: 35.2276,
+      phrase,
+      created_at: new Date().toISOString(),
+    }));
+
+  it("send the service only the confirmed ones, and warn of them all", async () => {
+    accessRows = [...said("A", "roots", 3), ...said("B", "lowBranches", 1)];
+    const fetch = service(200, {
+      area: "israel",
+      built: "2026-12-22",
+      routes: [ROUTE],
+    });
+    const res = await post({ ...JERUSALEM, hills: "gentle" }, ENV);
+    expect(res.status).toBe(200);
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const sent = JSON.parse(String(init.body)) as { access: unknown[] };
+    expect(sent.access).toEqual([
+      expect.objectContaining({ tree_id: "A", phrase: "roots", people: 3 }),
+    ]);
+    const body = routesResponseSchema.parse(await res.json());
+    expect(
+      body.routes[0].access_notes?.map((n) => [n.tree_id, n.confirmed]),
+    ).toEqual([
+      ["A", true],
+      ["B", false],
+    ]);
+  });
+
+  it("are not looked up for other routes", async () => {
+    accessRows = said("A", "roots", 3);
+    const fetch = service(200, {
+      area: "israel",
+      built: "2026-12-22",
+      routes: [ROUTE],
+    });
+    const res = await post(
+      { ...JERUSALEM, to: { lat: 31.7854, lng: 35.2121 } },
+      ENV,
+    );
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).not.toHaveProperty("access");
+    const body = routesResponseSchema.parse(await res.json());
+    expect(body.routes[0].access_notes).toBeUndefined();
+  });
+
+  it("warn of them in a bundled city too", async () => {
+    // Somewhere on whatever route Givatayim's graph finds: its start.
+    accessRows = [
+      {
+        tree_id: "G",
+        lat: GIVATAYIM.from.lat,
+        lng: GIVATAYIM.from.lng,
+        phrase: "shadedBench",
+        created_at: new Date().toISOString(),
+      },
+    ];
+    const res = await post({ ...GIVATAYIM, hills: "gentle" }, {});
+    expect(res.status).toBe(200);
+    const body = routesResponseSchema.parse(await res.json());
+    for (const route of body.routes)
+      expect(route.access_notes).toEqual([
+        expect.objectContaining({ tree_id: "G", segment: 0, confirmed: false }),
+      ]);
   });
 });

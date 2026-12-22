@@ -25,6 +25,16 @@ describe("roundAhead", () => {
 });
 
 describe("walkMoment", () => {
+  it("says a note about the pavement just ahead before anything else", () => {
+    const accessAhead = { text: "Low branches", m: 46 };
+    expect(en.formatMoment(at({ nextTreeM: 40, accessAhead }))).toBe(
+      "In 50 m: Low branches",
+    );
+    expect(
+      en.formatMoment(at({ accessAhead: { text: "Low branches", m: 0 } })),
+    ).toBe("Here: Low branches");
+  });
+
   it("counts down to a tree close ahead", () => {
     expect(en.formatMoment(at({ nextTreeM: 104 }))).toBe(
       "100 m to the next tree",

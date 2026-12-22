@@ -327,6 +327,23 @@ both builds: the city build reads the benches from Overpass (cached as
 `benches.json` beside the streets), the country build from the same extract as
 the fountains and benches of the map's tiles (`scripts/country/amenities.ts`).
 
+Step-free routes also hear from people at the trees by the way: access phrases
+("roots lift the pavement", "bench in the shade here"; see
+[Access phrases](08-tree-contributions.markdown#access-phrases)). For a
+step-free request the Worker reads the phrases in a box around the walk from
+`tree_access_notes` (`server/lib/routing/access-notes.ts`). Those that enough
+people confirmed mark the street piece nearest their tree, within 20 m: a
+barrier makes it 6 times dearer, a shaded bench 85% of its length, never less
+(`accessMarks` in `server/lib/routing/access.ts`, `accessFactor` in
+`router.ts`). Every phrase by the way, confirmed or not, comes back on the route
+as `access_notes`, a warning on the stretch next to its tree. Outside the
+bundled cities the Worker sends the confirmed ones to the routing service with
+the request (`access`, at most 200); a service older than this ignores them and
+routes as before, and the warnings still come from the Worker. Both answer
+caches key step-free answers on the phrases too, so a new confirmation is heard
+at once. If the table cannot be read, the routes come back without
+`access_notes`.
+
 Graphs built before it have no `access`: there step-free routes keep away only
 from steep stretches, answer without `stairs_m` and `benches`, and the route
 screen says so ("באזור הזה עוד אין לנו נתונים על מדרגות וספסלים..."). The

@@ -110,6 +110,46 @@ async function shownStory(db: Db, id: string) {
   return data;
 }
 
+/**
+ * The tree the person says they stand by, from the tree data around them,
+ * if their fix is fresh and they are within STORY_NEAR_M of it; else the
+ * error to answer with. Tree stories and access phrases (./access.ts)
+ * both ask it.
+ */
+export async function treeHere(
+  c: Context<AppEnv>,
+  input: {
+    tree_id: string;
+    location: { lat: number; lng: number };
+    located_at: string;
+  },
+) {
+  if (!freshFix(input.located_at))
+    return {
+      ok: false as const,
+      response: fail(c, 400, "stale_location", "The location is too old"),
+    };
+  const { lat, lng } = input.location;
+  const found = await findTrees(c.env, [
+    lng - LOOK_DEG,
+    lat - LOOK_DEG,
+    lng + LOOK_DEG,
+    lat + LOOK_DEG,
+  ]);
+  const tree = found.trees.find((t) => t.id === input.tree_id);
+  if (!tree || !nearTree(input.location, tree))
+    return {
+      ok: false as const,
+      response: fail(
+        c,
+        400,
+        "too_far",
+        `Stand within ${STORY_NEAR_M} m of the tree`,
+      ),
+    };
+  return { ok: true as const, tree };
+}
+
 const failed = (c: Context<AppEnv>) =>
   fail(c, 500, "server_error", "Could not read or save the notes");
 
@@ -197,25 +237,9 @@ export const stories = new Hono<AppEnv>()
   .post("/", validate("json", createStorySchema), async (c) => {
     const userId = c.get("user").id;
     const input = c.req.valid("json");
-    if (!freshFix(input.located_at))
-      return fail(c, 400, "stale_location", "The location is too old");
-
-    // The tree, from the tree data around where the person stands.
-    const { lat, lng } = input.location;
-    const found = await findTrees(c.env, [
-      lng - LOOK_DEG,
-      lat - LOOK_DEG,
-      lng + LOOK_DEG,
-      lat + LOOK_DEG,
-    ]);
-    const tree = found.trees.find((t) => t.id === input.tree_id);
-    if (!tree || !nearTree(input.location, tree))
-      return fail(
-        c,
-        400,
-        "too_far",
-        `Stand within ${STORY_NEAR_M} m of the tree`,
-      );
+    const here = await treeHere(c, input);
+    if (!here.ok) return here.response;
+    const { tree } = here;
 
     const db = createAdminClient(c.env);
     try {

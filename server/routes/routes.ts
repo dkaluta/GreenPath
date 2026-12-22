@@ -1,3 +1,4 @@
+import { isConfirmed, type AccessPoint } from "@shared/schemas/access";
 import {
   MAX_WALK_KM,
   routeRequestSchema,
@@ -27,6 +28,13 @@ import {
   routeToDestination,
 } from "../lib/routing/router";
 import { addTreesToVerify, checkedTreesIn } from "../lib/routing/verify";
+import {
+  accessBox,
+  accessKey,
+  accessMarks,
+  addAccessNotes,
+} from "../lib/routing/access";
+import { accessNotesIn } from "../lib/routing/access-notes";
 import { routeRemotely, routerFetch } from "../lib/routing/remote";
 
 /*
@@ -46,6 +54,12 @@ import { routeRemotely, routerFetch } from "../lib/routing/remote";
  * unchecked trees comes last, as מסלול הגילוי. In the bundled cities the
  * Worker finds the trees near each loop itself; outside them the routing
  * service lists them (`checkable`), and the Worker does the rest the same way.
+ *
+ * Step-free routes (hills "gentle") also read the access phrases people
+ * left at trees near the walk (tree_access_notes): every one by the way is
+ * a warning on its stretch (Route.access_notes), and the confirmed ones
+ * steer the route (lib/routing/access.ts). If they cannot be read, the
+ * routes come back without access_notes.
  *
  * Answers { area, city, routes } with up to four routes, shadiest first. The
  * city is picked from the starting point (see citiesAt). Outside the
@@ -86,6 +100,23 @@ function candidates(request: RouteRequest): SupportedCity[] {
     .filter((city) => !seen.has(city.id) && seen.add(city.id));
 }
 
+/** The confirmed phrases the routing service gets; the rest stay here. */
+const MAX_SENT_ACCESS = 200;
+
+/** The access phrases near a step-free walk, or null if unreadable. */
+async function accessNear(
+  env: AppEnv["Bindings"] | undefined,
+  request: RouteRequest,
+): Promise<AccessPoint[] | null> {
+  if (request.hills !== "gentle" || !env) return null;
+  try {
+    return await accessNotesIn(env)(accessBox(request));
+  } catch (error) {
+    console.error("reading access phrases failed:", error);
+    return null;
+  }
+}
+
 export function outsideMessage() {
   const names = SUPPORTED_CITIES.map((city) => city.name.en);
   const list =
@@ -112,7 +143,12 @@ export const routes = new Hono<AppEnv>().post(
       );
     const headers = { "X-Data-Sources": encodeURI(DATA_SOURCES) };
     const at = request.at ? new Date(request.at) : new Date();
-    const key = cacheKey(request, at);
+    const access = await accessNear(c.env, request);
+    const withAccess = (found: RoutesResponse["routes"]) =>
+      access ? addAccessNotes(found, access) : found;
+    const key = access
+      ? `${cacheKey(request, at)}|${accessKey(access)}`
+      : cacheKey(request, at);
     const hit = cache.get(key);
     if (hit) return c.json(hit, 200, headers);
 
@@ -124,6 +160,7 @@ export const routes = new Hono<AppEnv>().post(
       ]);
       const countTrees = trees.countNear.bind(trees);
       const { shade, hour } = graph.shadeAt(at);
+      const marks = access ? accessMarks(graph, access) : undefined;
       try {
         const found =
           request.kind === "destination"
@@ -134,6 +171,7 @@ export const routes = new Hono<AppEnv>().post(
                 countTrees,
                 request.hills,
                 shade,
+                marks,
               )
             : freeWalk(
                 graph,
@@ -142,15 +180,17 @@ export const routes = new Hono<AppEnv>().post(
                 countTrees,
                 request.hills,
                 shade,
+                marks,
               );
         // A free walk's loops also count the unchecked trees they pass,
         // and the one that passes the most becomes מסלול הגילוי.
-        const routes =
+        const routes = withAccess(
           request.kind === "free"
             ? pickDiscovery(
                 await addTreesToVerify(found, trees, checkedTreesIn(c.env)),
               )
-            : found;
+            : found,
+        );
         const body: RoutesResponse = {
           area: city.id,
           city: cityRef(city),
@@ -180,6 +220,13 @@ export const routes = new Hono<AppEnv>().post(
       const remote = await routeRemotely(service, {
         ...request,
         at: at.toISOString(),
+        ...(access
+          ? {
+              access: access
+                .filter((point) => isConfirmed(point.people))
+                .slice(0, MAX_SENT_ACCESS),
+            }
+          : {}),
       });
       if (remote?.ok) {
         const checkable = remote.checkable;
@@ -191,6 +238,7 @@ export const routes = new Hono<AppEnv>().post(
               checkedTreesIn(c.env),
             ),
           );
+        remote.body.routes = withAccess(remote.body.routes);
         if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
         cache.set(key, remote.body);
         return c.json(remote.body, 200, headers);

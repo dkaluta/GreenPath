@@ -29,6 +29,7 @@ import { ApiRequestError } from "../../lib/api";
 import { LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
+import { TreeAccess } from "./TreeAccess";
 import styles from "./TreeStoriesPage.module.css";
 
 /**
@@ -90,6 +91,7 @@ export default function TreeStoriesPage() {
             )}
           </>
         )}
+        <TreeAccess treeId={id} />
       </div>
     </MapScreen>
   );

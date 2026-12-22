@@ -312,6 +312,48 @@ text in all three languages; the tests check that none is missing.
   (`supabase/migrations/20261218130000_tree_stories.sql`), row level security on
   with no policies, as every table here.
 
+## Access phrases
+
+What the pavement by a tree is like for a stroller, a walker or a wheelchair,
+from a small fixed set: "roots lift the pavement", "low branches", "sidewalk
+narrowed" and "bench in the shade here" (`ACCESS_PHRASES` in
+`shared/schemas/access.ts`, words in `stories.access.phrases` in
+`client/lib/i18n/strings.ts`). A sibling of tree stories, under the same rules:
+no free text, only the key is stored, and each phrase shows in the reader's
+language.
+
+- **Where:** a section, "the pavement by this tree", under the notes on the
+  tree's page (`client/pages/stories/TreeAccess.tsx` on the web, `TreeAccess` in
+  `mobile/src/app/stories.tsx` on the phone).
+- **Who:** nobody. A phrase is shown with how many people said it, never who.
+  Only the person who said one is told it is theirs, so they can take it back.
+- **Saying one:** only standing by the tree, from a fresh, precise location, as
+  for a note (the same check, `treeHere` in `server/routes/stories.ts`). One
+  phrase per person per tree (`unique (tree_id, user_id)`), twenty a day.
+  Choosing a phrase someone else said there confirms it ("Yes, it's here").
+  Saying one's own again keeps it fresh ("Still so"). It counts from people who
+  said it in the last 180 days (`ACCESS_FADE_DAYS`): a narrowed sidewalk is
+  often building work, and roots get fixed.
+- **On step-free routes** (`hills=gentle`): every phrase whose tree is within 20
+  m of the way is a warning on the stretch next to the tree (`access_notes` on
+  the route, with `segment`, the piece of the line it is on). The route screen
+  counts them on the route's card, lists them under the cards, and puts a dark-
+  ringed sun dot on the map at each tree (`kind: "access"` markers). On the
+  walk, the small line under the time left says "In 50 m: Low branches" from 80
+  m before the stretch (`accessAhead` in `client/features/access/words.ts`), on
+  the web and the phone.
+- **Route choice:** only once `ACCESS_CONFIRMED_BY` (3) people have said the
+  same phrase at the tree. Then the street piece nearest the tree, within 20 m,
+  costs 6 times its length for a barrier (as a steep stretch does), or 85% for a
+  shaded bench (as a bench does). See
+  [Stairs and benches](06-shade-routing.markdown#stairs-and-benches).
+- **API** (`server/routes/access.ts`, all signed in): `GET /api/access?tree=`,
+  `POST /api/access` (say or confirm one), `DELETE /api/access?tree=` (take
+  one's own back).
+- **Table:** `tree_access_notes`
+  (`supabase/migrations/20261222130000_tree_access_notes.sql`), row level
+  security on with no policies, as every table here. No leaderboard points.
+
 ## Demo mode
 
 For showing the app live: one made-up tree, "the elusive plastic chair tree" (עץ

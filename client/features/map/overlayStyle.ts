@@ -250,21 +250,46 @@ export function markerLayers(
             colors["marker-ring"],
             "story",
             colors.sun,
+            "access",
+            colors.sun,
             colors.label,
           ],
         ],
         // The start of a walk: a small light dot with a thick dark ring. A
-        // tree with notes: a small sun dot on the tree.
-        "circle-radius": ["match", kind, "start", 4, "story", 3.5, 7],
+        // tree with notes: a small sun dot on the tree. A note about the
+        // pavement on a step-free route: a sun dot ringed dark.
+        "circle-radius": [
+          "match",
+          kind,
+          "start",
+          4,
+          "story",
+          3.5,
+          "access",
+          5,
+          7,
+        ],
 
         "circle-stroke-color": [
           "match",
           kind,
           "start",
           colors.marker,
+          "access",
+          colors.marker,
           colors.street,
         ],
-        "circle-stroke-width": ["match", kind, "start", 3.5, "story", 1.5, 2],
+        "circle-stroke-width": [
+          "match",
+          kind,
+          "start",
+          3.5,
+          "story",
+          1.5,
+          "access",
+          2.5,
+          2,
+        ],
       },
     },
     {
