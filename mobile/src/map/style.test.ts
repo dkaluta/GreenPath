@@ -35,7 +35,7 @@ describe("splitStyle", () => {
     );
     const ids = overlay.toggleable.map((t) => t.layer.id);
     expect(ids).toEqual(
-      expect.arrayContaining(["park-fill", "poi-fountain", "poi-bench"]),
+      expect.arrayContaining(["landcover-green", "poi-fountain", "poi-bench"]),
     );
     expect(base.layers.some((l) => ids.includes(l.id))).toBe(false);
     const baseIds = base.layers.map((l) => l.id);

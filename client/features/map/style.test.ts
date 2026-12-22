@@ -41,9 +41,19 @@ describe("buildMapStyle", () => {
         ],
       },
     });
-    expect(layer("park-fill")).toMatchObject({
+    expect(layer("landcover-green")).toMatchObject({
       paint: { "fill-color": "#123456" },
     });
+  });
+
+  it("does not fill the national parks and reserves green", () => {
+    // The tiles' park layer is protected land, much of it desert: only
+    // what grows (landcover, landuse) is green.
+    expect(
+      style.layers.filter(
+        (l) => "source-layer" in l && l["source-layer"] === "park",
+      ),
+    ).toEqual([expect.objectContaining({ id: "park-label", type: "symbol" })]);
   });
 
   it("has the overlay sources and layers MapView fills", () => {

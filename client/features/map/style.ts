@@ -136,7 +136,7 @@ export const MAX_PITCH = 60;
  * lines; "shadows" hides only the buildings' shadows (OVERLAY.shadows).
  */
 export const TOGGLEABLE_LAYERS = {
-  parks: ["landcover-green", "landuse-green", "park-fill", "park-label"],
+  parks: ["landcover-green", "landuse-green", "park-label"],
   fountains: [AMENITIES.fountain],
   benches: [AMENITIES.bench],
   trees: [
@@ -391,34 +391,11 @@ export function buildMapStyle({
         ],
         paint: { "fill-color": colors.park, "fill-opacity": 0.6 },
       },
-      {
-        id: "park-fill",
-        type: "fill",
-        source: "openmaptiles",
-        "source-layer": "park",
-        filter: [
-          "match",
-          ["geometry-type"],
-          ["Polygon", "MultiPolygon"],
-          true,
-          false,
-        ],
-        paint: {
-          "fill-color": colors.park,
-          "fill-outline-color": colors["park-edge"],
-          // Zoomed out, the parks are national parks and reserves, much of
-          // them desert: they come in with the towns' green.
-          "fill-opacity": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            LAND_FAR_ZOOM,
-            0,
-            LAND_NEAR_ZOOM,
-            1,
-          ],
-        },
-      },
+      // Not the tiles' park layer: it holds national parks, nature
+      // reserves and monuments, most of them desert or bare hills. Filled,
+      // the Judean Desert east of Jerusalem read as one lawn. A town's
+      // parks are landcover (grass, above), and a reserve's real woods and
+      // grass are too, so what is green on the map is what grows.
 
       // Water.
       {
@@ -814,6 +791,11 @@ function treeLayers(
     "icon-ignore-placement": true,
   });
   return [
+    // Zoomed out, a soft shade where the trees are, in place of the
+    // crowns. The tiles count the trees in a 64 x 64 grid (zooms 13 and
+    // 14, scripts/country/tree-tiles.ts); a radius of about two cells
+    // blurs the grid into one wash, where a smaller one drew it as dots.
+    // It fades in from zoom 13 and gives way to the crowns at 15.
     {
       id: TREES.density,
       type: "heatmap",
@@ -822,25 +804,33 @@ function treeLayers(
       maxzoom: 15,
       paint: {
         "heatmap-weight": ["min", 1, ["/", ["get", "n"], 12]],
-        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 13, 6, 15, 18],
-        "heatmap-intensity": 0.8,
+        "heatmap-radius": [
+          "interpolate",
+          ["exponential", 2],
+          ["zoom"],
+          13,
+          16,
+          15,
+          64,
+        ],
+        "heatmap-intensity": 0.5,
         "heatmap-color": [
           "interpolate",
           ["linear"],
           ["heatmap-density"],
           0,
           "rgba(0, 0, 0, 0)",
-          0.2,
-          colors.tree,
           1,
-          colors.tree,
+          colors["tree-shadow"],
         ],
         "heatmap-opacity": [
           "interpolate",
           ["linear"],
           ["zoom"],
           13,
-          0.35,
+          0,
+          13.75,
+          0.45,
           14.5,
           0.45,
           15,
