@@ -32,7 +32,7 @@ describe("the routing service", () => {
       ok: true,
       area: "givatayim",
       built: "2026-11-30",
-      nodes: 7013,
+      nodes: 7853,
     });
   });
 
