@@ -54,6 +54,11 @@ import { gzipSync } from "node:zlib";
 import { encodeGraph } from "../../server/lib/routing/packed.ts";
 import { SUN_DAY, SUN_HOURS } from "../../shared/sun.ts";
 import { MAX_SHADOW_M } from "../pilot/shadows.ts";
+import {
+  BENCH_REACH_M,
+  benchesOf,
+  isStairs,
+} from "../../server/lib/routing/access-format.ts";
 import { accessBytes, isStairsWay } from "../pilot/access.ts";
 import { FOOTPATHS, isWalkable } from "../pilot/walkable.ts";
 import { readAmenities } from "./amenities.ts";
@@ -441,7 +446,15 @@ async function main() {
     Uint8Array.from(keptEdges, (e) => edgeStairs[e]),
     benches,
   );
-  log(`${benches.length} benches placed on the streets`);
+  let stairEdges = 0;
+  let benchesPlaced = 0;
+  for (const byte of access) {
+    if (isStairs(byte)) stairEdges++;
+    benchesPlaced += benchesOf(byte);
+  }
+  log(
+    `${stairEdges} stair pieces; ${benchesPlaced} of ${benches.length} benches within ${BENCH_REACH_M} m of a street`,
+  );
 
   const bbox = [minLng, minLat, maxLng, maxLat].map(round4);
   const packed = encodeGraph({
@@ -506,6 +519,15 @@ async function main() {
     buildings: buildings
       ? { count: buildings.size, ...buildings.countBySource() }
       : null,
+    /**
+     * For gentle routes, the graph's access bytes: street pieces that are
+     * stairs, and the benches counted on a piece (of all those read).
+     */
+    access: {
+      stair_edges: stairEdges,
+      benches: benchesPlaced,
+      benches_read: benches.length,
+    },
     /** Lowest and highest street, metres above sea level. */
     elevation: heights
       ? [

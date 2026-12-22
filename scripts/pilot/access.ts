@@ -3,10 +3,13 @@
  * walkers, older people): the `access` bytes of the graph, shared by the
  * city build (scripts/pilot/build.ts) and the country build
  * (scripts/country/build.ts). See RawGraph.access in
- * server/lib/routing/graph.ts.
+ * server/lib/routing/graph.ts, and the byte itself in access-format.ts.
  */
 
-import { accessByte, BENCH_REACH_M } from "../../server/lib/routing/graph.ts";
+import {
+  accessByte,
+  BENCH_REACH_M,
+} from "../../server/lib/routing/access-format.ts";
 
 /** Whether a way, by its tags, is stairs. */
 export function isStairsWay(tags: Record<string, string>) {
