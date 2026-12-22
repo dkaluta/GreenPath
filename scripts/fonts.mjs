@@ -28,6 +28,9 @@
  *                                    client/public/fonts/brand/ afterwards -
  *                                    and unlocks the phone's copies. Without
  *                                    them (as on Cloudflare) it does nothing.
+ *   node scripts/fonts.mjs phone     Only the phone's copies: run by
+ *                                    mobile/app.config.ts when they are
+ *                                    missing.
  *   node scripts/fonts.mjs encrypt   After adding or changing a font in
  *                                    fonts-source/ (`npm run fonts:encrypt`).
  *                                    Makes a key first if .env has none.
@@ -219,8 +222,19 @@ async function build() {
   await unlockForPhone(key);
 }
 
+/**
+ * Only the phone's copies, for mobile/app.config.ts when a build starts
+ * from mobile/ without `npm run dev` or `npm run build` here first.
+ */
+async function phone() {
+  const key = readKey();
+  if (key) await unlockForPhone(key);
+}
+
 if (process.argv[2] === "encrypt") {
   await encrypt();
+} else if (process.argv[2] === "phone") {
+  await phone();
 } else {
   await build();
 }

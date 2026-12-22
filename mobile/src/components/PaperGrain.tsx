@@ -108,6 +108,12 @@ const styles = StyleSheet.create({
     left: 0,
     overflow: "hidden",
     mixBlendMode: "overlay",
+    // The tiles are placed by `left` and `top` from the shifted corner. In
+    // Hebrew and Arabic, right to left, React Native swaps left for right,
+    // so they ran off the other way from the shift and left the rest of
+    // the map bare: a straight seam down it, darker past it, that moved
+    // as the map did. The grain has no reading direction.
+    direction: "ltr",
   },
   layer: { position: "absolute", top: 0, left: 0 },
 });
