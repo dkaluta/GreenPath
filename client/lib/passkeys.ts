@@ -165,3 +165,111 @@ export function takeEmailFlow(
     return null;
   }
 }
+
+/*
+ * Which provider made a new passkey (Apple Passwords, Google Password
+ * Manager, 1Password...): the AAGUID in its authenticator data. Supabase's
+ * passkey list has no AAGUID, so it is read here, right after the browser
+ * makes the passkey, and kept by the server (server/routes/passkeys.ts).
+ */
+
+/** The parts of a WebAuthn registration response (its JSON form) used here. */
+export type RegistrationJSON = {
+  response?: { attestationObject?: unknown; authenticatorData?: unknown };
+};
+
+/** The AAGUID of a new passkey, or null if the response has none. */
+export function aaguidFromRegistration(
+  credential: RegistrationJSON,
+): string | null {
+  try {
+    const { authenticatorData, attestationObject } = credential.response ?? {};
+    // Newer browsers give the authenticator data on its own; older ones
+    // only inside the attestation object.
+    const authData =
+      typeof authenticatorData === "string"
+        ? base64urlToBytes(authenticatorData)
+        : typeof attestationObject === "string"
+          ? authDataFromAttestation(base64urlToBytes(attestationObject))
+          : null;
+    return authData ? aaguidFromAuthData(authData) : null;
+  } catch {
+    // Something we can't read: the passkey still works, with a plain icon.
+    return null;
+  }
+}
+
+/**
+ * The AAGUID from authenticator data: 32 bytes of the site's hash, a flags
+ * byte, 4 of the counter, then the 16 bytes of the AAGUID, present when
+ * the flags say a credential follows (AT, 0x40).
+ */
+export function aaguidFromAuthData(authData: Uint8Array): string | null {
+  if (authData.length < 53 || (authData[32] & 0x40) === 0) return null;
+  const hex = Array.from(authData.subarray(37, 53), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function base64urlToBytes(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+/**
+ * The `authData` bytes of an attestation object: a CBOR map of `fmt`,
+ * `attStmt` and `authData`. Reads just enough CBOR to find it.
+ */
+export function authDataFromAttestation(bytes: Uint8Array): Uint8Array | null {
+  let at = 0;
+
+  /** The next item's major type and its number (a length or a value). */
+  function head(): { major: number; value: number } {
+    if (at >= bytes.length) throw new Error("CBOR ends early");
+    const first = bytes[at++];
+    const major = first >> 5;
+    const info = first & 0x1f;
+    if (info < 24) return { major, value: info };
+    const size = { 24: 1, 25: 2, 26: 4, 27: 8 }[info];
+    if (!size) throw new Error("Indefinite or reserved CBOR length");
+    if (at + size > bytes.length) throw new Error("CBOR ends early");
+    let value = 0;
+    for (let i = 0; i < size; i++) value = value * 256 + bytes[at++];
+    return { major, value };
+  }
+
+  function bytesOf(length: number) {
+    if (at + length > bytes.length) throw new Error("CBOR ends early");
+    const out = bytes.subarray(at, at + length);
+    at += length;
+    return out;
+  }
+
+  function skip() {
+    const { major, value } = head();
+    if (major === 2 || major === 3) bytesOf(value);
+    else if (major === 4) for (let i = 0; i < value; i++) skip();
+    else if (major === 5) for (let i = 0; i < value * 2; i++) skip();
+    else if (major === 6) skip();
+    // 0, 1 and 7 (numbers and simple values) are all in the head.
+  }
+
+  const map = head();
+  if (map.major !== 5) return null;
+  for (let i = 0; i < map.value; i++) {
+    const key = head();
+    if (key.major === 3) {
+      const name = new TextDecoder().decode(bytesOf(key.value));
+      if (name === "authData") {
+        const value = head();
+        return value.major === 2 ? bytesOf(value.value) : null;
+      }
+    } else if (key.major === 2) {
+      bytesOf(key.value);
+    }
+    skip();
+  }
+  return null;
+}

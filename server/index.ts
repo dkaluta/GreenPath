@@ -16,6 +16,7 @@ import { challenges } from "./routes/challenges";
 import { stories } from "./routes/stories";
 import { maintenance } from "./routes/maintenance";
 import { me } from "./routes/me";
+import { passkeys } from "./routes/passkeys";
 import { photos } from "./routes/photos";
 import { places } from "./routes/places";
 import { preview } from "./routes/preview";
@@ -73,6 +74,7 @@ app.route("/api/maintenance", maintenance);
 app.use("/api/*", requireAuth);
 
 app.route("/api/me", me);
+app.route("/api/passkeys", passkeys);
 app.route("/api/events", events);
 app.route("/api/uploads", uploads);
 app.route("/api/reports", reports);

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { BackChevron, MapScreen } from "../../features/map";
+import { PasskeyList } from "../../features/passkeys";
 import { useAuth } from "../../lib/auth";
 import { ADDRESS, LANG, SOURCE_URL } from "../../lib/config";
 import {
@@ -22,8 +23,9 @@ import styles from "./SettingsPage.module.css";
 
 /**
  * What the menu (features/map/chrome.tsx) keeps out of the way: the theme,
- * the language, how to address the person (in Hebrew and Arabic), adding
- * a passkey, and the source code (the AGPL licence asks for a link).
+ * the language, how to address the person (in Hebrew and Arabic), the
+ * passkeys (each with its provider's icon, to add, rename or remove), and
+ * the source code (the AGPL licence asks for a link).
  * Open to everyone: the theme and language need no account.
  *
  * The Figma has no settings screen, so it is drawn in Ready for dev's
@@ -102,14 +104,22 @@ export default function SettingsPage() {
         )}
 
         {user && !loading && !needsPasskey ? (
-          <Link
-            className={styles.row}
-            to="/signin"
-            state={{ step: "passkey", mode: "add", from: location.pathname }}
-          >
-            {t.auth.addPasskey}
-            <Forward />
-          </Link>
+          <PasskeyList
+            add={
+              <Link
+                className={styles.addRow}
+                to="/signin"
+                state={{
+                  step: "passkey",
+                  mode: "add",
+                  from: location.pathname,
+                }}
+              >
+                {t.auth.addPasskey}
+                <Forward />
+              </Link>
+            }
+          />
         ) : null}
         <a
           className={styles.row}

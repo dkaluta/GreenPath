@@ -100,3 +100,11 @@ export const CheckIcon = (props: IconProps) => (
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </Icon>
 );
+
+/** A passkey whose provider is unknown. */
+export const KeyIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="8" cy="15" r="4" />
+    <path d="M10.8 12.2L20 3M16.5 6.5l2.5 2.5M14 9l2 2" />
+  </Icon>
+);

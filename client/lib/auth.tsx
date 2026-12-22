@@ -3,6 +3,12 @@
 // about hot-reloading, whose only cost is that editing THIS file reloads the
 // page instead of patching it. Worth it for having one file to read.
 /* eslint-disable react-refresh/only-export-components */
+import {
+  createCredential,
+  deserializeCredentialCreationOptions,
+  serializeCredentialCreationResponse,
+  webAuthnAbortService,
+} from "@supabase/auth-js/dist/module/lib/webauthn";
 import type { Session } from "@supabase/supabase-js";
 import type { Address, Profile } from "@shared/schemas/profile";
 import {
@@ -17,7 +23,7 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { api } from "./api";
 import { ADDRESS, SUPABASE_ENABLED } from "./config";
 import { setAddress, t } from "./i18n";
-import { sameEmail, saveEmailFlow } from "./passkeys";
+import { aaguidFromRegistration, sameEmail, saveEmailFlow } from "./passkeys";
 import { supabase } from "./supabase";
 
 /*
@@ -64,6 +70,11 @@ type AuthState = {
   verifyEmailCode: (email: string, code: string) => Promise<void>;
   /** Saves a new passkey for the signed-in person, on this device. */
   registerPasskey: () => Promise<void>;
+  /**
+   * How many passkeys the person has now, after the settings' list removed
+   * one (client/features/passkeys). Zero sends them to make one.
+   */
+  setPasskeyCount: (count: number) => void;
   /** A new generated username. */
   rerollUsername: () => Promise<void>;
   /** Saves the form of address with the profile (client/lib/i18n). */
@@ -198,11 +209,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
 
       async registerPasskey() {
-        const { error } = await supabase.auth.registerPasskey();
-        if (error) throw error;
+        await registerPasskeyWithProvider();
         setAccount(
           (old) => old && { ...old, passkeyCount: old.passkeyCount + 1 },
         );
+      },
+
+      setPasskeyCount(count) {
+        setAccount((old) => old && { ...old, passkeyCount: count });
       },
 
       async rerollUsername() {
@@ -229,6 +243,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
+}
+
+/**
+ * supabase.auth.registerPasskey(), in its three steps, so the new passkey's
+ * AAGUID can be read on the way (Supabase does not keep it) and saved for
+ * the settings' list. The steps use supabase-js's own WebAuthn helpers, so
+ * the prompt and its errors are the same as registerPasskey()'s. They are
+ * not its public API: test adding a passkey after upgrading supabase-js.
+ */
+async function registerPasskeyWithProvider() {
+  const start = await supabase.auth.passkey.startRegistration();
+  if (start.error) throw start.error;
+  const created = await createCredential({
+    publicKey: deserializeCredentialCreationOptions(start.data.options),
+    // As registerPasskey(): a new prompt cancels one still open.
+    signal: webAuthnAbortService.createNewAbortSignal(),
+  });
+  if (created.error) throw created.error;
+  const credential = serializeCredentialCreationResponse(created.data);
+  const verified = await supabase.auth.passkey.verifyRegistration({
+    challengeId: start.data.challenge_id,
+    credential,
+  });
+  if (verified.error) throw verified.error;
+  await savePasskeyProvider(
+    verified.data.id,
+    aaguidFromRegistration(credential),
+  );
+}
+
+/**
+ * Keeps which provider made a new passkey. Best effort: the passkey works
+ * without it, and shows a plain key icon in the list.
+ */
+export async function savePasskeyProvider(
+  passkeyId: string,
+  aaguid: string | null,
+) {
+  if (!aaguid) return;
+  await api(`/api/passkeys/${passkeyId}`, {
+    method: "POST",
+    body: { aaguid },
+  }).catch((error: unknown) =>
+    console.error("Could not save the passkey's provider:", error),
+  );
 }
 
 /**

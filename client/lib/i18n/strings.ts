@@ -642,6 +642,21 @@ const he = {
     addPasskeyTitle: "מפתח גישה נוסף",
     addPasskeyIntro:
       "אפשר מפתח גישה בכל מכשיר: הטלפון, המחשב או מפתח אבטחה. כל אחד מהם יכניס [אותך|אותך|אתכם] לאותו חשבון.",
+    passkeys: {
+      label: "מפתחות גישה",
+      unnamed: "מפתח גישה",
+      added: "נוסף ב-{date}",
+      rename: "שינוי שם",
+      nameLabel: "שם מפתח הגישה",
+      save: "שמירה",
+      cancel: "ביטול",
+      remove: "הסרה",
+      removeConfirm: "להסיר את {name}? לא [תוכל|תוכלי|תוכלו] להיכנס איתו יותר.",
+      lastOne:
+        "זה מפתח הגישה היחיד של החשבון, אז אי אפשר להסיר אותו. [הוסף|הוסיפי|הוסיפו] קודם מפתח נוסף.",
+      loadFailed: "לא הצלחנו לטעון את מפתחות הגישה. נסה/י/ו שוב.",
+      saveFailed: "לא הצלחנו לשמור את השינוי. נסה/י/ו שוב.",
+    },
     finishSetup: "השלמת ההרשמה",
     signedInAs: "[מחובר|מחוברת|מחוברים] בתור",
     notSetUpTitle: "Supabase עוד לא מוגדר",
@@ -1694,6 +1709,21 @@ const ar: Strings = {
     addPasskeyTitle: "مفتاح مرور إضافي",
     addPasskeyIntro:
       "يمكنك(م) إضافة مفتاح مرور لكل جهاز: الهاتف أو الحاسوب أو مفتاح أمان. كلٌّ منها يُدخلك(م) إلى الحساب نفسه.",
+    passkeys: {
+      label: "مفاتيح المرور",
+      unnamed: "مفتاح مرور",
+      added: "أضيف في {date}",
+      rename: "تغيير الاسم",
+      nameLabel: "اسم مفتاح المرور",
+      save: "حفظ",
+      cancel: "إلغاء",
+      remove: "إزالة",
+      removeConfirm: "إزالة {name}؟ لن تستطيع/ي/وا الدخول به بعد ذلك.",
+      lastOne:
+        "هذا مفتاح المرور الوحيد للحساب، فلا يمكن إزالته. أضف/ي/وا مفتاحًا آخر أولًا.",
+      loadFailed: "لم نتمكن من تحميل مفاتيح المرور. حاول/ي/وا مرة أخرى.",
+      saveFailed: "لم نتمكن من حفظ التغيير. حاول/ي/وا مرة أخرى.",
+    },
     finishSetup: "إكمال التسجيل",
     signedInAs: "[متصل|متصلة|متصلون] باسم",
     notSetUpTitle: "لم يتم إعداد Supabase بعد",
@@ -2740,6 +2770,22 @@ const en: Strings = {
     addPasskeyTitle: "Another passkey",
     addPasskeyIntro:
       "You can have a passkey on every device: your phone, your computer or a security key. Each one signs in to the same account.",
+    passkeys: {
+      label: "Passkeys",
+      unnamed: "Passkey",
+      added: "Added {date}",
+      rename: "Rename",
+      nameLabel: "Passkey name",
+      save: "Save",
+      cancel: "Cancel",
+      remove: "Remove",
+      removeConfirm:
+        "Remove {name}? You won't be able to sign in with it again.",
+      lastOne:
+        "This is the account's only passkey, so it can't be removed. Add another one first.",
+      loadFailed: "We couldn't load your passkeys. Try again.",
+      saveFailed: "We couldn't save the change. Try again.",
+    },
     finishSetup: "Finish signing up",
     signedInAs: "Signed in as",
     notSetUpTitle: "Supabase is not set up yet",

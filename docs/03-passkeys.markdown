@@ -15,6 +15,7 @@ them.
 | Sign up          | Types an email, opens the link sent to it, gets a username, makes a passkey     |
 | Sign in          | Types the email, then uses the passkey                                          |
 | Another device   | Signed in, presses **Add a passkey** in the footer and makes one on that device |
+| Manage them      | **Settings** lists every passkey with its provider, to rename or remove         |
 | Lost the passkey | Types the email, opens a new link, then makes a new passkey                     |
 
 - **An account can have many passkeys**, one per phone, computer or security
@@ -37,8 +38,50 @@ The passkey ceremony is Supabase's own (`signInWithPasskey()` and
 `experimental: { passkey: true }`. Pin the `@supabase/supabase-js` version and
 test sign-in again whenever you upgrade it.
 
+Adding a passkey runs that ceremony in its three steps instead
+(`registerPasskeyWithProvider()` in `client/lib/auth.tsx`), with supabase-js's
+own WebAuthn helpers from `@supabase/auth-js/dist/module/lib/webauthn`, so the
+new passkey's AAGUID can be read on the way (see below). Those helpers are not
+supabase-js's public API: pin `@supabase/auth-js` to the same version as
+`@supabase/supabase-js`, and add a passkey again after upgrading.
+
 Supabase only lets a confirmed email user register a passkey, which is why
 signing up starts with an email.
+
+## The passkey list
+
+**Settings** lists the account's passkeys
+(`client/features/passkeys/PasskeyList.tsx`), each with the icon and name of the
+provider that made it: Apple Passwords, Google Password Manager, 1Password and
+so on, or a plain key when the provider is unknown. Each can be renamed or
+removed; the last one can't be removed, since without a passkey the only way in
+is the recovery email. **Add a passkey** is at the foot of the list.
+
+The provider comes from the passkey's **AAGUID**, the authenticator model's id,
+which is in the authenticator data only when the passkey is made. Supabase's
+passkey list does not return it, so:
+
+1. When a passkey is made (on the web or the phone), the app reads the AAGUID
+   (`aaguidFromRegistration()` in `client/lib/passkeys.ts`) and sends it to
+   `POST /api/passkeys/:id`, which keeps it in `public.passkey_providers`.
+2. The list asks Supabase for the passkeys and `GET /api/passkeys` for their
+   providers. The server turns each AAGUID into a name and icon when asked
+   (`server/lib/passkeyProviders.ts`), so a newer list improves old passkeys
+   without touching the database.
+
+Passkeys made before the table existed have no AAGUID and show the plain key. So
+do passkeys whose AAGUID is all zeros (some browsers and security keys hide it)
+or not in the list. An AAGUID is the same on every device of a model, so it says
+nothing about the person.
+
+The names and icons are a snapshot of the community
+[passkey AAGUID list](https://github.com/passkeydeveloper/passkey-authenticator-aaguids)
+in `server/lib/passkeyProviders.json`, made by
+`node scripts/passkey-aaguids.ts`. That list is deprecated: from 6 January 2027
+it serves an empty object (the script refuses to save that). Its
+[RP fallback guidance](https://github.com/passkeydeveloper/passkey-authenticator-aaguids/wiki/RP-Fallback)
+says to look in a local copy of FIDO's Convenience Metadata Service (C-MDS)
+first and the snapshot second; C-MDS is not wired in yet.
 
 ## Turn on passkeys
 

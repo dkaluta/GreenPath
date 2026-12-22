@@ -1,4 +1,6 @@
+import { aaguidFromRegistration } from "@client/lib/passkeys";
 import * as Passkeys from "react-native-passkeys";
+import { savePasskeyProvider } from "./api";
 import { supabase } from "./supabase";
 
 /*
@@ -48,4 +50,13 @@ export async function registerPasskey() {
     credential: credential as never,
   });
   if (verified.error) throw verified.error;
+  // Which provider made it, for the passkey list. Best effort: the passkey
+  // works without it, with a plain key icon.
+  const aaguid = aaguidFromRegistration(credential);
+  if (aaguid) {
+    await savePasskeyProvider(verified.data.id, aaguid).catch(
+      (error: unknown) =>
+        console.error("Could not save the passkey's provider:", error),
+    );
+  }
 }
