@@ -130,6 +130,12 @@
   flex-direction: column;
   gap: 0.625rem;
   max-block-size: calc(100dvh - env(safe-area-inset-top) - 6rem);
+}
+
+/* On a short screen the pane scrolls, not this column: a scrolling column
+   would clip the locate button's edge and shadow. */
+.walkBottom > :last-child {
+  min-block-size: 0;
   overflow-y: auto;
 }
 
@@ -137,7 +143,6 @@
   position: static;
   align-self: flex-end;
   flex: none;
-  margin-inline-end: -0.0625rem;
 }
 
 /* My location: a brown 48px circle above the greeting, at the end side. */
