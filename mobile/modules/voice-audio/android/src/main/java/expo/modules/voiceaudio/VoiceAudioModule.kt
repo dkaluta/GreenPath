@@ -57,7 +57,7 @@ class VoiceAudioModule : Module() {
 
     /** Before speaking: other apps lower their sound ("may duck"). */
     AsyncFunction("duck") {
-      val manager = audio ?: return@AsyncFunction
+      val manager = audio ?: return@AsyncFunction null
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
           .setAudioAttributes(
@@ -81,7 +81,7 @@ class VoiceAudioModule : Module() {
 
     /** After speaking: other apps' sound comes back up. */
     AsyncFunction("unduck") {
-      val manager = audio ?: return@AsyncFunction
+      val manager = audio ?: return@AsyncFunction null
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         focus?.let { manager.abandonAudioFocusRequest(it) }
         focus = null
