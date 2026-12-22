@@ -25,15 +25,13 @@
   overflow: hidden;
 }
 
-/* Desktop: a light pane of its own over the brown walking panel. */
+/* Desktop: a pane of its own over the brown walking panel, white with
+   the phone's shadow, as Figma 2865's turn card. */
 @media (min-width: 56rem) {
   .banner {
     margin: 0;
     padding-inline: var(--space-6);
     border-radius: var(--pane-radius);
-    background-color: var(--pane-light);
-    box-shadow: var(--pane-shadow);
-    color: var(--pane-ink);
   }
 }
 
