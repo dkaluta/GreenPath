@@ -57,7 +57,7 @@ in `client/App.tsx` and a page in `client/pages/`.
 | 6   | Photograph   | צילום        | `/navigate/capture` | `100:255`  |
 | 7   | Match        | התאמה        | `/navigate/match`   | `100:275`  |
 | 8   | Summary      | סיכום        | `/summary`          | `100:297`  |
-| 9   | Collection   | אוסף ופרופיל | `/collection`       | `100:321`  |
+| 9   | Collection   | אוסף ופרופיל | `/garden`           | `100:321`  |
 
 ```
 בית ─► ליעד ─────────────► בחירת מסלול ─► ניווט ─► סיכום ─► אוסף ופרופיל

@@ -36,7 +36,7 @@ export default function SpeciesPage() {
 
   if (collection.isPending) {
     return (
-      <MapScreen title={name} back="/collection" phone="page">
+      <MapScreen title={name} back="/garden" phone="page">
         <Spinner />
       </MapScreen>
     );
@@ -48,7 +48,7 @@ export default function SpeciesPage() {
   const first = checks.at(-1);
 
   return (
-    <MapScreen title={name} back="/collection" phone="page">
+    <MapScreen title={name} back="/garden" phone="page">
       <figure className={styles.hero}>
         <TreePicture src={entry?.photo_url} alt="" size="lg" />
         {latest && entry?.photo_url ? (

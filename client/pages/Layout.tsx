@@ -48,7 +48,7 @@ export function Layout() {
         </Link>
         <nav className={styles.nav}>
           <Link to="/">{t.nav.map}</Link>
-          <Link to="/collection">{t.nav.collection}</Link>
+          <Link to="/garden">{t.nav.collection}</Link>
           <a href={COURSE_GITHUB} target="_blank" rel="noreferrer">
             GitHub
           </a>

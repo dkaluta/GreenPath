@@ -27,7 +27,7 @@ export default function LeaderboardPage() {
   const board = useLeaderboard(period, scope);
 
   return (
-    <MapScreen title={t.leaderboard.title} phone="page" back="/collection">
+    <MapScreen title={t.leaderboard.title} phone="page" back="/garden">
       <Tabs
         className={styles.board}
         value={period}

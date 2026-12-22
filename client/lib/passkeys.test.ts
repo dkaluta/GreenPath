@@ -128,10 +128,10 @@ describe("email flow storage", () => {
 
   it("reads back what was saved, once", () => {
     const storage = memoryStorage();
-    saveEmailFlow(storage, { mode: "signUp", from: "/collection" }, 1000);
+    saveEmailFlow(storage, { mode: "signUp", from: "/garden" }, 1000);
     expect(takeEmailFlow(storage, 2000)).toEqual({
       mode: "signUp",
-      from: "/collection",
+      from: "/garden",
     });
     expect(takeEmailFlow(storage, 2000)).toBeNull();
   });

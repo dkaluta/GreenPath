@@ -1,7 +1,14 @@
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Route, Routes } from "react-router";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from "react-router";
 import { DemoBadge } from "./features/demo/DemoBadge";
 import { LaunchIntro } from "./features/launch/LaunchIntro";
 import { Spinner, ToastProvider, TooltipProvider } from "./components";
@@ -169,13 +176,17 @@ export function App() {
                         />
                       </Route>
 
+                      {/* The garden's old address, for links and bookmarks
+                      made before it moved. */}
+                      <Route
+                        path="/collection/:species?"
+                        element={<OldGardenAddress />}
+                      />
+
                       <Route element={<RequireAuth />}>
+                        <Route path="/garden" element={<CollectionPage />} />
                         <Route
-                          path="/collection"
-                          element={<CollectionPage />}
-                        />
-                        <Route
-                          path="/collection/:species"
+                          path="/garden/:species"
                           element={<SpeciesPage />}
                         />
                         <Route
@@ -244,4 +255,15 @@ export function App() {
       </DirectionProvider>
     </QueryClientProvider>
   );
+}
+
+/**
+ * /collection and /collection/:species, where the garden was before it
+ * became /garden: on to the same page there, with the query and hash.
+ */
+function OldGardenAddress() {
+  const { species } = useParams();
+  const { search, hash } = useLocation();
+  const path = species ? `/garden/${encodeURIComponent(species)}` : "/garden";
+  return <Navigate to={`${path}${search}${hash}`} replace />;
 }

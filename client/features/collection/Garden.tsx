@@ -163,7 +163,7 @@ export function TreeList({ trees }: { trees: FoundTree[] }) {
         return (
           <li key={tree.key}>
             <Link
-              to={`/collection/${encodeURIComponent(tree.species)}`}
+              to={`/garden/${encodeURIComponent(tree.species)}`}
               className={styles.row}
             >
               <span className={styles.rowArt}>
