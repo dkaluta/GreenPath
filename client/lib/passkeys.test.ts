@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  aaguidFromAuthData,
+  aaguidFromRegistration,
   authErrorKind,
   cleanCode,
   isPlausibleCode,
@@ -170,5 +172,102 @@ describe("email flow storage", () => {
       saveEmailFlow(broken, { mode: "signUp", from: "/" }),
     ).not.toThrow();
     expect(takeEmailFlow(broken)).toBeNull();
+  });
+});
+
+describe("aaguidFromRegistration", () => {
+  const APPLE = "fbfc3007-154e-4ecc-8c0b-6e020557d7bd";
+
+  /** Authenticator data: rpIdHash, flags, counter, AAGUID, then more. */
+  function authData(aaguid: string, flags = 0x45) {
+    const bytes = new Uint8Array(32 + 1 + 4 + 16 + 4);
+    bytes[32] = flags;
+    const hex = aaguid.replace(/-/g, "");
+    for (let i = 0; i < 16; i++) {
+      bytes[37 + i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    }
+    return bytes;
+  }
+
+  const text = (s: string) => {
+    const b = new TextEncoder().encode(s);
+    return [0x60 | b.length, ...b];
+  };
+  const byteString = (b: Uint8Array) => [0x58, b.length, ...b];
+
+  /** {"fmt": "none", "attStmt": {}, "authData": <bytes>}, as CBOR. */
+  function attestation(data: Uint8Array, statement = [0xa0]) {
+    return new Uint8Array([
+      0xa3,
+      ...text("fmt"),
+      ...text("none"),
+      ...text("attStmt"),
+      ...statement,
+      ...text("authData"),
+      ...byteString(data),
+    ]);
+  }
+
+  const b64url = (bytes: Uint8Array) =>
+    btoa(String.fromCharCode(...bytes))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+
+  it("reads the AAGUID from the authenticator data", () => {
+    expect(
+      aaguidFromRegistration({
+        response: { authenticatorData: b64url(authData(APPLE)) },
+      }),
+    ).toBe(APPLE);
+  });
+
+  it("reads it from the attestation object when that is all there is", () => {
+    expect(
+      aaguidFromRegistration({
+        response: { attestationObject: b64url(attestation(authData(APPLE))) },
+      }),
+    ).toBe(APPLE);
+  });
+
+  it("skips an attestation statement with arrays, bytes and numbers", () => {
+    // {"alg": -7, "sig": h'0102', "x5c": [h'03']}
+    const statement = [
+      0xa3,
+      ...text("alg"),
+      0x26,
+      ...text("sig"),
+      0x42,
+      1,
+      2,
+      ...text("x5c"),
+      0x81,
+      0x41,
+      3,
+    ];
+    expect(
+      aaguidFromRegistration({
+        response: {
+          attestationObject: b64url(attestation(authData(APPLE), statement)),
+        },
+      }),
+    ).toBe(APPLE);
+  });
+
+  it("is null without attested credential data, or with nothing readable", () => {
+    expect(
+      aaguidFromRegistration({
+        response: { authenticatorData: b64url(authData(APPLE, 0x05)) },
+      }),
+    ).toBeNull();
+    expect(
+      aaguidFromRegistration({ response: { attestationObject: "AAAA" } }),
+    ).toBeNull();
+    expect(aaguidFromRegistration({})).toBeNull();
+  });
+
+  it("gives an all-zero AAGUID as it is: the server treats it as unknown", () => {
+    const zero = "00000000-0000-0000-0000-000000000000";
+    expect(aaguidFromAuthData(authData(zero))).toBe(zero);
   });
 });

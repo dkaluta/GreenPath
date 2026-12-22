@@ -1,0 +1,103 @@
+/*
+  The passkeys card in the settings, as the other cards there
+  (pages/settings/SettingsPage.module.css): light, 14px corners, the label
+  muted above. One row per passkey: the provider's icon, its name and when
+  it was added, then rename and remove. Logical properties only.
+*/
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-block: 1rem;
+  padding-inline: 1.16rem;
+  border-radius: 0.875rem;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+.label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: inherit;
+  line-height: 1.25rem;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.75rem;
+}
+
+/* A rounded tile, so the providers' logos of every shape line up. */
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 0.5rem;
+  background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
+  color: var(--color-text-muted);
+}
+
+.icon img {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* Names wrap rather than cut off: the floating panel is narrow. */
+.name {
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+
+.rename {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.rename > :first-child {
+  flex: 1;
+  min-inline-size: 8rem;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

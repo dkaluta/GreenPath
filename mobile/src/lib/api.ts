@@ -148,6 +148,20 @@ export async function saveAddress(address: Address): Promise<void> {
   await request("/api/me", { method: "PATCH", body: { address } });
 }
 
+/**
+ * POST /api/passkeys/:id: which provider made a new passkey (its AAGUID),
+ * for the passkey list on the web's settings.
+ */
+export async function savePasskeyProvider(
+  passkeyId: string,
+  aaguid: string,
+): Promise<void> {
+  await request(`/api/passkeys/${passkeyId}`, {
+    method: "POST",
+    body: { aaguid },
+  });
+}
+
 /** POST /api/me/username/reroll: a new generated username. */
 export async function rerollUsername(): Promise<Profile> {
   return profileSchema.parse(
