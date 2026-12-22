@@ -11,7 +11,7 @@ const CHECK_MS = 2500;
 const SETTLE_MS = 1800;
 
 /**
- * Figma "Ready for dev", 1058:1179 ("אנימציית טעינת תמונה מאומתת"): after
+ * Figma 4005 (full flow), after "Ready for dev" 1058:1179 ("אנימציית טעינת תמונה מאומתת"): after
  * the photo, the photo darkened with a yellow tree over it that changes
  * from kind to kind while it is compared with the trees nearby, then
  * settles on the kind of tree being checked. Then the comparison
@@ -42,6 +42,8 @@ export default function CheckingPage() {
       photo={flow.treePhoto.url}
       kind={settled ? kindFor({ latin: flow.tree.species }) : null}
       status={`${t.verify.checking.title} ${t.verify.checking.body}`}
+      // Figma 4005 (full flow): the tree and the avatar, no logo.
+      logo={false}
     />
   );
 }

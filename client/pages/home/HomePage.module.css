@@ -13,11 +13,12 @@
   overflow: hidden;
 }
 
-/* Figma Ready for dev, home (1058:951): 32px in from the sides. */
+/* The full flow's top bar (1391:887): 32px in at the start, 33px at the
+   end. */
 .phoneTop {
   position: absolute;
   inset-block-start: calc(env(safe-area-inset-top) + var(--space-6));
-  inset-inline: 2rem;
+  inset-inline: 2rem 2.0625rem;
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -90,6 +91,55 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+/* The free walk's top (1363:4178): "חזרה" at the start, the profile at
+   the end. */
+.walkTop {
+  justify-content: space-between;
+}
+
+/* The Figma's sky "< חזרה" pill: 10.8px corners, 16px words, the back
+   chevron before the word ("<", which right-to-left text mirrors). */
+.backPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.625rem;
+  border: 0;
+  border-radius: 0.675rem;
+  background-color: var(--pane-sky);
+  color: var(--pane-ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.09;
+  cursor: pointer;
+}
+
+.backPill:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The free walk pane, 32px in from the sides and 20px over the bottom
+   edge, with the location button 10px above it at the end side. */
+.walkBottom {
+  position: absolute;
+  inset-inline: 2rem;
+  inset-block-end: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  max-block-size: calc(100dvh - env(safe-area-inset-top) - 6rem);
+  overflow-y: auto;
+}
+
+.walkBottom .locate {
+  position: static;
+  align-self: flex-end;
+  flex: none;
+  margin-inline-end: -0.0625rem;
+}
+
 /* My location: a brown 48px circle above the greeting, at the end side. */
 .locate {
   position: absolute;
@@ -115,16 +165,20 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The brown panel along the bottom (1058:926), 131px of it showing. */
+/* The greeting (full flow, 1391:887): a brown card floating 10px in from
+   the sides and 31px above the bottom edge, 110px tall, 26px corners, the
+   words 22px in. */
 .greeting {
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
+  inset-inline: 0.625rem;
+  inset-block-end: max(1.9375rem, env(safe-area-inset-bottom));
   z-index: 1;
-  min-block-size: calc(8.1875rem + env(safe-area-inset-bottom));
-  padding: 1.875rem 2rem calc(var(--space-6) + env(safe-area-inset-bottom));
-  border-start-start-radius: 1.625rem;
-  border-start-end-radius: 1.625rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-block-size: 6.875rem;
+  padding: 1.375rem;
+  border-radius: 1.6209rem;
   background-color: var(--color-text);
   color: var(--color-sun);
   user-select: none;
@@ -133,11 +187,11 @@
 }
 
 .greetingTitle {
-  margin: 0 0 0.5625rem;
+  margin: 0;
   overflow: hidden;
   color: inherit;
   font-family: var(--font-titles);
-  font-size: 2.125rem;
+  font-size: 1.5rem;
   font-weight: 500;
   line-height: 1.9375rem;
   text-overflow: ellipsis;
@@ -464,10 +518,13 @@
   gap: var(--space-2);
 }
 
-/* Free walk (Figma 1058:973): sky blue, 10.8px corners, the chevron after. */
+/* Free walk (Figma 1391:1024): sky blue, 126px, 10.8px corners, the
+   chevron after. */
 .pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-inline-size: 7.875rem;
   gap: var(--space-1);
   padding: 0.625rem;
   border: 0;

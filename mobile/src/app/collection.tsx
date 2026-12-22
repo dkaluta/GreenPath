@@ -4,6 +4,7 @@ import {
   kindFor,
   type TreeKind,
 } from "@client/features/collection/kinds";
+import { rankFor } from "@client/features/collection/progress";
 import { Button, ContentUnavailableView, Host } from "@expo/ui/swift-ui";
 import type { Rarity } from "@shared/rarity";
 import type { Collection } from "@shared/schemas/verification";
@@ -32,6 +33,7 @@ import { fill, LANG, LANGUAGES, t } from "@/lib/i18n";
 import { colors, radii } from "@/theme/colors";
 
 const count = new Intl.NumberFormat(LANG);
+const percent = new Intl.NumberFormat(LANG, { style: "percent" });
 
 /** "סוג אחד" or "{count} סוגים". */
 function plural(forms: { one: string; other: string }, n: number) {
@@ -136,9 +138,32 @@ export default function CollectionScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
     >
-      <Text style={styles.subtitle}>
-        {plural(t.collection.garden.count, trees.length)}
-      </Text>
+      {/* Figma 3298 (full flow): how much of the garden is found, and the
+          rank's stage in a yellow disc at the other end. */}
+      <View style={styles.gardenHeader}>
+        <Text style={styles.subtitle}>
+          {fill(t.collection.garden.complete, {
+            percent: percent.format(
+              (KINDS.length - KINDS.filter((k) => !counts.has(k)).length) /
+                KINDS.length,
+            ),
+          })}
+        </Text>
+        {collection.data ? (
+          <View style={styles.level}>
+            <View style={styles.levelDisc}>
+              <TreeArt kind="broad" height={26} color={colors.onSun} />
+            </View>
+            <Text style={styles.levelText}>
+              {fill(t.collection.garden.level, {
+                level: count.format(
+                  rankFor(collection.data.trees_verified).level,
+                ),
+              })}
+            </Text>
+          </View>
+        ) : null}
+      </View>
 
       {collection.isPending ? (
         <ActivityIndicator style={styles.loading} />
@@ -526,13 +551,35 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 40 },
   inset: { marginHorizontal: 36 },
   // The Figma's "יש לך עד כה 7 עצים": 18/20, in the brown.
+  gardenHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 20,
+    marginTop: 4,
+    gap: 12,
+  },
   subtitle: {
+    flex: 1,
     color: colors.tint,
     fontSize: 18,
     lineHeight: 20,
     textAlign: "left",
-    marginHorizontal: 20,
-    marginTop: 4,
+    fontWeight: "500",
+  },
+  level: { alignItems: "center", gap: 3 },
+  levelDisc: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.sun,
+  },
+  levelText: {
+    color: colors.tint,
+    fontSize: 18,
+    lineHeight: 20,
+    fontWeight: "500",
   },
   loading: { marginTop: 40 },
   message: { marginHorizontal: 20, marginTop: 24, gap: 8 },

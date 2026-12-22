@@ -19,10 +19,20 @@ export function StartPicker({
   value,
   onChange,
   here = t.walk.yourLocation,
+  label = t.walk.startFrom,
+  action = t.places.change,
+  classNames,
 }: {
   value: Start | null;
   onChange: (start: Start | null) => void;
   here?: string;
+  /** The small line over the place, "מתחילים מ" unless the screen says. */
+  label?: string;
+  /** The word at the end that opens the search, "שינוי" unless said. */
+  action?: string;
+  /** Styles for the closed field and its parts, in place of the default
+      light box. */
+  classNames?: { field: string; label: string; place: string; action: string };
 }) {
   const [picking, setPicking] = useState(false);
   const located = useOrigin(value, picking);
@@ -32,23 +42,25 @@ export function StartPicker({
     return (
       <button
         type="button"
-        className={styles.start}
+        className={classNames?.field ?? styles.start}
         onClick={() => setPicking(true)}
       >
         <span className={styles.startText}>
-          <span className={styles.startLabel}>{t.walk.startFrom}</span>
-          <span className={styles.startPlace} dir="auto">
+          <span className={classNames?.label ?? styles.startLabel}>
+            {label}
+          </span>
+          <span className={classNames?.place ?? styles.startPlace} dir="auto">
             {value?.name ?? here}
           </span>
         </span>
-        <span className={styles.change}>{t.places.change}</span>
+        <span className={classNames?.action ?? styles.change}>{action}</span>
       </button>
     );
   }
 
   return (
     <PlaceSearch
-      label={t.walk.startFrom}
+      label={label}
       placeholder={t.places.startPlaceholder}
       near={near}
       offerHere={value !== null}

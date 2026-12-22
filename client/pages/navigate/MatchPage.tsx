@@ -3,7 +3,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useToast } from "../../components";
 import { speciesName } from "../../features/collection/species";
-import { MapScreen } from "../../features/map";
+import { kindFor } from "../../features/collection/kinds";
+import { speciesInfo } from "../../features/collection/speciesInfo";
+import { TreeArt } from "../../features/collection/TreeArt";
+import { BackChevron, MapScreen, useBack } from "../../features/map";
 import actions from "../../features/verifications/actions.module.css";
 import {
   clearFlow,
@@ -13,19 +16,20 @@ import {
 } from "../../features/verifications/flow";
 import { useCreateVerification } from "../../features/verifications/hooks";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
-import { TreePicture } from "../../features/verifications/TreePicture";
 import { fill } from "../../features/walks/format";
 import { recordTree } from "../../features/walks/session";
 import { useAuth } from "../../lib/auth";
 import { t } from "../../lib/i18n";
+import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import styles from "./MatchPage.module.css";
 
 /**
- * Wireframe 644:28325, "זה פיקוס?": since 28.11 the examples are the big
- * picture, with four views to switch between (the whole tree, a leaf, the
- * trunk, the fruit), and the person's photo is small underneath. Then
- * yes / no / not sure; there is no "take it again". "Yes" adds the species
- * to the guide. A full page, as in the wireframe.
+ * Figma 1372:854 (full flow): the person's photo across the top, and over
+ * its edge the guide's card for the species the data names, with how to
+ * tell it and four example views (the whole tree, a leaf, the trunk, the
+ * fruit); tapping one shows it in place of the photo. Then yes / another
+ * tree / not sure; there is no "take it again". "Yes" adds the species to
+ * the guide. The Figma's match percent is left out: nothing scores it.
  */
 export default function MatchPage() {
   const navigate = useNavigate();
@@ -34,7 +38,11 @@ export default function MatchPage() {
   const verify = useCreateVerification();
   const [flow] = useState(currentFlow);
   const [chosen, setChosen] = useState<VerificationAnswer | null>(null);
+  // The example chosen below, and whether it is shown in place of the photo.
   const [view, setView] = useState<ReferenceView>("whole");
+  const [showing, setShowing] = useState(false);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const back = useBack("/navigate");
 
   const name = speciesName(flow.tree.species);
 
@@ -95,53 +103,87 @@ export default function MatchPage() {
   const images = flow.tree.referenceImages ?? {};
   const imageFor = (v: ReferenceView) =>
     images[v] ?? (v === "whole" ? flow.tree.referenceImageUrl : null);
-  const viewName = t.verify.match.views[view];
+  const info = flow.tree.species ? speciesInfo(flow.tree.species) : null;
+  const kind = kindFor({ latin: flow.tree.species, hebrew: name });
+  const title = name
+    ? fill(t.verify.match.question, { species: name })
+    : t.verify.match.questionUnknown;
+  const shownSrc = showing ? imageFor(view) : flow.treePhoto.url;
+  const shownTag = showing
+    ? fill(t.verify.match.example, { view: t.verify.match.views[view] })
+    : t.verify.match.yourPhoto;
 
-  return (
-    <MapScreen
-      title={
-        // A tree the data names no species for: is it the one on the map?
-        name
-          ? fill(t.verify.match.question, { species: name })
-          : t.verify.match.questionUnknown
-      }
-      back="/navigate"
-      phone="page"
-    >
-      <figure className={styles.example}>
-        <TreePicture
-          src={imageFor(view)}
-          alt={fill(t.verify.match.example, { view: viewName })}
-          size="lg"
-        />
-        <figcaption className={styles.label}>
-          {fill(t.verify.match.example, { view: viewName })}
-        </figcaption>
+  const body = (
+    <>
+      <figure className={styles.photo}>
+        {shownSrc ? (
+          <img className={styles.photoImage} src={shownSrc} alt={shownTag} />
+        ) : (
+          <span className={styles.photoImage} />
+        )}
+        <figcaption className={styles.tag}>{shownTag}</figcaption>
       </figure>
 
-      <div
-        className={styles.views}
-        role="group"
-        aria-label={t.verify.match.examples}
-      >
-        {REFERENCE_VIEWS.map((v) => (
-          <button
-            key={v}
-            type="button"
-            className={styles.view}
-            aria-pressed={view === v}
-            onClick={() => setView(v)}
-          >
-            <TreePicture src={imageFor(v)} alt="" size="sm" />
-            <span className={styles.viewName}>{t.verify.match.views[v]}</span>
-          </button>
-        ))}
-      </div>
+      <section className={styles.card} aria-labelledby="match-name">
+        <span className={styles.stamp} aria-hidden="true">
+          <TreeArt kind={kind} height={42} />
+        </span>
+        <p className={styles.eyebrow}>{t.verify.match.guideLabel}</p>
+        <h2 id="match-name" className={styles.name}>
+          {name || t.verify.match.questionUnknown}
+        </h2>
+        {flow.tree.species ? (
+          <p className={styles.latin} lang="la">
+            {flow.tree.species}
+          </p>
+        ) : null}
 
-      <div className={styles.yours}>
-        <TreePicture src={flow.treePhoto.url} alt="" size="sm" />
-        <p className={styles.name}>{t.verify.match.yourPhoto}</p>
-      </div>
+        {info?.marks?.length ? (
+          <>
+            <h3 className={styles.heading}>{t.verify.match.marks}</h3>
+            <ul className={styles.marks}>
+              {info.marks.map((mark) => (
+                <li key={mark} className={styles.mark}>
+                  {mark}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+
+        <h3 className={styles.heading}>{t.verify.match.compare}</h3>
+        <div
+          className={styles.views}
+          role="group"
+          aria-label={t.verify.match.examples}
+        >
+          {REFERENCE_VIEWS.map((v) => {
+            const src = imageFor(v);
+            return (
+              <button
+                key={v}
+                type="button"
+                className={styles.view}
+                aria-pressed={view === v}
+                onClick={() => {
+                  // Tapped again while shown, it gives the photo back.
+                  setShowing(!(showing && view === v));
+                  setView(v);
+                }}
+              >
+                {src ? (
+                  <img className={styles.viewImage} src={src} alt="" />
+                ) : (
+                  <span className={styles.viewImage} />
+                )}
+                <span className={styles.viewName}>
+                  {t.verify.match.views[v]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <div className={styles.answers}>
         {verify.isError ? (
@@ -151,26 +193,28 @@ export default function MatchPage() {
         ) : null}
         <button
           type="button"
-          className={actions.primary}
+          className={styles.yes}
           disabled={busy}
           aria-busy={busy && chosen === "same"}
           onClick={() => answer("same")}
         >
-          {t.verify.match.yes}
+          {name
+            ? fill(t.verify.match.yesSpecies, { species: name })
+            : t.verify.match.yesTree}
         </button>
-        <div className={actions.pair}>
+        <div className={styles.others}>
           <button
             type="button"
-            className={actions.secondary}
+            className={styles.other}
             disabled={busy}
             aria-busy={busy && chosen === "different"}
             onClick={() => answer("different")}
           >
-            {t.verify.match.no}
+            {t.verify.match.noOther}
           </button>
           <button
             type="button"
-            className={actions.secondary}
+            className={styles.other}
             disabled={busy}
             aria-busy={busy && chosen === "not_sure"}
             onClick={() => answer("not_sure")}
@@ -179,6 +223,34 @@ export default function MatchPage() {
           </button>
         </div>
       </div>
-    </MapScreen>
+    </>
+  );
+
+  if (isDesktop) {
+    return (
+      <MapScreen title={title} back="/navigate" phone="page">
+        <div className={styles.desktop}>{body}</div>
+      </MapScreen>
+    );
+  }
+
+  // On a phone, Figma 1372:854: the photo across the top, the guide's card
+  // over its bottom edge, the answers below; the question is the heading
+  // for screen readers only, as the card names the species.
+  return (
+    <main className={styles.page} aria-labelledby="match-title">
+      <h1 id="match-title" className={styles.visuallyHidden}>
+        {title}
+      </h1>
+      <button
+        type="button"
+        className={styles.back}
+        aria-label={t.nav.back}
+        onClick={back}
+      >
+        <BackChevron size={20} />
+      </button>
+      {body}
+    </main>
   );
 }

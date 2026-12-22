@@ -365,6 +365,13 @@ const he = {
     },
     match: {
       question: "זה {species}?",
+      /** The match card (full flow, 1372:854). */
+      guideLabel: "תווית מגדיר",
+      marks: "סימני זיהוי",
+      compare: "[השווה|השווי|השוו] לדוגמה",
+      yesSpecies: "כן, זה {species}",
+      yesTree: "כן, זה העץ",
+      noOther: "לא, עץ אחר",
       questionUnknown: "זה העץ שעל המפה?",
       example: "דוגמה · {view}",
       views: { whole: "כל העץ", leaf: "עלה", trunk: "גזע", fruit: "פרי" },
@@ -400,6 +407,13 @@ const he = {
     },
     noTrees: "הפעם לא [צילמת|צילמת|צילמתם] עצים בדרך",
     treesUnit: "עצים",
+    /** The full flow's summary (4337): in the shade circle, and the cards. */
+    walked: "[הלכת|הלכת|הלכתם] {km} ק״מ",
+    verified: {
+      one: "[אימתת|אימתת|אימתתם] עץ אחד",
+      other: "[אימתת|אימתת|אימתתם] {count} עצים",
+    },
+    addedToGarden: "נוסף לגינה",
     toCollection: "לגינה שלי",
     saving: "שומרים את ההליכה…",
     saveFailed: "לא הצלחנו לשמור את ההליכה.",
@@ -424,6 +438,9 @@ const he = {
         other: "יש לך(ם) עד כה {count} עצים",
       },
       all: "הכל",
+      /** Under the title (full flow, 3298): the share of the kinds found, and the rank. */
+      complete: "[השלמת|השלמת|השלמתם] {percent} מהגינה",
+      level: "שלב {level}",
       verified: "אומת ב־{date} ברחוב {street}",
       verifiedNoStreet: "אומת ב־{date}",
       /** The badge on a rare tree's row, and its full name for screen readers. */
@@ -784,8 +801,17 @@ const he = {
     stepsUnit: "צעדים",
     decrease: "פחות",
     increase: "יותר",
-    findRoute: "מצאו לי מסלול",
+    findRoute: "מצא/י/ו מסלול",
     question: "כמה זמן או כמה רחוק?",
+    /** The free walk pane's title (full flow, 1363:4178). */
+    length: "אורך ההליכה",
+    startPoint: "נק׳ התחלה",
+    currentLocation: "[מיקומך הנוכחי|מיקומך הנוכחי|המיקום הנוכחי שלכם]",
+    /** The step-free switch: `hills=gentle` on /route. */
+    stepFree: {
+      title: "מסלול נגיש",
+      body: "בלי מדרגות ועליות תלולות",
+    },
     startFrom: "מתחילים מ",
     yourLocation: "המיקום שלך(ם)",
     /**
@@ -945,6 +971,7 @@ const he = {
   },
   places: {
     change: "שינוי",
+    edit: "עריכה",
     startPlaceholder: "כתובת או מקום שממנו מתחילים",
     destinationPlaceholder: "לאן הולכים?",
     cancel: "ביטול",
@@ -1461,6 +1488,12 @@ const ar: Strings = {
     },
     match: {
       question: "هل هذه {species}؟",
+      guideLabel: "بطاقة الدليل",
+      marks: "علامات التعرّف",
+      compare: "قارن/ي/وا بالمثال",
+      yesSpecies: "نعم، هذه {species}",
+      yesTree: "نعم، هذه الشجرة",
+      noOther: "لا، شجرة أخرى",
       questionUnknown: "هل هذه الشجرة التي على الخريطة؟",
       example: "مثال · {view}",
       views: {
@@ -1501,6 +1534,12 @@ const ar: Strings = {
     },
     noTrees: "لم تصوّر/ي/وا أشجارًا في الطريق هذه المرة",
     treesUnit: "أشجار",
+    walked: "مشيت(م) {km} كم",
+    verified: {
+      one: "تحقّقت(م) من شجرة واحدة",
+      other: "تحقّقت(م) من {count} أشجار",
+    },
+    addedToGarden: "أُضيفت إلى الحديقة",
     toCollection: "إلى حديقتي",
     saving: "نحفظ النزهة…",
     saveFailed: "لم نتمكن من حفظ النزهة.",
@@ -1525,6 +1564,8 @@ const ar: Strings = {
         other: "عدد أشجارك(م) حتى الآن: {count}",
       },
       all: "الكل",
+      complete: "أكملت(م) {percent} من الحديقة",
+      level: "المرحلة {level}",
       verified: "تُحقق منها في {date} في شارع {street}",
       verifiedNoStreet: "تُحقق منها في {date}",
       rare: "شجرة نادرة",
@@ -1890,8 +1931,15 @@ const ar: Strings = {
     stepsUnit: "خطوة",
     decrease: "أقل",
     increase: "أكثر",
-    findRoute: "ابحثوا لي عن مسار",
+    findRoute: "ابحث/ي/وا عن مسار",
     question: "كم من الوقت أو كم من المسافة؟",
+    length: "مدة المشي",
+    startPoint: "نقطة البداية",
+    currentLocation: "موقعك(م) الحالي",
+    stepFree: {
+      title: "مسار سهل الوصول",
+      body: "بلا درج ولا صعود حاد",
+    },
     startFrom: "نبدأ من",
     yourLocation: "موقعك(م)",
     area: {
@@ -2039,6 +2087,7 @@ const ar: Strings = {
   },
   places: {
     change: "تغيير",
+    edit: "تعديل",
     startPlaceholder: "العنوان أو المكان الذي نبدأ منه",
     destinationPlaceholder: "إلى أين نمشي؟",
     cancel: "إلغاء",
@@ -2558,6 +2607,12 @@ const en: Strings = {
     },
     match: {
       question: "Is this a {species}?",
+      guideLabel: "Field guide",
+      marks: "How to tell",
+      compare: "Compare with the examples",
+      yesSpecies: "Yes, it’s a {species}",
+      yesTree: "Yes, it’s this tree",
+      noOther: "No, another tree",
       questionUnknown: "Is this the tree on the map?",
       example: "Example · {view}",
       views: {
@@ -2599,6 +2654,12 @@ const en: Strings = {
     },
     noTrees: "No trees photographed this time",
     treesUnit: "trees",
+    walked: "You walked {km} km",
+    verified: {
+      one: "You checked one tree",
+      other: "You checked {count} trees",
+    },
+    addedToGarden: "Added to the garden",
     toCollection: "My garden",
     saving: "Saving your walk…",
     saveFailed: "We couldn't save your walk.",
@@ -2623,6 +2684,8 @@ const en: Strings = {
         other: "So far you have {count} trees",
       },
       all: "All",
+      complete: "{percent} of the garden complete",
+      level: "Stage {level}",
       verified: "Checked on {date} on {street}",
       verifiedNoStreet: "Checked on {date}",
       rare: "Rare",
@@ -2984,8 +3047,15 @@ const en: Strings = {
     stepsUnit: "steps",
     decrease: "Less",
     increase: "More",
-    findRoute: "Find me a route",
+    findRoute: "Find a route",
     question: "How long or how far?",
+    length: "Walk length",
+    startPoint: "Starting point",
+    currentLocation: "Your current location",
+    stepFree: {
+      title: "Accessible route",
+      body: "No stairs or steep climbs",
+    },
     startFrom: "Starting from",
     yourLocation: "Your location",
     area: {
@@ -3133,6 +3203,7 @@ const en: Strings = {
   },
   places: {
     change: "Change",
+    edit: "Edit",
     startPlaceholder: "An address or place to start from",
     destinationPlaceholder: "Where to?",
     cancel: "Cancel",

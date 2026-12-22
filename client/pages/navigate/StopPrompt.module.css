@@ -1,7 +1,8 @@
 /*
- * Figma 1058:685: the brown panel across the bottom of the map, 256px tall
- * on a 393px-wide phone, its words at the end side and a dashed tree drawn
- * at the start side, cut by the panel's edge. Logical properties only, so it
+ * The full flow's "עץ לאימות" (1391:1027 in 1363:2209): a brown card
+ * floating 10px in from the sides and 14px above the bottom, 240px tall
+ * with 30.65px corners, its words at the end side and a dashed tree drawn
+ * at the start side, cut by the card's edge. Logical properties only, so it
  * mirrors in left-to-right.
  */
 
@@ -12,21 +13,21 @@
   --panel-cta-ink: var(--color-text);
 
   position: fixed;
-  inset-inline: 0;
-  inset-block-end: 0;
+  inset-inline: 0.625rem;
+  inset-block-end: max(0.875rem, env(safe-area-inset-bottom));
   z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: var(--space-4);
-  min-block-size: 16rem; /* 256px */
-  /* 35px above, 34px below; the words end 31px from the end edge and keep
-     117px clear at the start for the tree. */
-  padding-block: 2.1875rem calc(2.125rem + env(safe-area-inset-bottom));
-  padding-inline: 7.3125rem 1.9375rem;
+  min-block-size: 15rem; /* 240px */
+  max-block-size: calc(100dvh - 2rem);
+  /* 20px above, 33px below; the words end 21px from the end edge and keep
+     107px clear at the start for the tree. */
+  padding-block: 1.25rem 2.0625rem;
+  padding-inline: 6.6875rem 1.3125rem;
   overflow: hidden;
-  border-start-start-radius: 1.9156rem; /* 30.65px */
-  border-start-end-radius: 1.9156rem;
+  border-radius: 1.9156rem; /* 30.65px */
   background-color: var(--panel-bg);
   color: var(--panel-ink);
   outline: none;
@@ -44,10 +45,10 @@
 /* The dashed tree: the Figma's drawing, in the panel's ink. */
 .outline {
   position: absolute;
-  inset-block-start: 1.8125rem; /* 29px */
-  inset-inline-start: -3.3125rem; /* 53px past the edge */
-  inline-size: 8.3125rem; /* 133px */
-  block-size: 14.3125rem; /* 229px */
+  inset-block-start: 1.625rem; /* 26px */
+  inset-inline-start: -2.875rem; /* 46px past the edge */
+  inline-size: 7.1875rem; /* 115px */
+  block-size: 12.4375rem; /* 199px */
   background-color: var(--panel-ink);
   mask: url("./assets/tree-outline.png") no-repeat center / 100% 100%;
   pointer-events: none;
@@ -61,11 +62,11 @@
   text-align: start;
 }
 
-/* Figma "כותרת גדולה": 30/31, medium. */
+/* Figma "כותרת בינונית": 24/31, medium. */
 .title {
   margin: 0;
   font-family: var(--font-titles);
-  font-size: 1.875rem;
+  font-size: 1.5rem;
   font-weight: 500;
   line-height: 1.9375rem;
 }
@@ -149,9 +150,7 @@
 
     inset-inline: auto calc(var(--space-4) + 2.75rem + var(--space-4));
     inset-block-end: var(--space-4);
-    inline-size: 24.5625rem; /* 393px, the phone's width */
-    padding-block-end: 2.125rem;
-    border-radius: 1.9156rem;
+    inline-size: 23.3125rem; /* 373px, the phone's card */
     background-color: var(--pane-brown);
     box-shadow: var(--pane-shadow);
   }

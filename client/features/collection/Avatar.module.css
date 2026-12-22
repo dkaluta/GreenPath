@@ -69,6 +69,28 @@
   white-space: nowrap;
 }
 
+/* The garden page's ring (full flow, 3298): 50px, a light grey track, the
+   brown arc, and a yellow disc inside with the tree. */
+.garden {
+  inline-size: 3.125rem;
+  block-size: 3.125rem;
+}
+
+.garden .track {
+  stroke: #e2ddd8;
+}
+
+.garden .blob {
+  inline-size: 2.8125rem;
+  block-size: 2.8125rem;
+  fill: var(--pane-sun);
+}
+
+.garden .tree {
+  inline-size: 1.5rem;
+  block-size: 1.75rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fill {
     transition: none;
