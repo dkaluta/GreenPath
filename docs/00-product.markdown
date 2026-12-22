@@ -243,16 +243,16 @@ street trees dark crowns (irregular polygons) with pale notches and their shadow
 beside them. Dark mode is the dark variant next to it (736:297), with light
 labels.
 
-| Map layer     | Light                     | Dark      |
-| ------------- | ------------------------- | --------- |
-| Land (blocks) | `#AFCBAF`                 | `#3F4F3F` |
-| Parks         | `#9FC29E`, edge `#80AF80` | `#4E654D` |
-| Buildings     | `#BDD5BC`                 | `#677E66` |
-| Streets       | `#F5F5F5`                 | `#91A890` |
-| Tree crowns   | `#76956E`                 | `#BED9B7` |
-| Tree shadows  | `#93B892`                 | `#98B097` |
-| Water         | `--color-sky` `#D9E7FF`   | `#24406B` |
-| Labels        | `--color-text` brown      | `#F5F5F5` |
+| Map layer     | Light                   | Dark      |
+| ------------- | ----------------------- | --------- |
+| Land (blocks) | `#AFCBAF`               | `#3F4F3F` |
+| Parks         | `#9FC29E`               | `#4E654D` |
+| Buildings     | `#BDD5BC`               | `#677E66` |
+| Streets       | `#F5F5F5`               | `#91A890` |
+| Tree crowns   | `#76956E`               | `#BED9B7` |
+| Tree shadows  | `#93B892`               | `#98B097` |
+| Water         | `--color-sky` `#D9E7FF` | `#24406B` |
+| Labels        | `--color-text` brown    | `#F5F5F5` |
 
 Streets keep the Figma's four widths (main 7.5, residential 4.6, service 2.2,
 footpaths 1.6 px at zoom 15) and grow to scale as the map zooms in. The trees'
