@@ -290,7 +290,9 @@ function Navigation({ state }: { state: NavigationState }) {
         );
   const banner = (
     <div className={styles.banner} data-own-panes>
-      <TurnIcon step={step} />
+      <span className={styles.turnBadge}>
+        <TurnIcon step={step} />
+      </span>
       <div className={styles.instruction}>
         {above ? <p className={styles.countdown}>{above}</p> : null}
         {/* Only the instruction is announced, not every metre of the count. */}

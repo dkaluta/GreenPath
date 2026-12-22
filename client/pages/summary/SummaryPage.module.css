@@ -1,121 +1,173 @@
 /*
- * A small card over the map (MapScreen's float), not a page: the Figma's
- * brown walk pane (1058:766), 22px corners, the title in its yellow, and
- * its yellow button (1058:780). The empty state below keeps the plain look.
+ * Figma 4337 (full flow), at 393 x 852 less the 54px status bar: the shade
+ * circle, the title, two white tiles, and the buttons at the bottom. Sizes
+ * are the frame's, in rem. The empty state keeps the plain look.
  */
 
-.card {
+.page {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem 1.25rem 1rem;
-  border-radius: var(--pane-radius);
-  background-color: var(--pane-brown);
-  box-shadow: var(--pane-shadow);
-  color: var(--pane-on-brown);
-  animation: card-up 260ms var(--ease-out) both;
+  align-items: center;
+  min-block-size: 100dvh;
+  max-inline-size: none;
+  margin: 0;
+  /* The phone's 393px column, centred on a wider screen. */
+  padding: calc(env(safe-area-inset-top) + 1.5rem) max(2rem, (100% - 20.5625rem) / 2)
+    max(2.25rem, env(safe-area-inset-bottom));
+  background-color: var(--pane-light);
+  color: var(--pane-ink);
+  text-align: center;
 }
 
-@keyframes card-up {
-  from {
-    opacity: 0;
-    translate: 0 1rem;
-  }
+/* The walk's shade in a yellow circle, with a check at its lower start. */
+.shade {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inline-size: 10rem;
+  block-size: 10rem;
+  padding-block-start: 2.375rem;
+  border-radius: 50%;
+  background-color: var(--pane-sun);
+}
+
+.walked,
+.share {
+  margin: 0;
+}
+
+.walked {
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.share {
+  margin-block-start: 0.875rem;
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
+}
+
+.share + .walked {
+  margin-block-start: -0.1875rem;
+}
+
+.check {
+  position: absolute;
+  inset-block-start: 7.25rem;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  background-color: var(--pane-brown);
+  color: var(--pane-sun);
 }
 
 .title {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin: 0;
-  color: var(--pane-sun);
-  font-family: var(--font-titles);
-  font-size: 1.875rem;
+  margin: 1.25rem 0 0;
+  font-size: 2.125rem;
   font-weight: 500;
-  line-height: 1.95rem;
+  line-height: 1.9375rem;
 }
 
-/* The desktop panel already names the screen in its brown header. */
-@media (width >= 56rem) {
-  .title {
-    display: none;
-  }
-}
-
-.card .check {
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  margin: 0;
-  flex: none;
-  background-color: var(--pane-sun);
-  color: var(--pane-ink);
-}
-
-.card .stats {
-  padding-block: 0.25rem;
-  border-radius: var(--pane-radius-inner);
-  background-color: var(--pane-brown-raised);
-}
-
-.card .stats > div + div {
-  border-inline-start-color: rgb(245 245 245 / 0.18);
-}
-
-.card .stats dt {
-  color: var(--pane-on-brown-muted);
-}
-
-.card .stats dd {
-  color: var(--pane-on-brown);
-  font-size: 1.5rem;
-  font-weight: 500;
-}
-
-/* Under the walked shade: the planned route's, and how much was measured. */
+/* Under the title: the planned route's shade, and how much was measured. */
 .shadeReport {
   display: grid;
   gap: 0.25rem;
-  color: var(--pane-on-brown-muted);
+  margin-block-start: 0.75rem;
+  color: var(--pane-ink-muted);
   font-size: 0.875rem;
-  text-align: start;
 }
 
 .shadeReport > p {
   margin: 0;
 }
 
-.card .trees {
+/* Two white tiles side by side: the trees checked, the species added. */
+.cards {
   display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  background: none;
-  font-size: 1.125rem;
+  grid-template-columns: repeat(2, 10rem);
+  gap: 0.625rem;
+  justify-content: center;
+  /* Down by the buttons, as the Figma has them, with the room above. */
+  margin-block-start: auto;
+  padding-block-start: 1.75rem;
 }
 
-.card .species {
-  color: var(--pane-on-brown-muted);
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  block-size: 10rem;
+  padding: 1rem;
+  border-radius: 1.125rem;
+  background-color: #fff;
+  text-align: start;
+}
+
+.tile:only-child {
+  grid-column: 1 / -1;
+  inline-size: 10rem;
+  justify-self: center;
+}
+
+/* The species tile, as the Figma's, is centred. */
+.tile + .tile {
+  align-items: center;
+  text-align: center;
+}
+
+.art {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  margin-block-end: 0.75rem;
+  color: var(--pane-brown);
+}
+
+.art > * + * {
+  margin-inline-start: -0.75rem;
+}
+
+.tileNote {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.0625rem;
+}
+
+.tileText {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.status {
+  margin: 1rem 0 0;
+  color: var(--pane-ink-muted);
   font-size: 0.875rem;
 }
 
-.card .status:empty {
+.status:empty {
   display: none;
 }
 
-.card .status {
-  margin: 0;
-  color: var(--pane-on-brown-muted);
-  font-size: 0.875rem;
-}
-
-/* The sign-in note is a light card of its own: its words in the ink. */
+/* The sign-in note is a light card of its own. */
 .signIn {
+  inline-size: 100%;
+  margin-block-start: 1rem;
   color: var(--pane-ink);
+  text-align: start;
 }
 
 .error {
-  margin: 0;
-  color: var(--pane-sun);
+  margin: 1rem 0 0;
+  color: var(--color-danger);
   font-size: 0.875rem;
 }
 
@@ -129,133 +181,50 @@
   cursor: pointer;
 }
 
-.primary,
-.quiet {
+.actions {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  border-radius: 0.675rem;
-  font-size: 1.125rem;
-  font-weight: 500;
-  text-decoration: none;
+  gap: 1rem;
+  inline-size: 100%;
+  margin-block-start: 2.1875rem;
 }
 
 .primary {
-  min-block-size: 3.25rem;
-  margin-block-start: 0.25rem;
-  background-color: var(--pane-cta);
-  color: var(--pane-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: 3.375rem;
+  border-radius: 0.675rem;
+  background-color: var(--pane-brown);
+  color: var(--pane-sun);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
 }
 
 .primary:hover {
-  background-color: color-mix(in oklab, var(--pane-cta), #000 8%);
+  background-color: color-mix(in oklab, var(--pane-brown), #000 12%);
 }
 
-/* As the Figma's "לא עכשיו ›". */
 .quiet {
-  min-block-size: 2.25rem;
-  color: var(--pane-on-brown);
+  color: var(--pane-ink);
   font-size: 1rem;
-}
-
-.quiet::after {
-  content: " ›";
-  white-space: pre;
-}
-
-.quiet:hover {
+  font-weight: 500;
+  line-height: 1.4;
   text-decoration: underline;
 }
 
 .primary:focus-visible,
 .quiet:focus-visible,
 .retry:focus-visible {
-  outline: var(--focus-ring-width) solid var(--pane-sun);
+  outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    animation: none;
-  }
-}
-
-.check {
-  display: grid;
-  align-self: center;
-  margin-block: var(--space-2);
-  place-items: center;
-  inline-size: 6rem;
-  block-size: 6rem;
-  border-radius: var(--radius-full);
-  background-color: color-mix(in oklab, var(--color-leaf), var(--color-surface) 55%);
 }
 
 .empty {
   color: var(--color-text-muted);
-  text-align: center;
-}
-
-/* Three numbers in a row, the label under each, divided by thin lines. */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  inline-size: 100%;
-  margin: 0;
-}
-
-.stats > div {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  gap: var(--space-1);
-  padding-block: var(--space-2);
-}
-
-.stats > div + div {
-  border-inline-start: var(--border-width) solid var(--color-border);
-}
-
-.stats dt {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.stats dd {
-  margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.trees {
-  display: grid;
-  gap: var(--space-1);
-  inline-size: 100%;
-  padding: var(--space-4);
-  border-radius: var(--radius-card);
-  background-color: var(--color-bg);
-}
-
-.trees > p {
-  margin: 0;
-}
-
-.species {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  inline-size: 100%;
-  margin-block-start: auto;
-}
-
-.status {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
   text-align: center;
 }

@@ -13,21 +13,31 @@ import {
   TreeList,
 } from "../../features/collection/Garden";
 import { useCollection } from "../../features/collection/hooks";
-import type { TreeKind } from "../../features/collection/kinds";
-import { challengeFor, rankFor } from "../../features/collection/progress";
+import { KINDS, type TreeKind } from "../../features/collection/kinds";
+import { Avatar } from "../../features/collection/Avatar";
+import {
+  challengeFor,
+  rankFor,
+  type Rank,
+} from "../../features/collection/progress";
 import { RankIcon } from "../../features/collection/RankIcon";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
-import { BackChevron, useBack } from "../../features/map";
+import { useBack } from "../../features/map";
 import { JoinReviewers } from "../../features/review/JoinReviewers";
 
 import actions from "../../features/verifications/actions.module.css";
-import { fill, formatNumber, plural } from "../../features/walks/format";
+import {
+  fill,
+  formatNumber,
+  formatPercent,
+  plural,
+} from "../../features/walks/format";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import styles from "./CollectionPage.module.css";
 
 /**
- * Figma "Ready for dev" 1058:984, "הגינה שלי": the trees the person has
+ * Figma 3298 (full flow), after "Ready for dev" 1058:984, "הגינה שלי": the trees the person has
  * checked, grown into a garden that scrolls sideways with the kinds still
  * to find drawn as dashed outlines; a tab for each kind of tree with how
  * many of it they have; and one row per tree, newest first, to its kind's
@@ -84,7 +94,12 @@ export default function CollectionPage() {
   const challengeWords = t.progress.challenges[challenge.key];
 
   return (
-    <Frame subtitle={count}>
+    <Frame
+      subtitle={fill(t.collection.garden.complete, {
+        percent: formatPercent(1 - kindsToFind(counts).length / KINDS.length),
+      })}
+      rank={rank}
+    >
       <div className={styles.main}>
         <Garden trees={trees} toFind={kindsToFind(counts)} label={count} />
         <KindTabs
@@ -168,47 +183,56 @@ export default function CollectionPage() {
 }
 
 /**
- * The page around the garden: the Figma's page, a back chevron before the
- * title and the count under it. On a laptop the same page, with the menu at
- * the title's end and the content in two columns (CollectionPage.module.css):
- * the garden is a page of its own in the Figma, not a panel over the map.
+ * The page around the garden, as the full flow's 3298: "< חזרה" on a sky
+ * pill, the title and how much of the garden is found under it, and the
+ * rank's ring with its stage at the other end. On a laptop the same page,
+ * with the menu beside the pill and the content in two columns
+ * (CollectionPage.module.css): the garden is a page of its own in the
+ * Figma, not a panel over the map.
  */
 function Frame({
   subtitle,
+  rank,
   children,
 }: {
   subtitle?: string;
+  rank?: Rank;
   children: ReactNode;
 }) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const titleId = useId();
   const goBack = useBack("/");
 
-  const sub = subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null;
-
   return (
     <main className={styles.page} aria-labelledby={titleId}>
       <div className={styles.column}>
         <header className={styles.header}>
-          <button
-            type="button"
-            className={styles.back}
-            aria-label={t.nav.back}
-            title={t.nav.back}
-            onClick={goBack}
-          >
-            <BackChevron size={26} />
-          </button>
+          <div className={styles.topRow}>
+            <button type="button" className={styles.back} onClick={goBack}>
+              <span aria-hidden="true">{"<"}</span>
+              {t.collection.back}
+            </button>
+            {isDesktop ? (
+              <span className={styles.menu}>
+                <ProfileMenu />
+              </span>
+            ) : null}
+          </div>
           <h1 id={titleId} className={styles.title}>
             {t.collection.title}
           </h1>
-          {isDesktop ? (
-            <span className={styles.menu}>
-              <ProfileMenu />
-            </span>
+          {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
+          {rank ? (
+            <p className={styles.level}>
+              <Avatar rank={rank} look="garden" />
+              <span>
+                {fill(t.collection.garden.level, {
+                  level: formatNumber(rank.level),
+                })}
+              </span>
+            </p>
           ) : null}
         </header>
-        {sub}
         {children}
       </div>
     </main>

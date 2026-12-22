@@ -1,8 +1,6 @@
 import { WALK_LIMITS, type WalkUnit } from "@shared/schemas/route";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "../../components";
-import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { useUserLocation } from "../map";
 import { StartPicker, type Start } from "../places/StartPicker";
@@ -10,23 +8,23 @@ import { AreaChallengesCard } from "./AreaChallengesCard";
 import { useAreaChallenges } from "./areaChallenges";
 import { startParams } from "./startParams";
 import { formatWalkValue } from "./format";
-import styles from "./screen.module.css";
+import styles from "./WalkSetup.module.css";
 
-/** Time first: the wireframe's default. Steps stay valid in /route links. */
+/** Time first: the Figma's default. Steps stay valid in /route links. */
 const UNITS: WalkUnit[] = ["minutes", "meters"];
 
 /**
- * Free walk setup (wireframe 644:28041): where the walk starts, then how
- * long or how far, then find shaded loops on /route. Without `heading`
- * the question is left to the frame around it, such as a sheet's title. Shown in the home
- * screen's bottom sheet on phones and its panel on desktop, as the Figma's
- * brown pane: a yellow question, a light start field, the unit chosen in
- * yellow and the yellow button.
+ * Free walk setup, as the full flow draws it (Figma 1363:4178): a sky pane
+ * with "אורך ההליכה" and the time or distance switch, the length between
+ * two brown buttons, the step-free switch, where the walk starts, and the
+ * brown button. Floating over the map on phones (the home screen at
+ * /walk), and the panel's pane on desktop.
  */
-export function WalkSetup({ heading = true }: { heading?: boolean }) {
+export function WalkSetup() {
   const navigate = useNavigate();
   const [start, setStart] = useState<Start | null>(null);
   const [unit, setUnit] = useState<WalkUnit>("minutes");
+  const [stepFree, setStepFree] = useState(false);
   const [values, setValues] = useState<Record<WalkUnit, number>>({
     minutes: WALK_LIMITS.minutes.initial,
     meters: WALK_LIMITS.meters.initial,
@@ -51,29 +49,29 @@ export function WalkSetup({ heading = true }: { heading?: boolean }) {
     }));
 
   return (
-    <div className={cx(styles.walkSetup, heading && styles.walkCard)}>
-      {heading ? <h2 className={styles.question}>{t.walk.question}</h2> : null}
-
-      <div className={styles.lightField}>
-        <StartPicker value={start} onChange={setStart} />
+    <div className={styles.pane}>
+      <div className={styles.head}>
+        <h2 className={styles.title}>{t.walk.length}</h2>
+        <fieldset className={styles.units}>
+          <legend className={styles.visuallyHidden}>{t.walk.unitGroup}</legend>
+          {UNITS.map((u) => (
+            <label key={u} className={styles.unitChoice}>
+              <input
+                type="radio"
+                name="unit"
+                value={u}
+                checked={unit === u}
+                onChange={() => setUnit(u)}
+              />
+              {t.walk.units[u]}
+            </label>
+          ))}
+        </fieldset>
       </div>
 
-      <fieldset className={styles.segmented}>
-        <legend className={styles.visuallyHidden}>{t.walk.unitGroup}</legend>
-        {UNITS.map((u) => (
-          <label key={u} className={styles.segment}>
-            <input
-              type="radio"
-              name="unit"
-              value={u}
-              checked={unit === u}
-              onChange={() => setUnit(u)}
-            />
-            {t.walk.units[u]}
-          </label>
-        ))}
-      </fieldset>
-
+      {/* Less at the start side, more at the end. The chevrons are "<"
+          and ">", which the browser mirrors in right-to-left text: less
+          points back and more points on, in every language. */}
       <div className={styles.counter}>
         <button
           type="button"
@@ -82,7 +80,7 @@ export function WalkSetup({ heading = true }: { heading?: boolean }) {
           disabled={value <= limits.min}
           onClick={() => change(-limits.step)}
         >
-          −
+          <span aria-hidden="true">{"<"}</span>
         </button>
         <output className={styles.value} aria-live="polite">
           <span className={styles.number}>{shown.number}</span>
@@ -95,21 +93,57 @@ export function WalkSetup({ heading = true }: { heading?: boolean }) {
           disabled={value >= limits.max}
           onClick={() => change(limits.step)}
         >
-          +
+          <span aria-hidden="true">{">"}</span>
         </button>
       </div>
 
-      <Button
-        size="lg"
-        className={styles.primary}
+      <label className={styles.access}>
+        <span className={styles.accessText}>
+          <span className={styles.accessTitle}>{t.walk.stepFree.title}</span>
+          <span>{t.walk.stepFree.body}</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          className={styles.toggle}
+          checked={stepFree}
+          onChange={(event) => setStepFree(event.target.checked)}
+        />
+      </label>
+
+      <div className={styles.startWrap}>
+        <StartPicker
+          value={start}
+          onChange={setStart}
+          here={t.walk.currentLocation}
+          label={t.walk.startPoint}
+          action={t.places.edit}
+          classNames={{
+            field: styles.start,
+            label: styles.startLabel,
+            place: styles.startPlace,
+            action: styles.startAction,
+          }}
+        />
+      </div>
+
+      <button
+        type="button"
+        className={styles.find}
         onClick={() =>
-          navigate(`/route?walk=${unit}:${value}${startParams(start)}`)
+          navigate(
+            `/route?walk=${unit}:${value}${stepFree ? "&hills=gentle" : ""}${startParams(start)}`,
+          )
         }
       >
         {t.walk.findRoute}
-      </Button>
+      </button>
 
-      {area.data ? <AreaChallengesCard area={area.data} /> : null}
+      {area.data ? (
+        <div className={styles.area}>
+          <AreaChallengesCard area={area.data} />
+        </div>
+      ) : null}
     </div>
   );
 }

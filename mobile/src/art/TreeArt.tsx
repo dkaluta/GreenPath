@@ -24,11 +24,7 @@ export function Art({
   color: ColorValue;
   style?: StyleProp<ImageStyle>;
 }) {
-  const source = Image.resolveAssetSource(ART[name]);
-  const width =
-    source?.width && source.height
-      ? (source.width / source.height) * height
-      : height;
+  const width = artWidth(name, height);
   return (
     <Image
       source={ART[name]}
@@ -36,6 +32,14 @@ export function Art({
       style={[{ width, height, tintColor: color }, style]}
     />
   );
+}
+
+/** How wide a drawing is at a height. */
+export function artWidth(name: ArtName, height: number) {
+  const source = Image.resolveAssetSource(ART[name]);
+  return source?.width && source.height
+    ? (source.width / source.height) * height
+    : height;
 }
 
 /** A kind's tree, filled, or as a dashed outline when it is still to find. */

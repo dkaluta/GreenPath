@@ -7,3 +7,29 @@
   mask-repeat: no-repeat;
   mask-size: contain;
 }
+
+/*
+ * Ready for dev's "Noise & Texture" (Figma 1058:1178) on a filled tree in
+ * the garden: the map's grain in overlay blend, inside the tree's mask, so
+ * it prints on the tree and nowhere else (not the paper, not the dashed
+ * trees still to find).
+ */
+.grain {
+  position: relative;
+}
+
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/map/paper-grain.png");
+  background-size: 786px 786px;
+  mix-blend-mode: overlay;
+  opacity: 0.33;
+  pointer-events: none;
+}
+
+/* At night the grain is fainter, or it lifts the dark into grey. */
+:root[data-theme="dark"] .grain::after {
+  opacity: 0.1;
+}

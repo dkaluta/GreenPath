@@ -31,6 +31,7 @@ export function VerifiedTree({
   photo,
   kind,
   status,
+  logo = true,
   children,
 }: {
   /** The photo's URL (an object URL or the uploaded one). */
@@ -39,6 +40,8 @@ export function VerifiedTree({
   kind: TreeKind | null;
   /** Read out (not shown) while checking or saving. */
   status?: string;
+  /** The logo in the corner while framed; the full flow's checking (4005) has none. */
+  logo?: boolean;
   /** Under the tree once settled: the words and the way on. */
   children?: ReactNode;
 }) {
@@ -85,7 +88,7 @@ export function VerifiedTree({
         {framed ? null : <div className={styles.content}>{children}</div>}
       </div>
 
-      {framed ? (
+      {framed && logo ? (
         <div className={styles.logo} aria-hidden="true">
           <span
             className={styles.crown}

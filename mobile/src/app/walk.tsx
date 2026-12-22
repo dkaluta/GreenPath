@@ -4,9 +4,11 @@ import {
   Host,
   HStack,
   Image,
+  Picker,
   ProgressView,
   Spacer,
   Text,
+  Toggle,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
@@ -16,36 +18,35 @@ import {
   buttonStyle,
   controlSize,
   disabled,
+  fixedSize,
   foregroundStyle,
   frame,
   padding,
+  pickerStyle,
   shapes,
+  tag,
   tint,
   environment,
 } from "@expo/ui/swift-ui/modifiers";
 import { font } from "@/theme/type";
-import type { SFSymbol } from "expo-symbols";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useState } from "react";
-import { LANG, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { walkParam } from "@/lib/params";
 import { useAreaChallenges } from "@/routes/useAreaChallenges";
 import { words } from "@/lib/words";
 import { GLASS_SCHEME, glassPalette } from "@/theme/colors";
 
-const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
-  { unit: "minutes", icon: "clock" },
-  { unit: "meters", icon: "ruler" },
-  { unit: "steps", icon: "shoeprints.fill" },
-];
+/** Time or distance, as Figma 4178 offers them. */
+const UNITS: WalkUnit[] = ["minutes", "meters"];
 
 /**
- * Walk setup (wireframe 100:74), a sheet over the map laid out like an
- * Apple Maps place card: the title and a round close button, a row of big
- * buttons for time, distance or steps (the chosen one filled), the length
- * large in the middle with − and +, and one button to find the routes.
- * The limits are the web's (WALK_LIMITS in shared/).
+ * Walk setup, Figma 4178 (full flow) as a system sheet: "אורך ההליכה" with a
+ * segmented picker for time or distance and a round close button, the
+ * length large in the middle with − and +, the accessible-route switch
+ * (step-free: hills=gentle), where it starts, and the yellow glass button
+ * to find a route. The limits are the web's (WALK_LIMITS in shared/).
  */
 export default function WalkSetup() {
   // Dark, as every pane over the map (glassPalette).
@@ -53,6 +54,7 @@ export default function WalkSetup() {
   const green = brand.tint;
   const [unit, setUnit] = useState<WalkUnit>("minutes");
   const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
+  const [stepFree, setStepFree] = useState(false);
   const limits = WALK_LIMITS[unit];
   const shown = words.formatWalkValue(unit, value);
   // An area already mapped: a reason to walk it again.
@@ -78,29 +80,33 @@ export default function WalkSetup() {
           font({ textStyle: "body" }),
         ]}
       >
-        {/* The title, centred, with the close button at the end. */}
-        <HStack>
-          <Spacer minLength={44} />
-          <VStack spacing={2}>
-            {/* Yellow, as the Figma's headings on brown panes. */}
-            <Text
-              modifiers={[
-                font({ textStyle: "title2", weight: "bold" }),
-                foregroundStyle(green),
-              ]}
-            >
-              {t.screens.walk.title}
-            </Text>
-            <Text
-              modifiers={[
-                font({ textStyle: "subheadline" }),
-                foregroundStyle({ type: "hierarchical", style: "secondary" }),
-              ]}
-            >
-              {t.walk.question}
-            </Text>
-          </VStack>
+        {/* Figma 4178: "אורך ההליכה" with time or distance beside it, as a
+            segmented picker; the close button at the end. */}
+        <HStack spacing={12}>
+          <Text
+            modifiers={[
+              font({ textStyle: "title2", weight: "bold" }),
+              foregroundStyle(green),
+            ]}
+          >
+            {t.walk.length}
+          </Text>
           <Spacer />
+          <Picker
+            selection={unit}
+            onSelectionChange={(u: WalkUnit) => {
+              void Haptics.selectionAsync();
+              setUnit(u);
+              setValue(WALK_LIMITS[u].initial);
+            }}
+            modifiers={[pickerStyle("segmented"), fixedSize()]}
+          >
+            {UNITS.map((u) => (
+              <Text key={u} modifiers={[tag(u)]}>
+                {t.walk.units[u]}
+              </Text>
+            ))}
+          </Picker>
           <Button
             onPress={() => router.back()}
             modifiers={[
@@ -112,49 +118,6 @@ export default function WalkSetup() {
           >
             <Image systemName="xmark" size={15} />
           </Button>
-        </HStack>
-
-        {/* Time, distance or steps, as Apple Maps' row of action buttons. */}
-        <HStack spacing={10}>
-          {UNITS.map(({ unit: u, icon }) => (
-            <Button
-              key={u}
-              onPress={() => {
-                void Haptics.selectionAsync();
-                setUnit(u);
-                setValue(WALK_LIMITS[u].initial);
-              }}
-              modifiers={[
-                // The chosen one in the sun, as the chosen route row is.
-                buttonStyle(u === unit ? "borderedProminent" : "bordered"),
-                ...(u === unit
-                  ? [tint(brand.sun), foregroundStyle(brand.onSun)]
-                  : [foregroundStyle(green)]),
-                buttonBorderShape("roundedRectangle", 16),
-                controlSize("large"),
-                frame({ maxWidth: Infinity }),
-              ]}
-            >
-              <VStack
-                spacing={4}
-                modifiers={[frame({ maxWidth: Infinity, minHeight: 52 })]}
-              >
-                {/* Symbols differ in height; a fixed slot keeps the buttons even. */}
-                <Image
-                  systemName={icon}
-                  size={20}
-                  modifiers={[frame({ width: 28, height: 24 })]}
-                />
-                <Text
-                  modifiers={[
-                    font({ textStyle: "subheadline", weight: "semibold" }),
-                  ]}
-                >
-                  {t.walk.units[u]}
-                </Text>
-              </VStack>
-            </Button>
-          ))}
         </HStack>
 
         {/* The length, large, with − and +. */}
@@ -215,27 +178,41 @@ export default function WalkSetup() {
           </Button>
         </HStack>
 
+        {/* Figma 4178's "מסלול נגיש": no stairs or steep climbs. */}
+        <Toggle
+          isOn={stepFree}
+          onIsOnChange={(on) => {
+            void Haptics.selectionAsync();
+            setStepFree(on);
+          }}
+          modifiers={[tint(brand.sun)]}
+        >
+          <Text modifiers={[font({ textStyle: "headline" })]}>
+            {t.walk.stepFree.title}
+          </Text>
+          <Text>{t.walk.stepFree.body}</Text>
+        </Toggle>
+
         {/* Where it starts: always the person's own location here. */}
         <HStack spacing={8}>
           <Image systemName="location.fill" size={15} color={green} />
-          {/* "מתחילים מ" joins the next word in Hebrew; the others need a space. */}
-          <HStack spacing={LANG === "he" ? 0 : 4}>
+          <VStack alignment="leading" spacing={2}>
             <Text
               modifiers={[
-                font({ textStyle: "subheadline" }),
+                font({ textStyle: "footnote" }),
                 foregroundStyle({ type: "hierarchical", style: "secondary" }),
               ]}
             >
-              {t.walk.startFrom}
+              {t.walk.startPoint}
             </Text>
             <Text
               modifiers={[
                 font({ textStyle: "subheadline", weight: "semibold" }),
               ]}
             >
-              {t.walk.yourLocation}
+              {t.walk.currentLocation}
             </Text>
-          </HStack>
+          </VStack>
           <Spacer />
         </HStack>
 
@@ -246,7 +223,10 @@ export default function WalkSetup() {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             router.replace({
               pathname: "/route",
-              params: { walk: walkParam({ unit, value }) },
+              params: {
+                walk: walkParam({ unit, value }),
+                ...(stepFree ? { hills: "gentle" } : {}),
+              },
             });
           }}
           modifiers={[

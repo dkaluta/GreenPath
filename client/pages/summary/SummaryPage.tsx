@@ -1,13 +1,17 @@
+import type { VerificationAnswer } from "@shared/schemas/verification";
 import type { Walk } from "@shared/schemas/walk";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Spinner } from "../../components";
+import { kindFor } from "../../features/collection/kinds";
 import { speciesName } from "../../features/collection/species";
+import { TreeArt } from "../../features/collection/TreeArt";
 import { MapScreen } from "../../features/map";
 import actions from "../../features/verifications/actions.module.css";
 import { CheckIcon } from "../../features/verifications/icons";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import {
+  fill,
   formatNumber,
   formatPercent,
   plural,
@@ -27,15 +31,17 @@ import { t } from "../../lib/i18n";
 import styles from "./SummaryPage.module.css";
 
 type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
-  trees: { species: string | null }[];
+  trees: { species: string | null; answer: VerificationAnswer }[];
 };
 
 /**
- * The walk that just ended (wireframe 100:297), as a small card over the
- * map rather than a page: a walk can end anywhere, not only at its
- * destination, so it says the walk is over, not that they arrived. The
- * card is the Figma's brown walk pane (1058:766): the title in its yellow,
- * the walk's numbers, the trees photographed, and its yellow button.
+ * The walk that just ended, as Figma 4337 (full flow) has it: a page with
+ * the walk's shade in a yellow circle, the title, a card for the trees
+ * checked and one for the species added to the garden, then "my garden"
+ * and back to the map. A walk can end anywhere, not only at its
+ * destination, so the title says the walk is over, not the Figma's "you
+ * arrived". The Figma's shade rating and the street's mapping share are
+ * left out: nothing records the one or knows the other yet.
  *
  * Its shade is the walk actually taken, measured along the route on the
  * way (features/walks/walkShade.ts), with the planned route's share under
@@ -110,84 +116,97 @@ export default function SummaryPage() {
         ...shadeReport(local),
       })
     : [];
-  const species = [
-    ...new Set(trees.map((tree) => speciesName(tree.species)).filter(Boolean)),
-  ];
+  // The first tree they said yes to: its species is now in the garden.
+  const added = trees.find(
+    (tree) => tree.answer === "same" && tree.species,
+  )?.species;
+  // Up to three of the walk's trees, drawn by kind, as the Figma's group.
+  const drawn = trees
+    .slice(0, 3)
+    .map((tree) =>
+      kindFor({ latin: tree.species, hebrew: speciesName(tree.species) }),
+    );
 
   return (
-    <MapScreen
-      title={t.summary.title}
-      phone="float"
-      desktop="float"
-      back={false}
-    >
-      <section className={styles.card} aria-labelledby="walk-done">
-        <h2 id="walk-done" className={styles.title}>
-          <span className={styles.check} aria-hidden="true">
-            <CheckIcon size={20} />
-          </span>
-          {t.summary.title}
-        </h2>
+    <main className={styles.page} aria-labelledby="walk-done">
+      <div className={styles.shade}>
+        <p className={styles.walked}>
+          {fill(t.summary.walked, {
+            km: formatNumber(shown.distance_m / 1000, 1),
+          })}
+        </p>
+        <p className={styles.share}>
+          {shown.shade_share === null ? "–" : formatPercent(shown.shade_share)}
+        </p>
+        <p className={styles.walked}>{t.summary.shade}</p>
+        <span className={styles.check} aria-hidden="true">
+          <CheckIcon size={34} strokeWidth={2.6} />
+        </span>
+      </div>
 
-        <dl className={styles.stats}>
-          <div>
-            <dt>{t.summary.distance}</dt>
-            <dd>{formatNumber(shown.distance_m / 1000, 1)}</dd>
-          </div>
-          <div>
-            <dt>{t.summary.steps}</dt>
-            <dd>{formatNumber(shown.steps)}</dd>
-          </div>
-          <div>
-            <dt>{t.summary.shade}</dt>
-            <dd>
-              {shown.shade_share === null
-                ? "–"
-                : formatPercent(shown.shade_share)}
-            </dd>
-          </div>
-        </dl>
-        {shadeLines.length ? (
-          <div className={styles.shadeReport}>
-            {shadeLines.map((line) => (
-              <p key={line}>{line}</p>
+      <h1 id="walk-done" className={styles.title}>
+        {t.summary.title}
+      </h1>
+      {shadeLines.length ? (
+        <div className={styles.shadeReport}>
+          {shadeLines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      ) : null}
+
+      <div className={styles.cards}>
+        <section className={styles.tile}>
+          <span className={styles.art}>
+            {(drawn.length ? drawn : (["broad"] as const)).map((kind, n) => (
+              <TreeArt key={n} kind={kind} height={[66, 58, 52][n] ?? 52} />
             ))}
-          </div>
-        ) : null}
-
-        <p className={styles.trees}>
-          {trees.length
-            ? plural(t.summary.trees, trees.length)
-            : t.summary.noTrees}
-          {species.length ? (
-            <span className={styles.species}>{species.join(" · ")}</span>
-          ) : null}
-        </p>
-
-        <p role="status" className={styles.status}>
-          {finish.isPending ? t.summary.saving : null}
-        </p>
-        {finish.isError ? (
-          <p className={styles.error} role="alert">
-            {t.summary.saveFailed}{" "}
-            <button type="button" className={styles.retry} onClick={save}>
-              {t.summary.retry}
-            </button>
+          </span>
+          <p className={styles.tileText}>
+            {trees.length
+              ? plural(t.summary.verified, trees.length)
+              : t.summary.noTrees}
           </p>
+        </section>
+        {added ? (
+          <section className={styles.tile}>
+            <span className={styles.art}>
+              <TreeArt
+                kind={kindFor({ latin: added, hebrew: speciesName(added) })}
+                height={72}
+              />
+            </span>
+            <p className={styles.tileNote}>{t.summary.addedToGarden}</p>
+            <p className={styles.tileText}>{speciesName(added)}</p>
+          </section>
         ) : null}
-        {!user ? (
-          <div className={styles.signIn}>
-            <SignInPrompt message={t.summary.signIn} />
-          </div>
-        ) : null}
+      </div>
 
-        <Link to="/" className={styles.primary}>
-          {t.actions.backToMap}
-        </Link>
-        <Link to="/garden" className={styles.quiet}>
+      <p role="status" className={styles.status}>
+        {finish.isPending ? t.summary.saving : null}
+      </p>
+      {finish.isError ? (
+        <p className={styles.error} role="alert">
+          {t.summary.saveFailed}{" "}
+          <button type="button" className={styles.retry} onClick={save}>
+            {t.summary.retry}
+          </button>
+        </p>
+      ) : null}
+      {!user ? (
+        <div className={styles.signIn}>
+          <SignInPrompt message={t.summary.signIn} />
+        </div>
+      ) : null}
+
+      <div className={styles.actions}>
+        <Link to="/garden" className={styles.primary}>
           {t.summary.toCollection}
         </Link>
-      </section>
-    </MapScreen>
+        <Link to="/" className={styles.quiet}>
+          {t.actions.backToMap}
+        </Link>
+      </div>
+    </main>
   );
 }

@@ -10,6 +10,8 @@ import type { Lang } from "../../lib/i18n";
 export type SpeciesInfo = {
   about: string;
   facts: { value: string; label: string }[];
+  /** What to look for to tell it apart, on the match card (1372:854). */
+  marks?: string[];
 };
 
 const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
@@ -51,6 +53,12 @@ const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
         { value: "עד 20 מ׳", label: "גובה עץ בוגר" },
         { value: "צרעה אחת", label: "מין צרעה אחד מאביק אותו" },
       ],
+      marks: [
+        "עלים עבים ומבריקים",
+        "שורשי אוויר",
+        "פירות קטנים ועגולים",
+        "גזע אפור וחלק",
+      ],
     },
     ar: {
       about:
@@ -60,6 +68,12 @@ const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
         { value: "حتى 20 م", label: "ارتفاع الشجرة البالغة" },
         { value: "دبورة واحدة", label: "نوع واحد من الدبابير يلقّحها" },
       ],
+      marks: [
+        "أوراق سميكة لامعة",
+        "جذور هوائية",
+        "ثمار صغيرة مستديرة",
+        "جذع رمادي أملس",
+      ],
     },
     en: {
       about:
@@ -68,6 +82,12 @@ const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
         { value: "Evergreen", label: "Shade all year" },
         { value: "Up to 20 m", label: "Height of a grown tree" },
         { value: "One wasp", label: "A single wasp species pollinates it" },
+      ],
+      marks: [
+        "Thick, glossy leaves",
+        "Aerial roots",
+        "Small round fruit",
+        "Smooth grey trunk",
       ],
     },
   },

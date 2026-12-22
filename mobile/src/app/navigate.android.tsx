@@ -137,12 +137,9 @@ function Navigation({
         ]}
         accessibilityLiveRegion="polite"
       >
-        <ExpressiveShape shape="Cookie7Sided" size={60} color={m3.pane}>
-          <SymbolView
-            name={turnSymbol(step)}
-            size={32}
-            tintColor={m3.onPaneAccent}
-          />
+        {/* Figma 2865 (full flow): the turn on yellow, in M3's cookie. */}
+        <ExpressiveShape shape="Cookie7Sided" size={52} color={m3.sun}>
+          <SymbolView name={turnSymbol(step)} size={26} tintColor={m3.onSun} />
         </ExpressiveShape>
         <View style={styles.instruction}>
           {countdown ? <Text style={styles.countdown}>{countdown}</Text> : null}
@@ -306,11 +303,11 @@ const styles = StyleSheet.create({
   },
   instruction: { flex: 1, gap: 2 },
   countdown: { color: m3.onLightMuted, fontSize: 14, textAlign: "left" },
-  // Headline medium: 28/36.
+  // The Figma's 24/31.
   turn: {
     color: m3.onLight,
-    fontSize: 28,
-    lineHeight: 36,
+    fontSize: 24,
+    lineHeight: 31,
     fontWeight: "500",
     textAlign: "left",
   },

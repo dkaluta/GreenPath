@@ -174,13 +174,16 @@ function Navigation({
         ]}
         accessibilityLiveRegion="polite"
       >
-        <SymbolView
-          name={turnSymbol(step)}
-          size={40}
-          tintColor={colors.tint}
-          weight="semibold"
-          style={styles.turnIcon}
-        />
+        {/* Figma 2865 (full flow): the turn in a yellow disc. */}
+        <View style={styles.turnBadge}>
+          <SymbolView
+            name={turnSymbol(step)}
+            size={24}
+            tintColor={colors.onSun}
+            weight="semibold"
+            style={styles.turnIcon}
+          />
+        </View>
         <View style={styles.instruction}>
           {countdown ? <Text style={styles.countdown}>{countdown}</Text> : null}
           <Text style={styles.turn} accessibilityRole="header">
@@ -355,18 +358,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
   },
-  turnIcon: { width: 48, height: 48 },
+  turnBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.sun,
+  },
+  turnIcon: { width: 26, height: 26 },
   instruction: { flex: 1, gap: 2 },
   countdown: {
     color: colors.tint,
-    fontSize: 17,
-    fontWeight: "600",
+    fontSize: 14,
     textAlign: "left",
   },
   turn: {
     color: colors.tint,
-    fontSize: 26,
-    fontWeight: "700",
+    fontSize: 24,
+    lineHeight: 31,
+    fontWeight: "500",
     textAlign: "left",
   },
   then: { color: colors.tint, opacity: 0.7, fontSize: 15, textAlign: "left" },

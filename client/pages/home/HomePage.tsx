@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import {
-  BottomSheet,
   MapControls,
   MapView,
   OPEN_RECENTS,
@@ -50,9 +49,9 @@ import { addRecent, readRecents } from "./recents";
  *
  * Phone: floating on top, the search and "me" (the rank avatar, which opens
  * the menu with the guide first), then a free walk pill and the month's
- * challenge. The free walk setup (wireframe 644:28041) opens in a bottom
- * sheet at /walk, with the pill turned dark and a × to close it; nothing
- * else on the screen goes away. The shaded-street key is at the bottom.
+ * challenge. The free walk setup opens at /walk as the full flow draws it
+ * (Figma 1363:4178): a sky pane over the map, "חזרה" where the search was,
+ * and the location button above the pane. The shaded-street key is at the bottom.
  * Desktop: the Figma's solid panes over the full-bleed map, as Google
  * Maps lays it out: a brown rail on the start side, a column beside it with
  * the search, the free walk and the brown greeting, filter chips along the
@@ -84,7 +83,6 @@ export default function HomePage() {
       the field (the Figma's light card), not in a sheet the keyboard
       would cover. */
   const [searching, setSearching] = useState(false);
-  const sheet = walkOpen ? "walk" : null;
   const stopSearching = () => {
     setSearching(false);
     setQuery("");
@@ -205,7 +203,7 @@ export default function HomePage() {
       insets={
         isDesktop
           ? { start: PANEL_INSET, top: 64 }
-          : { top: 140, bottom: sheet ? 240 : 0 }
+          : { top: 140, bottom: walkOpen ? 460 : 0 }
       }
     />
   );
@@ -270,68 +268,83 @@ export default function HomePage() {
     );
   }
 
+  const locateButton = (
+    <button
+      type="button"
+      className={styles.locate}
+      aria-label={t.map.myLocation}
+      title={t.map.myLocation}
+      onClick={locate}
+    >
+      <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true">
+        <circle
+          cx="8"
+          cy="8"
+          r="7"
+          fill="none"
+          strokeWidth="2"
+          stroke="currentColor"
+        />
+        <circle cx="8" cy="8" r="3" fill="currentColor" />
+      </svg>
+    </button>
+  );
+
   return (
     <div className={styles.phone}>
       {map}
 
       <div className={styles.phoneTop}>
-        <div className={styles.searchRow}>
-          {searchBox}
-          {searching ? (
+        {walkOpen ? (
+          /* The free walk (full flow, 1363:4178): the profile and "חזרה"
+             where the search was. */
+          <div className={cx(styles.searchRow, styles.walkTop)}>
             <button
               type="button"
-              className={styles.cancelSearch}
-              onClick={stopSearching}
+              className={styles.backPill}
+              onClick={closeWalk}
             >
-              {t.places.cancel}
+              <span aria-hidden="true">{"<"}</span>
+              {t.nav.back}
             </button>
-          ) : (
-            profileButton
-          )}
-        </div>
-        {searching ? (
-          <div className={styles.dropdown}>{destinationContent}</div>
+            {profileButton}
+          </div>
         ) : (
-          pills
+          <>
+            <div className={styles.searchRow}>
+              {searchBox}
+              {searching ? (
+                <button
+                  type="button"
+                  className={styles.cancelSearch}
+                  onClick={stopSearching}
+                >
+                  {t.places.cancel}
+                </button>
+              ) : (
+                profileButton
+              )}
+            </div>
+            {searching ? (
+              <div className={styles.dropdown}>{destinationContent}</div>
+            ) : (
+              pills
+            )}
+          </>
         )}
       </div>
 
-      {sheet || searching ? null : (
+      {walkOpen ? (
+        <div className={styles.walkBottom}>
+          {locateButton}
+          <WalkSetup />
+        </div>
+      ) : searching ? null : (
         <>
-          <button
-            type="button"
-            className={styles.locate}
-            aria-label={t.map.myLocation}
-            title={t.map.myLocation}
-            onClick={locate}
-          >
-            <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true">
-              <circle
-                cx="8"
-                cy="8"
-                r="7"
-                fill="none"
-                strokeWidth="2"
-                stroke="currentColor"
-              />
-              <circle cx="8" cy="8" r="3" fill="currentColor" />
-            </svg>
-          </button>
+          {locateButton}
           <Greeting />
         </>
       )}
-
-      {sheet ? (
-        <BottomSheet
-          title={t.walk.question}
-          tone="brown"
-          expanded
-          onExpandedChange={() => {}}
-          onClose={closeWalk}
-        >
-          <WalkSetup heading={false} />
-        </BottomSheet>
-      ) : null}
     </div>
   );
 }

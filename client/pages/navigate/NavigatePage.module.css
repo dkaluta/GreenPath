@@ -1,41 +1,55 @@
 /*
- * Navigation (Figma 1058:685): the next turn in a light card across the top
+ * Navigation (Figma 1058:685, the card as the full flow's 1399:471): the
+ * next turn in a white card across the top
  * of the map, then in the sheet the time left, leaving the route, and the
  * ways on, as pills.
  */
 
-/* The card: 328 x 84 on a 393px phone, 32px in from each side. */
+/* The card (full flow, 1399:471): 329 x 68 on a 393px phone, 32px in from
+   each side, white with a soft brown shadow, 14px corners. The turn sits in
+   a yellow 44px circle at the start, 10px in; the words 12px after it. */
 .banner {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--space-4);
-  min-block-size: 5.25rem; /* 84px */
+  gap: 0.75rem;
+  min-block-size: 4.25rem; /* 68px */
   margin-block-start: var(--space-2);
   margin-inline: var(--space-4);
-  padding-block: var(--space-3);
-  padding-inline: 1.75rem var(--space-6);
+  padding-block: 0.625rem;
+  padding-inline: 0.625rem 1.125rem;
   border-radius: 0.875rem; /* 14px */
-  background-color: var(--color-bg);
-  color: var(--color-text);
+  background-color: #ffffff;
+  box-shadow: 0 6px 18px rgb(88 69 51 / 0.14);
+  color: var(--pane-ink);
+  overflow: hidden;
 }
 
-/* Desktop: a light pane of its own over the brown walking panel. */
+/* Desktop: a pane of its own over the brown walking panel, white with
+   the phone's shadow, as Figma 2865's turn card. */
 @media (min-width: 56rem) {
   .banner {
     margin: 0;
     padding-inline: var(--space-6);
     border-radius: var(--pane-radius);
-    background-color: var(--pane-light);
-    box-shadow: var(--pane-shadow);
-    color: var(--pane-ink);
   }
 }
 
-.icon {
+/* The yellow circle the turn is drawn in. */
+.turnBadge {
+  display: grid;
   flex: none;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+}
+
+.icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
 }
 
 /* The Figma's turn arrow, in the text colour. Not mirrored in RTL: a turn
@@ -43,8 +57,8 @@
 .turnLeft,
 .turnRight {
   flex: none;
-  inline-size: 2.3087rem; /* 36.94px */
-  block-size: 2.9153rem; /* 46.64px */
+  inline-size: 1.1818rem; /* 18.9px: the Figma's arrow in its 44px circle */
+  block-size: 1.5rem; /* 24px */
   background-color: currentcolor;
   mask: url("./assets/turn-left.svg") no-repeat center / 100% 100%;
 }
@@ -57,25 +71,25 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 0;
   min-inline-size: 0;
   text-align: start;
 }
 
-/* Figma "טקסט רץ": 18/20, regular. */
+/* Figma "הערות קטנות": 14, regular. */
 .countdown {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 0.875rem;
   font-weight: 400;
-  line-height: 1.25rem;
+  line-height: normal;
   font-variant-numeric: tabular-nums;
 }
 
-/* Figma "כותרת גדולה": 30/31, medium. */
+/* Figma "כותרת בינונית": 24/31, medium. */
 .turn {
   margin: 0;
   font-family: var(--font-titles);
-  font-size: 1.875rem;
+  font-size: 1.5rem;
   font-weight: 500;
   line-height: 1.9375rem;
 }
