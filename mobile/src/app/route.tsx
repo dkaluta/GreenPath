@@ -36,6 +36,7 @@ import { MapControls } from "@/components/MapControls";
 import { sideInsets } from "@/lib/insets";
 import { handOff } from "@/navigation/handoff";
 import { calloutPoints } from "@/routes/callouts";
+import { plannedOrigin, type PlannedOrigin } from "@/routes/origin";
 import { RouteSheet, SHEET_LOW, type SheetState } from "@/routes/RouteSheet";
 
 /**
@@ -68,13 +69,15 @@ export default function RouteScreen() {
   // What the map shows, for home to keep on closing (handoff.ts).
   const shown = useRef<Bounds | null>(null);
 
+  // The location once, not each fix: a new start every few metres planned
+  // the walk again, and the chosen route went (routes/origin.ts).
+  const [planned, setPlanned] = useState<PlannedOrigin | null>(null);
+  const nextPlanned = from ? null : plannedOrigin(planned, location);
+  if (nextPlanned !== planned) setPlanned(nextPlanned);
   const origin =
     from ??
-    (location.status === "found" || location.status === "approximate"
-      ? location.point
-      : location.status === "asking"
-        ? null
-        : PILOT_AREA.center);
+    nextPlanned?.point ??
+    (location.status === "asking" ? null : PILOT_AREA.center);
 
   // The shade is for the hour the walk starts: `at`, else when this screen
   // opened.

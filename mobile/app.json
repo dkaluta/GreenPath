@@ -34,7 +34,7 @@
     },
     "android": {
       "package": "il.org.greenpath.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-android-foreground.png",
         "backgroundColor": "#f2f59a",
