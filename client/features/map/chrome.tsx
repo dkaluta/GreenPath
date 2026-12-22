@@ -158,7 +158,7 @@ export function Rail({
         <MapIcon />
         <span>{t.nav.map}</span>
       </NavLink>
-      <NavLink to="/collection" className={styles.railButton}>
+      <NavLink to="/garden" className={styles.railButton}>
         <LeafIcon />
         <span>{t.nav.collection}</span>
       </NavLink>
@@ -215,7 +215,7 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
           </p>
         </Menu.Group>
       ) : null}
-      <Menu.Item onClick={() => navigate("/collection")}>
+      <Menu.Item onClick={() => navigate("/garden")}>
         {t.nav.collection}
       </Menu.Item>
       <Menu.Item onClick={() => navigate("/leaderboard")}>

@@ -184,7 +184,7 @@ export default function SummaryPage() {
         <Link to="/" className={styles.primary}>
           {t.actions.backToMap}
         </Link>
-        <Link to="/collection" className={styles.quiet}>
+        <Link to="/garden" className={styles.quiet}>
           {t.summary.toCollection}
         </Link>
       </section>
