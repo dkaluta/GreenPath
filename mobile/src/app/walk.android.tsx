@@ -3,10 +3,10 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/theme/type";
-import { LANG, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { walkParam } from "@/lib/params";
 import { useAreaChallenges } from "@/routes/useAreaChallenges";
 import { words } from "@/lib/words";
@@ -15,22 +15,27 @@ import { m3, shape } from "@/android/m3";
 const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
   { unit: "minutes", icon: "clock" },
   { unit: "meters", icon: "ruler" },
-  { unit: "steps", icon: "shoeprints.fill" },
 ];
 
 /**
- * Walk setup on Android, in the sheet the stack presents (formSheet), as
- * the web and the iPhone draw it: one brown pane, the question in yellow;
- * time, distance or steps as an M3 Expressive connected button group (the
+ * Walk setup on Android, Figma 4178 (full flow) in the sheet the stack
+ * presents (formSheet): one brown pane, "אורך ההליכה" in yellow; time or
+ * distance as an M3 Expressive connected button group (the
  * unchosen ones yellow on raised brown, the chosen one full round in the
  * yellow); the length large and light between round − and + on raised
- * brown; where it starts on a light field; and a large filled button. The
+ * brown; the accessible-route switch (hills=gentle); where it starts on a
+ * light field; and a large filled button. The
  * limits are the web's.
  */
 export default function WalkSetup() {
   const insets = useSafeAreaInsets();
   const [unit, setUnit] = useState<WalkUnit>("minutes");
   const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
+  const [stepFree, setStepFree] = useState(false);
+  const toggleStepFree = (on: boolean) => {
+    void Haptics.selectionAsync();
+    setStepFree(on);
+  };
   const limits = WALK_LIMITS[unit];
   const shown = words.formatWalkValue(unit, value);
   // An area already mapped: a reason to walk it again.
@@ -50,9 +55,8 @@ export default function WalkSetup() {
       <View style={styles.header}>
         <View style={styles.titles}>
           <Text style={styles.title} accessibilityRole="header">
-            {t.screens.walk.title}
+            {t.walk.length}
           </Text>
-          <Text style={styles.subtitle}>{t.walk.question}</Text>
         </View>
         <Pressable
           onPress={() => router.back()}
@@ -131,13 +135,35 @@ export default function WalkSetup() {
         />
       </View>
 
+      {/* Figma 4178's "מסלול נגיש": no stairs or steep climbs. */}
+      <Pressable
+        onPress={() => toggleStepFree(!stepFree)}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: stepFree }}
+        android_ripple={{ color: "rgba(245, 245, 245, 0.12)" }}
+        style={styles.access}
+      >
+        <View style={styles.accessText}>
+          <Text style={styles.accessTitle}>{t.walk.stepFree.title}</Text>
+          <Text style={styles.accessBody}>{t.walk.stepFree.body}</Text>
+        </View>
+        <Switch
+          value={stepFree}
+          onValueChange={toggleStepFree}
+          trackColor={{ false: m3.paneRaised, true: m3.sun }}
+          thumbColor={stepFree ? m3.onSun : m3.onPaneMuted}
+          importantForAccessibility="no"
+        />
+      </Pressable>
+
       <View style={styles.from}>
         <SymbolView name="location.fill" size={20} tintColor={m3.onLight} />
-        <Text style={styles.fromText}>
-          {t.walk.startFrom}
-          {LANG === "he" ? "" : " "}
-          <Text style={styles.fromStrong}>{t.walk.yourLocation}</Text>
-        </Text>
+        <View style={styles.fromTexts}>
+          <Text style={styles.fromText}>{t.walk.startPoint}</Text>
+          <Text style={[styles.fromText, styles.fromStrong]}>
+            {t.walk.currentLocation}
+          </Text>
+        </View>
       </View>
 
       <Pressable
@@ -145,7 +171,10 @@ export default function WalkSetup() {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           router.replace({
             pathname: "/route",
-            params: { walk: walkParam({ unit, value }) },
+            params: {
+              walk: walkParam({ unit, value }),
+              ...(stepFree ? { hills: "gentle" } : {}),
+            },
           });
         }}
         accessibilityRole="button"
@@ -234,7 +263,6 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     textAlign: "left",
   },
-  subtitle: { color: m3.onPaneMuted, fontSize: 16, textAlign: "left" },
   close: {
     width: 48,
     height: 48,
@@ -279,13 +307,34 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 20,
   },
+  fromTexts: { flex: 1, paddingVertical: 8 },
   fromText: {
-    flex: 1,
     color: m3.onLightMuted,
     fontSize: 16,
     textAlign: "left",
   },
   fromStrong: { color: m3.onLight, fontWeight: "600" },
+  // The accessible route: an outlined row with the switch at its end.
+  access: {
+    minHeight: 72,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: m3.paneRaised,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    overflow: "hidden",
+  },
+  accessText: { flex: 1, gap: 2 },
+  accessTitle: {
+    color: m3.onPane,
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "left",
+  },
+  accessBody: { color: m3.onPaneMuted, fontSize: 14, textAlign: "left" },
   // M3 Expressive's large filled button.
   go: {
     height: 72,
