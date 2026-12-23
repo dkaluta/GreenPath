@@ -280,14 +280,12 @@ fixed word list, for example "{thing} ahead" with "shade", "Try {activity}
 here", or "This tree {quality} {season}" (`STORY_TEMPLATES` and `STORY_WORDS` in
 `shared/schemas/story.ts`). Only the keys are stored, and every template and
 word has its own Hebrew, Arabic and English text (`stories.templates` and
-`stories.words` in `client/lib/i18n/strings.ts`), so a note shows in the
-reader's language. To add a phrase or a word, add its key to the lists and its
-text in all three languages; the tests check that none is missing.
+`stories.words` in `client/lib/i18n/strings.ts`, removed with the screens), so a
+note shows in the reader's language.
 
-- **Where:** a tapped tree's card on the map (web and phone) opens its notes:
-  `/tree/:id/stories` on the web, `mobile/src/app/stories.tsx` on the phone.
-  Trees with notes get a small sun dot on the map (`kind: "story"` markers, from
-  `GET /api/stories/trees`).
+- **Where:** nowhere now. The web and both phone apps dropped the tree stories
+  screens, the card's link to them and their marks on the map (December 2026,
+  docs/12-design-review.markdown); the server's API and tables below stay.
 - **Who:** nobody. A note is shown with the day and no sign of who wrote it: no
   username, no name. Only its writer is told it is theirs ("your note"), so they
   can delete it. No user id or username leaves the server with a note.
@@ -317,14 +315,14 @@ text in all three languages; the tests check that none is missing.
 What the pavement by a tree is like for a stroller, a walker or a wheelchair,
 from a small fixed set: "roots lift the pavement", "low branches", "sidewalk
 narrowed" and "bench in the shade here" (`ACCESS_PHRASES` in
-`shared/schemas/access.ts`, words in `stories.access.phrases` in
+`shared/schemas/access.ts`, words in `accessPhrases` in
 `client/lib/i18n/strings.ts`). A sibling of tree stories, under the same rules:
 no free text, only the key is stored, and each phrase shows in the reader's
 language.
 
-- **Where:** a section, "the pavement by this tree", under the notes on the
-  tree's page (`client/pages/stories/TreeAccess.tsx` on the web, `TreeAccess` in
-  `mobile/src/app/stories.tsx` on the phone).
+- **Where:** they were said on a section of the tree stories page, which the web
+  and the phones no longer have; the ones already said still show on step-free
+  routes (below).
 - **Who:** nobody. A phrase is shown with how many people said it, never who.
   Only the person who said one is told it is theirs, so they can take it back.
 - **Saying one:** only standing by the tree, from a fresh, precise location, as

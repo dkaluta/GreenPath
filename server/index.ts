@@ -30,6 +30,7 @@ import { review } from "./routes/review";
 import { uploads } from "./routes/uploads";
 import { verifications } from "./routes/verifications";
 import { walks } from "./routes/walks";
+import { walkAlerts } from "./routes/walkAlerts";
 import { where } from "./routes/where";
 import { weather } from "./routes/weather";
 
@@ -58,6 +59,8 @@ app.route("/api/coverage", coverage);
 app.route("/api/places", places);
 app.route("/api/where", where);
 app.route("/api/weather", weather);
+// A walk's alerts on a locked phone: a walk needs no account either.
+app.route("/api/walk-alerts", walkAlerts);
 // Shared walks' link previews: the page's tags and the map picture.
 app.route("/route", sharePage);
 // The brand font, unlocked for the site's own pages (routes/fonts.ts).
@@ -106,5 +109,7 @@ export type { ApiError };
 
 // The routing service's container class, for the ROUTER binding (wrangler.jsonc).
 export { RouterContainer } from "./container";
+// Each browser's lock-screen walk alerts, for the WALK_ALERTS binding.
+export { WalkAlerts } from "./walkAlerts";
 
 export default app;

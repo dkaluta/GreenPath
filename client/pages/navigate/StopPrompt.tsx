@@ -26,7 +26,7 @@ export function StopPrompt({
   onLater: () => void;
 }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, ensureAccount } = useAuth();
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
 
@@ -40,12 +40,18 @@ export function StopPrompt({
     return () => document.removeEventListener("keydown", onKey);
   }, [onLater]);
 
-  function verify() {
+  async function verify() {
     startFlow(tree);
     if (!user) {
-      // StopPage picks the check up again from the flow after sign-in.
-      navigate("/signin", { state: { from: "/navigate/stop" } });
-      return;
+      // Nobody signed in: a temporary account (client/lib/auth.tsx). If
+      // that cannot be made, sign in, and StopPage picks the check up again.
+      try {
+        await ensureAccount();
+      } catch (error) {
+        console.error("Could not start a temporary account:", error);
+        navigate("/signin", { state: { from: "/navigate/stop" } });
+        return;
+      }
     }
     ensureWalk();
     navigate("/navigate/capture");
@@ -78,7 +84,11 @@ export function StopPrompt({
         </p>
       </div>
       <div className={styles.actions}>
-        <button type="button" className={styles.verify} onClick={verify}>
+        <button
+          type="button"
+          className={styles.verify}
+          onClick={() => void verify()}
+        >
           {t.verify.stop.photograph}
         </button>
         <button type="button" className={styles.later} onClick={onLater}>

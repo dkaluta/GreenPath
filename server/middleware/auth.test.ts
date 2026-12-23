@@ -18,7 +18,10 @@ const ISSUER = `${SUPABASE_URL}/auth/v1`;
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 
 /** Signs a token the way Supabase would. `expiresIn` accepts "1h", "-5m", ... */
-let signToken: (expiresIn?: string) => Promise<string>;
+let signToken: (
+  expiresIn?: string,
+  claims?: Record<string, unknown>,
+) => Promise<string>;
 /** Signs with the correct key but lets the test choose the issuer. */
 let signWithIssuer: (issuer: string) => Promise<string>;
 let app: Hono<AppEnv>;
@@ -44,8 +47,8 @@ beforeAll(async () => {
     throw new Error(`unexpected fetch in test: ${url}`);
   }) as typeof fetch;
 
-  signToken = (expiresIn = "1h") =>
-    new SignJWT({ email: "test@example.com" })
+  signToken = (expiresIn = "1h", claims = {}) =>
+    new SignJWT({ email: "test@example.com", ...claims })
       .setProtectedHeader({ alg: "ES256", kid: "test-key" })
       .setIssuer(ISSUER)
       .setSubject(USER_ID)
@@ -85,7 +88,15 @@ describe("requireAuth", () => {
     const response = await call(`Bearer ${await signToken()}`);
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
-      user: { id: USER_ID },
+      user: { id: USER_ID, temporary: false },
+    });
+  });
+
+  it("says when the token is a temporary (anonymous) account's", async () => {
+    const token = await signToken("1h", { is_anonymous: true });
+    const response = await call(`Bearer ${token}`);
+    await expect(response.json()).resolves.toEqual({
+      user: { id: USER_ID, temporary: true },
     });
   });
 

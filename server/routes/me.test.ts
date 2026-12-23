@@ -8,6 +8,7 @@ import {
 } from "@shared/schemas/profile";
 import type { AppEnv } from "../env";
 import {
+  FREE_AFTER_MS,
   getOrCreateProfile,
   MAX_ATTEMPTS,
   rerollUsername,
@@ -26,12 +27,19 @@ function memoryStore(initial: Profile[] = []) {
   const taken = (username: string, except?: string) =>
     [...rows].some(([id, name]) => name === username && id !== except);
 
+  const temporary = new Map<string, boolean>();
+  const seenAt = new Map<string, number>();
+
   const store: ProfileStore & {
     rows: typeof rows;
     addresses: typeof addresses;
+    temporary: typeof temporary;
+    seenAt: typeof seenAt;
   } = {
     rows,
     addresses,
+    temporary,
+    seenAt,
     async find(id) {
       const username = rows.get(id);
       return username
@@ -50,6 +58,17 @@ function memoryStore(initial: Profile[] = []) {
     },
     async updateAddress(id, address) {
       addresses.set(id, address);
+    },
+    async touch(id, isTemporary) {
+      temporary.set(id, isTemporary);
+      seenAt.set(id, Date.now());
+    },
+    async staleHolder(username, before) {
+      const holder = [...rows].find(([, name]) => name === username)?.[0];
+      if (!holder || !temporary.get(holder)) return null;
+      return (seenAt.get(holder) ?? Date.now()) < before.getTime()
+        ? holder
+        : null;
     },
   };
   return store;
@@ -109,6 +128,49 @@ describe("getOrCreateProfile", () => {
     await expect(
       getOrCreateProfile(store, ALICE, () => "calm shady olive"),
     ).rejects.toBeInstanceOf(UsernameExhaustedError);
+  });
+});
+
+describe("names of temporary accounts", () => {
+  const LONG_AGO = Date.now() - FREE_AFTER_MS - 1000;
+
+  it("gives a stale temporary account's name away, and it a new one", async () => {
+    const store = memoryStore([{ id: BOB, username: "calm shady olive" }]);
+    store.temporary.set(BOB, true);
+    store.seenAt.set(BOB, LONG_AGO);
+    const profile = await getOrCreateProfile(
+      store,
+      ALICE,
+      sequence("calm shady olive", "kind leafy fig"),
+    );
+    expect(profile.username).toBe("calm shady olive");
+    expect(store.rows.get(BOB)).toBe("kind leafy fig");
+  });
+
+  it("keeps the name of a temporary account seen lately", async () => {
+    const store = memoryStore([{ id: BOB, username: "calm shady olive" }]);
+    store.temporary.set(BOB, true);
+    store.seenAt.set(BOB, Date.now());
+    const profile = await getOrCreateProfile(
+      store,
+      ALICE,
+      sequence("calm shady olive", "kind leafy fig"),
+    );
+    expect(profile.username).toBe("kind leafy fig");
+    expect(store.rows.get(BOB)).toBe("calm shady olive");
+  });
+
+  it("never gives away a saved account's name", async () => {
+    const store = memoryStore([{ id: BOB, username: "calm shady olive" }]);
+    store.temporary.set(BOB, false);
+    store.seenAt.set(BOB, LONG_AGO);
+    const profile = await getOrCreateProfile(
+      store,
+      ALICE,
+      sequence("calm shady olive", "kind leafy fig"),
+    );
+    expect(profile.username).toBe("kind leafy fig");
+    expect(store.rows.get(BOB)).toBe("calm shady olive");
   });
 });
 

@@ -1,8 +1,8 @@
 /*
  * The pictures on the map's markers, as SVG: the species stamps on the
  * trees to verify (Figma "שפה גרפית", icon/acacia … icon/pine, 716:4–716:12)
- * and the drinking fountains and benches,
- * the badges and cluster pills they sit in, and the destination pin
+ * and the parks' bench, the badges and cluster pills they sit in, and the
+ * destination pin
  * (frames "מפה · גרסאות סופיות", 723:5958 and 723:6364).
  *
  * The web draws these into the map at run time (MapView.tsx); the phone
@@ -155,43 +155,26 @@ export type MarkerIcon = {
 const tag = (color: string) => color.replace(/[^0-9a-z]/gi, "").toLowerCase();
 
 /**
- * Drinking fountains and benches (from OpenStreetMap, style.ts AMENITIES):
- * the Figma has no glyph for them, so these are drawn to sit beside the
- * species stamps: solid shapes, no outlines, in a 24 × 24 box.
+ * A park's glyph (style.ts PARK_MARKER): a bench, as the Figma has no
+ * glyph for a park, drawn to sit beside the species stamps: solid shapes,
+ * no outlines, in a 24 × 24 box. Pending the designers' approval.
  */
-export const AMENITY_GLYPHS = ["fountain", "bench"] as const;
-export type AmenityGlyph = (typeof AMENITY_GLYPHS)[number];
-
 const GLYPH_BOX = 24;
-const GLYPHS: Record<AmenityGlyph, (fill: string) => string> = {
-  // A drinking fountain from the side: its stand, bowl and arc of water.
-  fountain: (fill) =>
-    `<path d="M8.6 9.4C8.6 5 11.4 2.6 14.3 2.6C16.6 2.6 18 4.1 18.4 6.6" fill="none" stroke="${fill}" stroke-width="2.2" stroke-linecap="round"/>` +
-    `<circle cx="18.5" cy="9.2" r="1.5" fill="${fill}"/>` +
-    `<rect x="4.5" y="10.4" width="15" height="3.4" rx="1.7" fill="${fill}"/>` +
-    `<rect x="10" y="13" width="4" height="8" fill="${fill}"/>` +
-    `<rect x="6.5" y="19.6" width="11" height="2.6" rx="1.3" fill="${fill}"/>`,
-  // A park bench from the front: backrest, seat and legs.
-  bench: (fill) =>
-    `<rect x="2.5" y="5" width="19" height="3.2" rx="1.2" fill="${fill}"/>` +
-    `<rect x="5" y="7" width="2.4" height="5" fill="${fill}"/>` +
-    `<rect x="16.6" y="7" width="2.4" height="5" fill="${fill}"/>` +
-    `<rect x="1.5" y="11.6" width="21" height="3.4" rx="1.2" fill="${fill}"/>` +
-    `<rect x="4" y="14" width="2.6" height="6.5" rx="0.6" fill="${fill}"/>` +
-    `<rect x="17.4" y="14" width="2.6" height="6.5" rx="0.6" fill="${fill}"/>`,
-};
 
-function glyphSvg(
-  glyph: AmenityGlyph,
-  size: number,
-  cx: number,
-  cy: number,
-  fill: string,
-) {
+// A park bench from the front: backrest, seat and legs.
+const benchGlyph = (fill: string) =>
+  `<rect x="2.5" y="5" width="19" height="3.2" rx="1.2" fill="${fill}"/>` +
+  `<rect x="5" y="7" width="2.4" height="5" fill="${fill}"/>` +
+  `<rect x="16.6" y="7" width="2.4" height="5" fill="${fill}"/>` +
+  `<rect x="1.5" y="11.6" width="21" height="3.4" rx="1.2" fill="${fill}"/>` +
+  `<rect x="4" y="14" width="2.6" height="6.5" rx="0.6" fill="${fill}"/>` +
+  `<rect x="17.4" y="14" width="2.6" height="6.5" rx="0.6" fill="${fill}"/>`;
+
+function benchSvg(size: number, cx: number, cy: number, fill: string) {
   const scale = size / GLYPH_BOX;
   const x = cx - size / 2;
   const y = cy - size / 2;
-  return `<g transform="translate(${round(x)} ${round(y)}) scale(${round(scale, 5)})">${GLYPHS[glyph](fill)}</g>`;
+  return `<g transform="translate(${round(x)} ${round(y)}) scale(${round(scale, 5)})">${benchGlyph(fill)}</g>`;
 }
 
 export const iconNames = {
@@ -201,9 +184,7 @@ export const iconNames = {
     `gp-pill-${stamp}-${digits}-${tag(c.badge)}`,
   pin: "gp-pin",
   sparkle: "gp-sparkle",
-  amenity: (glyph: AmenityGlyph, c: MarkerColors) =>
-    `gp-amenity-${glyph}-${tag(c.badge)}`,
-  amenityNext: (glyph: AmenityGlyph) => `gp-amenity-next-${glyph}`,
+  park: (c: MarkerColors) => `gp-park-${tag(c.badge)}`,
 };
 
 function stampSvg(
@@ -288,40 +269,21 @@ export function pillIcon(
   };
 }
 
-/** A drinking fountain or bench: a light badge with its glyph, as a tree's. */
-export function amenityBadgeIcon(
-  glyph: AmenityGlyph,
-  c: MarkerColors,
-): MarkerIcon {
+/**
+ * A park: a light badge with the bench glyph, as a tree's. Pending the
+ * designers' approval.
+ */
+export function parkBadgeIcon(c: MarkerColors): MarkerIcon {
   const d = BADGE_PX;
   return {
-    name: iconNames.amenity(glyph, c),
+    name: iconNames.park(c),
     width: d,
     height: d,
     svg: svg(
       d,
       d,
       `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2}" fill="${c.badge}"/>` +
-        glyphSvg(glyph, d * 0.6, d / 2, d / 2, c.badgeStamp),
-    ),
-  };
-}
-
-/** A tapped fountain or bench: the yellow disc a tapped tree grows into. */
-export function amenityNextIcon(
-  glyph: AmenityGlyph,
-  c: MarkerColors,
-): MarkerIcon {
-  const d = SELECTED_PX;
-  return {
-    name: iconNames.amenityNext(glyph),
-    width: d,
-    height: d,
-    svg: svg(
-      d,
-      d,
-      `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2 - 0.5}" fill="${c.route}" stroke="${c.routeCasing}" stroke-width="1"/>` +
-        glyphSvg(glyph, d * 0.56, d / 2, d / 2, c.marker),
+        benchSvg(d * 0.6, d / 2, d / 2, c.badgeStamp),
     ),
   };
 }
@@ -384,10 +346,7 @@ export function iconFor(name: string, c: MarkerColors): MarkerIcon | null {
         return pillIcon(stamp, digits, c);
     }
   }
-  for (const glyph of AMENITY_GLYPHS) {
-    if (name === iconNames.amenity(glyph, c)) return amenityBadgeIcon(glyph, c);
-    if (name === iconNames.amenityNext(glyph)) return amenityNextIcon(glyph, c);
-  }
+  if (name === iconNames.park(c)) return parkBadgeIcon(c);
   return name === iconNames.pin ? pinIcon(c) : null;
 }
 
@@ -399,10 +358,7 @@ export function allIcons(c: MarkerColors): MarkerIcon[] {
       nextIcon(stamp, c),
       ...([1, 2, 3] as const).map((digits) => pillIcon(stamp, digits, c)),
     ]),
-    ...AMENITY_GLYPHS.flatMap((glyph) => [
-      amenityBadgeIcon(glyph, c),
-      amenityNextIcon(glyph, c),
-    ]),
+    parkBadgeIcon(c),
     pinIcon(c),
     sparkleIcon(c),
   ];

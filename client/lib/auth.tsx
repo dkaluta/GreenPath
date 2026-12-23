@@ -35,6 +35,12 @@ import { supabase } from "./supabase";
  * - Sign in: the email, then the passkey.
  * - Lost the passkey, or on a new device: the email and a link again, then
  *   a new passkey.
+ * - Not signed up: the first thing that needs an account (verifying a tree,
+ *   a report, saving a walk) makes a temporary one, a Supabase anonymous
+ *   user with a generated username like everyone's. "Save the account" adds
+ *   an email and a passkey to that same user, so what they did stays theirs.
+ *   A temporary account away for 30 days may lose its name to someone else,
+ *   and gets a new one (server/lib/profiles.ts).
  *
  * The email is only ever used for those codes. It is never shown on screen,
  * and the server never returns it (docs/00-product.markdown).
@@ -50,6 +56,11 @@ type AuthState = {
    * yet. They are sent back to /signin to make one before going on.
    */
   needsPasskey: boolean;
+  /**
+   * True for a temporary account: no email or passkey yet. Everything works;
+   * signing out would lose it, so the menu offers to save it instead.
+   */
+  isTemporary: boolean;
   /** True while we are still checking. Show a spinner, not a login form. */
   loading: boolean;
 
@@ -68,6 +79,18 @@ type AuthState = {
   ) => Promise<void>;
   /** Checks the code from the email, and signs in. */
   verifyEmailCode: (email: string, code: string) => Promise<void>;
+  /**
+   * Makes a temporary account if nobody is signed in. Does nothing when
+   * someone is, or when Supabase is not set up.
+   */
+  ensureAccount: () => Promise<void>;
+  /**
+   * Saves a temporary account with an email: Supabase emails a link (and,
+   * with a custom template, a code) to confirm it.
+   */
+  claimWithEmail: (email: string, from: string) => Promise<void>;
+  /** Checks the code from that email. The account is then saved. */
+  verifyClaimCode: (email: string, code: string) => Promise<void>;
   /** Saves a new passkey for the signed-in person, on this device. */
   registerPasskey: () => Promise<void>;
   /**
@@ -113,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null);
 
   const userId = session?.user.id ?? null;
+  const isTemporary = session?.user.is_anonymous === true;
 
   useEffect(() => {
     if (!SUPABASE_ENABLED) return;
@@ -155,6 +179,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
+  // After saving a temporary account: same user, so the effect above does
+  // not run again. Asking for the profile tells the server it is saved now.
+  async function refreshProfile() {
+    const next = await api<Profile>("/api/me").catch(() => null);
+    if (next)
+      setAccount((old) => old && { ...old, profile: next, passkeyCount: 0 });
+  }
+
   const user = useMemo(() => (userId ? { id: userId } : null), [userId]);
   const current = account && account.userId === userId ? account : null;
   const profile = current?.profile ?? null;
@@ -165,8 +197,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       profile,
-      needsPasskey: user !== null && passkeyCount === 0,
+      needsPasskey: user !== null && !isTemporary && passkeyCount === 0,
+      isTemporary,
       loading,
+
+      async ensureAccount() {
+        if (!SUPABASE_ENABLED) return;
+        const { data } = await supabase.auth.getSession();
+        if (data.session) return;
+        const { error } = await supabase.auth.signInAnonymously();
+        if (error) throw error;
+      },
+
+      async claimWithEmail(email, from) {
+        saveEmailFlow(localStorage, { mode: "claim", from });
+        const { error } = await supabase.auth.updateUser(
+          { email: email.trim() },
+          { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        );
+        if (error) throw error;
+      },
+
+      async verifyClaimCode(email, code) {
+        const { error } = await supabase.auth.verifyOtp({
+          email: email.trim(),
+          token: code,
+          type: "email_change",
+        });
+        if (error) throw error;
+        // Saved: the server marks the profile as no longer temporary.
+        await refreshProfile();
+      },
 
       async signInWithPasskey(email) {
         const { data, error } = await supabase.auth.signInWithPasskey();
@@ -239,7 +300,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
       },
     }),
-    [user, profile, passkeyCount, loading],
+    [user, profile, passkeyCount, loading, isTemporary],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
@@ -321,13 +382,26 @@ export function useAuth(): AuthState {
  *       <Route path="/events" element={<EventsPage />} />
  *     </Route>
  *
- * Someone signed in without a passkey yet is sent to make one first.
+ * Nobody signed in gets a temporary account (if anonymous sign-ins are off,
+ * or fail, they are sent to sign in). Someone signed in without a passkey
+ * yet is sent to make one first.
  */
 export function RequireAuth() {
-  const { user, loading, needsPasskey } = useAuth();
+  const { user, loading, needsPasskey, ensureAccount } = useAuth();
   const location = useLocation();
+  const [failed, setFailed] = useState(false);
+  const starting = SUPABASE_ENABLED && !loading && !user && !failed;
 
-  if (loading) return <main>{t.auth.loading}</main>;
+  // Nobody signed in: a temporary account, rather than a sign-in wall.
+  useEffect(() => {
+    if (!starting) return;
+    ensureAccount().catch((error: unknown) => {
+      console.error("Could not start a temporary account:", error);
+      setFailed(true);
+    });
+  }, [starting, ensureAccount]);
+
+  if (loading || starting) return <main>{t.auth.loading}</main>;
 
   if (!user || needsPasskey) {
     // Remember where they were heading, so we can send them back after.

@@ -77,9 +77,16 @@
     },
   ],
   "durable_objects": {
-    "bindings": [{ "name": "ROUTER", "class_name": "RouterContainer" }],
+    "bindings": [
+      { "name": "ROUTER", "class_name": "RouterContainer" },
+      // Lock-screen alerts for a walk (server/walkAlerts.ts).
+      { "name": "WALK_ALERTS", "class_name": "WalkAlerts" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RouterContainer"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RouterContainer"] },
+    { "tag": "v2", "new_sqlite_classes": ["WalkAlerts"] },
+  ],
 
   // Local development does not run the container (it needs Docker and the
   // country's data); routes outside the bundled cities then fall back.

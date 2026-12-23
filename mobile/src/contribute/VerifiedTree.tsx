@@ -25,7 +25,7 @@ import { palette } from "@/theme/colors";
 
 /** Each kind shows this long, as the Figma's frames do (0.4 s and a 0.03 s change). */
 const STEP_MS = 430;
-const YELLOW = palette.light.sun;
+const YELLOW = palette.sun;
 
 export function VerifiedTree({
   photo,

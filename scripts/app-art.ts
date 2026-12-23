@@ -118,15 +118,11 @@ for (const file of readdirSync(src).sort()) {
 
 /*
  * The launch screen's crown (app.json, expo-splash-screen), in colour: the
- * system draws it before the app runs, so it cannot be tinted. The map's
- * brown on the Figma's yellow by day, its pale sage on the dark land at
- * night.
+ * system draws it before the app runs, so it cannot be tinted: the map's
+ * brown on the Figma's yellow.
  */
 const crown = readFileSync(`${src}splash-crown.svg`, "utf8");
-for (const [name, colour] of [
-  ["splash-light", "#584537"],
-  ["splash-dark", "#a9c2a8"],
-] as const) {
+for (const [name, colour] of [["splash-light", "#584537"]] as const) {
   // Twice the size it shows (imageWidth 120 in app.json), at 3×.
   await sharp(
     Buffer.from(

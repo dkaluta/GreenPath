@@ -1,14 +1,14 @@
 import { demoTreesGeoJSON, PLASTIC_CHAIR_TREE } from "@shared/demo";
 import { describe, expect, it } from "vitest";
-import { FALLBACK_MAP_COLORS, type MapColors } from "./colors";
+import { FALLBACK_MAP_COLORS, markerColors, type MapColors } from "./colors";
+import { allIcons, iconFor } from "./markerIcons";
 import { linesToGeoJSON, markersToGeoJSON, pointToGeoJSON } from "./overlays";
 import {
-  AMENITIES,
   buildMapStyle,
   glyphsUrl,
   nameExpression,
   OVERLAY,
-  TOGGLEABLE_LAYERS,
+  PARK_MARKER,
   TREE_TAP_LAYERS,
   TREES,
   treePageUrl,
@@ -70,15 +70,47 @@ describe("buildMapStyle", () => {
     }
   });
 
-  it("has every layer the filters switch", () => {
-    for (const ids of Object.values(TOGGLEABLE_LAYERS)) {
-      for (const id of ids) expect(layer(id)).toBeDefined();
-    }
+  it("marks the named parks with the bench badge, under the labels", () => {
+    expect(layer(PARK_MARKER)).toMatchObject({
+      type: "symbol",
+      source: "openmaptiles",
+      "source-layer": "poi",
+      minzoom: 15,
+      filter: ["all", ["==", ["get", "class"], "park"], ["has", "name"]],
+    });
+    const park = layer(PARK_MARKER);
+    const image = park?.type === "symbol" ? park.layout?.["icon-image"] : null;
+    const c = markerColors(colors);
+    expect(iconFor(String(image), c)).not.toBeNull();
+    expect(allIcons(c).map((icon) => icon.name)).toContain(image);
+    // Not left to pile up: the badges give way to each other.
+    expect(
+      park?.type === "symbol" ? park.layout?.["icon-allow-overlap"] : null,
+    ).toBeUndefined();
+    const ids = style.layers.map((l) => l.id);
+    expect(ids.indexOf(PARK_MARKER)).toBeLessThan(ids.indexOf("park-label"));
+    // Without the tree tiles too: the parks are the base map's.
+    const bare = buildMapStyle({ colors, lang: "he" });
+    expect(bare.layers.map((l) => l.id)).toContain(PARK_MARKER);
+  });
+
+  it("draws no drinking fountains or benches", () => {
+    expect(
+      style.layers.some(
+        (l) => "source-layer" in l && l["source-layer"] === "amenities",
+      ),
+    ).toBe(false);
   });
 
   it("has unique layer ids", () => {
     const ids = style.layers.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("lies flat: no building shadows, nothing standing in 3D", () => {
+    expect(style.layers.some((l) => l.type === "fill-extrusion")).toBe(false);
+    expect(style.light).toBeUndefined();
+    expect(layer("building")).toMatchObject({ type: "fill" });
   });
 
   it("draws the user's dot above the route lines", () => {
@@ -248,27 +280,18 @@ describe("what the web sets aside", () => {
   const ids = (style: ReturnType<typeof buildMapStyle>) =>
     style.layers.map((layer) => layer.id);
 
-  it("draws the trees' shadows, fountains and benches unless told not to", () => {
+  it("draws the trees' shadows unless told not to", () => {
     const all = ids(buildMapStyle({ colors, lang: "he", treeTiles: tiles }));
-    expect(all).toEqual(
-      expect.arrayContaining([
-        TREES.shadow,
-        AMENITIES.fountain,
-        AMENITIES.bench,
-      ]),
-    );
+    expect(all).toContain(TREES.shadow);
     const web = ids(
       buildMapStyle({
         colors,
         lang: "he",
         treeTiles: tiles,
         treeShadows: false,
-        amenities: false,
       }),
     );
     expect(web).not.toContain(TREES.shadow);
-    expect(web).not.toContain(AMENITIES.fountain);
-    expect(web).not.toContain(AMENITIES.bench);
     // The crowns themselves stay.
     expect(web).toContain(TREES.canopy);
   });
@@ -314,11 +337,8 @@ describe("demo mode's trees", () => {
     }
   });
 
-  it("are tapped and filtered like real trees", () => {
+  it("are tapped like real trees", () => {
     expect(TREE_TAP_LAYERS).toEqual(expect.arrayContaining([TREES.demoCanopy]));
-    expect(TOGGLEABLE_LAYERS.trees).toEqual(
-      expect.arrayContaining([TREES.demoCanopy]),
-    );
   });
 
   it("are not on maps without trees (print, tests)", () => {

@@ -1,20 +1,14 @@
 import type {
   ExpressionSpecification,
   LayerSpecification,
-  LightSpecification,
   StyleSpecification,
 } from "maplibre-gl";
 import { demoTreesGeoJSON } from "@shared/demo";
 import { RARITIES } from "@shared/rarity";
 import type { Lang } from "../../lib/i18n/languages";
 import { markerColors, type MapColors } from "./colors";
-import { iconNames, type AmenityGlyph } from "./markerIcons";
-import {
-  lineLayers,
-  markerLayers,
-  OVERLAY,
-  OVERLAY_SOURCES,
-} from "./overlayStyle";
+import { iconNames } from "./markerIcons";
+import { lineLayers, markerLayers, OVERLAY_SOURCES } from "./overlayStyle";
 
 /**
  * The GreenPath map style, as the final designs in Figma draw it ("מפה ·
@@ -66,22 +60,15 @@ export const TREES = {
   density: "trees-density",
   shadow: "trees-shadow",
   canopy: "trees-canopy",
-  /** A sparkle on the rare trees (shared/rarity.ts), in 2D and 3D alike. */
+  /** A sparkle on the rare trees (shared/rarity.ts). */
   rare: "trees-rare",
   /** Demo mode's made-up trees (shared/demo.ts), drawn as the real ones. */
   demoSource: "demo-trees",
   demoCanopy: "demo-trees-canopy",
 } as const;
 
-/**
- * Drinking fountains and benches, from OpenStreetMap: the tree tiles'
- * `amenities` layer (scripts/country/amenities.ts), since the base map's
- * tiles have no benches and nothing about either.
- */
-export const AMENITIES = {
-  fountain: "poi-fountain",
-  bench: "poi-bench",
-} as const;
+/** The marker on the parks (parkMarkerLayer). */
+export const PARK_MARKER = "park-marker";
 
 export const TREES_ATTRIBUTION =
   '<a href="https://app.digital-forest.org.il" target="_blank" rel="noreferrer">יער עירוני דיגיטלי</a>';
@@ -98,57 +85,13 @@ export function treePageUrl(id: string) {
   return `https://app.digital-forest.org.il/trees/${path}`;
 }
 
-/** The base map's buildings, whose footprints and heights cast the shadows. */
+/** The base map's buildings. */
 export const BUILDINGS = {
   layer: "building",
-  /** The same buildings standing at their height, in 3D. */
-  extrusion: "building-3d",
   sourceLayer: "building",
 } as const;
 
 export { OVERLAY } from "./overlayStyle";
-
-/**
- * The map in 2D draws the buildings and trees flat, as the Figma does; in
- * 3D it draws them standing instead. These layers show only in one or the
- * other (MapView switches them, as it does the filters').
- */
-export const VIEW_LAYERS = {
-  flat: [BUILDINGS.layer, TREES.canopy, TREES.demoCanopy],
-  solid: [BUILDINGS.extrusion, OVERLAY.canopies],
-} as const satisfies Record<"flat" | "solid", readonly string[]>;
-
-/** Whether `layer` is drawn in this view: 3D (`solid`) or not. */
-export function inView(layer: string, solid: boolean) {
-  const flat: readonly string[] = VIEW_LAYERS.flat;
-  const standing: readonly string[] = VIEW_LAYERS.solid;
-  if (flat.includes(layer)) return !solid;
-  if (standing.includes(layer)) return solid;
-  return true;
-}
-
-/** How far the 3D view tilts the map, and the most a person can tilt it. */
-export const PITCH_3D = 55;
-export const MAX_PITCH = 60;
-
-/**
- * The base-map layers the filter chips switch on and off. The "shade"
- * filter hides the trees' shadows (TREES.shadow) and a route's shaded-street
- * lines; "shadows" hides only the buildings' shadows (OVERLAY.shadows).
- */
-export const TOGGLEABLE_LAYERS = {
-  parks: ["landcover-green", "landuse-green", "park-label"],
-  fountains: [AMENITIES.fountain],
-  benches: [AMENITIES.bench],
-  trees: [
-    TREES.density,
-    TREES.shadow,
-    TREES.canopy,
-    TREES.demoCanopy,
-    TREES.rare,
-    OVERLAY.canopies,
-  ],
-} as const;
 
 /** The layers a tap on a tree can land on, real or demo. */
 export const TREE_TAP_LAYERS: readonly string[] = [
@@ -263,21 +206,15 @@ export type BuildStyleOptions = {
    */
   treeShadow?: [number, number] | null;
   /**
-   * Whether to draw the trees' shadows (TREES.shadow) and the drinking
-   * fountains and benches (AMENITIES). Both are on unless turned off: the
-   * web turns them off, the phone apps still draw them.
+   * Whether to draw the trees' shadows (TREES.shadow). On unless turned
+   * off: the web turns them off, the phone apps still draw them.
    */
   treeShadows?: boolean;
-  amenities?: boolean;
   /**
    * Demo mode: add the made-up trees of shared/demo.ts, from the device
    * itself, never from the tiles. Only with treeTiles.
    */
   demoTrees?: boolean;
-  /** The 3D view: buildings and trees standing (VIEW_LAYERS). */
-  solid?: boolean;
-  /** What lights the 3D buildings and trees (shadows.ts, sunLight). */
-  light?: LightSpecification;
 };
 
 export function buildMapStyle({
@@ -287,10 +224,7 @@ export function buildMapStyle({
   treeTiles,
   treeShadow = FIGMA_TREE_SHADOW,
   treeShadows = true,
-  amenities = true,
   demoTrees = false,
-  solid = false,
-  light,
 }: BuildStyleOptions): StyleSpecification {
   const name = nameExpression(lang);
   const halo = colors["label-halo"];
@@ -314,7 +248,6 @@ export function buildMapStyle({
     version: 8,
     name: "GreenPath",
     glyphs,
-    ...(light ? { light } : {}),
     sources: {
       openmaptiles: {
         type: "vector",
@@ -431,27 +364,7 @@ export function buildMapStyle({
       // Streets: white on the green blocks, no casing.
       ...roads,
 
-      // Building shadows (filled in by MapView from shadows.ts), over the
-      // streets they fall on. An extrusion, though flat, because its
-      // opacity is the whole layer's: where shadows overlap they do not
-      // darken twice, as a fill's would. At a height of exactly 0 MapLibre
-      // GL JS drew a blank map (December 2026), so 10 cm.
-      {
-        id: OVERLAY.shadows,
-        type: "fill-extrusion",
-        source: OVERLAY.shadowsSource,
-        minzoom: 15,
-        paint: {
-          "fill-extrusion-color": colors["building-shadow"],
-          "fill-extrusion-height": 0.1,
-          "fill-extrusion-base": 0,
-          "fill-extrusion-vertical-gradient": false,
-          "fill-extrusion-opacity": BUILDING_SHADOW_OPACITY,
-        },
-      },
-
-      // Buildings: a paler green than the blocks, from zoom 14, over
-      // their own shadows.
+      // Buildings: a paler green than the blocks, from zoom 14.
       {
         id: BUILDINGS.layer,
         type: "fill",
@@ -473,15 +386,11 @@ export function buildMapStyle({
           )
         : []),
 
-      // In 3D: the buildings at their height, then the trees (canopies.ts,
-      // filled in by MapView), over the shadows on the ground.
-      ...solidLayers(colors),
-
       // Our data, drawn above the streets and under the labels.
       ...lineLayers(colors),
 
-      // Points of interest: few, and only the ones a walker needs.
-      ...(treeTiles && amenities ? amenityLayers(colors) : []),
+      // The parks, marked (parkMarkerLayer).
+      parkMarkerLayer(colors),
 
       // Labels.
       {
@@ -587,82 +496,8 @@ export function buildMapStyle({
       ...markerLayers(colors, { regular: FONT_REGULAR, bold: FONT_BOLD }),
     ],
   };
-  // One view's layers start hidden; MapView switches them after.
-  for (const layer of style.layers) {
-    if (!inView(layer.id, solid)) {
-      layer.layout = { ...layer.layout, visibility: "none" };
-    }
-  }
   return style;
 }
-
-/**
- * The 3D view's layers. The buildings, in the 2D view's colour, rise to
- * their OpenMapTiles `render_height` (OSM's height, or its levels, or a
- * default) from zoom 14 to 15, as the flat ones fade in; the style's light
- * shades their walls. The trees are a crown on a trunk each (canopies.ts),
- * in the flat crowns' colour; the trunks in the markers' brown.
- */
-function solidLayers(colors: MapColors): LayerSpecification[] {
-  const grow = (value: ExpressionSpecification): ExpressionSpecification => [
-    "interpolate",
-    ["linear"],
-    ["zoom"],
-    14,
-    0,
-    15,
-    value,
-  ];
-  return [
-    {
-      id: BUILDINGS.extrusion,
-      type: "fill-extrusion",
-      source: "openmaptiles",
-      "source-layer": BUILDINGS.sourceLayer,
-      minzoom: 14,
-      filter: ["!=", ["get", "hide_3d"], true],
-      paint: {
-        "fill-extrusion-color": colors.building,
-        "fill-extrusion-height": grow([
-          "coalesce",
-          ["get", "render_height"],
-          9,
-        ]),
-        "fill-extrusion-base": grow([
-          "coalesce",
-          ["get", "render_min_height"],
-          0,
-        ]),
-        "fill-extrusion-opacity": 0.92,
-      },
-    },
-    {
-      id: OVERLAY.canopies,
-      type: "fill-extrusion",
-      source: OVERLAY.canopiesSource,
-      minzoom: 15,
-      paint: {
-        // The crowns in the flat crowns' colour, the trunks brown.
-        "fill-extrusion-color": [
-          "match",
-          ["get", "kind"],
-          "trunk",
-          colors.marker,
-          colors.tree,
-        ],
-        "fill-extrusion-height": ["get", "height"],
-        "fill-extrusion-base": ["get", "base"],
-        "fill-extrusion-vertical-gradient": false,
-      },
-    },
-  ];
-}
-
-/**
- * The building shadows' opacity in full sun, for the whole layer; MapView
- * scales it by the weather (shadows.ts, shadowStrength).
- */
-export const BUILDING_SHADOW_OPACITY = 0.6;
 
 /**
  * The Figma's tree shadow: 3 px right and 4 px down of the crown at
@@ -684,6 +519,13 @@ function metresPerPixel(zoom: number) {
  * (MapLibre's 22), so no tile is ever at or beyond it.
  */
 const TREE_TOP_ZOOM = 24;
+
+/**
+ * Zoomed out, how dense the trees must be (0 to 1, as the heatmap counts
+ * it) for the map to draw shade there. Above it, the shade is one flat
+ * colour, however many trees overlap.
+ */
+const SHADE_DENSITY = 0.15;
 
 /**
  * The paint that puts the trees' shadows `shadow` metres [east, north]
@@ -830,13 +672,13 @@ function treeLayers(
           64,
         ],
         "heatmap-intensity": 0.5,
+        // Shade is shade: one flat colour wherever there is some, never
+        // darker where more trees overlap.
         "heatmap-color": [
-          "interpolate",
-          ["linear"],
+          "step",
           ["heatmap-density"],
-          0,
           "rgba(0, 0, 0, 0)",
-          1,
+          SHADE_DENSITY,
           colors["tree-shadow"],
         ],
         "heatmap-opacity": [
@@ -898,36 +740,32 @@ function treeLayers(
 }
 
 /**
- * Fountains from zoom 15 and benches from 16, as light badges with their
- * glyph (markerIcons.ts), the trees to verify's badges: small from afar,
- * full size from 18. They give way to each other and to the overlays
- * rather than pile up.
+ * A light badge with the bench glyph (markerIcons.ts) on each named park,
+ * from zoom 15: the base map's `poi` points of class "park", one to a park
+ * (OpenMapTiles puts a polygon's point inside it). Small from afar, full
+ * size from 18; the bigger parks (a lower `rank`) win a crowded spot, and
+ * the badges give way to each other and to the labels rather than pile up.
+ *
+ * Pending the designers' approval: the bench glyph standing for a park is
+ * ours, not the Figma's.
  */
-function amenityLayers(colors: MapColors): LayerSpecification[] {
-  const c = markerColors(colors);
-  const layer = (
-    id: string,
-    glyph: AmenityGlyph,
-    minzoom: number,
-  ): LayerSpecification => ({
-    id,
+function parkMarkerLayer(colors: MapColors): LayerSpecification {
+  return {
+    id: PARK_MARKER,
     type: "symbol",
-    source: TREES.source,
-    "source-layer": "amenities",
-    minzoom,
-    filter: ["==", ["get", "kind"], glyph],
+    source: "openmaptiles",
+    "source-layer": "poi",
+    minzoom: 15,
+    filter: ["all", ["==", ["get", "class"], "park"], ["has", "name"]],
     layout: {
-      "icon-image": iconNames.amenity(glyph, c),
-      "icon-size": ["interpolate", ["linear"], ["zoom"], minzoom, 0.55, 18, 1],
+      "icon-image": iconNames.park(markerColors(colors)),
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.55, 18, 1],
+      "symbol-sort-key": ["coalesce", ["get", "rank"], 99],
       // A one-value array, not a bare number: MapLibre Android reads
       // padding only as an array (the style spec allows both).
-      "icon-padding": [1],
+      "icon-padding": [4],
     },
-  });
-  return [
-    layer(AMENITIES.fountain, "fountain", 15),
-    layer(AMENITIES.bench, "bench", 16),
-  ];
+  };
 }
 
 /**

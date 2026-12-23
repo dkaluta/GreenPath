@@ -14,10 +14,8 @@ import { useNavigate } from "react-router";
 import { DIRECTION, LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
-import { demoTreesGeoJSON } from "@shared/demo";
 import { isDemoMode, subscribeDemoMode } from "../demo/mode";
-import { canopiesToGeoJSON, type TreePoint } from "./canopies";
-import { markerColors, readMapColors } from "./colors";
+import { readMapColors } from "./colors";
 import { followGrain } from "./grain";
 import { attachDesktopGestures } from "./gestures";
 import {
@@ -29,56 +27,30 @@ import {
   type MapMarker,
 } from "./overlays";
 import { lastView, rememberView } from "./startView";
+import { DEFAULT_CENTER, DEFAULT_ZOOM, type MapInsets } from "./defaults";
+import { liveShadowTime } from "./shadows";
+import { dayPhase, tintMapColors, type DayPhase } from "./timeOfDay";
 import {
-  DEFAULT_CENTER,
-  DEFAULT_ZOOM,
-  type MapFilter,
-  type MapFilters,
-  type MapInsets,
-} from "./defaults";
-import { describeAmenity, type MapAmenity } from "./amenities";
-import {
-  liveShadowTime,
-  NO_SHADOWS,
-  shadowsToGeoJSON,
-  SHADOWS_MIN_ZOOM,
-  shadowStrength,
-  shadowTimeKey,
-  sunAt,
-  sunLight,
-  treeShadowAt,
-  type ShadowTime,
-} from "./shadows";
-import { useWeather } from "../weather/useWeather";
-import {
-  BUILDING_SHADOW_OPACITY,
   buildMapStyle,
-  BUILDINGS,
-  inView,
-  MAX_PITCH,
   OVERLAY,
-  PITCH_3D,
-  TOGGLEABLE_LAYERS,
   TREE_ICON_PIXEL_RATIO,
+  TREE_TAP_LAYERS,
   TREE_ICONS,
   treeIconUrl,
-  TREES,
-  treeShadowPaint,
   glyphsUrl,
   treeTilesUrl,
 } from "./style";
-import { pickTapped, tappableLayers, type Tapped } from "./tapped";
+import { pickTree } from "./tapped";
 import { describeTree, type MapTree } from "./trees";
 import { addMarkerImages } from "./mapImages";
-import { amenityBadgeIcon, amenityNextIcon, SELECTED_PX } from "./markerIcons";
-import { SELECT_GROW_MS } from "./treesToVerify";
-import { useMap3D } from "./view3d";
 import {
   attachUserLabel,
   attachVerifyLayer,
   type VerifyLayer,
 } from "./verifyLayer";
 import styles from "./MapView.module.css";
+
+const OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright";
 
 // MapLibre finds its worker next to its own file, which Vite moves when it
 // bundles dependencies. The worker file has no imports, so hand Vite's copy
@@ -134,34 +106,21 @@ export type MapViewProps = {
    * trees on a walk (see verifyLayer.ts and treesToVerify.ts).
    */
   verify?: VerifyLayer;
-  /** Layers to show. Missing keys count as on. */
-  filters?: Partial<MapFilters>;
-  /**
-   * The shadows drawn: those of this clock hour on the day routing scores
-   * shade for (shared/sun.ts), such as a route's shade_hour, so the map
-   * matches the route's shade; null for none. Leave out for the real sun,
-   * now (shadows.ts, liveShadowTime). Either way they fade under clouds
-   * (GET /api/weather, shadows.ts shadowStrength).
-   */
-  shadowHour?: number | null;
-  /**
-   * 3D: the map tilted, the buildings and trees standing, lit by the sun of
-   * `shadowHour`. Leave out for the person's own choice (view3d.ts, the
-   * 2D/3D button); a walk's turn-by-turn passes true.
-   */
-  solid?: boolean;
   /** Space taken by floating panels, so fitTo() and flyTo() avoid them. */
   insets?: MapInsets;
-  /** Which bottom corner the OpenStreetMap credit sits in. */
-  attribution?: "start" | "end";
+  /**
+   * Which bottom corner the small "© OpenStreetMap" sits in, above
+   * `insets.bottom`. The other credits are in the settings.
+   */
+  credit?: "start" | "end";
   onMarkerClick?: (id: string) => void;
   onLineClick?: (id: string) => void;
   onMoveEnd?: (center: LngLat, zoom: number) => void;
   /** A tap on the map itself, not on a marker or line: where it landed. */
   onMapClick?: (point: LngLat) => void;
   /**
-   * Offers "walk here" on the card of a tapped tree, fountain or bench,
-   * with the name the card shows. Leave out where that makes no sense.
+   * Offers "walk here" on the card of a tapped tree, with the name the
+   * card shows. Leave out where that makes no sense.
    */
   onWalkTo?: (point: LngLat, name: string) => void;
   className?: string;
@@ -195,11 +154,8 @@ export function MapView({
   userLocation = null,
   userLabel = null,
   verify,
-  filters,
-  shadowHour,
-  solid: solidProp,
   insets,
-  attribution = "start",
+  credit = "start",
   onMarkerClick,
   onLineClick,
   onMoveEnd,
@@ -217,11 +173,8 @@ export function MapView({
   });
   const verifyRef = useRef<ReturnType<typeof attachVerifyLayer> | null>(null);
   const labelRef = useRef<ReturnType<typeof attachUserLabel> | null>(null);
-  const now = useLiveShadowTime();
-  const hour: ShadowTime = shadowHour === undefined ? now : shadowHour;
-  const strength = shadowStrength(useWeather());
-  const chosen3D = useMap3D();
-  const solid = solidProp ?? chosen3D;
+  // The map's colours follow the time of day (timeOfDay.ts).
+  const phase = useDayPhase();
 
   // The latest props, for event handlers and for redrawing after a style
   // change. Refs, so the map is not rebuilt whenever a parent re-renders.
@@ -231,10 +184,7 @@ export function MapView({
     userLocation,
     userLabel,
     verify,
-    filters,
-    shadowHour: hour,
-    strength,
-    solid,
+    phase,
     insets,
     onMarkerClick,
     onLineClick,
@@ -249,10 +199,7 @@ export function MapView({
       userLocation,
       userLabel,
       verify,
-      filters,
-      shadowHour: hour,
-      strength,
-      solid,
+      phase,
       insets,
       onMarkerClick,
       onLineClick,
@@ -275,20 +222,19 @@ export function MapView({
       style: liveStyle(latest.current),
       center: center ?? start?.center ?? DEFAULT_CENTER,
       zoom: zoom ?? start?.zoom ?? DEFAULT_ZOOM,
-      pitch: latest.current.solid ? PITCH_3D : 0,
       attributionControl: false,
-      // A calm, flat map in 2D: no tilting, no turning. The 3D view
-      // tilts, and lets the person tilt and turn it (applyView).
-      maxPitch: MAX_PITCH,
+      // A calm, flat map, as the Figma draws it: no tilting, no turning.
+      pitch: 0,
+      maxPitch: 0,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
       // Scrolling and pinching are ours, as maps.apple.com does them.
       scrollZoom: false,
       locale: mapLocale(),
     });
-    applyView(map, latest.current.solid, false);
-    map.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
-      physicalCorner(attribution),
-    );
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
     mapRef.current = map;
     const detachGestures = attachDesktopGestures(map);
     // The paper grain, printed on the map: it pans and zooms with it
@@ -316,21 +262,14 @@ export function MapView({
     const verifyLayer = attachVerifyLayer(map, () => ({
       verify: latest.current.verify,
       colors,
-      visible: latest.current.filters?.trees !== false,
       padding: toPadding(latest.current.insets),
     }));
     const placeUserLabel = attachUserLabel(map);
     verifyRef.current = verifyLayer;
     labelRef.current = placeUserLabel;
 
-    const shadows = new ShadowCaster(map);
-    shadowsRef.current = shadows;
-    const canopies = new CanopyBuilder(map);
-    canopiesRef.current = canopies;
     const redraw = () => {
       syncOverlays(map, latest.current);
-      shadows.update(latest.current, true);
-      canopies.update(latest.current, true);
       verifyLayer.update();
       placeUserLabel(latest.current.userLocation, latest.current.userLabel);
       // The badges, pills and pin; symbols waiting for them show once in.
@@ -342,19 +281,7 @@ export function MapView({
       });
     };
     map.on("load", redraw);
-    // Once the map has stopped and its tiles are in, cast the shadows of
-    // what is in view (skipped when nothing has changed since).
-    map.on("idle", () => {
-      shadows.update(latest.current);
-      canopies.update(latest.current);
-    });
-    // The credit starts as the small (i) button, not spread over the controls.
-    map.once("load", () => {
-      const credit = container.querySelector(".maplibregl-ctrl-attrib");
-      credit?.classList.remove("maplibregl-compact-show");
-      credit?.removeAttribute("open");
-    });
-
+    redrawRef.current = redraw;
     // The trees' crown icons (style.ts, TREE_ICONS), loaded when the style
     // first asks for them (MapLibre waits), and again after a theme change
     // drops them.
@@ -387,9 +314,8 @@ export function MapView({
     clickable(OVERLAY.destination, "onMarkerClick");
     clickable(OVERLAY.lines, "onLineClick");
 
-    // A tap on a street tree, drinking fountain or bench says what it is,
-    // unless the screen uses taps on the map for something else (placing
-    // a pin, say).
+    // A tap on a street tree says what it is, unless the screen uses taps
+    // on the map for something else (placing a pin, say).
     const popup = new maplibregl.Popup({
       closeButton: true,
       // Closed below instead, so a tap on another tree swaps the card in
@@ -406,15 +332,6 @@ export function MapView({
       if (tree.id)
         void navigateRef.current(
           `/contribute?tree=${encodeURIComponent(tree.id)}`,
-        );
-    };
-    // A tree with an id has stories: short notes, on a page of their own.
-    const openStories = (tree: MapTree, name: string) => {
-      popup.remove();
-      if (tree.id)
-        void navigateRef.current(
-          `/tree/${encodeURIComponent(tree.id)}/stories`,
-          { state: { name } },
         );
     };
     const visible = (ids: readonly string[]) =>
@@ -442,58 +359,21 @@ export function MapView({
       );
       if (dx || dy) map.panBy([dx, dy], { duration: 300 });
     };
-    const showCard = (tapped: Tapped) => {
-      const position =
-        tapped.type === "tree" ? tapped.tree.position : tapped.amenity.position;
+    const showCard = (tree: MapTree) => {
       const walkTo = latest.current.onWalkTo;
       const walk = walkTo
         ? (name: string) => {
             popup.remove();
-            walkTo(position, name);
+            walkTo(tree.position, name);
           }
         : null;
-      if (tapped.type === "tree") {
-        popup
-          .setOffset(8)
-          .setLngLat(position)
-          .setDOMContent(treeCard(tapped.tree, walk, verify, openStories))
-          .addTo(map);
-        keepCardInView();
-        return;
-      }
-      // A fountain or bench grows from its badge into the yellow disc, as
-      // a tapped tree to verify does, then its card opens above it.
-      const { kind } = tapped.amenity;
-      const c = markerColors(colors);
-      const element = document.createElement("div");
-      element.className = styles.selectedTree;
-      // Our own SVG strings (markerIcons.ts), not anything from the data.
-      element.innerHTML =
-        `<span class="${styles.selectedFrom}">${amenityBadgeIcon(kind, c).svg}</span>` +
-        `<span class="${styles.selectedTo}">${amenityNextIcon(kind, c).svg}</span>`;
-      element.style.setProperty("--grow-ms", `${SELECT_GROW_MS}ms`);
-      const marker = new maplibregl.Marker({ element })
-        .setLngLat(position)
+      popup
+        .setLngLat(tree.position)
+        .setDOMContent(treeCard(tree, walk, verify))
         .addTo(map);
-      const timer = setTimeout(() => {
-        popup
-          .setOffset(SELECTED_PX / 2 + 4)
-          .setLngLat(position)
-          .setDOMContent(amenityCard(tapped.amenity, walk))
-          .addTo(map);
-        keepCardInView();
-      }, SELECT_GROW_MS);
-      clearSelection = () => {
-        clearTimeout(timer);
-        marker.remove();
-      };
+      keepCardInView();
     };
-    let clearSelection = () => {};
-    popup.on("close", () => {
-      clearSelection();
-      clearSelection = () => {};
-    });
-    for (const layer of tappableLayers()) {
+    for (const layer of TREE_TAP_LAYERS) {
       map.on("mouseenter", layer, () => {
         if (!latest.current.onMapClick)
           map.getCanvas().style.cursor = "pointer";
@@ -509,18 +389,17 @@ export function MapView({
         overlays.length > 0 &&
         map.queryRenderedFeatures(event.point, { layers: overlays }).length > 0;
       popup.remove();
-      clearSelection();
       if (onOverlay) return;
       const handler = latest.current.onMapClick;
       if (handler) {
         handler([event.lngLat.lng, event.lngLat.lat]);
         return;
       }
-      const layers = visible(tappableLayers(latest.current.filters));
+      const layers = visible(TREE_TAP_LAYERS);
       if (layers.length === 0) return;
-      // Benches and trunks are small: look a few pixels around the pointer.
+      // Trunks are small: look a few pixels around the pointer.
       const { x, y } = event.point;
-      const tapped = pickTapped(
+      const tree = pickTree(
         map.queryRenderedFeatures(
           [
             [x - 6, y - 6],
@@ -528,9 +407,8 @@ export function MapView({
           ],
           { layers },
         ),
-        [event.lngLat.lng, event.lngLat.lat],
       );
-      if (tapped) showCard(tapped);
+      if (tree) showCard(tree);
     });
 
     // Where the map opened counts as the first move.
@@ -556,10 +434,7 @@ export function MapView({
       placeUserLabel(null, null);
       verifyRef.current = null;
       labelRef.current = null;
-      shadows.stop();
-      shadowsRef.current = null;
-      canopies.stop();
-      canopiesRef.current = null;
+      redrawRef.current = null;
       detachGestures();
       stopGrain();
       stopFollowingDemo();
@@ -571,47 +446,33 @@ export function MapView({
   }, []);
 
   // Redraw our data when it changes.
-  const shadowsRef = useRef<ShadowCaster | null>(null);
-  const canopiesRef = useRef<CanopyBuilder | null>(null);
+  const redrawRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (map?.getSource(OVERLAY.linesSource)) syncOverlays(map, latest.current);
-  }, [lines, markers, userLocation, filters]);
+  }, [lines, markers, userLocation]);
   // Not gated on isStyleLoaded(), which is false while tiles load (all the
   // time when following a walker): the source is there once the style is.
   useEffect(() => {
     verifyRef.current?.update();
-  }, [verify, filters]);
+  }, [verify]);
   useEffect(() => {
     labelRef.current?.(userLocation, userLabel);
   }, [userLocation, userLabel]);
-  useEffect(() => {
-    const map = mapRef.current;
-    if (map?.isStyleLoaded()) syncOverlays(map, latest.current);
-    shadowsRef.current?.update(latest.current);
-    // The walls are lit from where the shadows fall away from. A style
-    // still loading refuses; it was built with this hour's light anyway.
-    try {
-      map?.setLight(sunLight(hour));
-    } catch {
-      // liveStyle() has it.
-    }
-  }, [hour, strength, filters?.shadows]);
 
-  // 2D or 3D: tilt (or lay flat) and swap the flat buildings and trees for
-  // standing ones.
-  const firstView = useRef(true);
+  // Morning, midday, evening or night: the same style in that part of the
+  // day's colours, swapped in place (only the changed paints).
+  const firstPhase = useRef(true);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-    if (firstView.current) {
-      firstView.current = false;
+    if (firstPhase.current) {
+      firstPhase.current = false;
       return;
     }
-    applyView(map, solid, true);
-    if (map.style) syncOverlays(map, latest.current);
-    canopiesRef.current?.update(latest.current, true);
-  }, [solid]);
+    if (!map) return;
+    map.setStyle(liveStyle(latest.current), { diff: true });
+    map.once("styledata", () => redrawRef.current?.());
+  }, [phase]);
 
   // Move when the centre or zoom props change (by value, not identity).
   const [lng, lat] = center ?? [];
@@ -657,11 +518,6 @@ export function MapView({
           lines: options.lines ?? latest.current.lines,
           markers: options.markers ?? latest.current.markers,
           userLocation: options.dot ?? null,
-          filters: latest.current.filters,
-          shadowHour: latest.current.shadowHour,
-          // On paper the shadows show where the shade is, whatever the sky.
-          strength: 1,
-          solid: false,
         }),
       getMap: () => mapRef.current,
     }),
@@ -674,7 +530,21 @@ export function MapView({
       className={cx(styles.map, className)}
       role="region"
       aria-label={t.map.label}
-    />
+    >
+      {/* The one credit on the map: OpenStreetMap's, as its licence asks,
+          clear of the panels at the bottom. The rest are in the settings
+          (pages/settings/SettingsPage.tsx). A name, so not translated. */}
+      <a
+        className={styles.osmCredit}
+        data-side={credit}
+        style={{ insetBlockEnd: `${(insets?.bottom ?? 0) + 6}px` }}
+        href={OSM_COPYRIGHT}
+        target="_blank"
+        rel="noreferrer"
+      >
+        © OpenStreetMap
+      </a>
+    </div>
   );
 }
 
@@ -693,11 +563,6 @@ type OverlayState = {
   lines: readonly MapLine[];
   markers: readonly MapMarker[];
   userLocation: LngLat | null;
-  filters?: Partial<MapFilters>;
-  shadowHour: ShadowTime;
-  /** How dark the shadows are, 0 to 1 (shadows.ts, shadowStrength). */
-  strength: number;
-  solid: boolean;
 };
 
 function syncOverlays(map: maplibregl.Map, state: OverlayState) {
@@ -706,272 +571,39 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   set(OVERLAY.linesSource, linesToGeoJSON(state.lines));
   set(OVERLAY.markersSource, markersToGeoJSON(state.markers));
   set(OVERLAY.userSource, pointToGeoJSON(state.userLocation));
-
-  const on = (filter: MapFilter) => state.filters?.[filter] !== false;
-  const show = (layer: string, visible: boolean) => {
-    if (map.getLayer(layer)) {
-      const shown = visible && inView(layer, state.solid);
-      map.setLayoutProperty(layer, "visibility", shown ? "visible" : "none");
-    }
-  };
-  show(BUILDINGS.layer, true);
-  show(BUILDINGS.extrusion, true);
-  show(OVERLAY.lines, on("shade"));
-  show(OVERLAY.linesCasing, on("shade"));
-  show(OVERLAY.walkedDots, on("shade"));
-  show(OVERLAY.routeDashes, on("shade"));
-  show(OVERLAY.shadows, on("shadows"));
-  for (const [filter, layers] of Object.entries(TOGGLEABLE_LAYERS)) {
-    for (const layer of layers) show(layer, on(filter as MapFilter));
-  }
-
-  // The trees' shadows are the shade: they go with "shade", and with the
-  // trees. "shadows" is the buildings' alone (OVERLAY.shadows, above).
-  show(TREES.shadow, on("trees") && on("shade"));
-  if (map.getLayer(TREES.shadow)) {
-    const paint = treeShadowPaint(
-      treeShadowAt(state.shadowHour),
-      state.strength,
-    );
-    map.setPaintProperty(
-      TREES.shadow,
-      "icon-translate",
-      paint["icon-translate"],
-    );
-    map.setPaintProperty(TREES.shadow, "icon-opacity", paint["icon-opacity"]);
-  }
-  if (map.getLayer(OVERLAY.shadows))
-    map.setPaintProperty(
-      OVERLAY.shadows,
-      "fill-extrusion-opacity",
-      BUILDING_SHADOW_OPACITY * state.strength,
-    );
 }
 
 /**
- * The real moment the shadows follow (shadows.ts, liveShadowTime), kept up
- * to date: checked every minute, it changes (re-rendering) every five.
+ * The part of the day the map's colours follow (timeOfDay.ts), where the
+ * map was last left: checked every minute, it changes four times a day.
  */
-function useLiveShadowTime() {
-  const [time, setTime] = useState(() => liveShadowTime());
+function useDayPhase(): DayPhase {
+  const where = () => lastView()?.center ?? DEFAULT_CENTER;
+  const [phase, setPhase] = useState(() => dayPhase(liveShadowTime(), where()));
   useEffect(() => {
-    const timer = setInterval(() => {
-      const next = liveShadowTime();
-      setTime((last) => (last.valueOf() === next.valueOf() ? last : next));
-    }, 60_000);
+    const timer = setInterval(
+      () => setPhase(dayPhase(liveShadowTime(), where())),
+      60_000,
+    );
     return () => clearInterval(timer);
   }, []);
-  return time;
-}
-
-/** Buildings this far outside the view (in view widths) still cast into it. */
-const SHADOW_MARGIN = 0.5;
-
-/**
- * Casts the shadows of the buildings in view into OVERLAY.shadowsSource.
- * Works from the building tiles already loaded, so it needs no data of its
- * own; skips the work when the view, hour and filter are as last time.
- */
-class ShadowCaster {
-  private key = "";
-  private timer: ReturnType<typeof setTimeout> | undefined;
-
-  constructor(private map: maplibregl.Map) {}
-
-  update(
-    state: { filters?: Partial<MapFilters>; shadowHour: ShadowTime },
-    force = false,
-  ) {
-    clearTimeout(this.timer);
-    // Debounced, so a burst of events (a move, then tiles loading) casts once.
-    this.timer = setTimeout(() => this.cast(state, force), force ? 0 : 120);
-  }
-
-  stop() {
-    clearTimeout(this.timer);
-  }
-
-  private cast(
-    state: { filters?: Partial<MapFilters>; shadowHour: ShadowTime },
-    force: boolean,
-  ) {
-    const map = this.map;
-    const source = map.getSource<GeoJSONSource>(OVERLAY.shadowsSource);
-    if (!source) return;
-    const hour = state.shadowHour;
-    const zoom = map.getZoom();
-    if (
-      hour === null ||
-      state.filters?.shadows === false ||
-      zoom < SHADOWS_MIN_ZOOM
-    ) {
-      if (this.key !== "none" || force) source.setData(NO_SHADOWS);
-      this.key = "none";
-      return;
-    }
-    const bounds = map.getBounds();
-    const key = `${shadowTimeKey(hour)}|${bounds
-      .toArray()
-      .flat()
-      .map((n) => n.toFixed(5))}`;
-    if (key === this.key && !force) return;
-    this.key = key;
-
-    const west = bounds.getWest();
-    const east = bounds.getEast();
-    const south = bounds.getSouth();
-    const north = bounds.getNorth();
-    const dx = (east - west) * SHADOW_MARGIN;
-    const dy = (north - south) * SHADOW_MARGIN;
-    const buildings = map.querySourceFeatures("openmaptiles", {
-      sourceLayer: BUILDINGS.sourceLayer,
-    });
-    const center = map.getCenter();
-    const sun = sunAt(hour, [center.lng, center.lat]);
-    source.setData(
-      shadowsToGeoJSON(buildings, sun, center.lat, [
-        west - dx,
-        south - dy,
-        east + dx,
-        north + dy,
-      ]),
-    );
-  }
+  return phase;
 }
 
 /**
- * Tilts the map for 3D and lets the person tilt and turn it, or lays it
- * flat, facing north, for 2D, where it cannot be tilted or turned.
+ * The live map's style: the Figma's colours in the light of this part of
+ * the day (timeOfDay.ts), and the street trees.
  */
-function applyView(map: maplibregl.Map, solid: boolean, animate: boolean) {
-  if (solid) {
-    map.dragRotate.enable();
-    map.touchPitch.enable();
-    map.touchZoomRotate.enableRotation();
-    map.keyboard.enableRotation();
-  } else {
-    map.dragRotate.disable();
-    map.touchPitch.disable();
-    map.touchZoomRotate.disableRotation();
-    map.keyboard.disableRotation();
-  }
-  map.easeTo({
-    pitch: solid ? PITCH_3D : 0,
-    bearing: solid ? map.getBearing() : 0,
-    duration: animate ? 700 : 0,
-  });
-}
-
-/** Trees this far outside the view (in view widths) are built too. */
-const CANOPY_MARGIN = 0.25;
-
-/**
- * Builds the street trees in 3D (canopies.ts) into OVERLAY.canopiesSource,
- * from the tree tiles already loaded, as ShadowCaster does the shadows.
- * Only in 3D, from zoom 15, with the trees shown.
- */
-class CanopyBuilder {
-  private key = "";
-  private timer: ReturnType<typeof setTimeout> | undefined;
-
-  constructor(private map: maplibregl.Map) {}
-
-  update(
-    state: { filters?: Partial<MapFilters>; solid: boolean },
-    force = false,
-  ) {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.build(state, force), force ? 0 : 120);
-  }
-
-  stop() {
-    clearTimeout(this.timer);
-  }
-
-  private build(
-    state: { filters?: Partial<MapFilters>; solid: boolean },
-    force: boolean,
-  ) {
-    const map = this.map;
-    const source = map.getSource<GeoJSONSource>(OVERLAY.canopiesSource);
-    if (!source) return;
-    if (
-      !state.solid ||
-      state.filters?.trees === false ||
-      map.getZoom() < CANOPIES_MIN_ZOOM ||
-      !map.getSource(TREES.source)
-    ) {
-      if (this.key !== "none" || force) source.setData(NO_SHADOWS);
-      this.key = "none";
-      return;
-    }
-    const bounds = map.getBounds();
-    const demo = isDemoMode();
-    const key = `${demo}|${bounds
-      .toArray()
-      .flat()
-      .map((n) => n.toFixed(5))}`;
-    if (key === this.key && !force) return;
-    this.key = key;
-
-    const trees: TreePoint[] = [];
-    const add = (geometry: GeoJSON.Geometry, properties: unknown) => {
-      if (geometry.type !== "Point") return;
-      const [lng, lat] = geometry.coordinates;
-      trees.push({
-        position: [lng, lat],
-        properties: properties as Record<string, unknown>,
-      });
-    };
-    for (const feature of map.querySourceFeatures(TREES.source, {
-      sourceLayer: "trees",
-    })) {
-      add(feature.geometry, feature.properties);
-    }
-    if (demo) {
-      for (const feature of demoTreesGeoJSON().features) {
-        add(feature.geometry, feature.properties);
-      }
-    }
-    const dx = (bounds.getEast() - bounds.getWest()) * CANOPY_MARGIN;
-    const dy = (bounds.getNorth() - bounds.getSouth()) * CANOPY_MARGIN;
-    source.setData(
-      canopiesToGeoJSON(trees, [
-        bounds.getWest() - dx,
-        bounds.getSouth() - dy,
-        bounds.getEast() + dx,
-        bounds.getNorth() + dy,
-      ]),
-    );
-  }
-}
-
-/** The trees stand up from this zoom, as the flat crowns show. */
-const CANOPIES_MIN_ZOOM = 15;
-
-/**
- * The live map's style: the theme's colours, the street trees, and the
- * view and light the map is in.
- */
-function liveStyle({
-  solid,
-  shadowHour,
-}: {
-  solid: boolean;
-  shadowHour: ShadowTime;
-}) {
+function liveStyle({ phase }: { phase: DayPhase }) {
   return buildMapStyle({
-    colors: readMapColors(),
+    colors: tintMapColors(readMapColors(), phase),
     lang: LANG,
     glyphs: glyphsUrl(window.location.origin),
     treeTiles: treeTilesUrl(window.location.origin),
-    // Set aside on the web: the trees' shadows, and the fountains and
-    // benches (the phone apps still draw them).
+    // Set aside on the web: the trees' shadows (the phone apps still draw
+    // them).
     treeShadows: false,
-    amenities: false,
     demoTrees: isDemoMode(),
-    solid,
-    light: sunLight(shadowHour),
   });
 }
 
@@ -1010,7 +642,6 @@ function treeCard(
   tree: MapTree,
   walk: ((name: string) => void) | null,
   onVerify?: (tree: MapTree) => void,
-  onStories?: (tree: MapTree, name: string) => void,
 ) {
   const { title, latin, rare, facts, url } = describeTree(
     tree,
@@ -1028,15 +659,6 @@ function treeCard(
   add("p", styles.treeFacts, facts);
   walkButton(walk, title);
   if (url) link(t.map.tree.page, url);
-  if (tree.id && onStories) {
-    const button = add(
-      "button",
-      styles.treeStories,
-      t.stories.open,
-    ) as HTMLButtonElement;
-    button.type = "button";
-    button.addEventListener("click", () => onStories(tree, title));
-  }
   if (tree.demo && tree.id && onVerify) {
     const button = add(
       "button",
@@ -1047,31 +669,6 @@ function treeCard(
     button.addEventListener("click", () => onVerify(tree));
   }
   return card;
-}
-
-/** What a tapped drinking fountain or bench's popup shows. */
-function amenityCard(
-  amenity: MapAmenity,
-  walk: ((name: string) => void) | null,
-) {
-  const { title, kind, facts, url } = describeAmenity(
-    amenity,
-    t.map.amenity,
-    LANG,
-  );
-  const { card, add, link, walkButton } = cardBuilder();
-  add("p", styles.treeTitle, title);
-  if (kind) add("p", styles.treeFacts, kind);
-  if (facts) add("p", styles.treeFacts, facts);
-  walkButton(walk, title);
-  if (url) link(t.map.amenity.page, url);
-  return card;
-}
-
-/** MapLibre places controls by physical corner; ours are logical. */
-function physicalCorner(side: "start" | "end") {
-  const left = (side === "start") === (DIRECTION === "ltr");
-  return left ? "bottom-left" : "bottom-right";
 }
 
 /**
@@ -1187,7 +784,6 @@ function addMargin(
 /** The words on MapLibre's own controls, in our language. */
 function mapLocale(): Record<string, string> {
   return {
-    "AttributionControl.ToggleAttribution": t.map.attribution,
     "Map.Title": t.map.label,
   };
 }

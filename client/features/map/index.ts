@@ -46,19 +46,10 @@ export {
   MapControls,
   Rail,
   RailButton,
-  View3DButton,
 } from "./chrome";
 export { useBack, useLocate } from "./hooks";
 export { MapScreen, type MapScreenProps } from "./MapScreen";
-export {
-  ALL_FILTERS_ON,
-  DEFAULT_CENTER,
-  startFilters,
-  DEFAULT_ZOOM,
-  type MapFilter,
-  type MapFilters,
-  type MapInsets,
-} from "./defaults";
+export { DEFAULT_CENTER, DEFAULT_ZOOM, type MapInsets } from "./defaults";
 export {
   MapView,
   type MapHandle,

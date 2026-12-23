@@ -21,20 +21,15 @@ PMTiles file in R2, served by the Worker.
   a heritage tree, or a species rare in the country or in its town (see
   [Rare trees](#rare-trees) below). A check or report of one keeps the mark, and
   the collection shows it with a "rare" badge.
-- The phone's map menu has a "Trees" filter that hides all of it; the web has no
-  switches. The trees' own shadows are drawn on the phone only: the web sets
-  them aside (`treeShadows: false` in `client/features/map/MapView.tsx`).
-- **Drinking fountains** (from zoom 15) and **benches** (from 16), on the phone
-  only for now (the web sets them aside: `amenities: false`), come from the same
-  file, from OpenStreetMap. Tap one for what it is and what OSM says about it: a
-  fountain fills bottles, works only in summer, has water for dogs; a bench has
-  a backrest, a roof, so many seats, is made of wood. The card links to the node
-  on openstreetmap.org, where anyone can fix it. The "Water fountains" and
-  "Benches" filters hide them. The base map's own tiles have fountains without
-  any of these tags and no benches at all, which is why they are ours.
-- Tree, fountain and bench cards on the home screen offer **walk here**, which
-  opens the routes to that point. A fountain or bench wins over the crown it
-  stands under.
+- Nothing switches them off, on the web or the phones: the map has no toggles.
+  The trees' own shadows are not drawn, on the web or the phones
+  (`treeShadows: false`).
+- The file also carries **drinking fountains and benches** from OpenStreetMap
+  (the `amenities` layer below), but the apps no longer draw or read them:
+  fountains and benches are gone as a feature. The parks are marked instead,
+  from the base map (`PARK_MARKER` in `client/features/map/style.ts`).
+- A tree's card on the home screen offers **walk here**, which opens the routes
+  to that point.
 
 Whether someone has verified a tree in GreenPath is not in the tiles; that lives
 in our database and changes daily.

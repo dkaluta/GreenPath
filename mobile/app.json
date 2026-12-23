@@ -5,7 +5,7 @@
     "scheme": "greenpath",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "il.org.greenpath.app",
@@ -95,11 +95,7 @@
           "image": "./assets/splash-light.png",
           "imageWidth": 120,
           "resizeMode": "contain",
-          "backgroundColor": "#f2f59a",
-          "dark": {
-            "image": "./assets/splash-dark.png",
-            "backgroundColor": "#3f4f3f"
-          }
+          "backgroundColor": "#f2f59a"
         }
       ]
     ],

@@ -1,3 +1,4 @@
+import { FIGMA_COLORS } from "../../lib/figmaColors";
 import type { MarkerColors } from "./markerIcons";
 
 /**
@@ -43,36 +44,37 @@ export type MapColors = Record<MapColorToken, string>;
 
 /**
  * Used when a token is missing, for example in tests where there is no
- * stylesheet. They match the light values in tokens.css.
+ * stylesheet. They match the values in tokens.css; those that are a Figma
+ * colour variable name it (client/lib/figmaColors.ts).
  */
 export const FALLBACK_MAP_COLORS: MapColors = {
   land: "#afcbaf",
   "land-far": "#dfdccd",
   park: "#9fc29e",
   sand: "#cdc7a3",
-  water: "#d9e7ff",
+  water: FIGMA_COLORS.תכלת,
   building: "#bdd5bc",
   "building-shadow": "#80ab7f",
-  street: "#f5f5f5",
+  street: FIGMA_COLORS["מפה לבן שבילים"],
   "street-casing": "#e2ddd2",
-  tree: "#76956e",
-  "tree-shadow": "#93b892",
+  tree: FIGMA_COLORS["מפה ירוק עצים"],
+  "tree-shadow": FIGMA_COLORS["מפה ירוק צל"],
   shade: "#80af80",
   sun: "#d9a441",
-  label: "#584533",
+  label: FIGMA_COLORS.חום,
   "label-park": "#3f6b47",
-  "label-halo": "#f5f5f5",
-  location: "#584533",
+  "label-halo": FIGMA_COLORS["מפה לבן שבילים"],
+  location: FIGMA_COLORS.חום,
   poi: "#3f6b47",
   route: "#f1f58d",
   "route-casing": "#cfd25e",
   reference: "#7d7b74",
   walked: "#ffffff",
-  "walked-dots": "#584537",
-  badge: "#f5f5f5",
-  "badge-stamp": "#584537",
-  marker: "#584537",
-  "marker-ring": "#f5f5f5",
+  "walked-dots": FIGMA_COLORS["חום מתחת לטקסטורה"],
+  badge: FIGMA_COLORS["מפה לבן שבילים"],
+  "badge-stamp": FIGMA_COLORS["חום מתחת לטקסטורה"],
+  marker: FIGMA_COLORS["חום מתחת לטקסטורה"],
+  "marker-ring": FIGMA_COLORS["מפה לבן שבילים"],
 };
 
 /** The colours the marker pictures (markerIcons.ts) are drawn in. */

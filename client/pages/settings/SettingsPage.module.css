@@ -116,6 +116,30 @@
   filter: brightness(0.97);
 }
 
+/* The map's credits: names on one line, each a link. */
+.credits {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+.credits a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+/* Apple's "Apple Weather" mark, on the text's line, as Apple draws it. */
+.creditMark {
+  display: inline-block;
+  vertical-align: -0.1em;
+  inline-size: auto;
+}
+
+.credits a:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
 /* The back chevron, turned to point onwards (it already mirrors in RTL). */
 .forward {
   display: grid;

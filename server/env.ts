@@ -59,6 +59,18 @@ export type Bindings = {
   WEATHERKIT_KEY_ID?: string;
   WEATHERKIT_TEAM_ID?: string;
   WEATHERKIT_SERVICE_ID?: string;
+  /**
+   * Lock-screen alerts for a walk on the mobile web (routes/walkAlerts.ts):
+   * the Durable Object that keeps each browser's alerts (walkAlerts.ts,
+   * wrangler.jsonc), and the server's VAPID key pair, base64url, made by
+   * `node scripts/vapid-keys.ts`. VAPID_SUBJECT is who runs the server, as
+   * a mailto: or https: URL, for the push services. Optional: without them
+   * the walk alerts only while its page is open.
+   */
+  WALK_ALERTS?: DurableObjectNamespace<import("./walkAlerts").WalkAlerts>;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 };
 
 /** Things our own middleware adds to the request, for handlers to read. */
@@ -66,8 +78,10 @@ export type Variables = {
   /**
    * The logged-in person. Only the id: the email stays inside Supabase Auth
    * and is used only for account recovery, so no handler can leak it.
+   * `temporary` is true for an account not saved with an email yet
+   * (Supabase's anonymous sign-in).
    */
-  user: { id: string };
+  user: { id: string; temporary?: boolean };
 };
 
 export type AppEnv = { Bindings: Bindings; Variables: Variables };

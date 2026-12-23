@@ -40,6 +40,7 @@ export type AuthErrorKind =
   | "tooManyTries"
   | "wrongAccount"
   | "tooManyPasskeys"
+  | "emailTaken"
   | "generic";
 
 const BY_CODE: Record<string, AuthErrorKind> = {
@@ -61,6 +62,8 @@ const BY_CODE: Record<string, AuthErrorKind> = {
   validation_failed: "badEmail",
   over_email_send_rate_limit: "tooManyTries",
   over_request_rate_limit: "tooManyTries",
+  // Saving a temporary account with an email that already has one.
+  email_exists: "emailTaken",
   // Ours: the passkey picked belongs to a different email (client/lib/auth.tsx).
   wrong_account: "wrongAccount",
 };
@@ -115,7 +118,11 @@ export function sameEmail(a: string | undefined, b: string): boolean {
  * client/pages/auth/AuthCallbackPage.tsx. It holds no email.
  */
 
-export type EmailFlow = { mode: "signUp" | "recover"; from: string };
+export type EmailFlow = {
+  /** "claim" saves a temporary account with an email. */
+  mode: "signUp" | "recover" | "claim";
+  from: string;
+};
 
 const FLOW_KEY = "greenpath.emailFlow";
 /** Supabase's email links last an hour by default. */
@@ -151,7 +158,13 @@ export function takeEmailFlow(
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<EmailFlow & { at: number }>;
-    if (value.mode !== "signUp" && value.mode !== "recover") return null;
+    if (
+      value.mode !== "signUp" &&
+      value.mode !== "recover" &&
+      value.mode !== "claim"
+    ) {
+      return null;
+    }
     if (typeof value.at !== "number" || now - value.at > FLOW_MAX_AGE_MS) {
       return null;
     }

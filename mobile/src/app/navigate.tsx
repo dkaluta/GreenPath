@@ -3,7 +3,7 @@ import { stampFor } from "@client/features/map/markerIcons";
 import * as Haptics from "expo-haptics";
 import { router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useRef, useState, type MutableRefObject } from "react";
 import {
   NO_WALK_SHADE,
   onNewRoute as walkOnNewRoute,
@@ -29,7 +29,6 @@ import { openReportSheet } from "@/navigation/reportSheet";
 import { WalkDone, type WalkResult } from "@/navigation/WalkDone";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { colors, radii } from "@/theme/colors";
-import { setMap3D } from "@client/features/map/view3d";
 
 /**
  * Wireframe 100:141, navigation: turn by turn along the route chosen on
@@ -44,8 +43,6 @@ import { setMap3D } from "@client/features/map/view3d";
  */
 
 export default function NavigateScreen() {
-  // Navigation opens flat (2D); the map's 2D/3D button tilts it.
-  useEffect(() => setMap3D(false), []);
   const [state, setState] = useState<WalkState | null>(takeHandOff);
   const [generation, setGeneration] = useState(0);
   // The walk actually taken, across new routes from here, and the share of
@@ -150,7 +147,6 @@ function Navigation({
       />
 
       <MapControls
-        credits
         voice={
           voice.available ? { on: voice.on, onToggle: voice.toggle } : undefined
         }

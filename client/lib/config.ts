@@ -87,17 +87,8 @@ export const SUPABASE_ENABLED = Boolean(
   SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY,
 );
 
-/**
- * Shows the /components gallery and the /demos pages. Set VITE_SHOW_DEMOS to
- * "false" in .env before handing the app over to the organisation.
- */
-export const SHOW_DEMOS = import.meta.env.VITE_SHOW_DEMOS !== "false";
-
 /** Shown in the header bar and anywhere else the app names itself. */
 export const APP_NAME = "GreenPath"; // What people see is t.appName, per language
-
-/** The links and credits in the header and footer. Change them to your own. */
-export const COURSE_GITHUB = "https://github.com/product-jam-2027";
 
 /**
  * The app's source code. The app is AGPL-3.0-or-later (it ships Ivrita), so
@@ -105,4 +96,3 @@ export const COURSE_GITHUB = "https://github.com/product-jam-2027";
  * menu links here. If you deploy a changed copy, point this at your code.
  */
 export const SOURCE_URL = "https://github.com/dkaluta/GreenPath";
-export const COURSE_CREDITS = "Product Jam 2027";

@@ -33,7 +33,7 @@ import { getPlaces } from "@/lib/api";
 import { pointParam } from "@/lib/params";
 import { useRecents } from "@/lib/recents";
 import { useLocation } from "@/map/location";
-import { usePalette } from "@/theme/colors";
+import { palette as brand } from "@/theme/colors";
 
 /**
  * Destination search: the system search bar, then the bundled cities'
@@ -43,7 +43,6 @@ import { usePalette } from "@/theme/colors";
  * second; it is not logged.
  */
 export default function SearchScreen() {
-  const brand = usePalette();
   const [query, setQuery] = useState("");
   const location = useLocation();
   const near =

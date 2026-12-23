@@ -1,5 +1,12 @@
 import type { RouteRequest } from "@shared/schemas/route";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
   MapScreen,
@@ -42,8 +49,12 @@ import { accessAhead } from "../../features/access/words";
 import { t } from "../../lib/i18n";
 import styles from "./NavigatePage.module.css";
 import { StopPrompt } from "./StopPrompt";
-import { setMap3D } from "../../features/map/view3d";
 import { recordFix, routeChanged } from "../../features/walks/session";
+import {
+  cancelLockScreenAlerts,
+  scheduleLockScreenAlerts,
+  walkAlert,
+} from "../../features/walks/alert";
 
 /**
  * Figma 1058:685, navigation: turn-by-turn along the route chosen on
@@ -60,8 +71,6 @@ import { recordFix, routeChanged } from "../../features/walks/session";
  * it), so the screen sends them back to the map.
  */
 export default function NavigatePage() {
-  // Navigation opens flat (2D); the map's 2D/3D button tilts it.
-  useEffect(() => setMap3D(false), []);
   const location = useLocation();
   const state = readNavigationState(location.state);
 
@@ -88,6 +97,12 @@ const PASSED_M = 5;
  * a tree (Figma 1058:685); a tapped tree's opens at any distance.
  */
 const PROMPT_M = 30;
+
+/** Walking pace, metres a second, when the route gives none. */
+const WALK_PACE = 1.3;
+
+/** At most this many trees ahead are handed to the server at a time. */
+const LOCK_SCREEN_ALERTS = 10;
 
 /** Vibrate once this close to a turn. */
 const BUZZ_M = 20;
@@ -194,6 +209,10 @@ function Navigation({ state }: { state: NavigationState }) {
   const [prompted, setPrompted] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  // The tree just walked up to, for the alert below.
+  const [alert, setAlert] = useState<{ id: string; metres: number } | null>(
+    null,
+  );
   if (
     snap &&
     !off.off &&
@@ -206,14 +225,24 @@ function Navigation({ state }: { state: NavigationState }) {
     const record = toVerify.byId.get(nextTree.tree.id);
     setPrompted(new Set([...prompted, nextTree.tree.id]));
     if (record) {
-      setStopTree(
-        stopTreeFrom(record, {
-          side: "ahead",
-          metres: Math.max(0, nextTree.snap.along - along),
-        }),
-      );
+      const metres = Math.max(0, nextTree.snap.along - along);
+      setStopTree(stopTreeFrom(record, { side: "ahead", metres }));
+      setAlert({ id: nextTree.tree.id, metres });
     }
   }
+  // Walking up to it also chimes, buzzes and, with the page out of view,
+  // notifies (features/walks/alert.ts). A tapped tree's panel does not.
+  useEffect(() => {
+    if (!alert) return;
+    walkAlert({
+      title: t.verify.stop.title,
+      body: t.verify.side.ahead.replace(
+        "{distance}",
+        formatDistance(alert.metres),
+      ),
+      tag: `verify-${alert.id}`,
+    });
+  }, [alert]);
   const verify = useMemo(
     () => ({
       trees: onRoute.map(({ tree }) => tree),
@@ -236,6 +265,84 @@ function Navigation({ state }: { state: NavigationState }) {
   const fit = useMemo<LngLat[]>(() => route.geometry.coordinates, [route]);
 
   useWakeLock(!progress.arrived);
+
+  // The screen locked or the page out of view: the server alerts for the
+  // trees still ahead, at when the walker should be PROMPT_M from each at
+  // the route's pace (features/walks/alert.ts). Back in view, the page
+  // geofences again itself.
+  const lockScreen = useRef({
+    onRoute,
+    prompted,
+    along,
+    arrived: false,
+    current: 0,
+  });
+  useLayoutEffect(() => {
+    lockScreen.current = {
+      onRoute,
+      prompted,
+      along,
+      arrived: progress.arrived,
+      current: progress.current,
+    };
+  });
+  const pace =
+    route.duration_s > 0 ? route.distance_m / route.duration_s : WALK_PACE;
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void cancelLockScreenAlerts();
+        return;
+      }
+      const { onRoute, prompted, along, arrived, current } = lockScreen.current;
+      if (arrived) return;
+      const inSeconds = (metres: number) =>
+        Math.round(Math.max(0, metres) / Math.max(pace, 0.3));
+      const alerts = onRoute
+        .filter(
+          ({ tree, snap }) =>
+            snap.along > along + PASSED_M && !prompted.has(tree.id),
+        )
+        .sort((a, b) => a.snap.along - b.snap.along)
+        .slice(0, LOCK_SCREEN_ALERTS)
+        .map(({ tree, snap }) => ({
+          in_s: inSeconds(snap.along - along - PROMPT_M),
+          title: t.verify.stop.title,
+          body: t.verify.side.ahead.replace(
+            "{distance}",
+            formatDistance(Math.min(PROMPT_M, snap.along - along)),
+          ),
+          tag: `verify-${tree.id}`,
+        }));
+      // The turns ahead too, each BUZZ_M before it, as on the page.
+      const turns = steps
+        .map((step, n) => ({ step, n, at: line.along[step.at] }))
+        .filter(
+          ({ step, n, at }) =>
+            n >= current && step.kind !== "depart" && at > along + PASSED_M,
+        )
+        .slice(0, LOCK_SCREEN_ALERTS)
+        .map(({ step, n, at }) => ({
+          in_s: inSeconds(at - along - BUZZ_M),
+          title: formatStep(step),
+          body: t.screens.navigate.inDistance.replace(
+            "{distance}",
+            formatDistance(Math.min(BUZZ_M, at - along)),
+          ),
+          tag: `turn-${n}`,
+        }));
+      void scheduleLockScreenAlerts([...alerts, ...turns]);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    // Leaving the walk (or the end of it): none left behind.
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      void cancelLockScreenAlerts();
+    };
+  }, [pace, steps, line]);
+  useEffect(() => {
+    if (progress.arrived) void cancelLockScreenAlerts();
+  }, [progress.arrived]);
   useBuzzAtTurns(progress.current, step, progress.toStep);
 
   // Leaving the route: a new one from here, on request.
@@ -436,15 +543,28 @@ function useWakeLock(on: boolean) {
   }, [on]);
 }
 
-/** A short buzz as the person nears each turn, and at the end. */
+/**
+ * As the person nears each turn, and the end: the turn's sound and a buzz,
+ * and with the page out of view a notification (features/walks/alert.ts).
+ */
 function useBuzzAtTurns(current: number, step: Step, toStep: number) {
   const buzzed = useRef(-1);
   const near = step.kind !== "depart" && toStep <= BUZZ_M;
   useEffect(() => {
     if (!near || buzzed.current === current) return;
     buzzed.current = current;
-    navigator.vibrate?.(step.kind === "arrive" ? [200, 100, 200] : 200);
-  }, [near, current, step.kind]);
+    walkAlert({
+      kind: "turn",
+      title: formatStep(step),
+      body: t.screens.navigate.inDistance.replace(
+        "{distance}",
+        formatDistance(toStep),
+      ),
+      tag: `turn-${current}`,
+    });
+    // Only once per turn, as it is reached: not again as the metres change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [near, current, step]);
 }
 
 /**

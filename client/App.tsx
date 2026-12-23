@@ -13,9 +13,9 @@ import { DemoBadge } from "./features/demo/DemoBadge";
 import { LaunchIntro } from "./features/launch/LaunchIntro";
 import { Spinner, ToastProvider, TooltipProvider } from "./components";
 import { AuthProvider, RequireAuth } from "./lib/auth";
-import { DIRECTION, SHOW_DEMOS } from "./lib/config";
+import { DIRECTION } from "./lib/config";
 import { RequireMobile } from "./lib/RequireMobile";
-import { Layout, MapLayout } from "./pages/Layout";
+import { MapLayout } from "./pages/Layout";
 
 // One line per page. Each page is downloaded the first time someone visits
 // it, so adding pages never slows down the rest of the app.
@@ -32,24 +32,9 @@ const ContributePage = lazy(() => import("./pages/contribute/ContributePage"));
 const SummaryPage = lazy(() => import("./pages/summary/SummaryPage"));
 const CollectionPage = lazy(() => import("./pages/collection/CollectionPage"));
 const SpeciesPage = lazy(() => import("./pages/collection/SpeciesPage"));
-const LeaderboardPage = lazy(
-  () => import("./pages/leaderboard/LeaderboardPage"),
-);
-const ReviewPage = lazy(() => import("./pages/review/ReviewPage"));
-const TreeStoriesPage = lazy(() => import("./pages/stories/TreeStoriesPage"));
 const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
 const SignInPage = lazy(() => import("./pages/signin/SignInPage"));
 const AuthCallbackPage = lazy(() => import("./pages/auth/AuthCallbackPage"));
-const EventsPage = lazy(() => import("./pages/events/EventsPage"));
-const EventNewPage = lazy(() => import("./pages/events/EventNewPage"));
-const EventDetailPage = lazy(() => import("./pages/events/EventDetailPage"));
-const EventEditPage = lazy(() => import("./pages/events/EventEditPage"));
-const DesignPage = lazy(() => import("./pages/design/DesignPage"));
-const ComponentsPage = lazy(() => import("./pages/components/ComponentsPage"));
-const DemosPage = lazy(() => import("./pages/demos/DemosPage"));
-const BlankDemoPage = lazy(() => import("./pages/demos/BlankDemoPage"));
-const ElementsDemoPage = lazy(() => import("./pages/demos/ElementsDemoPage"));
-const VizDemoPage = lazy(() => import("./pages/demos/VizDemoPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 /**
@@ -65,7 +50,6 @@ const WALK_SCREENS = [
   () => import("./pages/navigate/ReportPage"),
   () => import("./pages/summary/SummaryPage"),
   () => import("./pages/collection/CollectionPage"),
-  () => import("./pages/leaderboard/LeaderboardPage"),
   () => import("./pages/settings/SettingsPage"),
   () => import("./pages/signin/SignInPage"),
 ];
@@ -86,7 +70,7 @@ function usePreloadScreens() {
 }
 
 // Holds the data fetched from the server, so two pages asking for the same
-// thing only cause one request. See client/features/events/ for how it's used.
+// thing only cause one request.
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -183,68 +167,17 @@ export function App() {
                         element={<OldGardenAddress />}
                       />
 
+                      {/* Open signed out too: the garden to grow, and a
+                      way in (CollectionPage). */}
+                      <Route path="/garden" element={<CollectionPage />} />
                       <Route element={<RequireAuth />}>
-                        <Route path="/garden" element={<CollectionPage />} />
                         <Route
                           path="/garden/:species"
                           element={<SpeciesPage />}
                         />
-                        <Route
-                          path="/leaderboard"
-                          element={<LeaderboardPage />}
-                        />
-                        {/* Tree reports, for reviewers; the page says if not. */}
-                        <Route path="/review" element={<ReviewPage />} />
-                        {/* Short notes about a tree, from its card on the map. */}
-                        <Route
-                          path="/tree/:id/stories"
-                          element={<TreeStoriesPage />}
-                        />
                       </Route>
 
                       <Route path="*" element={<NotFoundPage />} />
-                    </Route>
-
-                    {/* The starter kit's own pages get the header and footer
-                    from client/pages/Layout.tsx. */}
-                    <Route element={<Layout />}>
-                      <Route path="/design" element={<DesignPage />} />
-
-                      {/* Everything in here needs a login. */}
-                      <Route element={<RequireAuth />}>
-                        <Route path="/events" element={<EventsPage />} />
-                        <Route path="/events/new" element={<EventNewPage />} />
-                        <Route
-                          path="/events/:id"
-                          element={<EventDetailPage />}
-                        />
-                        <Route
-                          path="/events/:id/edit"
-                          element={<EventEditPage />}
-                        />
-                      </Route>
-
-                      {/* The component gallery and the demos. Set
-                      VITE_SHOW_DEMOS=false in .env to hide them before
-                      handing the app over. */}
-                      {SHOW_DEMOS ? (
-                        <>
-                          <Route
-                            path="/components"
-                            element={<ComponentsPage />}
-                          />
-                          <Route path="/demos" element={<DemosPage />} />
-                          <Route
-                            path="/demos/blank"
-                            element={<BlankDemoPage />}
-                          />
-                          <Route
-                            path="/demos/elements"
-                            element={<ElementsDemoPage />}
-                          />
-                          <Route path="/demos/viz" element={<VizDemoPage />} />
-                        </>
-                      ) : null}
                     </Route>
                   </Routes>
                 </Suspense>

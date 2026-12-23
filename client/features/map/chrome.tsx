@@ -15,7 +15,6 @@ import {
 import type { MapHandle } from "./MapView";
 import { ClockIcon } from "./icons";
 import { OPEN_RECENTS } from "./openRecents";
-import { setMap3D, useMap3D } from "./view3d";
 import styles from "./chrome.module.css";
 
 /*
@@ -68,26 +67,7 @@ export function BackChevron({ size = 20 }: { size?: number }) {
 }
 
 /**
- * 2D or 3D, as Apple Maps has it: a round button that says, in letters,
- * the view it switches to. Pressed (aria-pressed) while the map is in 3D.
- */
-export function View3DButton({ className }: { className?: string }) {
-  const solid = useMap3D();
-  const to = solid ? t.map.to2d : t.map.to3d;
-  return (
-    <MapButton
-      label={to.label}
-      aria-pressed={solid}
-      className={cx(styles.view3d, className)}
-      onClick={() => setMap3D(!solid)}
-    >
-      <span aria-hidden="true">{to.text}</span>
-    </MapButton>
-  );
-}
-
-/**
- * 2D/3D, my location, then zoom in and out: the bottom end corner on
+ * My location, then zoom in and out: the bottom end corner on
  * desktop, as in Google Maps. `before` goes above them (the home screen's
  * layers).
  */
@@ -105,7 +85,6 @@ export function MapControls({
   return (
     <div className={cx(styles.controls, className)}>
       {before}
-      <View3DButton />
       <MapButton label={t.map.myLocation} onClick={onLocate}>
         <LocateIcon />
       </MapButton>
@@ -196,7 +175,7 @@ export function RailButton({
 /**
  * The menu behind the desktop rail's menu button and the phone's profile
  * button, kept to the main things: who is signed in (by pseudonymous
- * username, never the email), the collection, the leaderboard, finishing
+ * username, never the email), the collection, finishing
  * the account's setup if it needs it, the settings (language,
  * address, passkeys, source code: pages/settings), and signing in or out.
  * The map screens have no header, so this is where those live.
@@ -204,12 +183,15 @@ export function RailButton({
 export function AppMenu({ trigger }: { trigger: ReactElement }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, profile, loading, needsPasskey, signOut } = useAuth();
+  const { user, profile, loading, needsPasskey, isTemporary, signOut } =
+    useAuth();
 
   return (
     <Menu trigger={trigger} className={styles.appMenu}>
       {user && profile ? (
-        <Menu.Group label={t.auth.signedInAs}>
+        <Menu.Group
+          label={isTemporary ? t.auth.temporaryAs : t.auth.signedInAs}
+        >
           <p className={styles.username}>
             <bdi dir="ltr">{profile.username}</bdi>
           </p>
@@ -218,9 +200,17 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
       <Menu.Item onClick={() => navigate("/garden")}>
         {t.nav.collection}
       </Menu.Item>
-      <Menu.Item onClick={() => navigate("/leaderboard")}>
-        {t.nav.leaderboard}
-      </Menu.Item>
+      {user && !loading && isTemporary ? (
+        <Menu.Item
+          onClick={() =>
+            navigate("/signin", {
+              state: { step: "email", mode: "claim", from: location.pathname },
+            })
+          }
+        >
+          {t.auth.saveAccount}
+        </Menu.Item>
+      ) : null}
       {user && !loading && needsPasskey ? (
         <Menu.Item onClick={() => navigate("/signin")}>
           {t.auth.finishSetup}
@@ -233,7 +223,9 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
       {loading ? null : (
         <>
           <Menu.Separator />
-          {user ? (
+          {/* Signing out of a temporary account would lose it: sign in
+              to another account from the sign-in page instead. */}
+          {user && !isTemporary ? (
             <Menu.Item onClick={() => void signOut()}>
               {t.nav.signOut}
             </Menu.Item>

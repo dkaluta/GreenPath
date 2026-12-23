@@ -16,13 +16,7 @@ import { iconNames, type Stamp } from "@client/features/map/markerIcons";
 import { MARKER_IMAGES } from "@/map/markerImages";
 import { MAP_COLORS } from "@/map/style";
 import { useReduceTransparency } from "@/theme/accessibility";
-import {
-  colors,
-  GLASS_SCHEME,
-  glassPalette,
-  radii,
-  useScheme,
-} from "@/theme/colors";
+import { colors, GLASS_SCHEME, glassPalette, radii } from "@/theme/colors";
 
 /*
  * The brand's three shared pieces, so every screen draws them the same way:
@@ -115,12 +109,11 @@ export function TreeBadge({
 }) {
   // Scales as text does, up to twice its size at the largest settings.
   const { fontScale } = useWindowDimensions();
-  const scheme = useScheme();
   const source = stamp
     ? MARKER_IMAGES[
         selected
           ? iconNames.next(stamp)
-          : iconNames.badge(stamp, markerColors(MAP_COLORS[scheme]))
+          : iconNames.badge(stamp, markerColors(MAP_COLORS))
       ]
     : undefined;
   const side = Math.round(BADGE[size] * Math.min(2, Math.max(1, fontScale)));

@@ -22,14 +22,14 @@ import { useWeatherNow } from "@/lib/weather";
 import { greetingFor, greetingLineFor } from "@client/lib/i18n/greetings";
 import { m3, shape } from "@/android/m3";
 import { MapSheet } from "@/android/MapSheet";
-import { showMapCredits } from "./MapControls";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 /*
  * Android's HomeSheet (Figma "Android · M3 Expressive", home 1066:9): a
  * brown standard bottom sheet with a drag handle, the greeting in yellow,
  * and the light search bar with the person's avatar at its end. Pulled up,
- * the recent destinations and the map's credits.
+ * the recent destinations. The map's credits are in the settings menu
+ * (MapControls).
  */
 
 /** The sheet's lowest height, in dp, above the gesture bar. */
@@ -173,15 +173,6 @@ export function HomeSheet({
                 ))}
               </View>
             )}
-            <Pressable
-              onPress={showMapCredits}
-              accessibilityRole="button"
-              style={styles.credits}
-            >
-              <Text style={styles.creditsText}>
-                {"© OpenStreetMap · OpenMapTiles · OpenFreeMap"}
-              </Text>
-            </Pressable>
           </>
         )}
       </ScrollView>
@@ -248,6 +239,4 @@ const styles = StyleSheet.create({
     textAlign: "left",
   },
   muted: { color: m3.onPaneMuted, fontSize: 14, textAlign: "left" },
-  credits: { alignItems: "center", paddingVertical: 8 },
-  creditsText: { color: m3.onPaneMuted, fontSize: 12 },
 });

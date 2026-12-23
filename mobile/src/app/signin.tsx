@@ -27,10 +27,9 @@ import {
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useState } from "react";
-import { useColorScheme } from "react-native";
 import { useAuth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
-import { brand } from "@/theme/colors";
+import { palette } from "@/theme/colors";
 import { font } from "@/theme/type";
 
 /*
@@ -45,7 +44,6 @@ type Step = "email" | "code" | "username" | "passkey";
 
 export default function SignIn() {
   const auth = useAuth();
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const [step, setStep] = useState<Step>(
     auth.needsPasskey ? "passkey" : "email",
   );
@@ -75,9 +73,7 @@ export default function SignIn() {
   const validEmail = /\S+@\S+\.\S+/.test(email);
   const primary = [
     buttonStyle("borderedProminent"),
-    // The tint is a pale sage in the dark: SwiftUI's white would be
-    // green on green there.
-    foregroundStyle(brand[scheme].onTint),
+    foregroundStyle(palette.onTint),
     controlSize("large"),
     frame({ maxWidth: Infinity }),
   ];
@@ -96,7 +92,7 @@ export default function SignIn() {
 
   return (
     <Host style={{ flex: 1 }}>
-      <Form modifiers={[tint(brand[scheme].tint), font({ textStyle: "body" })]}>
+      <Form modifiers={[tint(palette.tint), font({ textStyle: "body" })]}>
         {error ? (
           <Section>
             <Text modifiers={[foregroundStyle("#c0362c")]}>{error}</Text>

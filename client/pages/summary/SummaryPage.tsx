@@ -52,7 +52,9 @@ type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
  * the person's latest one.
  */
 export default function SummaryPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, ensureAccount } = useAuth();
+  // Only if a temporary account could not be made (anonymous sign-ins off).
+  const [noAccount, setNoAccount] = useState(false);
   const [local] = useState(readWalk);
   const finish = useFinishWalk();
   const walks = useWalks(Boolean(user) && !local);
@@ -62,6 +64,16 @@ export default function SummaryPage() {
     if (!local) return;
     finish.mutate(toWalkInput(local), { onSuccess: () => clearWalk() });
   }
+
+  // A walk to save and nobody signed in: a temporary account keeps it
+  // (client/lib/auth.tsx). Saving it later keeps the walk too.
+  useEffect(() => {
+    if (loading || user || !local) return;
+    ensureAccount().catch((error: unknown) => {
+      console.error("Could not start a temporary account:", error);
+      setNoAccount(true);
+    });
+  }, [loading, user, local, ensureAccount]);
 
   useEffect(() => {
     if (loading || !user || !local || sent.current) return;
@@ -193,7 +205,7 @@ export default function SummaryPage() {
           </button>
         </p>
       ) : null}
-      {!user ? (
+      {!user && (noAccount || !local) ? (
         <div className={styles.signIn}>
           <SignInPrompt message={t.summary.signIn} />
         </div>

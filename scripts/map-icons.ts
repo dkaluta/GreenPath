@@ -1,8 +1,8 @@
 /*
  * The phone map's marker pictures: PNGs at 3× of the very SVGs the web
- * draws at run time (client/features/map/markerIcons.ts), in the light and
- * dark colours, into mobile/assets/map/, and the list of them the phone
- * hands to MapLibre (mobile/src/map/markerImages.ts).
+ * draws at run time (client/features/map/markerIcons.ts), in the map's
+ * colours, into mobile/assets/map/, and the list of them the phone hands
+ * to MapLibre (mobile/src/map/markerImages.ts).
  *
  * Run again after changing markerIcons.ts or a marker colour:
  *
@@ -28,17 +28,6 @@ const sharp = require("sharp") as (
   png(): { toFile(path: string): Promise<unknown> };
 };
 
-/**
- * The dark theme's marker colours, as in mobile/src/map/style.ts
- * (MAP_COLORS.dark) and client/styles/tokens.css. A test there checks the
- * phone has a picture for every name either theme asks for.
- */
-const DARK = {
-  ...FALLBACK_MAP_COLORS,
-  badge: "#91a890",
-  "badge-stamp": "#d1e5d1",
-};
-
 const SCALE = 3;
 const root = fileURLToPath(new URL("..", import.meta.url));
 const out = `${root}mobile/assets/map/`;
@@ -46,11 +35,10 @@ const out = `${root}mobile/assets/map/`;
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
+// The phone's map colours (mobile/src/map/style.ts, MAP_COLORS); a test
+// there checks the phone has a picture for every name its style asks for.
 const icons = new Map(
-  [
-    ...allIcons(markerColors(FALLBACK_MAP_COLORS)),
-    ...allIcons(markerColors(DARK)),
-  ].map((icon) => [icon.name, icon]),
+  allIcons(markerColors(FALLBACK_MAP_COLORS)).map((icon) => [icon.name, icon]),
 );
 for (const icon of icons.values()) {
   await sharp(Buffer.from(icon.svg), { density: 72 * SCALE })

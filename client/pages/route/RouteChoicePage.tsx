@@ -9,7 +9,6 @@ import {
 } from "@shared/schemas/route";
 import { COUNTRY_ID } from "@shared/schemas/city";
 import { walkTime } from "@shared/sun";
-import { shadowHour } from "../../features/map/shadows";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -32,6 +31,7 @@ import {
 } from "../../features/routes/names";
 import { fill } from "../../features/walks/format";
 import { startWalk } from "../../features/walks/session";
+import { primeWalkAlerts } from "../../features/walks/alert";
 import {
   MapScreen,
   type LngLat,
@@ -168,15 +168,6 @@ export default function RouteChoicePage() {
   const routes = useMemo(() => query.data?.routes ?? [], [query.data]);
   /** The hour whose building shadows the shade includes; null: trees only. */
   const shadeHour = query.data?.shade_hour ?? null;
-  /**
-   * The building shadows drawn on the map: the routing's hour for the walk
-   * (the same as shadeHour once the routes are in, when the city has them).
-   */
-  const mapShadowHour = useMemo(
-    () =>
-      shadeHour ?? (request?.at ? shadowHour(new Date(request.at)) : undefined),
-    [shadeHour, request],
-  );
   /** The city the routes were found in; none outside any town. */
   const cityRef = query.data?.city;
   const city =
@@ -401,7 +392,6 @@ export default function RouteChoicePage() {
       // The dot with its yellow halo where the chosen route starts.
       userLocation={selected?.geometry.coordinates[0] ?? null}
       fit={fit}
-      shadowHour={mapShadowHour}
       banner={ends}
       onLineClick={(id) => {
         const route = routes.find((r) => id.startsWith(`${r.id}:`));
@@ -512,6 +502,8 @@ export default function RouteChoicePage() {
                 type="button"
                 className={styles.go}
                 onClick={() => {
+                  // Sound and notifications need a tap: this one.
+                  primeWalkAlerts();
                   // A new walk, measured from here on, against this plan.
                   startWalk(selected?.shade ?? null);
                   navigate("/navigate", {

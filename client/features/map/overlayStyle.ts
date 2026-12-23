@@ -37,18 +37,10 @@ export const OVERLAY = {
   userSource: "gp-user",
   userAccuracy: "gp-user-accuracy",
   user: "gp-user",
-  /** Building shadows, cast on the device (shadows.ts). */
-  shadowsSource: "gp-shadows",
-  shadows: "gp-shadows",
-  /** The street trees in 3D, built on the device (canopies.ts). */
-  canopiesSource: "gp-canopies",
-  canopies: "gp-canopies",
 } as const;
 
 /** The overlay sources, each empty until MapView fills it. */
 export const OVERLAY_SOURCES = [
-  OVERLAY.shadowsSource,
-  OVERLAY.canopiesSource,
   OVERLAY.linesSource,
   OVERLAY.markersSource,
   OVERLAY.verifySource,
@@ -248,27 +240,15 @@ export function markerLayers(
             colors.sun,
             "start",
             colors["marker-ring"],
-            "story",
-            colors.sun,
             "access",
             colors.sun,
             colors.label,
           ],
         ],
         // The start of a walk: a small light dot with a thick dark ring. A
-        // tree with notes: a small sun dot on the tree. A note about the
-        // pavement on a step-free route: a sun dot ringed dark.
-        "circle-radius": [
-          "match",
-          kind,
-          "start",
-          4,
-          "story",
-          3.5,
-          "access",
-          5,
-          7,
-        ],
+        // note about the pavement on a step-free route: a sun dot ringed
+        // dark.
+        "circle-radius": ["match", kind, "start", 4, "access", 5, 7],
 
         "circle-stroke-color": [
           "match",
@@ -279,17 +259,7 @@ export function markerLayers(
           colors.marker,
           colors.street,
         ],
-        "circle-stroke-width": [
-          "match",
-          kind,
-          "start",
-          3.5,
-          "story",
-          1.5,
-          "access",
-          2.5,
-          2,
-        ],
+        "circle-stroke-width": ["match", kind, "start", 3.5, "access", 2.5, 2],
       },
     },
     {

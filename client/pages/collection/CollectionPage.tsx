@@ -1,17 +1,12 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { Spinner } from "../../components";
 import {
   countByKind,
   foundTrees,
   kindsToFind,
 } from "../../features/collection/gardenTrees";
-import {
-  Chevron,
-  Garden,
-  KindTabs,
-  TreeList,
-} from "../../features/collection/Garden";
+import { Garden, KindTabs, TreeList } from "../../features/collection/Garden";
 import { useCollection } from "../../features/collection/hooks";
 import { KINDS, type TreeKind } from "../../features/collection/kinds";
 import { Avatar } from "../../features/collection/Avatar";
@@ -23,9 +18,10 @@ import {
 import { RankIcon } from "../../features/collection/RankIcon";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import { useBack } from "../../features/map";
-import { JoinReviewers } from "../../features/review/JoinReviewers";
 
 import actions from "../../features/verifications/actions.module.css";
+import { SignInPrompt } from "../../features/verifications/SignInPrompt";
+import { useAuth } from "../../lib/auth";
 import {
   fill,
   formatNumber,
@@ -49,6 +45,45 @@ import styles from "./CollectionPage.module.css";
  * narrower column beside them.
  */
 export default function CollectionPage() {
+  const { user, loading, needsPasskey } = useAuth();
+  if (loading) {
+    return (
+      <Frame>
+        <div className={styles.message}>
+          <Spinner />
+        </div>
+      </Frame>
+    );
+  }
+  // Signed in, but the account still needs its passkey: that first.
+  if (user && needsPasskey)
+    return <Navigate to="/signin" state={{ from: "/garden" }} replace />;
+  return user ? <SignedInGarden /> : <SignedOutGarden />;
+}
+
+/**
+ * Signed out, the garden is still there to see: every kind to find drawn
+ * dashed, and a way in to start growing it. Signing in comes back here.
+ */
+function SignedOutGarden() {
+  return (
+    <Frame>
+      <div className={styles.main}>
+        <Garden
+          trees={[]}
+          toFind={[...KINDS]}
+          label={plural(t.collection.garden.count, 0)}
+        />
+        <div className={styles.message}>
+          <SignInPrompt message={t.collection.signIn} />
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+function SignedInGarden() {
+  const { isTemporary } = useAuth();
   const collection = useCollection();
   const [kind, setKind] = useState<TreeKind | null>(null);
   const trees = useMemo(
@@ -126,6 +161,7 @@ export default function CollectionPage() {
       </div>
 
       <aside className={styles.progress}>
+        {isTemporary ? <SaveAccountPrompt /> : null}
         <p className={styles.streets}>
           {plural(t.collection.streetsCount, data.streets_helped)}
         </p>
@@ -170,13 +206,6 @@ export default function CollectionPage() {
             aria-label={challengeWords.title}
           />
         </div>
-
-        <Link to="/leaderboard" className={styles.card}>
-          <span className={styles.cardTitle}>{t.leaderboard.link}</span>
-          <Chevron />
-        </Link>
-
-        <JoinReviewers />
       </aside>
     </Frame>
   );
@@ -236,5 +265,23 @@ function Frame({
         {children}
       </div>
     </main>
+  );
+}
+
+/** A temporary account's garden: a way to save it, with its name. */
+function SaveAccountPrompt() {
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardText}>
+        <p className={styles.muted}>{t.auth.temporaryNote}</p>
+        <Link
+          to="/signin"
+          state={{ step: "email", mode: "claim", from: "/garden" }}
+          className={actions.primary}
+        >
+          {t.auth.saveAccount}
+        </Link>
+      </div>
+    </div>
   );
 }
