@@ -168,6 +168,31 @@ export const glassPalette = {
 };
 export const GLASS_SCHEME = "dark" as const;
 
+/**
+ * The walk setup's sky pane, as the Figma draws it (שפה גרפית, 1482:4618,
+ * and the web's WalkSetup): the sky blue, brown words, brown controls
+ * outlined or filled, and the brown button with the yellow on it. Light,
+ * in light mode and dark, so it takes SKY_SCHEME for the system's own.
+ */
+export const skyPalette = {
+  /** Over a router sheet's light glass: near opaque, so it reads as the sky. */
+  pane: alpha("#d9e7ff", 0.94),
+  /** The same as a tint on the sheet's own glass, the map faint through it. */
+  glass: alpha("#d9e7ff", 0.82),
+  ink: "#584533",
+  // 82%: 4.7:1 on the sky, past the 4.5:1 that small words need.
+  muted: alpha("#584533", 0.82),
+  /** The outlined rows: the accessible route, the start. */
+  line: "#584537",
+  /** The time/distance choice: the light field, the chosen one in sage. */
+  field: "#f5f4f3",
+  chosen: "#c6dec5",
+  /** On the brown: the − and +, and "מצא מסלול". */
+  onInk: "#f1f58d",
+  leaf: "#4f7f4e",
+};
+export const SKY_SCHEME = "light" as const;
+
 /** The brand colours for the scheme on screen, as plain strings. */
 export function usePalette() {
   return palette[useScheme()];
