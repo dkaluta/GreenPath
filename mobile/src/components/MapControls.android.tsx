@@ -2,6 +2,7 @@ import * as Haptics from "expo-haptics";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useState, type ReactNode } from "react";
 import {
+  Alert,
   Linking,
   Modal,
   Pressable,
@@ -12,6 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { mapCredits } from "@client/features/map/credits";
+import { MAPLIBRE_LICENSE } from "@/lib/licenses";
 import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
 import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -202,7 +204,11 @@ function SettingsMenu({
               <MenuLink
                 key={credit.url}
                 label={credit.name}
-                onPress={() => void Linking.openURL(credit.url)}
+                onPress={() =>
+                  credit.license
+                    ? Alert.alert(credit.name, MAPLIBRE_LICENSE)
+                    : void Linking.openURL(credit.url)
+                }
               />
             ))}
             {/* Apple's terms: word that its weather data was changed. */}

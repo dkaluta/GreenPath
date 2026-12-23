@@ -49,10 +49,14 @@ export const LABEL_FONTS = {
 const FONT_REGULAR = LABEL_FONTS.regular;
 const FONT_BOLD = LABEL_FONTS.bold;
 
+/**
+ * The map's own credit, behind MapLibre's (i) on the map: the words
+ * OpenMapTiles and OpenStreetMap ask for. OpenFreeMap, which serves the
+ * tiles, and the tree data are in the settings' map credits.
+ */
 export const ATTRIBUTION =
-  '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> ' +
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> ' +
-  'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>';
 
 /** The street trees: vector tiles from our own server (server/routes/tiles.ts). */
 export const TREES = {
@@ -69,9 +73,6 @@ export const TREES = {
 
 /** The marker on the parks (parkMarkerLayer). */
 export const PARK_MARKER = "park-marker";
-
-export const TREES_ATTRIBUTION =
-  '<a href="https://app.digital-forest.org.il" target="_blank" rel="noreferrer">יער עירוני דיגיטלי</a>';
 
 /** The tree tiles' URL template on the server at `origin`. */
 export function treeTilesUrl(origin: string) {
@@ -261,7 +262,6 @@ export function buildMapStyle({
               tiles: [treeTiles],
               minzoom: 13,
               maxzoom: 15,
-              attribution: TREES_ATTRIBUTION,
             },
             [TREES.demoSource]: demoTrees
               ? { type: "geojson" as const, data: demoTreesGeoJSON() }

@@ -10,6 +10,11 @@ import type { Lang } from "../../lib/i18n/languages";
 
 export type Credit = {
   name: string;
+  /**
+   * A licence to show rather than a page to open: the phones show their
+   * copy of it (mobile/src/lib/licenses.ts); `url` is the web's copy.
+   */
+  license?: boolean;
   /** The name spelt out, where there is room (the iPhone's credits sheet). */
   fullName?: string;
   url: string;
@@ -48,7 +53,8 @@ const DIGITAL_FOREST: Record<Lang, string> = {
 };
 
 /**
- * "OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather", each a link. The
+ * "OpenStreetMap / OpenFreeMap / MapLibre / יע״ד / Apple Weather", each a
+ * link (MapLibre's to its licence). The
  * weather is Apple's attribution mark where an image can be shown: the web
  * (this copy of it, in the app's language) and the iPhone (WeatherKit's own,
  * mobile/src/app/credits.tsx). Where only words can (Android's menu, the
@@ -60,6 +66,8 @@ export function mapCredits(lang: Lang): Credit[] {
   return [
     { name: "OpenStreetMap", url: "https://www.openstreetmap.org/copyright" },
     { name: "OpenFreeMap", url: "https://openfreemap.org" },
+    // The map's engine: its licence asks to be carried with the app.
+    { name: "MapLibre", url: "/licenses/maplibre-gl.txt", license: true },
     {
       name: "יע״ד",
       fullName: DIGITAL_FOREST[lang],

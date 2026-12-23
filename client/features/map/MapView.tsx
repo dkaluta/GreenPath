@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type Ref,
 } from "react";
 import { useNavigate } from "react-router";
@@ -49,8 +50,6 @@ import {
   type VerifyLayer,
 } from "./verifyLayer";
 import styles from "./MapView.module.css";
-
-const OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright";
 
 // MapLibre finds its worker next to its own file, which Vite moves when it
 // bundles dependencies. The worker file has no imports, so hand Vite's copy
@@ -109,7 +108,7 @@ export type MapViewProps = {
   /** Space taken by floating panels, so fitTo() and flyTo() avoid them. */
   insets?: MapInsets;
   /**
-   * Which bottom corner the small "© OpenStreetMap" sits in, above
+   * Which bottom corner the map's (i) sits in (MapLibre's credit), above
    * `insets.bottom`. The other credits are in the settings.
    */
   credit?: "start" | "end";
@@ -447,6 +446,26 @@ export function MapView({
 
   // Redraw our data when it changes.
   const redrawRef = useRef<(() => void) | null>(null);
+  // MapLibre's own (i): the map's credit (style.ts, ATTRIBUTION), compact,
+  // open when the map first shows and folded once it is moved. In the
+  // bottom corner `credit` names, in the app's look (MapView.module.css).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const atStart = credit === "start";
+    const left = atStart === (DIRECTION === "ltr");
+    const control = new maplibregl.AttributionControl({
+      compact: true,
+      // Not its own "MapLibre" link: MapLibre is in the settings' credits.
+      customAttribution: [],
+    });
+    map.addControl(control, left ? "bottom-left" : "bottom-right");
+    return () => {
+      // Not once the map itself is gone (its own effect cleans up first).
+      if (mapRef.current === map) map.removeControl(control);
+    };
+  }, [credit]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (map?.getSource(OVERLAY.linesSource)) syncOverlays(map, latest.current);
@@ -530,21 +549,9 @@ export function MapView({
       className={cx(styles.map, className)}
       role="region"
       aria-label={t.map.label}
-    >
-      {/* The one credit on the map: OpenStreetMap's, as its licence asks,
-          clear of the panels at the bottom. The rest are in the settings
-          (pages/settings/SettingsPage.tsx). A name, so not translated. */}
-      <a
-        className={styles.osmCredit}
-        data-side={credit}
-        style={{ insetBlockEnd: `${(insets?.bottom ?? 0) + 6}px` }}
-        href={OSM_COPYRIGHT}
-        target="_blank"
-        rel="noreferrer"
-      >
-        © OpenStreetMap
-      </a>
-    </div>
+      // The (i) stays clear of the panels at the bottom.
+      style={{ "--credit-bottom": `${insets?.bottom ?? 0}px` } as CSSProperties}
+    />
   );
 }
 
