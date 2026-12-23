@@ -1,4 +1,4 @@
-import type { Rank } from "@client/features/collection/progress";
+import type { Rank, RankKey } from "@client/features/collection/progress";
 import { Gauge, Image, RNHostView, Text, ZStack } from "@expo/ui/swift-ui";
 import {
   background,
@@ -23,7 +23,7 @@ import { glassPalette } from "@/theme/colors";
 /*
  * The person's button, as the web's Avatar
  * (client/features/collection/Avatar.tsx) and the Figma's "me" (1058:955):
- * the light rock with the brown tree on it, in a ring that fills towards
+ * the light rock with the rank's stage of growth on it (Figma 1289:442), in a ring that fills towards
  * the next rank, with how far along on a badge. The same on every screen
  * that opens the menu, as on the web.
  * Signed out, a plain person. SwiftUI: a circular capacity gauge.
@@ -82,7 +82,7 @@ export function ProfileAvatar({
               value={rank.progress}
               currentValueLabel={
                 <RNHostView matchContents>
-                  <Rock />
+                  <Rock rank={rank.key} />
                 </RNHostView>
               }
               modifiers={[gaugeStyle("circularCapacity"), tint(brand.tint)]}
@@ -143,7 +143,7 @@ function Fit({
  * 1058:959): the off-white stone, the brown tree over it, tilted a little
  * as the Figma draws it. Sized for the gauge's natural 58 pt.
  */
-function Rock() {
+function Rock({ rank }: { rank: RankKey }) {
   return (
     <View style={{ width: 40, height: 40 }}>
       <RNImage
@@ -153,16 +153,9 @@ function Rock() {
         resizeMode="contain"
       />
       <RNImage
-        source={ART["profile-tree"]}
+        source={ART[`rank-${rank}`]}
         tintColor={glassPalette.ink}
-        style={{
-          position: "absolute",
-          left: 5,
-          top: 2,
-          width: 30,
-          height: 35,
-          transform: [{ rotate: "-1.25deg" }],
-        }}
+        style={{ position: "absolute", left: 6, top: 5, width: 28, height: 28 }}
         resizeMode="contain"
       />
     </View>

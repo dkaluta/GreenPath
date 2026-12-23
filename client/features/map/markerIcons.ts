@@ -155,26 +155,21 @@ export type MarkerIcon = {
 const tag = (color: string) => color.replace(/[^0-9a-z]/gi, "").toLowerCase();
 
 /**
- * A park's glyph (style.ts PARK_MARKER): a bench, as the Figma has no
- * glyph for a park, drawn to sit beside the species stamps: solid shapes,
- * no outlines, in a 24 × 24 box. Pending the designers' approval.
+ * The park marker's bench (style.ts PARK_MARKER): the Figma's own, from its
+ * map badge (שפה גרפית, "עץ לאימות" with a bench, 1520:1196), a 32 x 9.69
+ * shape placed at (5.5, 19.41) in the 44 px badge. The bench marks a park,
+ * pending the designers' approval.
  */
-const GLYPH_BOX = 24;
+const FIGMA_BADGE = 44;
+const BENCH = {
+  x: 5.5,
+  y: 19.41,
+  d: "M32 0.90918L31 3.18262L27.5 4.5459H25.0996V9.68945H22.5V4.5459H10.0996V9.68945H7.5V4.5459L2.5 5L0 3.63672L0.5 0.90918L2.5 0H29.5L32 0.90918Z",
+};
 
-// A park bench from the front: backrest, seat and legs.
-const benchGlyph = (fill: string) =>
-  `<rect x="2.5" y="5" width="19" height="3.2" rx="1.2" fill="${fill}"/>` +
-  `<rect x="5" y="7" width="2.4" height="5" fill="${fill}"/>` +
-  `<rect x="16.6" y="7" width="2.4" height="5" fill="${fill}"/>` +
-  `<rect x="1.5" y="11.6" width="21" height="3.4" rx="1.2" fill="${fill}"/>` +
-  `<rect x="4" y="14" width="2.6" height="6.5" rx="0.6" fill="${fill}"/>` +
-  `<rect x="17.4" y="14" width="2.6" height="6.5" rx="0.6" fill="${fill}"/>`;
-
-function benchSvg(size: number, cx: number, cy: number, fill: string) {
-  const scale = size / GLYPH_BOX;
-  const x = cx - size / 2;
-  const y = cy - size / 2;
-  return `<g transform="translate(${round(x)} ${round(y)}) scale(${round(scale, 5)})">${benchGlyph(fill)}</g>`;
+function benchSvg(badge: number, fill: string) {
+  const scale = badge / FIGMA_BADGE;
+  return `<path transform="translate(${round(BENCH.x * scale)} ${round(BENCH.y * scale)}) scale(${round(scale, 5)})" d="${BENCH.d}" fill="${fill}"/>`;
 }
 
 export const iconNames = {
@@ -270,11 +265,13 @@ export function pillIcon(
 }
 
 /**
- * A park: a light badge with the bench glyph, as a tree's. Pending the
- * designers' approval.
+ * A park: the Figma's bench badge, a light disc with a solid brown ring
+ * and the bench. Pending the designers' approval.
  */
 export function parkBadgeIcon(c: MarkerColors): MarkerIcon {
   const d = BADGE_PX;
+  // The ring as the Figma's bench badge draws it: about 2.6 px of its 44.
+  const edge = d * 0.06;
   return {
     name: iconNames.park(c),
     width: d,
@@ -282,8 +279,8 @@ export function parkBadgeIcon(c: MarkerColors): MarkerIcon {
     svg: svg(
       d,
       d,
-      `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2}" fill="${c.badge}"/>` +
-        benchSvg(d * 0.6, d / 2, d / 2, c.badgeStamp),
+      `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2 - edge / 2}" fill="${c.badge}" stroke="${c.badgeStamp}" stroke-width="${round(edge)}"/>` +
+        benchSvg(d, c.badgeStamp),
     ),
   };
 }

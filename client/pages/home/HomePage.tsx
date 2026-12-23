@@ -39,6 +39,9 @@ import {
 import styles from "./HomePage.module.css";
 import { addRecent, readRecents } from "./recents";
 
+/** How high the phone's greeting reaches, in pixels from the bottom. */
+const GREETING_TOP = 145;
+
 /**
  * Home: the map, full screen. Wireframe 644:27938 (28.11).
  *
@@ -190,7 +193,9 @@ export default function HomePage() {
       insets={
         isDesktop
           ? { start: PANEL_INSET, top: 64 }
-          : { top: 140, bottom: walkOpen ? 460 : 0 }
+          : // The greeting's top edge (HomePage.module.css, .greeting: 31px
+            // up, 110px tall), so the "© OpenStreetMap" sits just above it.
+            { top: 140, bottom: walkOpen ? 460 : GREETING_TOP }
       }
     />
   );

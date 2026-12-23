@@ -140,7 +140,8 @@ const he = {
       sprout: "נבט",
       sapling: "שתיל",
       young: "עץ צעיר",
-      veteran: "עץ ותיק",
+      maturing: "עץ מתבגר",
+      grown: "עץ בוגר",
     },
     challengePill: "אתגר החודש: {title} · {done}/{goal}",
     challenges: {
@@ -986,7 +987,8 @@ const ar: Strings = {
       sprout: "برعم",
       sapling: "شتلة",
       young: "شجرة فتية",
-      veteran: "شجرة معمّرة",
+      maturing: "شجرة نامية",
+      grown: "شجرة بالغة",
     },
     challengePill: "تحدي الشهر: {title} · {done}/{goal}",
     challenges: {
@@ -1819,7 +1821,8 @@ const en: Strings = {
       sprout: "Sprout",
       sapling: "Sapling",
       young: "Young tree",
-      veteran: "Old tree",
+      maturing: "Maturing tree",
+      grown: "Grown tree",
     },
     challengePill: "This month: {title} · {done}/{goal}",
     challenges: {
