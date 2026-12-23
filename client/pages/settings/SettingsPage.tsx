@@ -7,6 +7,7 @@ import { ADDRESS, LANG, SOURCE_URL } from "../../lib/config";
 import {
   ADDRESSES,
   LANGUAGES,
+  OFFERED,
   setAddress,
   setLanguage,
   t,
@@ -61,7 +62,7 @@ export default function SettingsPage() {
           name="lang"
           label={t.language}
           value={LANG}
-          options={(Object.keys(LANGUAGES) as Lang[]).map((lang) => ({
+          options={OFFERED.map((lang) => ({
             value: lang,
             label: (
               <span lang={lang} dir={LANGUAGES[lang].dir}>

@@ -7,7 +7,13 @@ describe("pickLanguage", () => {
   });
 
   it("ignores a saved value we do not speak", () => {
-    expect(pickLanguage("fr", ["en-GB"])).toBe("en");
+    expect(pickLanguage("fr", ["ar-JO"])).toBe("ar");
+  });
+
+  it("does not offer English for now", () => {
+    expect(pickLanguage("en", [])).toBe("he");
+    expect(pickLanguage(null, ["en-US", "ar"])).toBe("ar");
+    expect(pickLanguage(null, ["en-GB"])).toBe("he");
   });
 
   it("matches the browser's languages by their base", () => {

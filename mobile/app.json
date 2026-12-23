@@ -60,7 +60,7 @@
         "expo-localization",
         {
           "supportsRTL": true,
-          "supportedLocales": ["he", "ar", "en"]
+          "supportedLocales": ["he", "ar"]
         }
       ],
       "@maplibre/maplibre-react-native",
@@ -111,8 +111,7 @@
     },
     "locales": {
       "he": "./locales/he.json",
-      "ar": "./locales/ar.json",
-      "en": "./locales/en.json"
+      "ar": "./locales/ar.json"
     },
     "icon": "./assets/icon.png"
   }
