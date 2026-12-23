@@ -16,23 +16,38 @@ import { Text } from "@/theme/type";
  * The map's credits on the iPhone, as the web's settings list them
  * (client/pages/settings/SettingsPage.tsx), in a sheet from the settings
  * menu: a menu shows only words, and Apple asks for WeatherKit's own mark.
- * The weather is that mark, as WeatherService.attribution gives it (in the
- * phone's language), linking to its data sources, with the notice that the
- * data from Apple has been modified (its terms for value-added services).
+ * The weather is that mark, as WeatherService.attribution gives it, in the
+ * app's language (see markLanguage), linking to its data sources, with the
+ * notice that the data from Apple has been modified (its terms for
+ * value-added services).
  * Until WeatherKit answers, the web's copy of the same mark.
  */
 
 const CREDITS = mapCredits(LANG);
 const WEATHER = CREDITS[CREDITS.length - 1]!;
 
+/** The web's copy of the mark, in the app's language, at 3x. */
+const WEB_MARK = WEATHER.logo!.srcSet.split(", ").at(-1)!.split(" ")[0]!;
+
+/** The language a WeatherKit mark's address names ("/branding/he/"), if any. */
+function markLanguage(url: string): string | null {
+  return /\/branding\/([a-z]{2,3})(?:[-_][A-Za-z]+)?\//.exec(url)?.[1] ?? null;
+}
+
 /** The mark's height on screen, in points. */
 const MARK_HEIGHT = 20;
 
 export default function CreditsScreen() {
   const mark = useWeatherMark();
-  const uri =
-    mark?.lightMark ?? WEATHER.logo!.srcSet.split(", ").at(-1)!.split(" ")[0]!;
-  const legal = mark?.legalPage ?? WEATHER.url;
+  // WeatherKit words its mark in the phone's own language, which is not
+  // the app's when the phone speaks one GreenPath does not (the app then
+  // falls back to Hebrew): then the web's copy, in the app's language.
+  const ours =
+    !mark ||
+    (markLanguage(mark.lightMark) !== null &&
+      markLanguage(mark.lightMark) !== LANG);
+  const uri = ours ? WEB_MARK : mark.lightMark;
+  const legal = mark && !ours ? mark.legalPage : WEATHER.url;
   // The mark's width follows its picture, which differs by language.
   const [ratio, setRatio] = useState(4.5);
   return (
