@@ -73,16 +73,12 @@ const he = {
     zoomIn: "התקרבות",
     zoomOut: "התרחקות",
     myLocation: "המיקום שלי",
-    // The 2D/3D button shows the view it switches to, as Apple Maps does.
-    to3d: { text: "3D", label: "הצגה בתלת־ממד" },
-    to2d: { text: "2D", label: "הצגה בדו־ממד" },
     locationDenied: "אין הרשאה למיקום. אפשר/י/ו אותה בהגדרות הדפדפן.",
     locationUnavailable: "לא הצלחנו למצוא את המיקום שלך(ם).",
     layers: "שכבות",
     filtersLabel: "מה להראות במפה",
     filters: {
       shade: "צל",
-      shadows: "צל בניינים",
       parks: "פארקים",
       fountains: "ברזיות",
       benches: "ספסלים",
@@ -430,6 +426,7 @@ const he = {
     },
     empty:
       "עוד לא [אספת|אספת|אספתם] עצים. אמת/י/ו עץ בהליכה הבאה, והוא יופיע כאן.",
+    signIn: "כדי לגדל את הגינה צריך להיכנס",
     notYet: "עוד לא",
     garden: {
       count: {
@@ -1197,8 +1194,6 @@ const ar: Strings = {
     zoomIn: "تكبير",
     zoomOut: "تصغير",
     myLocation: "موقعي",
-    to3d: { text: "3D", label: "عرض ثلاثي الأبعاد" },
-    to2d: { text: "2D", label: "عرض ثنائي الأبعاد" },
     locationDenied:
       "لا يوجد إذن بالوصول إلى الموقع. [فعّله|فعّليه|فعّلوه] في إعدادات المتصفح.",
     locationUnavailable: "لم نتمكن من تحديد موقعك(م).",
@@ -1206,7 +1201,6 @@ const ar: Strings = {
     filtersLabel: "ما يظهر على الخريطة",
     filters: {
       shade: "الظل",
-      shadows: "ظل المباني",
       parks: "الحدائق",
       fountains: "برّادات الماء",
       benches: "المقاعد",
@@ -1555,6 +1549,7 @@ const ar: Strings = {
     },
     empty:
       "لم تجمع/ي/وا أشجارًا بعد. تحقق/ي/وا من شجرة في نزهتك(م) القادمة وستظهر هنا.",
+    signIn: "لكي تنمو حديقتك(م) يجب تسجيل الدخول",
     notYet: "ليس بعد",
     garden: {
       count: {
@@ -2308,8 +2303,6 @@ const en: Strings = {
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     myLocation: "My location",
-    to3d: { text: "3D", label: "Show in 3D" },
-    to2d: { text: "2D", label: "Show in 2D" },
     locationDenied:
       "Location is turned off for this site. Allow it in your browser settings.",
     locationUnavailable: "We could not find your location.",
@@ -2317,7 +2310,6 @@ const en: Strings = {
     filtersLabel: "What to show on the map",
     filters: {
       shade: "Shade",
-      shadows: "Building shadows",
       parks: "Parks",
       fountains: "Water fountains",
       benches: "Benches",
@@ -2674,6 +2666,7 @@ const en: Strings = {
       other: "you helped check trees on {count} streets",
     },
     empty: "No trees yet. Check a tree on your next walk and it shows up here.",
+    signIn: "Sign in to grow your garden",
     notYet: "Not yet",
     garden: {
       count: {

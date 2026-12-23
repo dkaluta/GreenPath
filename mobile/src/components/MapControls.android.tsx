@@ -13,7 +13,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MapFilter, MapFilters } from "@client/features/map/defaults";
-import { setMap3D, useMap3D } from "@client/features/map/view3d";
 import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
 import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -26,7 +25,7 @@ import type { VoiceSwitch } from "@/navigation/voice";
 /*
  * Android's MapControls (the Figma's "Android · M3 Expressive"): the map's
  * buttons are brown with yellow icons. Over home and the routes, a small
- * vertical floating toolbar (the map menu, 2D/3D, the credits) above the
+ * vertical floating toolbar (the map menu, the credits) above the
  * Material FAB for "my location", all on one 56 dp axis with 12 dp between
  * them and the same elevation, so they read as one column (home's report
  * button, RoundMapButton, tops it). In navigation, where there is no
@@ -53,13 +52,7 @@ const THEMES: { value: ThemeSetting; label: string }[] = [
   { value: "dark", label: t.theme.dark },
 ];
 
-const FILTERS: MapFilter[] = [
-  "shadows",
-  "trees",
-  "parks",
-  "fountains",
-  "benches",
-];
+const FILTERS: MapFilter[] = ["trees", "parks", "fountains", "benches"];
 
 /** A toolbar button, in dp. */
 const BUTTON = 48;
@@ -73,10 +66,10 @@ const GAP = 12;
 const ELEVATION = 3;
 
 /**
- * How tall the controls stand with "my location" (the menu and 2D/3D in the
- * toolbar, the gap, the FAB), so home's report button sits above them.
+ * How tall the controls stand with "my location" (the menu in the toolbar,
+ * the gap, the FAB), so home's report button sits above them.
  */
-export const MAP_CONTROLS_HEIGHT = 2 * BUTTON + 2 * PAD + GAP + FAB;
+export const MAP_CONTROLS_HEIGHT = BUTTON + 2 * PAD + GAP + FAB;
 
 export function MapControls({
   onLocate,
@@ -98,8 +91,6 @@ export function MapControls({
   style?: ViewStyle;
 }) {
   const [menu, setMenu] = useState(false);
-  const solid = useMap3D();
-  const to = solid ? t.map.to2d : t.map.to3d;
   const flat = !onLocate;
 
   const tools = (
@@ -133,14 +124,6 @@ export function MapControls({
         icon="map.fill"
         label={filters ? t.map.layers : t.theme.label}
         onPress={() => setMenu(true)}
-      />
-      <ToolButton
-        text={to.text}
-        label={to.label}
-        onPress={() => {
-          void Haptics.selectionAsync();
-          setMap3D(!solid);
-        }}
       />
       {credits ? (
         <ToolButton
@@ -177,12 +160,10 @@ export function MapControls({
 
 function ToolButton({
   icon,
-  text,
   label,
   onPress,
 }: {
-  icon?: SFSymbol;
-  text?: string;
+  icon: SFSymbol;
   label: string;
   onPress: () => void;
 }) {
@@ -198,11 +179,7 @@ function ToolButton({
       }}
       style={styles.tool}
     >
-      {icon ? (
-        <SymbolView name={icon} size={22} tintColor={m3.onPaneAccent} />
-      ) : (
-        <Text style={styles.toolText}>{text}</Text>
-      )}
+      <SymbolView name={icon} size={22} tintColor={m3.onPaneAccent} />
     </Pressable>
   );
 }
@@ -422,7 +399,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   end: { backgroundColor: m3.action, borderRadius: BUTTON / 2 },
-  toolText: { color: m3.onPaneAccent, fontSize: 16, fontWeight: "600" },
   fab: {
     width: FAB,
     height: FAB,

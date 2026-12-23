@@ -6,7 +6,6 @@ import {
 import type { MapFilter } from "@client/features/map/defaults";
 import { OVERLAY_SOURCES as OVERLAY_LIST } from "@client/features/map/overlayStyle";
 import {
-  BUILDINGS,
   buildMapStyle,
   OVERLAY,
   TOGGLEABLE_LAYERS,
@@ -24,15 +23,10 @@ import type { Lang } from "@client/lib/i18n/languages";
  * of the base style and hands their layers back, paint and all, for the
  * components to draw.
  *
- * The building shadows' layer comes out with the base layer it goes under,
- * since MapView fills its source from the buildings in view (shadows.ts).
- *
  * The layers the map menu switches on and off (trees, parks, fountains, benches:
  * TOGGLEABLE_LAYERS, as the web's filter chips) come out too, with the base
  * layer each goes under, so MapView can draw them as <Layer>s and hide
- * them without reloading the style. So do the buildings, flat and
- * standing, which the 2D/3D button swaps (VIEW_LAYERS), and the trees in
- * 3D, whose source MapView fills (canopies.ts).
+ * them without reloading the style.
  */
 
 /**
@@ -69,35 +63,26 @@ export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
 const OVERLAY_SOURCES: readonly string[] = OVERLAY_LIST;
 
 export type OverlayLayers = {
-  /** The building shadows, and the base layer they go under (buildings). */
-  shadows: { layer: LayerSpecification; beforeId: string | undefined }[];
-  /** The street trees in 3D, which MapView builds (canopies.ts). */
-  canopies: { layer: LayerSpecification; beforeId: string | undefined }[];
   lines: LayerSpecification[];
   markers: LayerSpecification[];
   /** The trees to verify (OVERLAY.verify). */
   verify: LayerSpecification[];
   /** Our location dot and its halo, where a screen draws its own. */
   user: LayerSpecification[];
-  /**
-   * Base-map layers a filter shows and hides, in drawing order, and the
-   * buildings (no filter), which only the 2D/3D view switches.
-   */
+  /** Base-map layers a filter shows and hides, in drawing order. */
   toggleable: {
-    filter: MapFilter | null;
+    filter: MapFilter;
     layer: LayerSpecification;
     /** The base layer it is drawn under, to keep the style's order. */
     beforeId: string | undefined;
   }[];
 };
 
-const FILTER_OF = new Map<string, MapFilter | null>([
-  ...Object.entries(TOGGLEABLE_LAYERS).flatMap(([filter, ids]) =>
+const FILTER_OF = new Map<string, MapFilter>(
+  Object.entries(TOGGLEABLE_LAYERS).flatMap(([filter, ids]) =>
     ids.map((id): [string, MapFilter] => [id, filter as MapFilter]),
   ),
-  [BUILDINGS.layer, null],
-  [BUILDINGS.extrusion, null],
-]);
+);
 
 export function splitStyle(
   scheme: "light" | "dark",
@@ -129,13 +114,9 @@ export function splitStyle(
       !OVERLAY_SOURCES.includes(sourceOf(layer) ?? "") &&
       !FILTER_OF.has(layer.id),
   );
-  // The base layer that comes next, to draw a taken-out layer under.
-  const beforeOf = (i: number) =>
-    style.layers.slice(i + 1).find((after) => layers.includes(after))?.id;
   const toggleable = style.layers.flatMap((layer, i) => {
     const filter = FILTER_OF.get(layer.id);
-    if (filter === undefined || sourceOf(layer) === OVERLAY.canopiesSource)
-      return [];
+    if (filter === undefined) return [];
     const next = style.layers
       .slice(i + 1)
       .find((after) => layers.includes(after));
@@ -144,29 +125,6 @@ export function splitStyle(
   return {
     base: { ...style, sources, layers },
     overlay: {
-      shadows: style.layers.flatMap((layer, i) =>
-        sourceOf(layer) === OVERLAY.shadowsSource
-          ? [{ layer, beforeId: beforeOf(i) }]
-          : [],
-      ),
-      // Drawn after the toggleable layers, so under the next of them or
-      // of the base layers: over the trees' shadows, under the fountains.
-      canopies: style.layers.flatMap((layer, i) =>
-        sourceOf(layer) === OVERLAY.canopiesSource
-          ? [
-              {
-                layer,
-                beforeId: style.layers
-                  .slice(i + 1)
-                  .find(
-                    (after) =>
-                      layers.includes(after) ||
-                      toggleable.some((t) => t.layer === after),
-                  )?.id,
-              },
-            ]
-          : [],
-      ),
       lines: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.linesSource,
       ),

@@ -117,10 +117,11 @@ to **Secret**:
 
 Optional secrets, only if you use what they turn on:
 
-| Name                         | Type   | Turns on                                                                                       |
-| ---------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`          | Secret | recognizing the tree in reported photos ([8. Reporting trees](08-tree-contributions.markdown)) |
-| `ROUTER_URL`, `ROUTER_TOKEN` | Secret | routing for the whole country ([7.](07-country-routing.markdown))                              |
+| Name                                                     | Type   | Turns on                                                                                                              |
+| -------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`                                      | Secret | recognizing the tree in reported photos ([8. Reporting trees](08-tree-contributions.markdown))                        |
+| `ROUTER_URL`, `ROUTER_TOKEN`                             | Secret | routing for the whole country ([7.](07-country-routing.markdown))                                                     |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Secret | a walk's alerts on a locked phone; make the pair with `node scripts/vapid-keys.ts` ([12.](12-design-review.markdown)) |
 
 `npm run secrets:push` copies these too when they are filled in `.env`.
 

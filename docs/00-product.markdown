@@ -106,6 +106,11 @@ These are decisions, not suggestions. Code that breaks one is a bug.
   a switch on the walk screen overrides that, and other audio is lowered under
   it, not paused. While it speaks, it replaces the taps; the taps stay for when
   it is off. See [mobile/README.md](../mobile/README.md).
+- On the web, walking up to a tree to verify (30 m ahead) opens its panel with a
+  chime, a buzz and, with the page out of view, a notification. With the screen
+  locked the page cannot run, so the server sends those alerts by Web Push at
+  the times the walker should reach each tree. See
+  [12. Design review](12-design-review.markdown).
 - Reporting and checking trees (the rest of `/navigate`, and `/contribute`) need
   a camera and a precise location, so they run only on **mobile web** and in the
   **React Native** app. On a desktop browser those routes show a "continue on
@@ -159,8 +164,7 @@ as Hebrew.
   (`חפש/י/ו`, `שלך(ם)`, `[אתה|את|אתם]`), and the same idea in Arabic
   (`ابحث/ي/وا`, `موقعك(م)`, `[اختر|اختاري|اختاروا]`, see
   `client/lib/i18n/arabic.ts`). The tests fail if a marker is left in any form.
-- Check every screen in all three languages. The starter kit's own pages
-  (sign-in, events, demos) are still in English only.
+- Check every screen in every language on offer.
 
 ### Phone and desktop layouts
 
@@ -210,28 +214,28 @@ as Hebrew.
 - The rail, the app menu and the round map buttons are in
   `client/features/map/chrome.tsx`. The app menu (the rail's menu button on
   desktop, the profile button on phones) holds the pseudonymous username, the
-  collection, adding a passkey, the theme, the language and signing in or out.
-- The starter kit's own pages (`/design`, `/events`, `/demos`, `/components`)
-  keep a header and footer (`client/pages/Layout.tsx`), restyled as a floating
-  bar with the same app menu.
+  collection, the settings and signing in or out.
+- The web has only the screens of the Figma's newest full flow (שפה גרפית,
+  "פלואו מלא", 1520:1055): the table above, sign-in and settings. The
+  leaderboard, tree reviews, tree stories and the starter kit's own pages
+  (events, demos, the component gallery, `/design`) are gone from it; their API
+  stays, for the phone apps.
+- The garden opens signed out too: every kind still to find drawn dashed, and a
+  way in to start growing it (`CollectionPage`).
+- Pressing a button on a phone shows a ripple from the finger, not the browser's
+  blue tap square (`client/lib/ripple.ts`).
 
-### Light and dark
+### One look, coloured by the time of day
 
-- The app has a light and a dark theme, for the UI and the map together. The
-  setting is in the app menu: **System** (the default: follow the computer),
-  **Light** or **Dark**. It is kept on the device in `localStorage`
-  (`greenpath.theme`); nothing is sent anywhere.
-- `client/lib/theme.ts` turns the setting into `<html data-theme="light">` or
-  `"dark"` (and keeps it up to date when the computer switches, under System). A
-  small script in `client/index.html` does the same before the app loads, so a
-  dark page never flashes white.
-- `client/styles/tokens.css` holds every dark value under
-  `:root[data-theme="dark"]`: the UI colours (derived from the brand palette,
-  with text at WCAG AA contrast or better) and the `--map-*` tokens. The map
-  subscribes to the theme and rebuilds its style from the tokens, so choosing
-  Light gives a fully light app on a dark-mode computer, and the other way
-  round.
-- The camera screen is always dark, whatever the theme.
+- The web has one look, the Figma's light one: no dark theme and no Display
+  setting. The phone apps still follow the phone's light or dark for now.
+- The map's colours follow the time of day where the map is
+  (`client/features/map/timeOfDay.ts`): the Figma's map as it is at midday, a
+  little of the sky's blue (תכלת) in the morning, of the yellow (צהוב) in the
+  evening and of the brown (חום) at night. Only the Figma's own colour styles
+  are mixed in, never a new colour, and the route, the markers and the labels
+  keep theirs. The map checks every minute and changes in place.
+- The camera screen is always dark.
 
 ### The map: the final design in Figma
 
@@ -239,38 +243,37 @@ The base map follows the final map designs on Figma's "שפה גרפית" page (
 1, "מפה · גרסאות סופיות · בהירה", frames 723:6740 and around): the city's blocks
 are green, the streets white with no casing, buildings a paler green, and the
 street trees dark crowns (irregular polygons) with pale notches and their shadow
-beside them. Dark mode is the dark variant next to it (736:297), with light
-labels.
+beside them. The phone apps' dark map is the dark variant next to it (736:297),
+with light labels.
 
-| Map layer     | Light                   | Dark      |
-| ------------- | ----------------------- | --------- |
-| Land (blocks) | `#AFCBAF`               | `#3F4F3F` |
-| Parks         | `#9FC29E`               | `#4E654D` |
-| Buildings     | `#BDD5BC`               | `#677E66` |
-| Streets       | `#F5F5F5`               | `#91A890` |
-| Tree crowns   | `#76956E`               | `#BED9B7` |
-| Tree shadows  | `#93B892`               | `#98B097` |
-| Water         | `--color-sky` `#D9E7FF` | `#24406B` |
-| Labels        | `--color-text` brown    | `#F5F5F5` |
+| Map layer     | Light (midday)          | Phone, dark |
+| ------------- | ----------------------- | ----------- |
+| Land (blocks) | `#AFCBAF`               | `#3F4F3F`   |
+| Parks         | `#9FC29E`               | `#4E654D`   |
+| Buildings     | `#BDD5BC`               | `#677E66`   |
+| Streets       | `#F5F5F5`               | `#91A890`   |
+| Tree crowns   | `#76956E`               | `#BED9B7`   |
+| Tree shadows  | `#93B892`               | `#98B097`   |
+| Water         | `--color-sky` `#D9E7FF` | `#24406B`   |
+| Labels        | `--color-text` brown    | `#F5F5F5`   |
 
 Streets keep the Figma's four widths (main 7.5, residential 4.6, service 2.2,
 footpaths 1.6 px at zoom 15) and grow to scale as the map zooms in. The trees'
-shadows fall where the sun puts them at the hour the building shadows show
-(`treeShadowAt` in `client/features/map/shadows.ts`), and go away at night or
-with the shadows filter. The crowns are plain, as Ready for dev draws them;
-their icons are drawn by `scripts/map-icons.py` into `client/public/map/`. Over
-the drawn map lies Ready for dev's "Noise & Texture" grain
-(`client/public/map/paper-grain.png`, black at 33% in overlay blend; the garden
-has it too), in place of the old land speckles. The Figma's faint yellow grid
-and the hatching in parks are not drawn.
+shadows fall where the sun puts them: on a route's screens at the hour routing
+scores the walk for, elsewhere the real sun now (`treeShadowAt` in
+`client/features/map/shadows.ts`). They go away at night and with the shade
+filter. The crowns are plain, as Ready for dev draws them; their icons are drawn
+by `scripts/map-icons.py` into `client/public/map/`. Over the drawn map lies
+Ready for dev's "Noise & Texture" grain (`client/public/map/paper-grain.png`,
+black at 33% in overlay blend; the garden has it too), in place of the old land
+speckles. The Figma's faint yellow grid and the hatching in parks are not drawn.
 
 The values are the `--map-*` tokens in `client/styles/tokens.css`. The map style
-(`client/features/map/style.ts`) reads them while the app runs and rebuilds
-itself when the app's theme switches between light and dark (see Light and dark
-above), so the map and the UI stay in the same palette. Labels are in the app's
-language where OpenStreetMap has the name in it (`name:he`, `name:ar`,
-`name:en`), else the local name. Points of interest stay few: trees, parks,
-water fountains and benches come before shops.
+(`client/features/map/style.ts`) reads them while the app runs, so the map and
+the UI stay in the same palette, and tints them for the time of day (above).
+Labels are in the app's language where OpenStreetMap has the name in it
+(`name:he`, `name:ar`, `name:en`), else the local name. Points of interest stay
+few: trees, parks, water fountains and benches come before shops.
 
 Labels are set in **IBM Plex Sans**, with Hebrew from IBM Plex Sans Hebrew and
 Arabic from IBM Plex Sans Arabic, as glyphs the app serves itself
@@ -289,54 +292,12 @@ allow serving its glyphs from our site. Nothing else changes: the web and the
 phone load the same files from the site. Keep the font files themselves out of
 the repository.
 
-### The map in 3D
+### Flat, with no building shadows
 
-Shade comes from height and the sun's angle, so the map can also stand up. A
-2D/3D button beside "my location" (the web's `View3DButton` in
-`client/features/map/chrome.tsx`; a row in the phone's glass capsule,
-`mobile/src/components/MapControls.tsx`) shows the letters of the view it
-switches to, as Apple Maps does, and the choice is kept on the device
-(`client/features/map/view3d.ts`). Turn-by-turn tilts on its own. 2D stays the
-Figma's flat map; the Figma frames are flat, and screenshots of the 3D web view
-are beside them for review ("מפה · תלת־ממד · לבדיקה", section 791:27).
-
-- **Tilt.** 3D tilts to 55°; a person can tilt up to 60° and turn the map (on
-  the web: right-drag or Ctrl-drag; on phones: two fingers). 2D lies flat,
-  facing north, and cannot be tilted (`PITCH_3D`, `MAX_PITCH`).
-- **Buildings.** `fill-extrusion` from OpenFreeMap's `render_height` and
-  `render_min_height` (OSM's height, or its levels, or a default; `hide_3d`
-  outlines are left out), in the 2D buildings' colour, rising from zoom 14
-  to 15. The building shadows stay on the ground under them.
-- **Light.** The style's `light` is the sun of the hour the shadows show
-  (`sunLight` in `client/features/map/shadows.ts`): azimuth the sun's bearing,
-  polar angle its distance from straight up, anchored to the map. So the walls
-  facing the sun are lit and those facing the drawn shadows are dark. The sun is
-  kept between 25° and 65° from the zenith (at a July noon it is nearly
-  overhead, and every wall would be the same dark); with no hour (night) it is
-  the sun at 10:00.
-- **Trees.** Each tree a crown on a trunk (`client/features/map/canopies.ts`): a
-  nine-cornered disc whose corners wobble by the tree's id, as the flat crowns'
-  four shapes do, from 40% of the tree's height to the top, its radius from the
-  crown's area (1.5 to 9 m); a thin trunk below in the markers' brown. The tree
-  tiles have a `height` field, but in December 2026 only Jerusalem's surveyed
-  trees fill it (about a quarter of the trees there; none in Givatayim, Tel Aviv
-  or Haifa), while most trees have a crown area. So a missing height is guessed
-  from the crown: 2 m of trunk plus the crown's width, 4 to 14 m (`treeHeight`);
-  with neither, 6 m and 20 m². Real heights would need a source that has them (a
-  city's own survey, or a canopy height model) in `scripts/country/trees.ts` and
-  new tiles. MapLibre extrudes only polygons, so the device builds the trees:
-  the web from the tree tiles it has loaded, the phone from the crowns it has
-  drawn (native MapLibre finds only drawn features), as the shadows are cast.
-
-Terrain (hills) is left out. It would take a raster-DEM tile source in Terrarium
-or Mapbox encoding: tiles made from the Copernicus GLO-30 heights routing
-already reads (docs/06-shade-routing.markdown), served beside the tree tiles, or
-a free keyless source such as AWS Terrain Tiles. Then the style's `terrain`
-(with an exaggeration of 1 or so), a `hillshade` layer in the land's greens, and
-the 3D view only, since a flat 2D map gains little from it. The building shadows
-would also have to fall on the slope rather than flat ground: `castShadow`
-assumes flat ground, and so does routing's shade. Hills matter in Jerusalem and
-Haifa, much less on the coastal plain.
+The map lies flat and faces north, and cannot be tilted: there is no 3D view.
+The buildings cast no shadows on the map, on the web or the phone. Routing still
+counts the buildings' shade (docs/06-shade-routing.markdown); only the map
+leaves it out.
 
 ## Graphic language
 

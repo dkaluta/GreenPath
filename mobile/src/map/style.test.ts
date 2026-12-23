@@ -64,23 +64,16 @@ describe("splitStyle", () => {
     ]);
   });
 
-  it("hands back the flat and standing buildings and the 3D trees", () => {
+  it("keeps the buildings flat, in the base style", () => {
     const { base, overlay } = splitStyle(
       "light",
       "he",
       "https://greenpath.org.il/api/tiles/trees/{z}/{x}/{y}",
     );
-    expect(
-      overlay.toggleable
-        .filter((t) => t.filter === null)
-        .map((t) => t.layer.id),
-    ).toEqual(["building", "building-3d"]);
-    expect(overlay.canopies.map((c) => c.layer.id)).toEqual([OVERLAY.canopies]);
-    expect(Object.keys(base.sources)).not.toContain(OVERLAY.canopiesSource);
-    const baseIds = base.layers.map((l) => l.id);
-    expect(baseIds).not.toContain("building-3d");
-    // Over the trees' shadows, under the fountains.
-    expect(overlay.canopies[0].beforeId).toBe("poi-fountain");
+    const building = base.layers.find((l) => l.id === "building");
+    expect(building?.type).toBe("fill");
+    expect(base.layers.some((l) => l.type === "fill-extrusion")).toBe(false);
+    expect(overlay.toggleable.map((t) => t.layer.id)).not.toContain("building");
   });
 
   it("keeps demo mode's trees on the phone, in the base style", () => {

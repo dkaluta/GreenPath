@@ -59,6 +59,18 @@ export type Bindings = {
   WEATHERKIT_KEY_ID?: string;
   WEATHERKIT_TEAM_ID?: string;
   WEATHERKIT_SERVICE_ID?: string;
+  /**
+   * Lock-screen alerts for a walk on the mobile web (routes/walkAlerts.ts):
+   * the Durable Object that keeps each browser's alerts (walkAlerts.ts,
+   * wrangler.jsonc), and the server's VAPID key pair, base64url, made by
+   * `node scripts/vapid-keys.ts`. VAPID_SUBJECT is who runs the server, as
+   * a mailto: or https: URL, for the push services. Optional: without them
+   * the walk alerts only while its page is open.
+   */
+  WALK_ALERTS?: DurableObjectNamespace<import("./walkAlerts").WalkAlerts>;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 };
 
 /** Things our own middleware adds to the request, for handlers to read. */

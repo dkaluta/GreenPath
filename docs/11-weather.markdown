@@ -94,7 +94,7 @@ should name Apple Weather too once the key is live.
 
 ## Shadows on the map
 
-The map's tree and building shadows follow the weather too
+The trees' shadows on the map follow the weather too
 (`client/features/map/shadows.ts`, `shadowStrength`): full in clear sun, fading
 as the cloud cover grows to a fifth of their darkness under a full overcast, and
 none in rain. Unknown weather draws them full; printed maps always do. Away from

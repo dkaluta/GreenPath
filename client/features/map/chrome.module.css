@@ -85,14 +85,6 @@
   background-color: var(--color-surface-hover);
 }
 
-/* 2D / 3D: two letters, in the label font, the same size as an icon. */
-.view3d {
-  font: 700 0.9375rem/1 var(--font-body);
-  letter-spacing: 0.02em;
-  /* "3D" reads left to right in every language. */
-  direction: ltr;
-}
-
 /* Location, zoom and the screen's extras: the bottom end corner. */
 .controls {
   position: absolute;
@@ -153,11 +145,6 @@
 
   .mapButton:hover {
     background-color: var(--pane-brown-raised);
-  }
-
-  .view3d[aria-pressed="true"] {
-    background-color: var(--pane-sun);
-    color: var(--pane-ink);
   }
 
   .zoom {

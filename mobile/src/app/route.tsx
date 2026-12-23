@@ -228,7 +228,7 @@ export default function RouteScreen() {
         markers={markers}
         fit={fit}
         start={origin ? [origin.lng, origin.lat] : undefined}
-        // The building shadows of the hour routing scores the walk at.
+        // The trees' shadows of the hour routing scores the walk at.
         shadowHour={query.data?.shade_hour ?? shadowHour(new Date(at))}
         // The cards' height, whatever the sheet's: as in Apple Maps, the
         // map stays still while the sheet moves.

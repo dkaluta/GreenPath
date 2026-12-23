@@ -5,17 +5,14 @@ import {
   Image,
   Menu,
   Section,
-  Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
-  foregroundStyle,
   frame,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
-import { font } from "@/theme/type";
 import * as Haptics from "expo-haptics";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useState } from "react";
@@ -27,7 +24,6 @@ import {
   type ViewStyle,
 } from "react-native";
 import type { MapFilter, MapFilters } from "@client/features/map/defaults";
-import { setMap3D, useMap3D } from "@client/features/map/view3d";
 import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
 import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -40,8 +36,7 @@ import { BrandGlass } from "./Brand";
 /*
  * The map's own buttons, as Apple Maps has them: one glass capsule with
  * the map's look (here: system, light or dark, the web menu's choice) over
- * 2D/3D (the letters of the view it switches to, as Apple Maps writes
- * them) and "my location", at the end side of the screen (mirrored in Hebrew and
+ * "my location", at the end side of the screen (mirrored in Hebrew and
  * Arabic, as Apple Maps is). Screens without the search sheet add the map
  * credits that the OpenStreetMap and OpenMapTiles licences require
  * (MapLibre's own floating "i" is switched off in MapView).
@@ -76,22 +71,16 @@ const THEMES: { value: ThemeSetting; label: string }[] = [
 ];
 
 /** What the map menu can show and hide; the web's filter chips. */
-const FILTERS: MapFilter[] = [
-  "shadows",
-  "trees",
-  "parks",
-  "fountains",
-  "benches",
-];
+const FILTERS: MapFilter[] = ["trees", "parks", "fountains", "benches"];
 
 /** One button's slot in the capsule, in points. */
 const SLOT = { width: 52, height: 48 };
 
 /**
- * How tall the controls stand with "my location" (map menu, 2D/3D, my
- * location, and the capsule's padding), so a button can sit above them.
+ * How tall the controls stand with "my location" (map menu, my location,
+ * and the capsule's padding), so a button can sit above them.
  */
-export const MAP_CONTROLS_HEIGHT = 3 * 48 + 8;
+export const MAP_CONTROLS_HEIGHT = 2 * 48 + 8;
 
 export function MapControls({
   onLocate,
@@ -128,9 +117,7 @@ export function MapControls({
   }
   const brand = glassPalette;
   const slot = frame(SLOT);
-  const solid = useMap3D();
-  const to = solid ? t.map.to2d : t.map.to3d;
-  const rows = 2 + (voice ? 1 : 0) + (onLocate ? 1 : 0) + (credits ? 1 : 0);
+  const rows = 1 + (voice ? 1 : 0) + (onLocate ? 1 : 0) + (credits ? 1 : 0);
   const height = rows * SLOT.height;
 
   return (
@@ -199,24 +186,6 @@ export function MapControls({
               </Section>
             )}
           </Menu>
-          <Divider modifiers={[padding({ horizontal: 12 })]} />
-          <Button
-            onPress={() => {
-              void Haptics.selectionAsync();
-              setMap3D(!solid);
-            }}
-            modifiers={[buttonStyle("plain"), accessibilityLabel(to.label)]}
-          >
-            <Text
-              modifiers={[
-                font({ size: 17, weight: "semibold" }),
-                foregroundStyle({ type: "hierarchical", style: "primary" }),
-                slot,
-              ]}
-            >
-              {to.text}
-            </Text>
-          </Button>
           {voice ? <Divider modifiers={[padding({ horizontal: 12 })]} /> : null}
           {voice ? (
             <Button

@@ -81,6 +81,12 @@ describe("buildMapStyle", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("lies flat: no building shadows, nothing standing in 3D", () => {
+    expect(style.layers.some((l) => l.type === "fill-extrusion")).toBe(false);
+    expect(style.light).toBeUndefined();
+    expect(layer("building")).toMatchObject({ type: "fill" });
+  });
+
   it("draws the user's dot above the route lines", () => {
     const ids = style.layers.map((l) => l.id);
     expect(ids.indexOf(OVERLAY.user)).toBeGreaterThan(

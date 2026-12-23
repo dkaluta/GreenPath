@@ -37,18 +37,10 @@ export const OVERLAY = {
   userSource: "gp-user",
   userAccuracy: "gp-user-accuracy",
   user: "gp-user",
-  /** Building shadows, cast on the device (shadows.ts). */
-  shadowsSource: "gp-shadows",
-  shadows: "gp-shadows",
-  /** The street trees in 3D, built on the device (canopies.ts). */
-  canopiesSource: "gp-canopies",
-  canopies: "gp-canopies",
 } as const;
 
 /** The overlay sources, each empty until MapView fills it. */
 export const OVERLAY_SOURCES = [
-  OVERLAY.shadowsSource,
-  OVERLAY.canopiesSource,
   OVERLAY.linesSource,
   OVERLAY.markersSource,
   OVERLAY.verifySource,

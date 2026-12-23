@@ -17,8 +17,13 @@
   (a paragraph, a list, a bare <input>) gets a sensible default look, while
   anything with a class - every component in client/components/, and any
   element you style in a .module.css - is left entirely to its own CSS.
-  To see all of it at once, open /demos/elements.
 */
+
+/* No blue (or grey) square where a phone is tapped: pressed buttons show
+   a ripple instead (client/lib/ripple.ts). */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
 
 body {
   background-color: var(--color-bg);

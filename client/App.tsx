@@ -167,8 +167,10 @@ export function App() {
                         element={<OldGardenAddress />}
                       />
 
+                      {/* Open signed out too: the garden to grow, and a
+                      way in (CollectionPage). */}
+                      <Route path="/garden" element={<CollectionPage />} />
                       <Route element={<RequireAuth />}>
-                        <Route path="/garden" element={<CollectionPage />} />
                         <Route
                           path="/garden/:species"
                           element={<SpeciesPage />}
@@ -177,7 +179,6 @@ export function App() {
 
                       <Route path="*" element={<NotFoundPage />} />
                     </Route>
-
                   </Routes>
                 </Suspense>
               </AuthProvider>

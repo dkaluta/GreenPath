@@ -247,7 +247,7 @@ export default function Home() {
           }}
           style={{
             position: "absolute",
-            // Over the capsule: map menu, 2D/3D and my location.
+            // Over the capsule: map menu and my location.
             bottom: 14 + MAP_CONTROLS_HEIGHT + 12,
             right: 16 + sides.right,
           }}
