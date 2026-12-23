@@ -36,10 +36,11 @@ import { BrandGlass } from "./Brand";
  */
 
 /**
- * A menu item can show only words, so the weather is credited as "Apple
- * Weather", the words Apple's attribution mark stands for.
+ * A menu item can show only words, so the weather is credited as Apple's
+ * attribution mark reads: its logo, which the iPhone's fonts draw, and the
+ * name (" מזג אוויר").
  */
-const CREDITS = mapCredits(LANG);
+const CREDITS = mapCredits(LANG, { appleLogo: true });
 
 /** One button's slot in the capsule, in points. */
 const SLOT = { width: 52, height: 48 };

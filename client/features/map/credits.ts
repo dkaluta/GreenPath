@@ -38,18 +38,31 @@ function appleWeatherMark(lang: Lang): Credit["logo"] {
   };
 }
 
+/** What Apple's mark says after its logo, in each language. */
+const WEATHER_NAMES: Record<Lang, string> = {
+  he: "מזג אוויר",
+  ar: "الطقس",
+  en: "Weather",
+};
+
+/** Apple's logo as a character: only Apple's own fonts draw it. */
+const APPLE_LOGO = "\uF8FF";
+
 /**
- * "OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather", each a link. The
- * weather is Apple's attribution mark where an image can be shown, and the
- * words "Apple Weather" (its alternative text) where not.
+ * "OpenStreetMap / OpenFreeMap / יע״ד / Apple מזג אוויר", each a link.
+ * The weather is Apple's attribution mark where an image can be shown.
+ * Where only words can (the phones' menus, the image's alternative text),
+ * it is the mark's own words: Apple's logo and the name on the iPhone
+ * (`appleLogo`), "Apple" and the name elsewhere.
  */
-export function mapCredits(lang: Lang): Credit[] {
+export function mapCredits(lang: Lang, { appleLogo = false } = {}): Credit[] {
+  const weather = `${appleLogo ? APPLE_LOGO : "Apple"} ${WEATHER_NAMES[lang]}`;
   return [
     { name: "OpenStreetMap", url: "https://www.openstreetmap.org/copyright" },
     { name: "OpenFreeMap", url: "https://openfreemap.org" },
     { name: "יע״ד", url: "https://app.digital-forest.org.il" },
     {
-      name: "Apple Weather",
+      name: weather,
       url: `${WEATHERKIT}/legal-attribution.html`,
       logo: appleWeatherMark(lang),
     },

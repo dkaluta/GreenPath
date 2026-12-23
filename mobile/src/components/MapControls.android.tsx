@@ -33,7 +33,7 @@ import type { VoiceSwitch } from "@/navigation/voice";
  * shows: it always shows the shade, the parks and the trees.
  */
 
-/** "Apple Weather" in words: Apple's mark is for its own platforms. */
+/** "Apple מזג אוויר" in words: Apple's logo is drawn only by its own fonts. */
 const CREDITS = mapCredits(LANG);
 
 /** A toolbar button, in dp. */

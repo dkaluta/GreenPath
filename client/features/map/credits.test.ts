@@ -7,9 +7,17 @@ describe("mapCredits", () => {
       mapCredits("he")
         .map((c) => c.name)
         .join(" / "),
-    ).toBe("OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather");
+    ).toBe("OpenStreetMap / OpenFreeMap / יע״ד / Apple מזג אוויר");
     for (const credit of mapCredits("he"))
       expect(credit.url).toMatch(/^https:\/\//);
+  });
+
+  it("words the weather as Apple's mark does, in each language", () => {
+    expect(mapCredits("ar")[3].name).toBe("Apple الطقس");
+    expect(mapCredits("en")[3].name).toBe("Apple Weather");
+    expect(mapCredits("he", { appleLogo: true })[3].name).toBe(
+      "\uF8FF מזג אוויר",
+    );
   });
 
   it("credits the weather with Apple's mark, in the app's language", () => {
