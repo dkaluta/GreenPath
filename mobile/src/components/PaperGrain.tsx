@@ -25,36 +25,38 @@ const STILL: readonly GrainLayer[] = [
  * the second faded over the first. Tiles side by side, one more each way
  * than cover it, so a shift never shows an edge: Image's own "repeat"
  * would tile at the picture's size, coarser than the Figma's grain.
- * `opacity` is lower at night in the garden, as the web's.
+ * `opacity` is lower at night in the garden, as the web's. `blend: false`
+ * draws it plainly, for Android over the map (MapView).
  */
-export const PaperGrain = forwardRef<PaperGrainHandle, { opacity?: number }>(
-  function PaperGrain({ opacity = 0.33 }, ref) {
-    const [size, setSize] = useState({ width: 0, height: 0 });
-    const [layers, setLayers] = useState(STILL);
-    useImperativeHandle(ref, () => ({ moveTo: setLayers }));
-    return (
-      <View
-        style={[styles.cover, { opacity }]}
-        pointerEvents="none"
-        onLayout={(event) => {
-          const { width, height } = event.nativeEvent.layout;
-          setSize({ width, height });
-        }}
-      >
-        {layers.map((layer, i) =>
-          layer.opacity > 0 ? (
-            <Tiles
-              key={i}
-              layer={layer}
-              width={size.width}
-              height={size.height}
-            />
-          ) : null,
-        )}
-      </View>
-    );
-  },
-);
+export const PaperGrain = forwardRef<
+  PaperGrainHandle,
+  { opacity?: number; blend?: boolean }
+>(function PaperGrain({ opacity = 0.33, blend = true }, ref) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [layers, setLayers] = useState(STILL);
+  useImperativeHandle(ref, () => ({ moveTo: setLayers }));
+  return (
+    <View
+      style={[styles.cover, blend && styles.blend, { opacity }]}
+      pointerEvents="none"
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setSize({ width, height });
+      }}
+    >
+      {layers.map((layer, i) =>
+        layer.opacity > 0 ? (
+          <Tiles
+            key={i}
+            layer={layer}
+            width={size.width}
+            height={size.height}
+          />
+        ) : null,
+      )}
+    </View>
+  );
+});
 
 /** One grain: tiles of `layer.size`, shifted by its offset. */
 function Tiles({
@@ -107,7 +109,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     overflow: "hidden",
-    mixBlendMode: "overlay",
     // The tiles are placed by `left` and `top` from the shifted corner. In
     // Hebrew and Arabic, right to left, React Native swaps left for right,
     // so they ran off the other way from the shift and left the rest of
@@ -115,5 +116,6 @@ const styles = StyleSheet.create({
     // as the map did. The grain has no reading direction.
     direction: "ltr",
   },
+  blend: { mixBlendMode: "overlay" },
   layer: { position: "absolute", top: 0, left: 0 },
 });

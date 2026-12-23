@@ -32,6 +32,7 @@ import {
 } from "react-native";
 import { Text } from "@/theme/type";
 import { PaperGrain, type PaperGrainHandle } from "@/components/PaperGrain";
+
 import { cameraGrainMap, followGrain } from "@client/features/map/grain";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -109,6 +110,9 @@ import { MARKER_IMAGES } from "./markerImages";
 import { SelectedAmenity, SelectedTree, UserLabel } from "./SelectedTree";
 import { SELECTED_PX } from "@client/features/map/markerIcons";
 import { MAP_COLORS, splitStyle } from "./style";
+
+/** The map's grain without the overlay blend (Android): 0.33 overlaid is about 0.06 plain. */
+const PLAIN_GRAIN = { blend: false, opacity: 0.06 } as const;
 
 /*
  * The map, MapLibre Native under React Native: the same tiles and style as
@@ -731,7 +735,14 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         {showsUser && follow ? <NativeUserLocation mode="course" /> : null}
         {showsUser && !follow ? <UserLocation accuracy /> : null}
       </Map>
-      <PaperGrain ref={grain} />
+      {/* On Android the overlay blend cannot see through MapLibre's GL
+          surface: it came out as flat grey over the whole map. There the
+          grain is drawn plainly, faint enough to darken the map about as
+          much as the overlay does. */}
+      <PaperGrain
+        ref={grain}
+        {...(Platform.OS === "android" ? PLAIN_GRAIN : {})}
+      />
       {children}
     </View>
   );
