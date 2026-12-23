@@ -51,7 +51,12 @@ import {
 } from "@client/features/access/words";
 import { words } from "@/lib/words";
 import { turnSymbol } from "@/navigation/symbols";
-import { GLASS_SCHEME, glassPalette, radii, usePalette } from "@/theme/colors";
+import {
+  GLASS_SCHEME,
+  glassPalette,
+  palette as brand,
+  radii,
+} from "@/theme/colors";
 
 /*
  * Choosing a route, in a system sheet over the map, laid out like Apple
@@ -132,7 +137,6 @@ export function RouteSheet({
   /** The sheet's top edge on screen, on every frame of a drag. */
   onTopChange?: (y: number) => void;
 }) {
-  const brand = usePalette();
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   const [details, setDetails] = useState(false);
   const folded =
@@ -320,7 +324,6 @@ function Header({
   start?: ReactNode;
   onClose: () => void;
 }) {
-  const brand = usePalette();
   return (
     <HStack>
       {start ?? <Spacer minLength={44} />}
@@ -395,7 +398,6 @@ const card = background(
  * brown pane, in light words.
  */
 function EndsCard({ ends }: { ends: Ends }) {
-  const brand = usePalette();
   return (
     <VStack alignment="leading" spacing={8}>
       <HStack spacing={10} modifiers={[padding({ all: 14 }), card]}>
@@ -472,7 +474,6 @@ function RouteList({
   onGo: () => void;
   onOpen: () => void;
 }) {
-  const brand = usePalette();
   return (
     <VStack spacing={8}>
       {options.map((o) => {
@@ -574,7 +575,6 @@ function Details({
   onBack: () => void;
   onClose: () => void;
 }) {
-  const brand = usePalette();
   const { route } = option;
   const steps = useMemo(() => directions(route), [route]);
   const secondary = foregroundStyle({

@@ -54,7 +54,8 @@ and the `com.apple.developer.weatherkit` entitlement, which `mobile/app.json`
 asks for; the next build's provisioning profiles carry it. Apple can take about
 30 minutes to start answering after it is ticked.
 
-The map credits (ⓘ) name Apple Weather and link to its data sources.
+The map credits (in the settings) name Apple Weather and link to its data
+sources.
 
 ## Set up WeatherKit for the server
 
@@ -89,8 +90,11 @@ Locally there is no IP guess, so `/api/weather` answers `null` there.
 
 Apple asks apps that show WeatherKit data to show the Apple Weather mark and a
 link to its data sources (https://weatherkit.apple.com/legal-attribution.html).
-The greeting shows no forecast, only words chosen by it, but the map credits
-should name Apple Weather too once the key is live.
+The greeting shows no forecast, only words chosen by it. The settings' map
+credits show the mark: on the web the image from WeatherKit's attribution
+(https://weatherkit.apple.com/attribution/<lang>, in the app's language), and on
+the phones the words "Apple Weather", since their native menus show no images
+(`client/features/map/credits.ts`).
 
 ## Shadows on the map
 

@@ -6,7 +6,6 @@ import {
   BADGE_PX,
   iconNames,
   SELECTED_PX,
-  type AmenityGlyph,
   type Stamp,
 } from "@client/features/map/markerIcons";
 import { SELECT_GROW_MS } from "@client/features/map/treesToVerify";
@@ -14,42 +13,17 @@ import { MAP_COLORS } from "./style";
 import { MARKER_IMAGES } from "./markerImages";
 
 /*
- * Drawn over the map as views, not map layers: a tapped tree, fountain or
- * bench growing from its light badge into the large yellow disc (Figma
- * 723:6206), and the
+ * Drawn over the map as views, not map layers: a tapped tree growing from
+ * its light badge into the large yellow disc (Figma 723:6206), and the
  * distance left beside the location dot (723:6021).
  */
 
 /** A tapped tree to verify, growing into its yellow disc. */
-export function SelectedTree({
-  stamp,
-  scheme,
-}: {
-  stamp: Stamp;
-  scheme: "light" | "dark";
-}) {
-  const colors = markerColors(MAP_COLORS[scheme]);
+export function SelectedTree({ stamp }: { stamp: Stamp }) {
   return (
     <GrowingBadge
-      from={iconNames.badge(stamp, colors)}
+      from={iconNames.badge(stamp, markerColors(MAP_COLORS))}
       to={iconNames.next(stamp)}
-    />
-  );
-}
-
-/** A tapped drinking fountain or bench, growing the same way. */
-export function SelectedAmenity({
-  glyph,
-  scheme,
-}: {
-  glyph: AmenityGlyph;
-  scheme: "light" | "dark";
-}) {
-  const colors = markerColors(MAP_COLORS[scheme]);
-  return (
-    <GrowingBadge
-      from={iconNames.amenity(glyph, colors)}
-      to={iconNames.amenityNext(glyph)}
     />
   );
 }
@@ -98,7 +72,7 @@ export function UserLabel({ text }: { text: string }) {
   );
 }
 
-const marker = MAP_COLORS.light;
+const marker = MAP_COLORS;
 
 const styles = StyleSheet.create({
   disc: { width: SELECTED_PX, height: SELECTED_PX },

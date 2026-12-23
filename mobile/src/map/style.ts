@@ -3,12 +3,12 @@ import {
   FALLBACK_MAP_COLORS,
   type MapColors,
 } from "@client/features/map/colors";
-import type { MapFilter } from "@client/features/map/defaults";
 import { OVERLAY_SOURCES as OVERLAY_LIST } from "@client/features/map/overlayStyle";
 import {
   buildMapStyle,
   OVERLAY,
-  TOGGLEABLE_LAYERS,
+  PARK_MARKER,
+  TREES,
 } from "@client/features/map/style";
 import type { Lang } from "@client/lib/i18n/languages";
 
@@ -23,44 +23,27 @@ import type { Lang } from "@client/lib/i18n/languages";
  * of the base style and hands their layers back, paint and all, for the
  * components to draw.
  *
- * The layers the map menu switches on and off (trees, parks, fountains, benches:
- * TOGGLEABLE_LAYERS, as the web's filter chips) come out too, with the base
- * layer each goes under, so MapView can draw them as <Layer>s and hide
- * them without reloading the style.
+ * The trees and the park badges come out too (OWN_LAYERS), each with the
+ * base layer it goes under, so MapView draws them as <Layer>s after the
+ * <Images> they use. As on the web, the trees have no shadows.
  */
 
 /**
- * The --map-* colours. Light is the web's fallback (the light tokens); dark
- * is the `:root[data-theme="dark"]` block of client/styles/tokens.css.
- * Keep them in step with that file.
+ * The --map-* colours: the web's light tokens (client/styles/tokens.css),
+ * the app's only look.
  */
-export const MAP_COLORS: Record<"light" | "dark", MapColors> = {
-  light: FALLBACK_MAP_COLORS,
-  dark: {
-    ...FALLBACK_MAP_COLORS,
-    land: "#3f4f3f",
-    "land-far": "#3b3b34",
-    park: "#4e654d",
-    sand: "#4f4c3d",
-    water: "#24406b",
-    building: "#677e66",
-    "building-shadow": "#d3f1d2",
-    street: "#91a890",
-    "street-casing": "#263030",
-    tree: "#bed9b7",
-    "tree-shadow": "#98b097",
-    label: "#f5f5f5",
-    "label-park": "#d1e5d1",
-    "label-halo": "#3f4f3f",
-    location: "#f1f58d",
-    poi: "#a9d3a9",
-    badge: "#91a890",
-    "badge-stamp": "#d1e5d1",
-    reference: "#c9c8c2",
-  },
-};
+export const MAP_COLORS: MapColors = FALLBACK_MAP_COLORS;
 
 const OVERLAY_SOURCES: readonly string[] = OVERLAY_LIST;
+
+/** The base layers MapView draws itself. */
+const OWN_LAYERS: readonly string[] = [
+  TREES.density,
+  TREES.canopy,
+  TREES.demoCanopy,
+  TREES.rare,
+  PARK_MARKER,
+];
 
 export type OverlayLayers = {
   lines: LayerSpecification[];
@@ -69,23 +52,15 @@ export type OverlayLayers = {
   verify: LayerSpecification[];
   /** Our location dot and its halo, where a screen draws its own. */
   user: LayerSpecification[];
-  /** Base-map layers a filter shows and hides, in drawing order. */
-  toggleable: {
-    filter: MapFilter;
+  /** The trees and the park badges (OWN_LAYERS), in drawing order. */
+  own: {
     layer: LayerSpecification;
     /** The base layer it is drawn under, to keep the style's order. */
     beforeId: string | undefined;
   }[];
 };
 
-const FILTER_OF = new Map<string, MapFilter>(
-  Object.entries(TOGGLEABLE_LAYERS).flatMap(([filter, ids]) =>
-    ids.map((id): [string, MapFilter] => [id, filter as MapFilter]),
-  ),
-);
-
 export function splitStyle(
-  scheme: "light" | "dark",
   lang: Lang,
   /** The street trees' tile URL template; without it, no trees. */
   treeTiles?: string,
@@ -95,10 +70,11 @@ export function splitStyle(
   glyphs?: string,
 ): { base: StyleSpecification; overlay: OverlayLayers } {
   const style = buildMapStyle({
-    colors: MAP_COLORS[scheme],
+    colors: MAP_COLORS,
     lang,
     glyphs,
     treeTiles,
+    treeShadows: false,
     demoTrees,
   });
   const sourceOf = (layer: LayerSpecification) =>
@@ -112,15 +88,14 @@ export function splitStyle(
   const layers = style.layers.filter(
     (layer) =>
       !OVERLAY_SOURCES.includes(sourceOf(layer) ?? "") &&
-      !FILTER_OF.has(layer.id),
+      !OWN_LAYERS.includes(layer.id),
   );
-  const toggleable = style.layers.flatMap((layer, i) => {
-    const filter = FILTER_OF.get(layer.id);
-    if (filter === undefined) return [];
+  const own = style.layers.flatMap((layer, i) => {
+    if (!OWN_LAYERS.includes(layer.id)) return [];
     const next = style.layers
       .slice(i + 1)
       .find((after) => layers.includes(after));
-    return [{ filter, layer, beforeId: next?.id }];
+    return [{ layer, beforeId: next?.id }];
   });
   return {
     base: { ...style, sources, layers },
@@ -137,7 +112,7 @@ export function splitStyle(
       user: style.layers.filter(
         (layer) => sourceOf(layer) === OVERLAY.userSource,
       ),
-      toggleable,
+      own,
     },
   };
 }

@@ -1,4 +1,5 @@
 import { sunPosition } from "@shared/sun";
+import { FIGMA_COLORS } from "../../lib/figmaColors";
 import type { MapColorToken, MapColors } from "./colors";
 import type { LngLat } from "./overlays";
 
@@ -6,7 +7,7 @@ import type { LngLat } from "./overlays";
  * The map's colours follow the time of day: the Figma's map as it is at
  * midday, a little of the sky's blue in the morning, of the sun's yellow
  * in the evening and of the brown at night. Only the Figma's own colour
- * styles are mixed in (שפה גרפית: תכלת, צהוב, חום), so the map stays in
+ * variables are mixed in (שפה גרפית: תכלת, צהוב, חום), so the map stays in
  * the palette and never becomes a dark map (there is none any more).
  */
 
@@ -28,11 +29,11 @@ export function dayPhase(now: Date, [lng, lat]: LngLat): DayPhase {
   return rising ? "morning" : "evening";
 }
 
-/** The Figma's colour styles that each part of the day mixes in. */
+/** The Figma colour variable that each part of the day mixes in. */
 export const PHASE_STYLES = {
-  morning: "#D9E7FF", // תכלת
-  evening: "#EFF385", // צהוב
-  night: "#584533", // חום
+  morning: FIGMA_COLORS.תכלת,
+  evening: FIGMA_COLORS.צהוב,
+  night: FIGMA_COLORS.חום,
 } as const;
 
 /** How much of it goes into each tinted map colour, 0 to 1. */

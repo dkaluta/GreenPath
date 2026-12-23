@@ -1,8 +1,4 @@
-import {
-  ACCESS_CONFIRMED_BY,
-  isAccessPhrase,
-  type AccessPhrase,
-} from "@shared/schemas/access";
+import { isAccessPhrase, type AccessPhrase } from "@shared/schemas/access";
 import type { Route } from "@shared/schemas/route";
 import type { Strings } from "../../lib/i18n/strings";
 import type { Line } from "../routes/progress";
@@ -16,30 +12,12 @@ import type { Line } from "../routes/progress";
 /** The phrase in the language, or null for one from a newer app. */
 export function accessText(t: Strings, phrase: string): string | null {
   return isAccessPhrase(phrase)
-    ? t.stories.access.phrases[phrase as AccessPhrase]
+    ? t.accessPhrases[phrase as AccessPhrase]
     : null;
 }
 
 const count = (lang: string, n: number) =>
   new Intl.NumberFormat(lang).format(n);
-
-/** "3 said so". */
-export function peopleLine(t: Strings, people: number, lang: string) {
-  const forms = t.stories.access.people;
-  return people === 1
-    ? forms.one
-    : forms.other.replace("{count}", count(lang, people));
-}
-
-/** Whether routes use it yet, or how many it takes. */
-export function confirmLine(t: Strings, confirmed: boolean, lang: string) {
-  return confirmed
-    ? t.stories.access.confirmed
-    : t.stories.access.waiting.replace(
-        "{count}",
-        count(lang, ACCESS_CONFIRMED_BY),
-      );
-}
 
 /** The phrases by a route that this app knows, in walking order. */
 export function routeAccessNotes(route: Route) {

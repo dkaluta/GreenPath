@@ -7,7 +7,7 @@ import { STORY_FIX_ACCURACY_M } from "./story";
  * walker or a wheelchair, from a small fixed set ("roots lift the
  * pavement"), never free text. A sibling of tree stories
  * (shared/schemas/story.ts) under the same rules: only the key is stored and
- * every reader sees it in their own language (stories.access in
+ * every reader sees it in their own language (accessPhrases in
  * client/lib/i18n/strings.ts); written only by someone standing at the tree,
  * from a fresh, precise location; one per person per tree; shown with no
  * sign of who said it, only how many people did.

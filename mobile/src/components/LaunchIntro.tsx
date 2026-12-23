@@ -16,11 +16,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { Art } from "@/art/TreeArt";
 import { DIRECTION, t } from "@/lib/i18n";
-import { useScheme } from "@/theme/colors";
 
 /*
  * The launch, after the system's launch screen (app.json's
- * expo-splash-screen: the dashed crown on the yellow, or on the dark land).
+ * expo-splash-screen: the dashed crown on the yellow).
  * As the Figma's animation (Ready for dev, 1058:668, "ספלאש פתיחה"): the
  * outline waits empty a moment, then the crown rolls in from off the screen
  * at the name's side, over the name, and settles into it; then the screen
@@ -53,17 +52,12 @@ export function useLaunched() {
 
 /** The crown's size, the same as app.json's imageWidth, so nothing jumps. */
 const CROWN = 120;
-const COLOURS = {
-  light: { background: "#f2f59a", ink: "#584537" },
-  dark: { background: "#3f4f3f", ink: "#a9c2a8" },
-};
+const COLOUR = { background: "#f2f59a", ink: "#584537" };
 
 export function LaunchIntro() {
   const [done, setDone] = useState(false);
-  const scheme = useScheme();
   const still = useReducedMotion();
   const { width } = useWindowDimensions();
-  const colour = COLOURS[scheme];
   // From off the screen at the name's side: the end side, left in Hebrew.
   // It rolls in along its foot's line (@client/features/launch/roll).
   const fromLeft = DIRECTION === "rtl";
@@ -112,7 +106,7 @@ export function LaunchIntro() {
       style={[
         StyleSheet.absoluteFill,
         styles.screen,
-        { backgroundColor: colour.background },
+        { backgroundColor: COLOUR.background },
         screen,
       ]}
       accessibilityElementsHidden
@@ -126,9 +120,9 @@ export function LaunchIntro() {
       }
     >
       <View style={styles.crown}>
-        <Art name="splash-crown-dashed" height={CROWN} color={colour.ink} />
+        <Art name="splash-crown-dashed" height={CROWN} color={COLOUR.ink} />
         <Animated.View style={[StyleSheet.absoluteFill, crown]}>
-          <Art name="splash-crown" height={CROWN} color={colour.ink} />
+          <Art name="splash-crown" height={CROWN} color={COLOUR.ink} />
         </Animated.View>
       </View>
       {/* The name, at the crown's end side; `left` is the start side in
@@ -137,7 +131,7 @@ export function LaunchIntro() {
         entering={still ? undefined : FadeIn.duration(250)}
         style={[styles.name, { left: width / 2 + CROWN / 2 + 6 }]}
       >
-        <Text style={[styles.nameText, { color: colour.ink }]}>
+        <Text style={[styles.nameText, { color: COLOUR.ink }]}>
           {t.appName}
         </Text>
       </Animated.View>

@@ -188,7 +188,7 @@ export function MapScreen({
       userLocation={userLocation === undefined ? position : userLocation}
       userLabel={userLabel}
       verify={verify}
-      attribution={isDesktop ? "end" : "start"}
+      credit={isDesktop ? "end" : "start"}
       insets={
         isDesktop
           ? { start: PANEL_INSET, top: 16, bottom: 16 }

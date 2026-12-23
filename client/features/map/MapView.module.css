@@ -30,20 +30,42 @@
   background-size: 786px 786px;
 }
 
-/* MapLibre's own credit button, in our shapes. */
-.map :global(.maplibregl-ctrl-attrib) {
-  border-radius: var(--radius-pill);
+/*
+ * The one credit on the map: "© OpenStreetMap", small, in the labels'
+ * brown on a light pill, in a bottom corner (MapView's `credit`).
+ */
+.osmCredit {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  z-index: 1;
+  padding-block: 0.0625rem;
+  padding-inline: 0.3125rem;
+  border-radius: 0.375rem;
+  background-color: color-mix(in srgb, var(--map-label-halo) 70%, transparent);
+  color: var(--map-label);
   font-family: var(--font-body);
-  font-size: var(--text-xs);
+  font-size: 0.6875rem; /* 11px */
+  line-height: 1rem;
+  text-decoration: none;
 }
 
-.map :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
-  background-color: color-mix(in srgb, var(--color-surface) 85%, transparent);
+.osmCredit[data-side="end"] {
+  inset-inline-start: auto;
+  inset-inline-end: var(--space-4);
+}
+
+.osmCredit:hover {
+  text-decoration: underline;
+}
+
+.osmCredit:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /*
- * A tapped street tree, drinking fountain or bench: what it is, a way to
- * walk there, and its page (the national tree database, or OpenStreetMap).
+ * A tapped street tree: what it is, a way to walk there, and its page in
+ * the national tree database.
  * The Figma draws no such card; this is its brown "tree to verify" pane
  * (1058:773) made small: brown, the name in its yellow, light words, its
  * yellow button (1058:780) and its quiet "›" link (1058:782).

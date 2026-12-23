@@ -42,7 +42,6 @@ export type VerifyLayer = {
 type State = {
   verify: VerifyLayer | undefined;
   colors: MapColors;
-  visible: boolean;
   padding: Padding;
 };
 
@@ -72,7 +71,7 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
 
   /** Redraws; `force` even when the zoom has not moved a step. */
   const update = (force = false) => {
-    const { verify, colors, visible } = read();
+    const { verify, colors } = read();
     const zoom = map.getZoom();
     // Pills change only in quarter-zoom steps, not on every frame.
     const key = Math.floor(zoom * 4) / 4;
@@ -87,8 +86,7 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
           verify.open !== selected.tree.id))
     )
       unselect();
-    items =
-      visible && verify ? verifyItemsAt(verify, key, selected?.tree.id) : [];
+    items = verify ? verifyItemsAt(verify, key, selected?.tree.id) : [];
     // A tree shown as its own badge loses its crown (crownFilter).
     const filter = crownFilter(items);
     for (const layer of [TREES.canopy, TREES.demoCanopy])

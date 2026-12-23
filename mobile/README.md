@@ -4,7 +4,8 @@ The phone app, in React Native with [Expo](https://docs.expo.dev) (SDK 58) and
 Expo Router. It talks to the same API as the web app
 (`https://app.greenpath.workers.dev`) and uses native UI wherever the platform
 has it: the navigation stack and large titles, the tab bar, search bars, sheets,
-SF Symbols, system colours and dark mode.
+SF Symbols and system colours. It is always light, as the web is: there is no
+dark mode (`userInterfaceStyle: "light"` in `app.json`).
 
 ## What it shares with the web app
 
@@ -54,7 +55,7 @@ loads FormatJS's, with Hebrew, Arabic and English data.
   (`client/features/routes/WalkSetup.tsx`): the sky tint on the sheet's glass, a
   segmented picker, brown glass keys, the system switch and a brown glass
   button, with the limits in `shared/`.
-- System colours and dark mode (`src/theme/colors.ts`), SF Symbols
+- System colours, always light (`src/theme/colors.ts`), SF Symbols
   (`expo-symbols`, `@expo/ui`), Liquid Glass buttons over the map
   (`expo-glass-effect`) and haptics (`expo-haptics`) on choices.
 - Destination search uses the web's street list and matching
@@ -121,10 +122,10 @@ terms: system sheets, Liquid Glass and inset grouped lists, with the Figma's
 words, colours and drawings inside them.
 
 - **Launch**: the system launch screen (`expo-splash-screen` in `app.json`) is
-  the logo's dashed crown on the yellow, or on the dark map's land at night;
-  then `src/components/LaunchIntro.tsx` flies the brown crown into it beside the
-  app's name, as the Figma's animation does, and fades into the map. Home's
-  search sheet waits for it (`useLaunched`). Reduce Motion skips the flight.
+  the logo's dashed crown on the yellow; then `src/components/LaunchIntro.tsx`
+  flies the brown crown into it beside the app's name, as the Figma's animation
+  does, and fades into the map. Home's search sheet waits for it
+  (`useLaunched`). Reduce Motion skips the flight.
 - **הגינה שלי** (`src/app/collection.tsx`): a tree for every one checked,
   growing sideways, the kinds still to find as dashed outlines, tabs per kind
   with their counts, and a row per tree. The nine kinds and which species belong
@@ -204,13 +205,13 @@ since Apple fetches it from the site.
 
 Home is laid out like Apple Maps' home (`src/app/index.tsx`): the map full
 screen, a search sheet at the bottom (`src/components/HomeSheet.tsx`: the search
-bar and the person's button; pulled up, shortcuts, recent destinations and, at
-the very bottom, the map credits the OpenStreetMap and OpenMapTiles licences
-require), a round walker for a free walk where Apple Maps has Look Around, and
-the map capsule (`src/components/MapControls.tsx`: light, dark or system, the
-web menu's choice, over my location). The walker is at the start side and the
-capsule at the end side, so both mirror in Hebrew and Arabic as Apple Maps does.
-Screens without the search sheet put the credits in the capsule.
+bar and the person's button; pulled up, shortcuts and recent destinations), a
+round walker for a free walk where Apple Maps has Look Around, and the map
+capsule (`src/components/MapControls.tsx`: the settings menu, with the form of
+address and the map credits the licences require, over my location). The walker
+is at the start side and the capsule at the end side, so both mirror in Hebrew
+and Arabic as Apple Maps does. The map itself keeps only a small "©
+OpenStreetMap" in its bottom start corner (`src/map/OsmCredit.tsx`).
 
 Choosing a route follows Apple Maps' directions (`src/routes/RouteSheet.tsx`):
 time bubbles on each route (`src/routes/callouts.ts` places them where the

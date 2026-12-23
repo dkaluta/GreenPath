@@ -8,7 +8,7 @@ import { rankFor } from "@client/features/collection/progress";
 import { Button, ContentUnavailableView, Host } from "@expo/ui/swift-ui";
 import type { Rarity } from "@shared/rarity";
 import type { Collection } from "@shared/schemas/verification";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
@@ -28,7 +28,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  useColorScheme,
   View,
   type ViewProps,
 } from "react-native";
@@ -314,7 +313,6 @@ function Garden({
   counts: Map<TreeKind, number>;
 }) {
   const missing = KINDS.filter((kind) => !counts.has(kind));
-  const scheme = useColorScheme();
   return (
     <View
       accessible
@@ -331,7 +329,7 @@ function Garden({
             key={tree.key}
             kind={tree.kind}
             height={gardenHeight(index)}
-            grain={scheme === "dark" ? 0.1 : 0.33}
+            grain={0.33}
           />
         ))}
         {missing.map((kind, index) => (
@@ -479,7 +477,6 @@ function Tab({
  * web's species page does.
  */
 function TreeRow({ tree, onDeleted }: { tree: Found; onDeleted: () => void }) {
-  const queryClient = useQueryClient();
   const date = shortDate(tree.at);
   const detail = tree.street
     ? fill(t.collection.garden.verified, { date, street: tree.street })
@@ -498,7 +495,6 @@ function TreeRow({ tree, onDeleted }: { tree: Found; onDeleted: () => void }) {
         void Haptics.notificationAsync(
           Haptics.NotificationFeedbackType.Success,
         );
-        void queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
         onDeleted();
         Alert.alert(words.done);
       })

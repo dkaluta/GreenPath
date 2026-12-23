@@ -27,7 +27,7 @@ describe("tintMapColors", () => {
     );
   });
 
-  it("mixes in only the Figma's colour styles, never touching the route or markers", () => {
+  it("mixes in only the Figma's colour variables, never touching the route or markers", () => {
     for (const phase of ["morning", "evening", "night"] as const) {
       const tinted = tintMapColors(FALLBACK_MAP_COLORS, phase);
       // Somewhere between the Figma's land and the phase's colour style.

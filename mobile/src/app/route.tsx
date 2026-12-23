@@ -17,7 +17,6 @@ import { OUTSIDE_CODES, outsideText } from "@client/features/routes/outside";
 import { shareUrl } from "@client/features/routes/share";
 import { SITE_URL } from "@shared/app";
 import { walkTime } from "@shared/sun";
-import { shadowHour } from "@client/features/map/shadows";
 import { ApiRequestError, getCoverage, getRoutes } from "@/lib/api";
 import { fill, t } from "@/lib/i18n";
 import { parsePoint, parseWalk } from "@/lib/params";
@@ -228,8 +227,6 @@ export default function RouteScreen() {
         markers={markers}
         fit={fit}
         start={origin ? [origin.lng, origin.lat] : undefined}
-        // The trees' shadows of the hour routing scores the walk at.
-        shadowHour={query.data?.shade_hour ?? shadowHour(new Date(at))}
         // The cards' height, whatever the sheet's: as in Apple Maps, the
         // map stays still while the sheet moves.
         padding={{ top: insets.top, bottom: SHEET_LOW }}
@@ -252,7 +249,6 @@ export default function RouteScreen() {
       />
       <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>
         <MapControls
-          credits
           style={{
             position: "absolute",
             bottom: 12,

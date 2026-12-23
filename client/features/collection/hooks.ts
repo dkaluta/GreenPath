@@ -15,8 +15,8 @@ export function useCollection({ enabled = true }: { enabled?: boolean } = {}) {
 
 /**
  * Deletes one of the person's own sent photos, and the check or report it
- * was sent with (DELETE /api/collection/photos). The garden and the
- * leaderboard are counted from those, so both load again.
+ * was sent with (DELETE /api/collection/photos). The garden is counted
+ * from those, so it loads again.
  */
 export function useDeletePhoto() {
   const queryClient = useQueryClient();
@@ -25,7 +25,6 @@ export function useDeletePhoto() {
       api("/api/collection/photos", { method: "DELETE", body: { path } }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: collectionKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
     },
   });
 }

@@ -17,13 +17,7 @@ import { iconNames, type Stamp } from "@client/features/map/markerIcons";
 import { MARKER_IMAGES } from "@/map/markerImages";
 import { MAP_COLORS } from "@/map/style";
 import { m3 } from "@/android/m3";
-import {
-  colors,
-  glassPalette,
-  palette,
-  radii,
-  useScheme,
-} from "@/theme/colors";
+import { colors, glassPalette, palette, radii } from "@/theme/colors";
 
 /*
  * Android's Brand.tsx. Material 3 has no glass: where iOS lays Liquid
@@ -67,7 +61,7 @@ export function BrandGlass({
 
 /** The Figma's fill for a pane the iOS code tints. */
 function paneColor(tone: "dark" | "light", tint?: ColorValue) {
-  if (tint === palette.light.sky || tint === palette.dark.sky) return m3.sky;
+  if (tint === palette.sky) return m3.sky;
   if (tint === glassPalette.sun) return m3.action;
   return tone === "dark" ? m3.pane : m3.light;
 }
@@ -104,12 +98,11 @@ export function TreeBadge({
   accessibilityLabel?: string;
 }) {
   const { fontScale } = useWindowDimensions();
-  const scheme = useScheme();
   const source = stamp
     ? MARKER_IMAGES[
         selected
           ? iconNames.next(stamp)
-          : iconNames.badge(stamp, markerColors(MAP_COLORS[scheme]))
+          : iconNames.badge(stamp, markerColors(MAP_COLORS))
       ]
     : undefined;
   const side = Math.round(BADGE[size] * Math.min(2, Math.max(1, fontScale)));

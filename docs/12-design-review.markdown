@@ -9,12 +9,12 @@ what was done with each item, and the two lists it asks for.
 | Item                                                       | Status                                                                                                                                                                                                                                                                                                |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | להוריד צל בניינים                                          | Done, on the web and both phone apps. Routing still counts the buildings' shade; only the drawing is gone.                                                                                                                                                                                            |
-| להוריד ברזיות וספסלים                                      | Done on the web (the phone apps still draw them). The tiles, cards and tap code stay for when they come back.                                                                                                                                                                                         |
-| וגם טוגלים                                                 | Done on the web: no filter chips; the map shows a fixed set.                                                                                                                                                                                                                                          |
-| (לשים ספסלים בפארקים)                                      | Open: see the questions for the designers below.                                                                                                                                                                                                                                                      |
-| להוריד גרסה כהה                                            | Done on the web (one look, the Figma's light one). The phone apps still follow the phone's dark mode.                                                                                                                                                                                                 |
+| להוריד ברזיות וספסלים                                      | Done, on the web and both phone apps: no fountains or benches on the map, no cards for them, no words. The tiles still carry them (`scripts/country/amenities.ts`); the apps just don't draw or read them.                                                                                            |
+| וגם טוגלים                                                 | Done, on the web and both phone apps: no filter chips, no layers menu, nothing that shows or hides a layer. The map always shows the shade, the parks and the trees.                                                                                                                                  |
+| (לשים ספסלים בפארקים)                                      | Done, pending the designers' approval: the bench icon now marks a park. Each named park gets a light badge with the bench glyph from zoom 15 (`PARK_MARKER`, `parkBadgeIcon`), on the web and both phone apps. See the questions below.                                                               |
+| להוריד גרסה כהה                                            | Done, on the web and both phone apps: one look, the Figma's light one. The phones stay light whatever the phone is set to (`userInterfaceStyle: "light"`), with no dark colours or dark map.                                                                                                          |
 | להוריד תלת מימד מהמפה                                      | Done, on the web and both phone apps: the map is flat and north-up, and cannot be tilted or turned.                                                                                                                                                                                                   |
-| שינוי צבעים לפי שעות יום (שישארו הצבעים שלנו לפי הסטיילים) | Done on the web: morning, midday, evening and night, mixed only from the Figma's colour styles (`client/features/map/timeOfDay.ts`). The amounts are a first guess for the designers to tune.                                                                                                         |
+| שינוי צבעים לפי שעות יום (שישארו הצבעים שלנו לפי הסטיילים) | Done on the web: morning, midday, evening and night, mixed only from the Figma's colour variables (`client/features/map/timeOfDay.ts`). The amounts are a first guess for the designers to tune.                                                                                                      |
 | לשקול שיטות geofence במובייל ווב                           | Considered and built: see Geofencing below.                                                                                                                                                                                                                                                           |
 | צליל התרעה + נוטיפיקציה                                    | Done on the web: a chime, a buzz and a notification, also on a locked phone, for trees to verify and for turns, each with its own sound (the work table's "צליל לפנייה וצליל לעץ"). Both chimes are placeholders until the designers choose the sounds ("למצוא צליל התרעה" in the other list).        |
 | פלואו מורחב למשתמשים מנותקים                               | Done on the web: no sign-in wall. The first thing that needs an account (verifying a tree, a report, saving a walk) makes a temporary one with a generated name. "Save the account" in the menu and the garden adds an email and a passkey to it, and everything stays. See Temporary accounts below. |
@@ -24,7 +24,9 @@ what was done with each item, and the two lists it asks for.
 The web also has only the full flow's screens now: home, free walk, routes, the
 walk (with its report and verify sheets), the camera, match, summary and the
 garden, with sign-in and settings. The leaderboard, tree reviews, tree stories
-(פתקים על עצים) and the starter kit's own pages are gone from it.
+(פתקים על עצים) and the starter kit's own pages are gone from it. The phone apps
+now have the same set: their tree stories screen went too, and, as on the web,
+their map draws the tree crowns without shadows.
 
 ## Temporary accounts
 
@@ -149,13 +151,23 @@ the app is closed) is for the phone apps.
 - **פנייה בלשון זכר, נקבה או רבים** בהגדרות.
 - **שיתוף והדפסה של מסלול:** תצוגת הקישור ומפת ההדפסה.
 - **ההכוונה הקולית** באפליקציות לטלפון.
+- **צל הוא צל:** כשמתרחקים, הצל של העצים צבע אחד אחיד ("מפה ירוק צל") בכל מקום
+  שיש בו צל, בלי שהוא מתכהה היכן שעצים רבים חופפים.
+- **הקרדיטים בהגדרות:** כפתור ה-(i) ירד מהמפה. בהגדרות יש שורה "קרדיט למפה":
+  OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather, כל שם קישור (באתר הסימן של
+  אפל עצמה, " מזג אוויר" בעברית; בטלפון במילים, כי תפריט לא מציג תמונה). על המפה
+  נשאר רק "© OpenStreetMap" קטן בפינה התחתונה, כפי שהרישיון של OpenStreetMap
+  מבקש.
+- **סימון הפארקים:** תג בהיר עם אייקון הספסל על כל פארק עם שם, מזום 15, באתר
+  ובאפליקציות. אייקון הספסל מסמן עכשיו פארק, עד שהמעצבות יאשרו.
 
 ## Questions for the designers
 
-- **"לשים ספסלים בפארקים":** benches only inside parks, or a bench mark on a
-  park (a park with benches)? The Figma has a bench label (תווית מפה · ספסל,
-  1298:268) but no map frame with one in a park. Until then the web shows no
-  benches.
+- **"לשים ספסלים בפארקים":** benches are gone as a feature; the bench icon now
+  marks a park instead (a light badge with our bench glyph on each named park,
+  from zoom 15, on the web and the phones). Is a bench right for a park, or
+  should it be a glyph of its own? The Figma has a bench label (תווית מפה ·
+  ספסל, 1298:268) but no map frame with one in a park.
 - **The alert sounds:** a file for a tree and one for a turn. Drop them in
   `client/public/sounds/` and set `ALERT_SOUND_URL` in
   `client/features/walks/alert.ts`.

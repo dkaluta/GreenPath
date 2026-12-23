@@ -2,7 +2,6 @@ import * as Haptics from "expo-haptics";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useState, type ReactNode } from "react";
 import {
-  Alert,
   Linking,
   Modal,
   Pressable,
@@ -12,12 +11,11 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { MapFilter, MapFilters } from "@client/features/map/defaults";
+import { mapCredits } from "@client/features/map/credits";
 import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
 import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
-import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
 import { Text } from "@/theme/type";
 import { m3, shape } from "@/android/m3";
 import type { VoiceSwitch } from "@/navigation/voice";
@@ -25,34 +23,18 @@ import type { VoiceSwitch } from "@/navigation/voice";
 /*
  * Android's MapControls (the Figma's "Android · M3 Expressive"): the map's
  * buttons are brown with yellow icons. Over home and the routes, a small
- * vertical floating toolbar (the map menu, the credits) above the
+ * vertical floating toolbar (the settings menu) above the
  * Material FAB for "my location", all on one 56 dp axis with 12 dp between
  * them and the same elevation, so they read as one column (home's report
  * button, RoundMapButton, tops it). In navigation, where there is no
- * locate button, the toolbar lies flat. The map menu is a Material menu:
- * what to show, light or dark, and the address form.
+ * locate button, the toolbar lies flat. The settings menu is a Material
+ * menu: the address form (Hebrew and Arabic only) and the map's credits,
+ * which are not on the map itself. Nothing here switches what the map
+ * shows: it always shows the shade, the parks and the trees.
  */
 
-const CREDITS = "OpenFreeMap\n© OpenMapTiles\n© OpenStreetMap contributors";
-
-export function showMapCredits() {
-  Alert.alert(t.map.attribution, CREDITS, [
-    { text: t.map.sheetClose, style: "cancel" },
-    {
-      text: "OpenStreetMap",
-      onPress: () =>
-        void Linking.openURL("https://www.openstreetmap.org/copyright"),
-    },
-  ]);
-}
-
-const THEMES: { value: ThemeSetting; label: string }[] = [
-  { value: "system", label: t.theme.system },
-  { value: "light", label: t.theme.light },
-  { value: "dark", label: t.theme.dark },
-];
-
-const FILTERS: MapFilter[] = ["trees", "parks", "fountains", "benches"];
+/** "Apple Weather" in words: Apple's mark is for its own platforms. */
+const CREDITS = mapCredits(LANG);
 
 /** A toolbar button, in dp. */
 const BUTTON = 48;
@@ -66,16 +48,13 @@ const GAP = 12;
 const ELEVATION = 3;
 
 /**
- * How tall the controls stand with "my location" (the menu in the toolbar,
- * the gap, the FAB), so home's report button sits above them.
+ * How tall the controls stand with "my location" (the settings menu in the
+ * toolbar, the gap, the FAB), so home's report button sits above them.
  */
 export const MAP_CONTROLS_HEIGHT = BUTTON + 2 * PAD + GAP + FAB;
 
 export function MapControls({
   onLocate,
-  credits = false,
-  filters,
-  onToggleFilter,
   onEnd,
   voice,
   style,
@@ -85,9 +64,6 @@ export function MapControls({
   onEnd?: () => void;
   /** Navigation: spoken guidance on or off, after ending (Figma 1070:159). */
   voice?: VoiceSwitch;
-  filters?: MapFilters;
-  onToggleFilter?: (filter: MapFilter) => void;
-  credits?: boolean;
   style?: ViewStyle;
 }) {
   const [menu, setMenu] = useState(false);
@@ -121,17 +97,10 @@ export function MapControls({
         />
       ) : null}
       <ToolButton
-        icon="map.fill"
-        label={filters ? t.map.layers : t.theme.label}
+        icon="gearshape"
+        label={t.nav.settings}
         onPress={() => setMenu(true)}
       />
-      {credits ? (
-        <ToolButton
-          icon="info.circle"
-          label={t.map.attribution}
-          onPress={showMapCredits}
-        />
-      ) : null}
     </View>
   );
 
@@ -148,12 +117,7 @@ export function MapControls({
           }}
         />
       ) : null}
-      <MapMenu
-        open={menu}
-        onClose={() => setMenu(false)}
-        filters={filters}
-        onToggleFilter={onToggleFilter}
-      />
+      <SettingsMenu open={menu} onClose={() => setMenu(false)} />
     </View>
   );
 }
@@ -184,19 +148,14 @@ function ToolButton({
   );
 }
 
-function MapMenu({
+function SettingsMenu({
   open,
   onClose,
-  filters,
-  onToggleFilter,
 }: {
   open: boolean;
   onClose: () => void;
-  filters?: MapFilters;
-  onToggleFilter?: (filter: MapFilter) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [theme, setThemeState] = useState(readTheme);
   const { session } = useAuth();
 
   async function chooseAddress(address: Address) {
@@ -225,37 +184,7 @@ function MapMenu({
         accessibilityViewIsModal
       >
         <ScrollView contentContainerStyle={styles.menuContent}>
-          {filters && onToggleFilter ? (
-            <MenuSection title={t.map.filtersLabel}>
-              {FILTERS.map((filter) => (
-                <MenuItem
-                  key={filter}
-                  label={t.map.filters[filter]}
-                  checked={filters[filter]}
-                  role="checkbox"
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    onToggleFilter(filter);
-                  }}
-                />
-              ))}
-            </MenuSection>
-          ) : null}
-          <MenuSection title={t.theme.label}>
-            {THEMES.map((option) => (
-              <MenuItem
-                key={option.value}
-                label={option.label}
-                checked={option.value === theme}
-                role="radio"
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  setTheme(option.value);
-                  setThemeState(option.value);
-                }}
-              />
-            ))}
-          </MenuSection>
+          {/* Hebrew and Arabic only: English has no such forms. */}
           {LANG === "en" ? null : (
             <MenuSection title={t.address.label}>
               {ADDRESSES.map((address) => (
@@ -263,12 +192,20 @@ function MapMenu({
                   key={address}
                   label={t.address[address]}
                   checked={address === ADDRESS}
-                  role="radio"
                   onPress={() => void chooseAddress(address)}
                 />
               ))}
             </MenuSection>
           )}
+          <MenuSection title={t.map.attribution}>
+            {CREDITS.map((credit) => (
+              <MenuLink
+                key={credit.url}
+                label={credit.name}
+                onPress={() => void Linking.openURL(credit.url)}
+              />
+            ))}
+          </MenuSection>
         </ScrollView>
       </View>
     </Modal>
@@ -295,18 +232,16 @@ function MenuSection({
 function MenuItem({
   label,
   checked,
-  role,
   onPress,
 }: {
   label: string;
   checked: boolean;
-  role: "checkbox" | "radio";
   onPress: () => void;
 }) {
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole={role}
+      accessibilityRole="radio"
       accessibilityState={{ checked }}
       android_ripple={{ color: "rgba(88, 69, 55, 0.12)" }}
       style={styles.item}
@@ -315,6 +250,20 @@ function MenuItem({
       {checked ? (
         <SymbolView name="checkmark" size={20} tintColor={m3.onSurface} />
       ) : null}
+    </Pressable>
+  );
+}
+
+/** A link in the menu: opens in the browser. */
+function MenuLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      android_ripple={{ color: "rgba(88, 69, 55, 0.12)" }}
+      style={styles.item}
+    >
+      <Text style={styles.itemText}>{label}</Text>
     </Pressable>
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { BackChevron, MapScreen } from "../../features/map";
+import { mapCredits } from "../../features/map/credits";
 import { PasskeyList } from "../../features/passkeys";
 import { useAuth } from "../../lib/auth";
 import { ADDRESS, LANG, SOURCE_URL } from "../../lib/config";
@@ -19,8 +20,9 @@ import styles from "./SettingsPage.module.css";
 /**
  * What the menu (features/map/chrome.tsx) keeps out of the way: the
  * language, how to address the person (in Hebrew and Arabic), the
- * passkeys (each with its provider's icon, to add, rename or remove), and
- * the source code (the AGPL licence asks for a link).
+ * passkeys (each with its provider's icon, to add, rename or remove), the
+ * map's credits (not on the map itself), and the source code (the AGPL
+ * licence asks for a link).
  * Open to everyone: the language needs no account. There is one look, the
  * Figma's light one, so no theme to choose.
  *
@@ -106,6 +108,29 @@ export default function SettingsPage() {
             }
           />
         ) : null}
+        <div className={styles.card}>
+          <p className={styles.label}>{t.map.attribution}</p>
+          <p className={styles.credits}>
+            {mapCredits(LANG).map((credit, i) => (
+              <span key={credit.url}>
+                {i > 0 ? " / " : null}
+                <a href={credit.url} target="_blank" rel="noreferrer">
+                  {credit.logo ? (
+                    <img
+                      className={styles.creditMark}
+                      src={credit.logo.src}
+                      srcSet={credit.logo.srcSet}
+                      height={credit.logo.height}
+                      alt={credit.name}
+                    />
+                  ) : (
+                    credit.name
+                  )}
+                </a>
+              </span>
+            ))}
+          </p>
+        </div>
         <a
           className={styles.row}
           href={SOURCE_URL}

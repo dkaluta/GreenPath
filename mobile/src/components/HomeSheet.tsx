@@ -48,7 +48,6 @@ import { LANG, t } from "@/lib/i18n";
 import { greetingFor, greetingLineFor } from "@client/lib/i18n/greetings";
 import { useWeatherNow } from "@/lib/weather";
 import { GLASS_SCHEME, glassPalette, radii } from "@/theme/colors";
-import { showMapCredits } from "./MapControls";
 import { ProfileAvatar } from "./ProfileAvatar";
 import type { Rank } from "@client/features/collection/progress";
 import type { LatLng } from "@shared/schemas/route";
@@ -56,8 +55,8 @@ import type { LatLng } from "@shared/schemas/route";
 /*
  * Home's sheet, as Apple Maps': small, it is the search bar with the
  * person's button at its end; pulled up, a row of round shortcuts, the
- * recent destinations, and at the very bottom the map's credits (where
- * Apple Maps keeps its own). SwiftUI through @expo/ui.
+ * recent destinations. The map's credits are in the settings menu
+ * (MapControls). SwiftUI through @expo/ui.
  *
  * iOS moves no screen under a presented sheet, so every way out goes
  * through `onLeave`, which the home screen runs once the sheet is down.
@@ -326,22 +325,6 @@ export function HomeSheet({
                     </VStack>
                   )}
                 </VStack>
-
-                {/* The map's credits, at the very bottom, as in Apple Maps. */}
-                <HStack modifiers={[onTapGesture(showMapCredits)]}>
-                  <Spacer />
-                  <Text
-                    modifiers={[secondary, font({ textStyle: "footnote" })]}
-                  >
-                    {"© OpenStreetMap · OpenMapTiles · OpenFreeMap"}
-                  </Text>
-                  <Image
-                    systemName="chevron.forward"
-                    size={11}
-                    color={brand.muted}
-                  />
-                  <Spacer />
-                </HStack>
               </VStack>
             </VStack>
           </ScrollView>

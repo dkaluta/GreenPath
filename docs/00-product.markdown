@@ -171,11 +171,25 @@ as Hebrew.
 - **Phone** (the wireframes): the map fills the screen. Floating pill controls
   sit on top, and everything else is a bottom sheet.
 - **Desktop**: laid out like Google Maps. A narrow rail on the start side (menu,
-  collection, recents), a floating search-and-results panel next to it (no
-  filter switches: the map shows what it shows), and the map controls (my
-  location, zoom, layers) in the bottom corner. "Start" is the right side in
-  Hebrew and Arabic and the left in English, so the whole layout mirrors.
+  collection, recents), a floating search-and-results panel next to it, and the
+  map controls (my location, zoom) in the bottom corner. "Start" is the right
+  side in Hebrew and Arabic and the left in English, so the whole layout
+  mirrors.
 - Desktop is for exploring and planning; turn-by-turn stays on phones.
+- **No map toggles**, on the web or the phone apps: no filter chips, no layers
+  menu, no show or hide buttons. The map always shows the shade, the parks and
+  the trees. The phones' map capsule keeps only a settings menu (the form of
+  address in Hebrew and Arabic, and the map's credits), my location, and on a
+  walk the voice.
+- **Credits in the settings.** The map has no (i) button: the credits are a row
+  in the settings, "OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather", each
+  name a link (`client/features/map/credits.ts`). On the web the weather is
+  Apple's own attribution mark (WeatherKit's, in the app's language, which draws
+  Apple's logo); the phones' menus can show only words, so they write "Apple
+  Weather". On the phones the settings are the capsule's menu. Only a small "©
+  OpenStreetMap" stays on the map itself, as OpenStreetMap's licence asks: a
+  light pill in the labels' brown, linking to its copyright page, in the bottom
+  start corner on phones and the end corner on desktop, above the sheets.
 - **Every screen lives in that frame.** The home screen builds it itself; every
   other screen is a `<MapScreen>` (`client/features/map/MapScreen.tsx`), which
   puts it over the map:
@@ -218,8 +232,10 @@ as Hebrew.
 - The web has only the screens of the Figma's newest full flow (שפה גרפית,
   "פלואו מלא", 1520:1055): the table above, sign-in and settings. The
   leaderboard, tree reviews, tree stories and the starter kit's own pages
-  (events, demos, the component gallery, `/design`) are gone from it; their API
-  stays, for the phone apps.
+  (events, demos, the component gallery, `/design`) are gone from it. The phone
+  apps have the same set: their tree stories screen (and its marks on the map)
+  and the access notes said from it are gone too. The server's routes for them
+  stay for now.
 - The garden opens signed out too: every kind still to find drawn dashed, and a
   way in to start growing it (`CollectionPage`).
 - No sign-in wall: the first thing that needs an account makes a temporary one,
@@ -232,12 +248,13 @@ as Hebrew.
 
 ### One look, coloured by the time of day
 
-- The web has one look, the Figma's light one: no dark theme and no Display
-  setting. The phone apps still follow the phone's light or dark for now.
+- One look, the Figma's light one, on the web and the phone apps: no dark theme
+  and no Display setting. The phones stay light whatever the phone is set to
+  (`userInterfaceStyle: "light"` in `mobile/app.json`).
 - The map's colours follow the time of day where the map is
   (`client/features/map/timeOfDay.ts`): the Figma's map as it is at midday, a
   little of the sky's blue (תכלת) in the morning, of the yellow (צהוב) in the
-  evening and of the brown (חום) at night. Only the Figma's own colour styles
+  evening and of the brown (חום) at night. Only the Figma's own colour variables
   are mixed in, never a new colour, and the route, the markers and the labels
   keep theirs. The map checks every minute and changes in place.
 - The camera screen is always dark.
@@ -247,38 +264,40 @@ as Hebrew.
 The base map follows the final map designs on Figma's "שפה גרפית" page (Section
 1, "מפה · גרסאות סופיות · בהירה", frames 723:6740 and around): the city's blocks
 are green, the streets white with no casing, buildings a paler green, and the
-street trees dark crowns (irregular polygons) with pale notches and their shadow
-beside them. The phone apps' dark map is the dark variant next to it (736:297),
-with light labels.
+street trees dark crowns (irregular polygons) with pale notches. There is no
+dark map.
 
-| Map layer     | Light (midday)          | Phone, dark |
-| ------------- | ----------------------- | ----------- |
-| Land (blocks) | `#AFCBAF`               | `#3F4F3F`   |
-| Parks         | `#9FC29E`               | `#4E654D`   |
-| Buildings     | `#BDD5BC`               | `#677E66`   |
-| Streets       | `#F5F5F5`               | `#91A890`   |
-| Tree crowns   | `#76956E`               | `#BED9B7`   |
-| Tree shadows  | `#93B892`               | `#98B097`   |
-| Water         | `--color-sky` `#D9E7FF` | `#24406B`   |
-| Labels        | `--color-text` brown    | `#F5F5F5`   |
+| Map layer     | Colour (midday)         |
+| ------------- | ----------------------- |
+| Land (blocks) | `#AFCBAF`               |
+| Parks         | `#9FC29E`               |
+| Buildings     | `#BDD5BC`               |
+| Streets       | `#F5F5F5`               |
+| Tree crowns   | `#76956E`               |
+| Water         | `--color-sky` `#D9E7FF` |
+| Labels        | `--color-text` brown    |
 
 Streets keep the Figma's four widths (main 7.5, residential 4.6, service 2.2,
-footpaths 1.6 px at zoom 15) and grow to scale as the map zooms in. The trees'
-shadows fall where the sun puts them: on a route's screens at the hour routing
-scores the walk for, elsewhere the real sun now (`treeShadowAt` in
-`client/features/map/shadows.ts`). They go away at night and with the shade
-filter. The crowns are plain, as Ready for dev draws them; their icons are drawn
-by `scripts/map-icons.py` into `client/public/map/`. Over the drawn map lies
-Ready for dev's "Noise & Texture" grain (`client/public/map/paper-grain.png`,
-black at 33% in overlay blend; the garden has it too), in place of the old land
-speckles. The Figma's faint yellow grid and the hatching in parks are not drawn.
+footpaths 1.6 px at zoom 15) and grow to scale as the map zooms in. The trees
+cast no shadows on the map, on the web or the phones (the style can still draw
+them, `treeShadows` in `client/features/map/style.ts`). The crowns are plain, as
+Ready for dev draws them; their icons are drawn by `scripts/map-icons.py` into
+`client/public/map/`. Over the drawn map lies Ready for dev's "Noise & Texture"
+grain (`client/public/map/paper-grain.png`, black at 33% in overlay blend; the
+garden has it too), in place of the old land speckles. The Figma's faint yellow
+grid and the hatching in parks are not drawn.
 
 The values are the `--map-*` tokens in `client/styles/tokens.css`. The map style
 (`client/features/map/style.ts`) reads them while the app runs, so the map and
 the UI stay in the same palette, and tints them for the time of day (above).
 Labels are in the app's language where OpenStreetMap has the name in it
 (`name:he`, `name:ar`, `name:en`), else the local name. Points of interest stay
-few: trees, parks, water fountains and benches come before shops.
+few: no shops, and no drinking fountains or benches (gone as a feature, on the
+web and the phones). Each named park has a marker instead: a light badge with a
+bench glyph (`PARK_MARKER` in `client/features/map/style.ts`, `parkBadgeIcon` in
+`markerIcons.ts`), on the base map's `poi` points of class `park`, from zoom 15,
+the badges giving way to each other and to the labels. The bench standing for a
+park awaits the designers' approval.
 
 Labels are set in **IBM Plex Sans**, with Hebrew from IBM Plex Sans Hebrew and
 Arabic from IBM Plex Sans Arabic, as glyphs the app serves itself
@@ -363,8 +382,7 @@ mechanism is still being designed.
 - **Phone app map** (November 2026): **MapLibre Native** through
   `@maplibre/maplibre-react-native`, drawing the same style as the web map
   (`client/features/map/style.ts`) rather than Apple Maps or Google Maps, so the
-  palette, the dark map and the labels match. See
-  [mobile/README.md](../mobile/README.md).
+  palette and the labels match. See [mobile/README.md](../mobile/README.md).
 - **Routing engine** (November 2026): our own small router on Workers over a
   precomputed street graph of the pilot city, scored for shade. See Technology
   above and [6. Shade routing](06-shade-routing.markdown).

@@ -10,7 +10,7 @@ import styles from "./ProfileMenu.module.css";
 /**
  * The one way into the menu, everywhere: "me" as the Figma's home draws it
  * (1058:955), the brown rock in the progress ring with the level under it.
- * Opens the menu (AppMenu): the garden, the leaderboard, settings.
+ * Opens the menu (AppMenu): the garden, settings.
  */
 export function ProfileMenu({ className }: { className?: string }) {
   const { user } = useAuth();

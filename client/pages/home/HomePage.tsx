@@ -5,9 +5,7 @@ import {
   MapControls,
   MapView,
   OPEN_RECENTS,
-  startFilters,
   useLocate,
-  type MapFilters,
   type LngLat,
   type MapHandle,
 } from "../../features/map";
@@ -51,8 +49,8 @@ import { addRecent, readRecents } from "./recents";
  * and the location button above the pane. The shaded-street key is at the bottom.
  * Desktop: the Figma's solid panes over the full-bleed map, as Google
  * Maps lays it out: a brown rail on the start side, a column beside it with
- * the search, the free walk and the brown greeting, filter chips along the
- * top and the map controls in the bottom end corner. Both mirror between right-to-left and left-to-right
+ * the search, the free walk and the brown greeting, and the map controls
+ * in the bottom end corner. Both mirror between right-to-left and left-to-right
  * through logical CSS properties alone. The other screens open in the same
  * frame through <MapScreen> (client/features/map/MapScreen.tsx).
  */
@@ -75,9 +73,6 @@ export default function HomePage() {
   }, [openRecents, navigate, location.pathname]);
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
-  // No switches: what the map shows is fixed (the buildings' shadows only
-  // while the sun is up where it opens).
-  const [filters] = useState<MapFilters>(startFilters);
   /** Phone only: searching, with the recents or results dropped down under
       the field (the Figma's light card), not in a sheet the keyboard
       would cover. */
@@ -183,7 +178,6 @@ export default function HomePage() {
   const map = (
     <MapView
       ref={mapRef}
-      filters={filters}
       userLocation={position}
       onWalkTo={([lng, lat], name) =>
         navigate(
@@ -192,7 +186,7 @@ export default function HomePage() {
       }
       verify={verify}
       onMoveEnd={(center, zoom) => setView({ center, zoom })}
-      attribution={isDesktop ? "end" : "start"}
+      credit={isDesktop ? "end" : "start"}
       insets={
         isDesktop
           ? { start: PANEL_INSET, top: 64 }

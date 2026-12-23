@@ -5,28 +5,22 @@ import "expo-sqlite/localStorage/install";
 // The background task for walking navigation must exist from launch.
 import "@/map/walkUpdates";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { useColorScheme } from "react-native";
 import { LaunchIntro } from "@/components/LaunchIntro";
 import { AuthProvider } from "@/lib/auth";
-import { applyTheme, readTheme } from "@/lib/theme";
 import { directionReady, fixDirection } from "@/lib/direction";
 // Supabase Auth, and the token on every API call.
 import "@/lib/supabase";
 import { t } from "@/lib/i18n";
-import { brand } from "@/theme/colors";
-
-// The light or dark choice from the map menu, before anything draws.
-applyTheme(readTheme());
+import { palette } from "@/theme/colors";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1 } },
 });
 
 export default function RootLayout() {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   useEffect(fixDirection, []);
   // The app restarts once to switch direction; draw nothing until then.
   if (!directionReady) return null;
@@ -34,11 +28,12 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <ThemeProvider value={scheme === "dark" ? DarkTheme : DefaultTheme}>
+        {/* Always light: there is no dark mode (app.json). */}
+        <ThemeProvider value={DefaultTheme}>
           <StatusBar style="auto" />
           <Stack
             screenOptions={{
-              headerTintColor: brand[scheme].tint,
+              headerTintColor: palette.tint,
               headerBackButtonDisplayMode: "minimal",
             }}
           >
@@ -50,10 +45,6 @@ export default function RootLayout() {
             <Stack.Screen
               name="collection"
               options={{ title: t.collection.title, presentation: "modal" }}
-            />
-            <Stack.Screen
-              name="stories"
-              options={{ title: t.stories.title, presentation: "modal" }}
             />
             {/* A fade, not a slide: the map seems to stay, as in Apple Maps. */}
             <Stack.Screen

@@ -27,7 +27,7 @@ import { ExpressiveShape } from "@/android/ExpressiveShape";
  * Navigation on Android (Figma "Android · M3 Expressive", navigation and
  * verify 1066:11). The guidance is the iOS screen's (useGuidance); the
  * layout is Material's: the turn on a light banner with the arrow in a
- * brown cookie, a brown floating toolbar (end, map menu, credits)
+ * brown cookie, a brown floating toolbar (end, voice, settings)
  * over a brown bottom sheet that holds either the tree to verify, with
  * the main button in yellow, or the time and distance left.
  */
@@ -152,7 +152,6 @@ function Navigation({
       </View>
 
       <MapControls
-        credits
         voice={
           voice.available ? { on: voice.on, onToggle: voice.toggle } : undefined
         }

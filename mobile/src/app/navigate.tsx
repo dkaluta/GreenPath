@@ -147,7 +147,6 @@ function Navigation({
       />
 
       <MapControls
-        credits
         voice={
           voice.available ? { on: voice.on, onToggle: voice.toggle } : undefined
         }

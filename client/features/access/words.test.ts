@@ -8,8 +8,6 @@ import {
   accessNoteLine,
   accessSummary,
   accessText,
-  confirmLine,
-  peopleLine,
 } from "./words";
 
 const route = (notes: Route["access_notes"]): Route => ({
@@ -56,17 +54,6 @@ describe("accessText", () => {
         expect(accessText(STRINGS[lang], phrase)).toBeTruthy();
     expect(accessText(STRINGS.en, "roots")).toBe("Roots lift the pavement");
     expect(accessText(STRINGS.en, "puddle")).toBeNull();
-  });
-});
-
-describe("the tree's lines", () => {
-  it("say how many said it, and whether routes use it", () => {
-    const en = STRINGS.en;
-    expect(peopleLine(en, 1, "en")).toBe("1 person said so");
-    expect(peopleLine(en, 2, "en")).toBe("2 said so");
-    expect(confirmLine(en, false, "en")).toBe(
-      "Counts for route choice once 3 people say it",
-    );
   });
 });
 

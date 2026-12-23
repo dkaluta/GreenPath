@@ -20,25 +20,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  Linking,
-  Pressable,
-  Platform,
-  StyleSheet,
-  useColorScheme,
-  View,
-} from "react-native";
+import { Linking, Pressable, Platform, StyleSheet, View } from "react-native";
 import { Text } from "@/theme/type";
 import { PaperGrain, type PaperGrainHandle } from "@/components/PaperGrain";
 
 import { cameraGrainMap, followGrain } from "@client/features/map/grain";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  DEFAULT_CENTER,
-  DEFAULT_ZOOM,
-  type MapFilters,
-} from "@client/features/map/defaults";
+import { DEFAULT_CENTER, DEFAULT_ZOOM } from "@client/features/map/defaults";
 import { markerColors } from "@client/features/map/colors";
 import {
   linesToGeoJSON,
@@ -49,13 +38,6 @@ import {
   type MapMarker,
 } from "@client/features/map/overlays";
 import {
-  liveShadowTime,
-  shadowStrength,
-  treeShadowAt,
-  type ShadowTime,
-  type ShadowWeather,
-} from "@client/features/map/shadows";
-import {
   CLUSTER_ZOOM_TO,
   SELECT_GROW_MS,
   tapVerify,
@@ -65,21 +47,12 @@ import {
 } from "@client/features/map/treesToVerify";
 import {
   OVERLAY,
-  TREES,
-  treeShadowPaint,
+  TREE_TAP_LAYERS,
   glyphsUrl,
   treeTilesUrl,
 } from "@client/features/map/style";
 import { useDemoMode } from "@client/features/demo/mode";
-import {
-  describeAmenity,
-  type MapAmenity,
-} from "@client/features/map/amenities";
-import {
-  pickTapped,
-  tappableLayers,
-  type Tapped,
-} from "@client/features/map/tapped";
+import { pickTree } from "@client/features/map/tapped";
 import { describeTree, type MapTree } from "@client/features/map/trees";
 import TreeCrownA from "@client/public/map/tree-crown-a.png";
 import TreeCrownB from "@client/public/map/tree-crown-b.png";
@@ -93,17 +66,20 @@ import { TreeBadge } from "@/components/Brand";
 import { colors, radii } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { MARKER_IMAGES } from "./markerImages";
-import { SelectedAmenity, SelectedTree, UserLabel } from "./SelectedTree";
-import { SELECTED_PX } from "@client/features/map/markerIcons";
+import { OsmCredit } from "./OsmCredit";
+import { SelectedTree, UserLabel } from "./SelectedTree";
 import { MAP_COLORS, splitStyle } from "./style";
 
 /** The map's grain without the overlay blend (Android): 0.33 overlaid is about 0.06 plain. */
 const PLAIN_GRAIN = { blend: false, opacity: 0.06 } as const;
 
+/** The colours the trees to verify are drawn in (markerIcons.ts). */
+const MARKER_COLORS = markerColors(MAP_COLORS);
+
 /*
  * The map, MapLibre Native under React Native: the same tiles and style as
- * the web map (see ./style.ts), drawn natively, in light or dark with the
- * phone. Screens pass plain data, the web's MapLine and MapMarker:
+ * the web map (see ./style.ts), drawn natively, always in the light
+ * colours. Screens pass plain data, the web's MapLine and MapMarker:
  *
  *   lines    routes, one line per shaded or sunny stretch
  *            (client/features/routes/lines.ts makes them from a route)
@@ -112,18 +88,13 @@ const PLAIN_GRAIN = { blend: false, opacity: 0.06 } as const;
  *   padding  room taken by sheets and bars over the map, in points
  *   start    where to open when there is nothing to fit yet (a route's
  *            start); else where the person last was, else Givatayim
- *   filters  which of the trees' shade, trees, parks, fountains and
- *            benches to show (all on)
- *   shadowHour  where the trees' shadows fall: a clock hour on the day
- *            routing scores (a route's shade_hour), so the map matches the
- *            route's shade, null for none; the real sun now when left out
- *            (shadows.ts, liveShadowTime)
- *   weather  how it is outside (GET /api/weather or WeatherKit): the
- *            trees' shadows fade under clouds and go in rain
- *            (shadowStrength)
  *   showsUser  the system location dot (needs location permission)
+ *   credit   the small "© OpenStreetMap" in the bottom start corner, above
+ *            `padding.bottom` (OsmCredit); false where the screen places
+ *            it itself
  *
- * The map lies flat and cannot be tilted, as the Figma draws it.
+ * The map lies flat and cannot be tilted, as the Figma draws it, and, as
+ * on the web, draws the tree crowns without their shadows.
  */
 
 export type { LngLat, MapLine, MapMarker, VerifyTree };
@@ -171,10 +142,8 @@ export type MapViewProps = {
   fit?: LngLat[];
   padding?: MapPadding;
   start?: LngLat;
-  filters?: Partial<MapFilters>;
-  shadowHour?: number | null;
-  weather?: ShadowWeather;
   showsUser?: boolean;
+  credit?: boolean;
   /** Follow the person, turning the map with their heading. */
   follow?: boolean;
   onLinePress?: (id: string) => void;
@@ -184,8 +153,8 @@ export type MapViewProps = {
   onPress?: (point: LngLat) => void;
   onMarkerPress?: (id: string) => void;
   /**
-   * Offers "walk here" on the card of a tapped tree, fountain or bench,
-   * with the name the card shows.
+   * Offers "walk here" on the card of a tapped tree, with the name the
+   * card shows.
    */
   onWalkTo?: (point: LngLat, name: string) => void;
   /** Trees waiting to be verified: pills, badges, the next tree. */
@@ -218,10 +187,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     fit,
     padding,
     start,
-    filters,
-    shadowHour,
-    weather,
     showsUser = false,
+    credit = true,
     follow = false,
     onLinePress,
     callouts,
@@ -237,12 +204,10 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   },
   ref,
 ) {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const demo = useDemoMode();
   const { base, overlay } = useMemo(
-    () =>
-      splitStyle(scheme, LANG, treeTilesUrl(API_URL), demo, glyphsUrl(API_URL)),
-    [scheme, demo],
+    () => splitStyle(LANG, treeTilesUrl(API_URL), demo, glyphsUrl(API_URL)),
+    [demo],
   );
   const camera = useRef<CameraRef>(null);
   // The paper grain is printed on the map: it pans and zooms with it
@@ -266,43 +231,26 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     }
   };
   const map = useRef<MapRef>(null);
-  const shadowTime = useShadowTime(shadowHour);
-  const strength = shadowStrength(weather);
-  // The street tree, fountain or bench last tapped, shown in a card over it.
-  const [shown, setTapped] = useState<Tapped | null>(null);
+  // The street tree last tapped, shown in a card over it.
+  const [shown, setTapped] = useState<MapTree | null>(null);
   // Demo mode off: its tree's card goes with it.
-  const tapped =
-    shown?.type === "tree" && shown.tree.demo && !demo ? null : shown;
-  // A fountain or bench grows into its yellow disc before its card opens.
-  const [cardOpen, setCardOpen] = useState(false);
-  const cardTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(cardTimer.current), []);
-  const showTapped = (next: Tapped | null) => {
-    clearTimeout(cardTimer.current);
-    setTapped(next);
-    setCardOpen(next !== null && next.type !== "amenity");
-    if (next?.type === "amenity")
-      cardTimer.current = setTimeout(() => setCardOpen(true), SELECT_GROW_MS);
-  };
+  const tapped = shown?.demo && !demo ? null : shown;
 
   // The trees to verify: clustered for the zoom, in quarter-zoom steps.
   const [zoom, setZoom] = useState<number | null>(null);
   const [selected, setSelected] = useState<VerifyTree | null>(null);
-  const colors = markerColors(MAP_COLORS[scheme]);
   const verifyItems = useMemo(() => {
-    if (!verify || filters?.trees === false || zoom === null) return [];
+    if (!verify || zoom === null) return [];
     return verifyItemsAt(verify, zoom, selected?.id);
-  }, [verify, filters?.trees, zoom, selected?.id]);
+  }, [verify, zoom, selected?.id]);
   const verifyData = useMemo(
     () =>
-      verifyToGeoJSON(verifyItems, colors, {
+      verifyToGeoJSON(verifyItems, MARKER_COLORS, {
         onRoute: !verify?.cluster,
         next: verify?.next ?? null,
         selected: selected?.id ?? null,
       }),
-    // colors follow the scheme.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [verifyItems, scheme, verify?.cluster, verify?.next, selected?.id],
+    [verifyItems, verify?.cluster, verify?.next, selected?.id],
   );
   // Our own dot (`user`) is followed by moving the camera to it: the
   // system's tracking would bring back the system's dot.
@@ -437,8 +385,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           setSelected(null);
           const [lng, lat] = event.nativeEvent.lngLat;
           // A screen that uses taps (placing a pin, say) gets them all;
-          // elsewhere a tap on a street tree, fountain or bench says what
-          // it is.
+          // elsewhere a tap on a street tree says what it is.
           if (onPress) {
             onPress([lng, lat]);
             return;
@@ -446,9 +393,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           // With a card open, a tap only closes it, as in Apple Maps. A tap
           // on a card's × or button also reaches the map, at what the card
           // is about; were it to look there, the card would open again.
-          const layers = tappableLayers(filters);
-          if (layers.length === 0 || tapped !== null) {
-            showTapped(null);
+          if (tapped !== null) {
+            setTapped(null);
             return;
           }
           const [x, y] = event.nativeEvent.point;
@@ -458,9 +404,9 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
               [x - 14, y - 14],
               [x + 14, y + 14],
             ],
-            { layers },
+            { layers: [...TREE_TAP_LAYERS] },
           );
-          showTapped(pickTapped(features, [lng, lat]));
+          setTapped(pickTree(features));
         }}
       >
         <Camera
@@ -471,35 +417,9 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           }
         />
         <Images images={TREE_IMAGES} />
-        {overlay.toggleable.map(({ filter, layer, beforeId }) => {
-          // The trees' shadows are the shade: they go with "shade" (and
-          // the trees).
-          const treeShadow = layer.id === TREES.shadow;
-          const hidden =
-            filters?.[filter] === false ||
-            (treeShadow && filters?.shade === false);
-          return (
-            <Layer
-              key={layer.id}
-              {...({
-                ...layer,
-                beforeId,
-                layout: {
-                  ...("layout" in layer ? layer.layout : undefined),
-                  visibility: hidden ? "none" : "visible",
-                },
-                ...(treeShadow
-                  ? {
-                      paint: {
-                        ...layer.paint,
-                        ...treeShadowPaint(treeShadowAt(shadowTime), strength),
-                      },
-                    }
-                  : {}),
-              } as LayerProps)}
-            />
-          );
-        })}
+        {overlay.own.map(({ layer, beforeId }) => (
+          <Layer key={layer.id} {...({ ...layer, beforeId } as LayerProps)} />
+        ))}
         <GeoJSONSource
           id={OVERLAY.linesSource}
           data={linesToGeoJSON(lines)}
@@ -551,7 +471,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
                 duration: 600,
               });
             } else if (tap?.type === "select" && verify?.onSelect) {
-              showTapped(null);
+              setTapped(null);
               setSelected(tap.tree);
             }
           }}
@@ -566,7 +486,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             id="selected-tree"
             lngLat={selected.position}
           >
-            <SelectedTree stamp={selected.stamp} scheme={scheme} />
+            <SelectedTree stamp={selected.stamp} />
           </ViewAnnotation>
         ) : null}
         {user && userLabel ? (
@@ -590,43 +510,25 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             <Callout callout={callout} />
           </ViewAnnotation>
         ))}
-        {tapped?.type === "amenity" ? (
+        {tapped ? (
           <ViewAnnotation
-            key={`selected-${tappedPosition(tapped).join(",")}`}
-            id="selected-amenity"
-            lngLat={tapped.amenity.position}
-          >
-            <SelectedAmenity glyph={tapped.amenity.kind} scheme={scheme} />
-          </ViewAnnotation>
-        ) : null}
-        {tapped && cardOpen ? (
-          <ViewAnnotation
-            key={`tapped-${tappedPosition(tapped).join(",")}`}
+            key={`tapped-${tapped.position.join(",")}`}
             id="tapped"
-            lngLat={tappedPosition(tapped)}
+            lngLat={tapped.position}
             anchor="bottom"
-            offset={tapped.type === "amenity" ? [0, -SELECTED_PX / 2] : [0, 0]}
           >
-            {tapped.type === "tree" ? (
-              <TreeCard
-                tree={tapped.tree}
-                onClose={() => showTapped(null)}
-                onWalk={walkTo(tapped.tree.position)}
-                onVerify={(id) => {
-                  showTapped(null);
-                  router.push({
-                    pathname: "/contribute",
-                    params: { tree: id },
-                  });
-                }}
-              />
-            ) : (
-              <AmenityCard
-                amenity={tapped.amenity}
-                onClose={() => showTapped(null)}
-                onWalk={walkTo(tapped.amenity.position)}
-              />
-            )}
+            <TreeCard
+              tree={tapped}
+              onClose={() => setTapped(null)}
+              onWalk={walkTo(tapped.position)}
+              onVerify={(id) => {
+                setTapped(null);
+                router.push({
+                  pathname: "/contribute",
+                  params: { tree: id },
+                });
+              }}
+            />
           </ViewAnnotation>
         ) : null}
         {/* Following a walk, the native dot, which turns with the course.
@@ -644,6 +546,15 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         ref={grain}
         {...(Platform.OS === "android" ? PLAIN_GRAIN : {})}
       />
+      {credit ? (
+        <OsmCredit
+          style={{
+            position: "absolute",
+            bottom: (padding?.bottom ?? 0) + 6,
+            left: (padding?.left ?? 0) + safe.left + 10,
+          }}
+        />
+      ) : null}
       {children}
     </View>
   );
@@ -661,22 +572,6 @@ const TREE_IMAGES = {
   "tree-crown-d": { source: TreeCrownD, sdf: true },
 };
 
-/**
- * Where the trees' shadows are drawn for: the hour given, or else the real
- * sun, to five minutes (liveShadowTime).
- */
-function useShadowTime(hour: number | null | undefined): ShadowTime {
-  const [now, setNow] = useState(() => liveShadowTime());
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const next = liveShadowTime();
-      setNow((last) => (last.valueOf() === next.valueOf() ? last : next));
-    }, 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return hour === undefined ? now : hour;
-}
-
 /** [west, south, east, north] around the points, or null. */
 function boundsOf(points: LngLat[]): [number, number, number, number] | null {
   if (points.length === 0) return null;
@@ -691,12 +586,6 @@ function boundsOf(points: LngLat[]): [number, number, number, number] | null {
   return [west, south, east, north];
 }
 
-function tappedPosition(tapped: Tapped): LngLat {
-  return tapped.type === "tree"
-    ? tapped.tree.position
-    : tapped.amenity.position;
-}
-
 /** A card over the map: a title, a close button, and what comes below. */
 function MapCard({
   title,
@@ -705,7 +594,6 @@ function MapCard({
   onWalk,
   link,
   action,
-  more,
   children,
 }: {
   title: string;
@@ -716,8 +604,6 @@ function MapCard({
   link: { label: string; url: string } | null;
   /** One more button under the link, as "verify this tree". */
   action?: { label: string; onPress: () => void } | null;
-  /** A second link, as a tree's stories. */
-  more?: { label: string; onPress: () => void } | null;
   children?: ReactNode;
 }) {
   return (
@@ -761,15 +647,6 @@ function MapCard({
           hitSlop={8}
         >
           <Text style={treeStyles.link}>{link.label}</Text>
-        </Pressable>
-      ) : null}
-      {more ? (
-        <Pressable
-          onPress={more.onPress}
-          accessibilityRole="button"
-          hitSlop={8}
-        >
-          <Text style={treeStyles.link}>{more.label}</Text>
         </Pressable>
       ) : null}
       {action ? (
@@ -823,19 +700,6 @@ function TreeCard({
           ? { label: t.map.tree.verify, onPress: () => onVerify(id) }
           : null
       }
-      // Short notes about the tree, on a screen of their own.
-      more={
-        tree.id
-          ? {
-              label: t.stories.open,
-              onPress: () =>
-                router.push({
-                  pathname: "/stories",
-                  params: { tree: tree.id!, name: title },
-                }),
-            }
-          : null
-      }
     >
       {latin ? <Text style={treeStyles.latin}>{latin}</Text> : null}
       {rare ? (
@@ -844,34 +708,6 @@ function TreeCard({
         </View>
       ) : null}
       <Text style={treeStyles.facts}>{facts}</Text>
-    </MapCard>
-  );
-}
-
-/** A tapped drinking fountain or bench, with what OpenStreetMap says of it. */
-function AmenityCard({
-  amenity,
-  onClose,
-  onWalk,
-}: {
-  amenity: MapAmenity;
-  onClose: () => void;
-  onWalk?: (name: string) => void;
-}) {
-  const { title, kind, facts, url } = describeAmenity(
-    amenity,
-    t.map.amenity,
-    LANG,
-  );
-  return (
-    <MapCard
-      title={title}
-      onClose={onClose}
-      onWalk={onWalk}
-      link={url ? { label: t.map.amenity.page, url } : null}
-    >
-      {kind ? <Text style={treeStyles.facts}>{kind}</Text> : null}
-      {facts ? <Text style={treeStyles.facts}>{facts}</Text> : null}
     </MapCard>
   );
 }
@@ -975,7 +811,7 @@ const calloutStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     borderCurve: "continuous",
-    // White on the light map, a raised grey on the dark one (not black).
+    // White over the map.
     backgroundColor: colors.cell,
     marginBottom: 6,
     shadowColor: "#000",

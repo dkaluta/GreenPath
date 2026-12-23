@@ -5,13 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  useColorScheme,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Text } from "@/theme/type";
 import { SymbolView } from "expo-symbols";
 import { BrandGlass } from "@/components/Brand";
@@ -39,14 +33,12 @@ import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { pointParam } from "@/lib/params";
-import { startFilters, type MapFilters } from "@client/features/map/defaults";
 import { useTakeView } from "@/map/handoff";
 import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
+import { OsmCredit } from "@/map/OsmCredit";
 import { colors, palette } from "@/theme/colors";
-import { useWeatherNow } from "@/lib/weather";
-import { useStoryMarks } from "@/map/useStoryMarks";
 import { useTreesToVerify } from "@/map/useTreesToVerify";
 import {
   tilesForView,
@@ -57,21 +49,18 @@ import {
  * Home (wireframe 100:36), laid out like Apple Maps' home: the map full
  * screen, the search sheet at the bottom (HomeSheet), the walker for a
  * free walk where Apple Maps has Look Around (at the start side), and the
- * map and location capsule at the end side; both mirror in Hebrew and
- * Arabic, as Apple Maps does. The map's credits end the search sheet.
+ * address and location capsule at the end side; both mirror in Hebrew and
+ * Arabic, as Apple Maps does. The map's credits are in the
+ * capsule's settings menu.
  */
 export default function Home() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const sides = sideInsets(insets);
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const map = useRef<MapHandle>(null);
   // Back from the routes: the map shows what theirs did (handoff.ts).
   useTakeView((bounds) => map.current?.showBounds(bounds));
   const location = useLocation();
-  // Trees, parks, fountains and benches, from the map menu; all on to begin
-  // with.
-  const [filters, setFilters] = useState<MapFilters>(startFilters);
   // The trees waiting to be verified in view, close enough in (frame 4):
   // pills where they crowd, a stamp each once apart; one tapped opens the
   // verification on it.
@@ -85,8 +74,6 @@ export default function Home() {
     [view],
   );
   const verifyTrees = useTreesToVerify(tiles);
-  // A small mark on trees that have notes (tree stories).
-  const storyMarks = useStoryMarks(tiles);
   const verify = useMemo(
     () => ({
       trees: verifyTrees,
@@ -125,8 +112,6 @@ export default function Home() {
   // The button was pressed before the exact location arrived: fly there then.
   const flyWhenFound = useRef(false);
   const found = location.status === "found" ? location.point : null;
-  // The same query as the home sheet's greeting: asked once, for both.
-  const weather = useWeatherNow(found ?? roughPoint);
   useEffect(() => {
     if (found && flyWhenFound.current) {
       flyWhenFound.current = false;
@@ -189,15 +174,14 @@ export default function Home() {
       <MapView
         ref={map}
         showsUser={location.status === "found"}
-        filters={filters}
+        // Placed above the free walk pill instead, clear of the sheet.
+        credit={false}
         padding={{ bottom: sheetHeight }}
         onWalkTo={(point, name) =>
           leave({ to: "point", point: { lat: point[1], lng: point[0] }, name })
         }
         onViewChange={setView}
         verify={verify}
-        markers={storyMarks}
-        weather={weather}
       />
       {demo ? (
         <View
@@ -220,8 +204,8 @@ export default function Home() {
           <BrandGlass
             isInteractive
             tone="light"
-            tintColor={palette.light.sky}
-            solidColor={palette[scheme].skySolid}
+            tintColor={palette.sky}
+            solidColor={palette.skySolid}
             style={styles.pill}
           >
             <Text style={styles.pillText}>{t.home.freeWalkPill}</Text>
@@ -233,6 +217,14 @@ export default function Home() {
             />
           </BrandGlass>
         </Pressable>
+        {/* The map's one credit, above the pill (OsmCredit). */}
+        <OsmCredit
+          style={{
+            position: "absolute",
+            bottom: 14 + 44 + 8,
+            left: 16 + sides.left,
+          }}
+        />
         {/* Report a tree: above "my location", at the end side. */}
         <RoundMapButton
           icon="tree"
@@ -247,17 +239,13 @@ export default function Home() {
           }}
           style={{
             position: "absolute",
-            // Over the capsule: map menu and my location.
+            // Over the capsule: the address menu and my location.
             bottom: 14 + MAP_CONTROLS_HEIGHT + 12,
             right: 16 + sides.right,
           }}
         />
         <MapControls
           style={{ position: "absolute", bottom: 14, right: 16 + sides.right }}
-          filters={filters}
-          onToggleFilter={(filter) =>
-            setFilters((now) => ({ ...now, [filter]: !now[filter] }))
-          }
           onLocate={() => {
             if (location.status === "found")
               map.current?.flyTo([location.point.lng, location.point.lat]);

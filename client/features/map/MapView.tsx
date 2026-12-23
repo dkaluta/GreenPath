@@ -15,7 +15,7 @@ import { DIRECTION, LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { isDemoMode, subscribeDemoMode } from "../demo/mode";
-import { markerColors, readMapColors } from "./colors";
+import { readMapColors } from "./colors";
 import { followGrain } from "./grain";
 import { attachDesktopGestures } from "./gestures";
 import {
@@ -27,38 +27,30 @@ import {
   type MapMarker,
 } from "./overlays";
 import { lastView, rememberView } from "./startView";
-import {
-  DEFAULT_CENTER,
-  DEFAULT_ZOOM,
-  type MapFilter,
-  type MapFilters,
-  type MapInsets,
-} from "./defaults";
-import { describeAmenity, type MapAmenity } from "./amenities";
+import { DEFAULT_CENTER, DEFAULT_ZOOM, type MapInsets } from "./defaults";
 import { liveShadowTime } from "./shadows";
 import { dayPhase, tintMapColors, type DayPhase } from "./timeOfDay";
 import {
   buildMapStyle,
-  BUILDINGS,
   OVERLAY,
-  TOGGLEABLE_LAYERS,
   TREE_ICON_PIXEL_RATIO,
+  TREE_TAP_LAYERS,
   TREE_ICONS,
   treeIconUrl,
   glyphsUrl,
   treeTilesUrl,
 } from "./style";
-import { pickTapped, tappableLayers, type Tapped } from "./tapped";
+import { pickTree } from "./tapped";
 import { describeTree, type MapTree } from "./trees";
 import { addMarkerImages } from "./mapImages";
-import { amenityBadgeIcon, amenityNextIcon, SELECTED_PX } from "./markerIcons";
-import { SELECT_GROW_MS } from "./treesToVerify";
 import {
   attachUserLabel,
   attachVerifyLayer,
   type VerifyLayer,
 } from "./verifyLayer";
 import styles from "./MapView.module.css";
+
+const OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright";
 
 // MapLibre finds its worker next to its own file, which Vite moves when it
 // bundles dependencies. The worker file has no imports, so hand Vite's copy
@@ -114,20 +106,21 @@ export type MapViewProps = {
    * trees on a walk (see verifyLayer.ts and treesToVerify.ts).
    */
   verify?: VerifyLayer;
-  /** Layers to show. Missing keys count as on. */
-  filters?: Partial<MapFilters>;
   /** Space taken by floating panels, so fitTo() and flyTo() avoid them. */
   insets?: MapInsets;
-  /** Which bottom corner the OpenStreetMap credit sits in. */
-  attribution?: "start" | "end";
+  /**
+   * Which bottom corner the small "© OpenStreetMap" sits in, above
+   * `insets.bottom`. The other credits are in the settings.
+   */
+  credit?: "start" | "end";
   onMarkerClick?: (id: string) => void;
   onLineClick?: (id: string) => void;
   onMoveEnd?: (center: LngLat, zoom: number) => void;
   /** A tap on the map itself, not on a marker or line: where it landed. */
   onMapClick?: (point: LngLat) => void;
   /**
-   * Offers "walk here" on the card of a tapped tree, fountain or bench,
-   * with the name the card shows. Leave out where that makes no sense.
+   * Offers "walk here" on the card of a tapped tree, with the name the
+   * card shows. Leave out where that makes no sense.
    */
   onWalkTo?: (point: LngLat, name: string) => void;
   className?: string;
@@ -161,9 +154,8 @@ export function MapView({
   userLocation = null,
   userLabel = null,
   verify,
-  filters,
   insets,
-  attribution = "start",
+  credit = "start",
   onMarkerClick,
   onLineClick,
   onMoveEnd,
@@ -192,7 +184,6 @@ export function MapView({
     userLocation,
     userLabel,
     verify,
-    filters,
     phase,
     insets,
     onMarkerClick,
@@ -208,7 +199,6 @@ export function MapView({
       userLocation,
       userLabel,
       verify,
-      filters,
       phase,
       insets,
       onMarkerClick,
@@ -245,10 +235,6 @@ export function MapView({
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
-    map.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
-      physicalCorner(attribution),
-    );
     mapRef.current = map;
     const detachGestures = attachDesktopGestures(map);
     // The paper grain, printed on the map: it pans and zooms with it
@@ -276,7 +262,6 @@ export function MapView({
     const verifyLayer = attachVerifyLayer(map, () => ({
       verify: latest.current.verify,
       colors,
-      visible: latest.current.filters?.trees !== false,
       padding: toPadding(latest.current.insets),
     }));
     const placeUserLabel = attachUserLabel(map);
@@ -297,13 +282,6 @@ export function MapView({
     };
     map.on("load", redraw);
     redrawRef.current = redraw;
-    // The credit starts as the small (i) button, not spread over the controls.
-    map.once("load", () => {
-      const credit = container.querySelector(".maplibregl-ctrl-attrib");
-      credit?.classList.remove("maplibregl-compact-show");
-      credit?.removeAttribute("open");
-    });
-
     // The trees' crown icons (style.ts, TREE_ICONS), loaded when the style
     // first asks for them (MapLibre waits), and again after a theme change
     // drops them.
@@ -336,9 +314,8 @@ export function MapView({
     clickable(OVERLAY.destination, "onMarkerClick");
     clickable(OVERLAY.lines, "onLineClick");
 
-    // A tap on a street tree, drinking fountain or bench says what it is,
-    // unless the screen uses taps on the map for something else (placing
-    // a pin, say).
+    // A tap on a street tree says what it is, unless the screen uses taps
+    // on the map for something else (placing a pin, say).
     const popup = new maplibregl.Popup({
       closeButton: true,
       // Closed below instead, so a tap on another tree swaps the card in
@@ -382,58 +359,21 @@ export function MapView({
       );
       if (dx || dy) map.panBy([dx, dy], { duration: 300 });
     };
-    const showCard = (tapped: Tapped) => {
-      const position =
-        tapped.type === "tree" ? tapped.tree.position : tapped.amenity.position;
+    const showCard = (tree: MapTree) => {
       const walkTo = latest.current.onWalkTo;
       const walk = walkTo
         ? (name: string) => {
             popup.remove();
-            walkTo(position, name);
+            walkTo(tree.position, name);
           }
         : null;
-      if (tapped.type === "tree") {
-        popup
-          .setOffset(8)
-          .setLngLat(position)
-          .setDOMContent(treeCard(tapped.tree, walk, verify))
-          .addTo(map);
-        keepCardInView();
-        return;
-      }
-      // A fountain or bench grows from its badge into the yellow disc, as
-      // a tapped tree to verify does, then its card opens above it.
-      const { kind } = tapped.amenity;
-      const c = markerColors(colors);
-      const element = document.createElement("div");
-      element.className = styles.selectedTree;
-      // Our own SVG strings (markerIcons.ts), not anything from the data.
-      element.innerHTML =
-        `<span class="${styles.selectedFrom}">${amenityBadgeIcon(kind, c).svg}</span>` +
-        `<span class="${styles.selectedTo}">${amenityNextIcon(kind, c).svg}</span>`;
-      element.style.setProperty("--grow-ms", `${SELECT_GROW_MS}ms`);
-      const marker = new maplibregl.Marker({ element })
-        .setLngLat(position)
+      popup
+        .setLngLat(tree.position)
+        .setDOMContent(treeCard(tree, walk, verify))
         .addTo(map);
-      const timer = setTimeout(() => {
-        popup
-          .setOffset(SELECTED_PX / 2 + 4)
-          .setLngLat(position)
-          .setDOMContent(amenityCard(tapped.amenity, walk))
-          .addTo(map);
-        keepCardInView();
-      }, SELECT_GROW_MS);
-      clearSelection = () => {
-        clearTimeout(timer);
-        marker.remove();
-      };
+      keepCardInView();
     };
-    let clearSelection = () => {};
-    popup.on("close", () => {
-      clearSelection();
-      clearSelection = () => {};
-    });
-    for (const layer of tappableLayers()) {
+    for (const layer of TREE_TAP_LAYERS) {
       map.on("mouseenter", layer, () => {
         if (!latest.current.onMapClick)
           map.getCanvas().style.cursor = "pointer";
@@ -449,18 +389,17 @@ export function MapView({
         overlays.length > 0 &&
         map.queryRenderedFeatures(event.point, { layers: overlays }).length > 0;
       popup.remove();
-      clearSelection();
       if (onOverlay) return;
       const handler = latest.current.onMapClick;
       if (handler) {
         handler([event.lngLat.lng, event.lngLat.lat]);
         return;
       }
-      const layers = visible(tappableLayers(latest.current.filters));
+      const layers = visible(TREE_TAP_LAYERS);
       if (layers.length === 0) return;
-      // Benches and trunks are small: look a few pixels around the pointer.
+      // Trunks are small: look a few pixels around the pointer.
       const { x, y } = event.point;
-      const tapped = pickTapped(
+      const tree = pickTree(
         map.queryRenderedFeatures(
           [
             [x - 6, y - 6],
@@ -468,9 +407,8 @@ export function MapView({
           ],
           { layers },
         ),
-        [event.lngLat.lng, event.lngLat.lat],
       );
-      if (tapped) showCard(tapped);
+      if (tree) showCard(tree);
     });
 
     // Where the map opened counts as the first move.
@@ -512,12 +450,12 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current;
     if (map?.getSource(OVERLAY.linesSource)) syncOverlays(map, latest.current);
-  }, [lines, markers, userLocation, filters]);
+  }, [lines, markers, userLocation]);
   // Not gated on isStyleLoaded(), which is false while tiles load (all the
   // time when following a walker): the source is there once the style is.
   useEffect(() => {
     verifyRef.current?.update();
-  }, [verify, filters]);
+  }, [verify]);
   useEffect(() => {
     labelRef.current?.(userLocation, userLabel);
   }, [userLocation, userLabel]);
@@ -580,7 +518,6 @@ export function MapView({
           lines: options.lines ?? latest.current.lines,
           markers: options.markers ?? latest.current.markers,
           userLocation: options.dot ?? null,
-          filters: latest.current.filters,
         }),
       getMap: () => mapRef.current,
     }),
@@ -593,7 +530,21 @@ export function MapView({
       className={cx(styles.map, className)}
       role="region"
       aria-label={t.map.label}
-    />
+    >
+      {/* The one credit on the map: OpenStreetMap's, as its licence asks,
+          clear of the panels at the bottom. The rest are in the settings
+          (pages/settings/SettingsPage.tsx). A name, so not translated. */}
+      <a
+        className={styles.osmCredit}
+        data-side={credit}
+        style={{ insetBlockEnd: `${(insets?.bottom ?? 0) + 6}px` }}
+        href={OSM_COPYRIGHT}
+        target="_blank"
+        rel="noreferrer"
+      >
+        © OpenStreetMap
+      </a>
+    </div>
   );
 }
 
@@ -612,7 +563,6 @@ type OverlayState = {
   lines: readonly MapLine[];
   markers: readonly MapMarker[];
   userLocation: LngLat | null;
-  filters?: Partial<MapFilters>;
 };
 
 function syncOverlays(map: maplibregl.Map, state: OverlayState) {
@@ -621,21 +571,6 @@ function syncOverlays(map: maplibregl.Map, state: OverlayState) {
   set(OVERLAY.linesSource, linesToGeoJSON(state.lines));
   set(OVERLAY.markersSource, markersToGeoJSON(state.markers));
   set(OVERLAY.userSource, pointToGeoJSON(state.userLocation));
-
-  const on = (filter: MapFilter) => state.filters?.[filter] !== false;
-  const show = (layer: string, visible: boolean) => {
-    if (map.getLayer(layer)) {
-      map.setLayoutProperty(layer, "visibility", visible ? "visible" : "none");
-    }
-  };
-  show(BUILDINGS.layer, true);
-  show(OVERLAY.lines, on("shade"));
-  show(OVERLAY.linesCasing, on("shade"));
-  show(OVERLAY.walkedDots, on("shade"));
-  show(OVERLAY.routeDashes, on("shade"));
-  for (const [filter, layers] of Object.entries(TOGGLEABLE_LAYERS)) {
-    for (const layer of layers) show(layer, on(filter as MapFilter));
-  }
 }
 
 /**
@@ -665,10 +600,9 @@ function liveStyle({ phase }: { phase: DayPhase }) {
     lang: LANG,
     glyphs: glyphsUrl(window.location.origin),
     treeTiles: treeTilesUrl(window.location.origin),
-    // Set aside on the web: the trees' and buildings' shadows, the 3D
-    // view, and the fountains and benches (the phone apps still draw them).
+    // Set aside on the web: the trees' shadows (the phone apps still draw
+    // them).
     treeShadows: false,
-    amenities: false,
     demoTrees: isDemoMode(),
   });
 }
@@ -735,31 +669,6 @@ function treeCard(
     button.addEventListener("click", () => onVerify(tree));
   }
   return card;
-}
-
-/** What a tapped drinking fountain or bench's popup shows. */
-function amenityCard(
-  amenity: MapAmenity,
-  walk: ((name: string) => void) | null,
-) {
-  const { title, kind, facts, url } = describeAmenity(
-    amenity,
-    t.map.amenity,
-    LANG,
-  );
-  const { card, add, link, walkButton } = cardBuilder();
-  add("p", styles.treeTitle, title);
-  if (kind) add("p", styles.treeFacts, kind);
-  if (facts) add("p", styles.treeFacts, facts);
-  walkButton(walk, title);
-  if (url) link(t.map.amenity.page, url);
-  return card;
-}
-
-/** MapLibre places controls by physical corner; ours are logical. */
-function physicalCorner(side: "start" | "end") {
-  const left = (side === "start") === (DIRECTION === "ltr");
-  return left ? "bottom-left" : "bottom-right";
 }
 
 /**
@@ -875,7 +784,6 @@ function addMargin(
 /** The words on MapLibre's own controls, in our language. */
 function mapLocale(): Record<string, string> {
   return {
-    "AttributionControl.ToggleAttribution": t.map.attribution,
     "Map.Title": t.map.label,
   };
 }
