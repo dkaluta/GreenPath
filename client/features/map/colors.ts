@@ -1,4 +1,3 @@
-import { FIGMA_COLORS } from "../../lib/figmaColors";
 import type { MarkerColors } from "./markerIcons";
 
 /**
@@ -45,36 +44,38 @@ export type MapColors = Record<MapColorToken, string>;
 /**
  * Used when a token is missing, for example in tests where there is no
  * stylesheet. They match the values in tokens.css; those that are a Figma
- * colour variable name it (client/lib/figmaColors.ts).
+ * colour variable name it, and a test keeps them equal to
+ * client/lib/figmaColors.ts. Plain values, with no import, so the phone's
+ * icon script (scripts/map-icons.ts) can read this file under plain Node.
  */
 export const FALLBACK_MAP_COLORS: MapColors = {
   land: "#afcbaf",
   "land-far": "#dfdccd",
   park: "#9fc29e",
   sand: "#cdc7a3",
-  water: FIGMA_COLORS.תכלת,
+  water: "#d9e7ff", // תכלת
   building: "#bdd5bc",
   "building-shadow": "#80ab7f",
-  street: FIGMA_COLORS["מפה לבן שבילים"],
+  street: "#f5f5f5", // מפה לבן שבילים
   "street-casing": "#e2ddd2",
-  tree: FIGMA_COLORS["מפה ירוק עצים"],
-  "tree-shadow": FIGMA_COLORS["מפה ירוק צל"],
+  tree: "#76956e", // מפה ירוק עצים
+  "tree-shadow": "#93b892", // מפה ירוק צל
   shade: "#80af80",
   sun: "#d9a441",
-  label: FIGMA_COLORS.חום,
+  label: "#584533", // חום
   "label-park": "#3f6b47",
-  "label-halo": FIGMA_COLORS["מפה לבן שבילים"],
-  location: FIGMA_COLORS.חום,
+  "label-halo": "#f5f5f5", // מפה לבן שבילים
+  location: "#584533", // חום
   poi: "#3f6b47",
   route: "#f1f58d",
   "route-casing": "#cfd25e",
   reference: "#7d7b74",
   walked: "#ffffff",
-  "walked-dots": FIGMA_COLORS["חום מתחת לטקסטורה"],
-  badge: FIGMA_COLORS["מפה לבן שבילים"],
-  "badge-stamp": FIGMA_COLORS["חום מתחת לטקסטורה"],
-  marker: FIGMA_COLORS["חום מתחת לטקסטורה"],
-  "marker-ring": FIGMA_COLORS["מפה לבן שבילים"],
+  "walked-dots": "#584537", // חום מתחת לטקסטורה
+  badge: "#f5f5f5", // מפה לבן שבילים
+  "badge-stamp": "#584537", // חום מתחת לטקסטורה
+  marker: "#584537", // חום מתחת לטקסטורה
+  "marker-ring": "#f5f5f5", // מפה לבן שבילים
 };
 
 /** The colours the marker pictures (markerIcons.ts) are drawn in. */

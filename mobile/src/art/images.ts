@@ -9,8 +9,16 @@ export const ART = {
     require("../../assets/art/camera-guide.png") as ImageRequireSource,
   "profile-rock":
     require("../../assets/art/profile-rock.png") as ImageRequireSource,
-  "profile-tree":
-    require("../../assets/art/profile-tree.png") as ImageRequireSource,
+  "rank-grown":
+    require("../../assets/art/rank-grown.png") as ImageRequireSource,
+  "rank-maturing":
+    require("../../assets/art/rank-maturing.png") as ImageRequireSource,
+  "rank-sapling":
+    require("../../assets/art/rank-sapling.png") as ImageRequireSource,
+  "rank-sprout":
+    require("../../assets/art/rank-sprout.png") as ImageRequireSource,
+  "rank-young":
+    require("../../assets/art/rank-young.png") as ImageRequireSource,
   "splash-crown":
     require("../../assets/art/splash-crown.png") as ImageRequireSource,
   "splash-crown-dashed":

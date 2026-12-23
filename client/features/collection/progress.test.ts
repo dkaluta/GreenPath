@@ -21,8 +21,8 @@ describe("rankFor", () => {
 
   it("stops at the top", () => {
     expect(rankFor(500)).toMatchObject({
-      level: 4,
-      key: "veteran",
+      level: 5,
+      key: "grown",
       next: null,
       progress: 1,
     });

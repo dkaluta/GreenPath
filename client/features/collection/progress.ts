@@ -9,14 +9,16 @@ export { CHALLENGES, type ChallengeKey } from "@shared/challenges";
  * here from GET /api/collection, so nothing extra is stored.
  */
 
-export type RankKey = "sprout" | "sapling" | "young" | "veteran";
+/** The Figma's five stages of growth (1289:442), from a sprout to a grown tree. */
+export type RankKey = "sprout" | "sapling" | "young" | "maturing" | "grown";
 
 /** The trees to check to reach each rank, in order. */
 export const RANKS: { key: RankKey; from: number }[] = [
   { key: "sprout", from: 0 },
   { key: "sapling", from: 5 },
   { key: "young", from: 15 },
-  { key: "veteran", from: 40 },
+  { key: "maturing", from: 40 },
+  { key: "grown", from: 100 },
 ];
 
 export type Rank = {
