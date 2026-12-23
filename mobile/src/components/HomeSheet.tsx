@@ -31,6 +31,7 @@ import {
   presentationDetents,
   presentationDragIndicator,
   shapes,
+  strokeBorder,
   tint,
   type PresentationDetent,
   preferredColorScheme,
@@ -128,10 +129,9 @@ export function HomeSheet({
     typeof detent === "object" &&
     "height" in detent &&
     detent.height === HOME_SHEET_LOW;
-  const secondary = foregroundStyle({
-    type: "hierarchical",
-    style: "secondary",
-  });
+  // The off-white at 85% rather than the system's secondary, which on the
+  // brown glass falls under 4.5:1 without HDR.
+  const secondary = foregroundStyle(brand.muted);
 
   return (
     <Host style={styles.anchor} pointerEvents="none">
@@ -204,7 +204,9 @@ export function HomeSheet({
               {/* The search bar, which opens the search sheet, and the person.
                   The level avatar's glass beside it (ProfileAvatar), in light
                   and dark mode alike: a yellow magnifying glass and off-white
-                  "לאן?" at 60%. */}
+                  "לאן?" at 85% (the Figma's 60% fades out without HDR), and
+                  an edge that keeps the field apart from the sheet on an SDR
+                  screen. */}
               <HStack spacing={SEARCH_GAP}>
                 <HStack
                   spacing={8}
@@ -226,6 +228,11 @@ export function HomeSheet({
                       },
                       shape: "capsule",
                     }),
+                    strokeBorder({
+                      content: brand.edge,
+                      style: { lineWidth: 1 },
+                      shape: "capsule",
+                    }),
                     onTapGesture(() => onLeave({ to: "search" })),
                     accessibilityLabel(t.home.searchLabel),
                   ]}
@@ -237,8 +244,7 @@ export function HomeSheet({
                   />
                   <Text
                     modifiers={[
-                      foregroundStyle(brand.text),
-                      opacity(0.6),
+                      foregroundStyle(brand.muted),
                       font({ size: 18 }),
                     ]}
                   >
@@ -332,7 +338,7 @@ export function HomeSheet({
                   <Image
                     systemName="chevron.forward"
                     size={11}
-                    color="secondary"
+                    color={brand.muted}
                   />
                   <Spacer />
                 </HStack>

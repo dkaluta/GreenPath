@@ -15,8 +15,11 @@ export const m3 = {
   onPaneAccent: "#f1f58d",
   /** Words on the brown. */
   onPane: "#f5f5f5",
-  /** Hints on the brown: the off-white at 70%. */
-  onPaneMuted: "rgba(245, 245, 245, 0.7)",
+  /**
+   * Hints on the brown: the off-white at 80%, past 4.5:1 on the raised rows
+   * too (70% was 4.0:1 there).
+   */
+  onPaneMuted: "rgba(245, 245, 245, 0.8)",
   /** A row set into the brown. */
   paneRaised: "#6a5646",
   /** The level avatar, and the search field beside it in its colour. */
@@ -26,7 +29,11 @@ export const m3 = {
   light: "#f5f5f5",
   /** Words on the light panes. */
   onLight: "#584537",
-  onLightMuted: "rgba(88, 69, 55, 0.6)",
+  /**
+   * Hints on the light panes and the search field: the brown at 85%. The
+   * Figma's 60% is 2.8:1 on the field's peach, too faint on an SDR screen.
+   */
+  onLightMuted: "rgba(88, 69, 55, 0.85)",
 
   /** The main button: "לאמת את העץ", "יוצאים". */
   action: "#eef37b",
@@ -43,7 +50,8 @@ export const m3 = {
   surfaceHigh: "#efe6df",
   onSurface: "#584537",
   onSurfaceVariant: "#6f5e52",
-  outline: "#9c8b7f",
+  // 3.5:1 on the surfaces, past the 3:1 a control's edge needs.
+  outline: "#8f7e72",
   outlineVariant: "#d7c6ba",
   leaf: "#4f7f4e",
   danger: "#b3261e",
@@ -71,7 +79,7 @@ export const composeColors: Partial<MaterialColors> = {
   surfaceContainerHigh: "#efe6df",
   surfaceContainerHighest: "#e9e0d9",
   onSurfaceVariant: "#6f5e52",
-  outline: "#9c8b7f",
+  outline: "#8f7e72",
   outlineVariant: "#d7c6ba",
   inverseSurface: "#3a2e26",
   inverseOnSurface: "#f5f5f5",
