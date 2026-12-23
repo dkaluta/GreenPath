@@ -20,12 +20,6 @@ const he = {
     feminine: "נקבה",
     masculine: "זכר",
   },
-  theme: {
-    label: "תצוגה",
-    system: "לפי המכשיר",
-    light: "בהיר",
-    dark: "כהה",
-  },
   nav: {
     map: "מפה",
     collection: "הגינה שלי",
@@ -1145,12 +1139,6 @@ const ar: Strings = {
     feminine: "المؤنث",
     masculine: "المذكر",
   },
-  theme: {
-    label: "المظهر",
-    system: "حسب الجهاز",
-    light: "فاتح",
-    dark: "داكن",
-  },
   nav: {
     map: "الخريطة",
     collection: "حديقتي",
@@ -2256,12 +2244,6 @@ const en: Strings = {
     plural: "Plural",
     feminine: "Feminine",
     masculine: "Masculine",
-  },
-  theme: {
-    label: "Appearance",
-    system: "Match device",
-    light: "Light",
-    dark: "Dark",
   },
   nav: {
     map: "Map",

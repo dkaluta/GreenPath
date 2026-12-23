@@ -18,7 +18,6 @@ import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
 import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
-import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
 import { Text } from "@/theme/type";
 import { m3, shape } from "@/android/m3";
 import type { VoiceSwitch } from "@/navigation/voice";
@@ -46,12 +45,6 @@ export function showMapCredits() {
     },
   ]);
 }
-
-const THEMES: { value: ThemeSetting; label: string }[] = [
-  { value: "system", label: t.theme.system },
-  { value: "light", label: t.theme.light },
-  { value: "dark", label: t.theme.dark },
-];
 
 const FILTERS: MapFilter[] = [
   "shadows",
@@ -131,7 +124,7 @@ export function MapControls({
       ) : null}
       <ToolButton
         icon="map.fill"
-        label={filters ? t.map.layers : t.theme.label}
+        label={filters ? t.map.layers : t.address.label}
         onPress={() => setMenu(true)}
       />
       <ToolButton
@@ -219,7 +212,6 @@ function MapMenu({
   onToggleFilter?: (filter: MapFilter) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [theme, setThemeState] = useState(readTheme);
   const { session } = useAuth();
 
   async function chooseAddress(address: Address) {
@@ -264,21 +256,6 @@ function MapMenu({
               ))}
             </MenuSection>
           ) : null}
-          <MenuSection title={t.theme.label}>
-            {THEMES.map((option) => (
-              <MenuItem
-                key={option.value}
-                label={option.label}
-                checked={option.value === theme}
-                role="radio"
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  setTheme(option.value);
-                  setThemeState(option.value);
-                }}
-              />
-            ))}
-          </MenuSection>
           {LANG === "en" ? null : (
             <MenuSection title={t.address.label}>
               {ADDRESSES.map((address) => (

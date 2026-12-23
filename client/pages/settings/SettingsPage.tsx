@@ -13,20 +13,15 @@ import {
   type Address,
   type Lang,
 } from "../../lib/i18n";
-import {
-  setThemeSetting,
-  THEME_SETTINGS,
-  useThemeSetting,
-  type ThemeSetting,
-} from "../../lib/theme";
 import styles from "./SettingsPage.module.css";
 
 /**
- * What the menu (features/map/chrome.tsx) keeps out of the way: the theme,
- * the language, how to address the person (in Hebrew and Arabic), the
+ * What the menu (features/map/chrome.tsx) keeps out of the way: the
+ * language, how to address the person (in Hebrew and Arabic), the
  * passkeys (each with its provider's icon, to add, rename or remove), and
  * the source code (the AGPL licence asks for a link).
- * Open to everyone: the theme and language need no account.
+ * Open to everyone: the language needs no account. There is one look, the
+ * Figma's light one, so no theme to choose.
  *
  * The Figma has no settings screen, so it is drawn in Ready for dev's
  * language for the route suggestions (1058:525): over the map, a brown
@@ -35,7 +30,6 @@ import styles from "./SettingsPage.module.css";
  */
 export default function SettingsPage() {
   const location = useLocation();
-  const theme = useThemeSetting();
   const { user, loading, needsPasskey, saveAddress } = useAuth();
 
   async function chooseAddress(address: Address) {
@@ -63,16 +57,6 @@ export default function SettingsPage() {
       }
     >
       <div className={styles.cards} data-peek-end>
-        <Choices
-          name="theme"
-          label={t.theme.label}
-          value={theme}
-          options={THEME_SETTINGS.map((setting) => ({
-            value: setting,
-            label: t.theme[setting],
-          }))}
-          onChange={(value) => setThemeSetting(value as ThemeSetting)}
-        />
         <Choices
           name="lang"
           label={t.language}

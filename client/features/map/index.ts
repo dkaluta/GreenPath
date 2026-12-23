@@ -34,10 +34,8 @@
  *   - `insets`: how much of each side floating panels cover, so flyTo and
  *     fitTo keep the subject visible. Logical sides: start and end.
  *
- * Colours come from the --map-* tokens in client/styles/tokens.css, and
- * the style (style.ts) follows the app's light or dark theme
- * (client/lib/theme.ts) by itself. Pass plain
- * data: no colours, no MapLibre types.
+ * Colours come from the --map-* tokens in client/styles/tokens.css. Pass
+ * plain data: no colours, no MapLibre types.
  */
 
 export { BottomSheet, type BottomSheetProps } from "./BottomSheet";

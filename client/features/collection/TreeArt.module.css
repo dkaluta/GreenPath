@@ -28,8 +28,3 @@
   opacity: 0.33;
   pointer-events: none;
 }
-
-/* At night the grain is fainter, or it lifts the dark into grey. */
-:root[data-theme="dark"] .grain::after {
-  opacity: 0.1;
-}

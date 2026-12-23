@@ -11,15 +11,11 @@ import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import { LaunchIntro } from "@/components/LaunchIntro";
 import { AuthProvider } from "@/lib/auth";
-import { applyTheme, readTheme } from "@/lib/theme";
 import { directionReady, fixDirection } from "@/lib/direction";
 // Supabase Auth, and the token on every API call.
 import "@/lib/supabase";
 import { t } from "@/lib/i18n";
 import { brand } from "@/theme/colors";
-
-// The light or dark choice from the map menu, before anything draws.
-applyTheme(readTheme());
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1 } },
