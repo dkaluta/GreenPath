@@ -965,6 +965,10 @@ function liveStyle({
     lang: LANG,
     glyphs: glyphsUrl(window.location.origin),
     treeTiles: treeTilesUrl(window.location.origin),
+    // Set aside on the web: the trees' shadows, and the fountains and
+    // benches (the phone apps still draw them).
+    treeShadows: false,
+    amenities: false,
     demoTrees: isDemoMode(),
     solid,
     light: sunLight(shadowHour),

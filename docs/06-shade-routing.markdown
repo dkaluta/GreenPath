@@ -604,9 +604,9 @@ are next to it.
   too, so it is drawn at 60% to keep the streets readable. The layer stays apart
   from the base map's layers, and frame 723:5832 is the map without it. At a
   height of exactly 0 MapLibre GL JS drew a blank map.
-- **The switch.** "Building shadows" in "What to show on the map" (the web's
-  chips, the phone's map menu), on at first only while the sun is up over
-  Givatayim (`startFilters`).
+- **When.** Only while the sun is up over Givatayim (`startFilters`). The web
+  has no switch for it; the phone's map menu still has "Building shadows" in
+  "What to show on the map".
 
 ## Cities and the Worker's limits
 

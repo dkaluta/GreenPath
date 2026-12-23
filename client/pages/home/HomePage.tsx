@@ -7,7 +7,6 @@ import {
   OPEN_RECENTS,
   startFilters,
   useLocate,
-  type MapFilter,
   type MapFilters,
   type LngLat,
   type MapHandle,
@@ -33,7 +32,6 @@ import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import {
-  FilterChips,
   FreeWalkPill,
   Greeting,
   Legend,
@@ -78,7 +76,9 @@ export default function HomePage() {
   }, [openRecents, navigate, location.pathname]);
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
-  const [filters, setFilters] = useState<MapFilters>(startFilters);
+  // No switches: what the map shows is fixed (the buildings' shadows only
+  // while the sun is up where it opens).
+  const [filters] = useState<MapFilters>(startFilters);
   /** Phone only: searching, with the recents or results dropped down under
       the field (the Figma's light card), not in a sheet the keyboard
       would cover. */
@@ -167,9 +167,6 @@ export default function HomePage() {
   };
   const closeWalk = () => navigate("/", { replace: true });
 
-  const toggleFilter = (filter: MapFilter) =>
-    setFilters((current) => ({ ...current, [filter]: !current[filter] }));
-
   const searchBox = (
     <SearchBox
       inputRef={searchRef}
@@ -254,12 +251,6 @@ export default function HomePage() {
           {/* Desktop says hello without the username. */}
           <Greeting />
         </div>
-
-        <FilterChips
-          className={styles.desktopChips}
-          filters={filters}
-          onToggle={toggleFilter}
-        />
 
         <Legend className={styles.desktopLegend} />
 

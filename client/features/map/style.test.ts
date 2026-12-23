@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FALLBACK_MAP_COLORS, type MapColors } from "./colors";
 import { linesToGeoJSON, markersToGeoJSON, pointToGeoJSON } from "./overlays";
 import {
+  AMENITIES,
   buildMapStyle,
   glyphsUrl,
   nameExpression,
@@ -239,6 +240,37 @@ describe("street trees", () => {
       url: null,
     });
     expect(treeFromFeature({ name: "a park" }, [0, 0])).toBeNull();
+  });
+});
+
+describe("what the web sets aside", () => {
+  const tiles = treeTilesUrl("https://greenpath.org.il/");
+  const ids = (style: ReturnType<typeof buildMapStyle>) =>
+    style.layers.map((layer) => layer.id);
+
+  it("draws the trees' shadows, fountains and benches unless told not to", () => {
+    const all = ids(buildMapStyle({ colors, lang: "he", treeTiles: tiles }));
+    expect(all).toEqual(
+      expect.arrayContaining([
+        TREES.shadow,
+        AMENITIES.fountain,
+        AMENITIES.bench,
+      ]),
+    );
+    const web = ids(
+      buildMapStyle({
+        colors,
+        lang: "he",
+        treeTiles: tiles,
+        treeShadows: false,
+        amenities: false,
+      }),
+    );
+    expect(web).not.toContain(TREES.shadow);
+    expect(web).not.toContain(AMENITIES.fountain);
+    expect(web).not.toContain(AMENITIES.bench);
+    // The crowns themselves stay.
+    expect(web).toContain(TREES.canopy);
   });
 });
 

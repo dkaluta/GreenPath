@@ -263,6 +263,13 @@ export type BuildStyleOptions = {
    */
   treeShadow?: [number, number] | null;
   /**
+   * Whether to draw the trees' shadows (TREES.shadow) and the drinking
+   * fountains and benches (AMENITIES). Both are on unless turned off: the
+   * web turns them off, the phone apps still draw them.
+   */
+  treeShadows?: boolean;
+  amenities?: boolean;
+  /**
    * Demo mode: add the made-up trees of shared/demo.ts, from the device
    * itself, never from the tiles. Only with treeTiles.
    */
@@ -279,6 +286,8 @@ export function buildMapStyle({
   glyphs = "/glyphs/{fontstack}/{range}.pbf",
   treeTiles,
   treeShadow = FIGMA_TREE_SHADOW,
+  treeShadows = true,
+  amenities = true,
   demoTrees = false,
   solid = false,
   light,
@@ -456,7 +465,13 @@ export function buildMapStyle({
       },
 
       // Street trees, over the streets their crowns shade.
-      ...(treeTiles ? withDemoTrees(treeLayers(colors, treeShadow)) : []),
+      ...(treeTiles
+        ? withDemoTrees(
+            treeLayers(colors, treeShadow).filter(
+              (layer) => treeShadows || layer.id !== TREES.shadow,
+            ),
+          )
+        : []),
 
       // In 3D: the buildings at their height, then the trees (canopies.ts,
       // filled in by MapView), over the shadows on the ground.
@@ -466,7 +481,7 @@ export function buildMapStyle({
       ...lineLayers(colors),
 
       // Points of interest: few, and only the ones a walker needs.
-      ...(treeTiles ? amenityLayers(colors) : []),
+      ...(treeTiles && amenities ? amenityLayers(colors) : []),
 
       // Labels.
       {

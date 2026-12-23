@@ -347,42 +347,6 @@
   color: var(--pane-sun);
 }
 
-/* Filter chips along the top, after the column. */
-.desktopChips {
-  position: absolute;
-  inset-block-start: var(--space-4);
-  inset-inline-start: calc(2rem + 24rem + var(--space-6));
-  inset-inline-end: calc(var(--space-4) + 3.5rem);
-  z-index: 1;
-}
-
-/* The Figma has no filters: these take its free walk pill's shape
-   (1058:973: 10.8px corners, 16px words, no shadow), light when off and
-   its yellow when on, as the chosen route. */
-.desktopChips .chip {
-  padding: 0.625rem 0.875rem;
-  border: 0;
-  border-radius: 0.675rem;
-  background-color: var(--pane-light);
-  box-shadow: none;
-  color: var(--pane-ink-muted);
-  font-size: 1rem;
-  line-height: 1.09;
-}
-
-.desktopChips .chip:hover {
-  background-color: #ebe8e4;
-}
-
-.desktopChips .chip[aria-pressed="true"] {
-  background-color: var(--pane-sun);
-  color: var(--pane-ink);
-}
-
-.desktopChips .chip[aria-pressed="true"]:hover {
-  background-color: var(--pane-cta);
-}
-
 /* The key at the bottom, after the column. */
 .desktop .desktopLegend {
   position: absolute;
@@ -444,32 +408,6 @@
   display: none;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-sm);
-  box-shadow: var(--shadow-float);
-  cursor: pointer;
-}
-
-.chip[aria-pressed="true"] {
-  border-color: var(--color-leaf);
-  background-color: color-mix(in oklab, var(--color-leaf) 22%, var(--color-surface));
-}
-
 .legend {
   display: inline-flex;
   align-items: center;
@@ -493,7 +431,7 @@
   background-color: var(--map-shade);
 }
 
-:where(.search, .searchButton, .chip):focus-visible {
+:where(.search, .searchButton):focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
 }
