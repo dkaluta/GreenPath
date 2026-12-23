@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { STRINGS } from "../../lib/i18n/strings";
 import { mapCredits } from "./credits";
 
 describe("mapCredits", () => {
@@ -31,5 +32,10 @@ describe("mapCredits", () => {
       "https://weatherkit.apple.com/assets/branding/ar/Apple_Weather_blk_ar_1X_090122.png",
     );
     expect(weather.logo?.srcSet).toContain("_3X_090122.png 3x");
+  });
+
+  it("says the weather from Apple was modified, naming Apple in English", () => {
+    for (const lang of ["he", "ar", "en"] as const)
+      expect(STRINGS[lang].map.weatherModified).toMatch(/\bApple\b/);
   });
 });

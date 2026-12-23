@@ -130,6 +130,10 @@ export default function SettingsPage() {
               </span>
             ))}
           </p>
+          {/* Apple's terms: the weather is credited, with word that its
+              data was changed (the shade and greetings are worked out from
+              it). */}
+          <p className={styles.creditNotice}>{t.map.weatherModified}</p>
         </div>
         <a
           className={styles.row}

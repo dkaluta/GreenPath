@@ -205,6 +205,8 @@ function SettingsMenu({
                 onPress={() => void Linking.openURL(credit.url)}
               />
             ))}
+            {/* Apple's terms: word that its weather data was changed. */}
+            <Text style={styles.notice}>{t.map.weatherModified}</Text>
           </MenuSection>
         </ScrollView>
       </View>
@@ -371,6 +373,13 @@ const styles = StyleSheet.create({
   },
   menuContent: { paddingVertical: 12 },
   section: { paddingVertical: 4 },
+  notice: {
+    color: m3.onSurfaceVariant,
+    fontSize: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 8,
+    textAlign: "left",
+  },
   sectionTitle: {
     color: m3.onSurfaceVariant,
     fontSize: 14,

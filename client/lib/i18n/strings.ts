@@ -64,6 +64,8 @@ const he = {
   map: {
     label: "מפת הרחובות המוצלים",
     attribution: "קרדיט למפה",
+    // Apple's terms for value-added services, beside the weather credit.
+    weatherModified: "נתוני מזג האוויר של Apple עובדו ושונו.",
     zoomIn: "התקרבות",
     zoomOut: "התרחקות",
     myLocation: "המיקום שלי",
@@ -915,6 +917,7 @@ const ar: Strings = {
   map: {
     label: "خريطة الشوارع المظللة",
     attribution: "مصادر الخريطة",
+    weatherModified: "تمت معالجة بيانات الطقس المقدّمة من Apple وتعديلها.",
     zoomIn: "تكبير",
     zoomOut: "تصغير",
     myLocation: "موقعي",
@@ -1749,6 +1752,7 @@ const en: Strings = {
   map: {
     label: "Map of shaded streets",
     attribution: "Map credits",
+    weatherModified: "The weather data provided by Apple has been modified.",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     myLocation: "My location",

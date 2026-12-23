@@ -5,6 +5,7 @@ import {
   Image,
   Menu,
   Section,
+  Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
@@ -124,6 +125,8 @@ export function MapControls({
                   onPress={() => void Linking.openURL(credit.url)}
                 />
               ))}
+              {/* Apple's terms: word that its weather data was changed. */}
+              <Text>{t.map.weatherModified}</Text>
             </Section>
           </Menu>
           {voice ? divider : null}
