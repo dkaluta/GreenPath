@@ -37,7 +37,7 @@ export function MapLayout() {
  * The frame around the starter kit's own pages (the demos, the component
  * gallery, events): a floating bar at the top in the map screens' style,
  * the footer at the bottom, and the page in between. The bar's menu is the
- * same app menu as on the map (theme, language, signing in or out).
+ * same app menu as on the map (settings, signing in or out).
  */
 export function Layout() {
   return (

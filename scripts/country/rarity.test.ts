@@ -7,10 +7,6 @@ const rules = {
   cityMinTrees: 10,
   cityMax: 1,
   cityElsewhereMin: 5,
-  sizeMinSamples: 10,
-  sizeQuantile: 0.9,
-  sizeOverMedian: 1.5,
-  aerialQuantile: 0.9,
 };
 
 function tree(
@@ -79,36 +75,16 @@ describe("rarityMarks", () => {
     expect(rarityMarks(trees, rules)[11]).toBeNull();
   });
 
-  it("marks trees far bigger than their species, but not typing mistakes", () => {
+  it("marks no giants, however big", () => {
     const trees = [
       ...many("Ficus", "A", 30),
       tree("Ficus", "A", { trunkCm: 90 }),
       tree("Ficus", "A", { heightM: 30 }),
-      tree("Ficus", "A", { trunkCm: 4000 }),
+      ...Array.from({ length: 100 }, (_, i) =>
+        tree(null, null, { canopyM2: i + 1 }),
+      ),
     ];
-    const giants = rarityMarks(trees, rules).slice(-3);
-    expect(giants[0]).toBe("giant");
-    expect(giants[2]).toBeNull();
-  });
-
-  it("needs a tree past the cutoff, not on it, for measures in classes", () => {
-    // A tenth of the species in the top class: the cutoff falls on it.
-    const trees = [
-      ...many("Ficus", "A", 27),
-      ...Array.from({ length: 3 }, () => tree("Ficus", "A", { trunkCm: 52 })),
-    ];
-    const marks = rarityMarks(trees, { ...rules, sizeOverMedian: 1 });
-    expect(marks.every((mark) => mark === null)).toBe(true);
-  });
-
-  it("marks the widest crowns seen from the air, which have no species", () => {
-    const trees = Array.from({ length: 100 }, (_, i) =>
-      tree(null, null, { canopyM2: i + 1 }),
-    );
-    const marks = rarityMarks(trees, rules);
-    expect(marks.filter(Boolean)).toHaveLength(10);
-    expect(marks.at(-1)).toBe("giant");
-    expect(marks[0]).toBeNull();
+    expect(rarityMarks(trees, rules).every((mark) => mark === null)).toBe(true);
   });
 
   it("leaves surveyed trees without a species alone", () => {

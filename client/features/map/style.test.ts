@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FALLBACK_MAP_COLORS, type MapColors } from "./colors";
 import { linesToGeoJSON, markersToGeoJSON, pointToGeoJSON } from "./overlays";
 import {
+  AMENITIES,
   buildMapStyle,
   glyphsUrl,
   nameExpression,
@@ -192,12 +193,19 @@ describe("street trees", () => {
 
   it("say why a rare tree is rare, and ignore marks they do not know", () => {
     const at: [number, number] = [34.81, 32.07];
-    const giant = treeFromFeature({ source: "canopy", rare: "giant" }, at)!;
-    expect(giant.rare).toBe("giant");
-    expect(describeTree(giant, STRINGS.he.map.tree, "he").rare).toBe(
-      STRINGS.he.map.tree.rare.giant,
+    const heritage = treeFromFeature(
+      { source: "survey", rare: "heritage" },
+      at,
+    )!;
+    expect(heritage.rare).toBe("heritage");
+    expect(describeTree(heritage, STRINGS.he.map.tree, "he").rare).toBe(
+      STRINGS.he.map.tree.rare.heritage,
     );
     expect(treeFromFeature({ source: "survey", rare: "shiny" }, at)!.rare).toBe(
+      null,
+    );
+    // Dropped in December 2026, still in older tiles: no mark.
+    expect(treeFromFeature({ source: "canopy", rare: "giant" }, at)!.rare).toBe(
       null,
     );
   });
@@ -213,7 +221,12 @@ describe("street trees", () => {
       type: "symbol",
       source: TREES.source,
       "source-layer": "trees",
-      filter: ["has", "rare"],
+      // Not "giant", which older tiles still carry.
+      filter: [
+        "in",
+        ["get", "rare"],
+        ["literal", ["heritage", "species", "city"]],
+      ],
       layout: { "icon-image": "gp-sparkle" },
     });
   });
@@ -227,6 +240,37 @@ describe("street trees", () => {
       url: null,
     });
     expect(treeFromFeature({ name: "a park" }, [0, 0])).toBeNull();
+  });
+});
+
+describe("what the web sets aside", () => {
+  const tiles = treeTilesUrl("https://greenpath.org.il/");
+  const ids = (style: ReturnType<typeof buildMapStyle>) =>
+    style.layers.map((layer) => layer.id);
+
+  it("draws the trees' shadows, fountains and benches unless told not to", () => {
+    const all = ids(buildMapStyle({ colors, lang: "he", treeTiles: tiles }));
+    expect(all).toEqual(
+      expect.arrayContaining([
+        TREES.shadow,
+        AMENITIES.fountain,
+        AMENITIES.bench,
+      ]),
+    );
+    const web = ids(
+      buildMapStyle({
+        colors,
+        lang: "he",
+        treeTiles: tiles,
+        treeShadows: false,
+        amenities: false,
+      }),
+    );
+    expect(web).not.toContain(TREES.shadow);
+    expect(web).not.toContain(AMENITIES.fountain);
+    expect(web).not.toContain(AMENITIES.bench);
+    // The crowns themselves stay.
+    expect(web).toContain(TREES.canopy);
   });
 });
 

@@ -34,14 +34,6 @@
   animation: rise var(--duration-base) var(--ease-out);
 }
 
-:global(:root[data-theme="dark"]) .panel {
-  --panel-bg: var(--color-surface);
-  --panel-ink: var(--color-text);
-  --panel-cta-ink: var(--color-bg);
-
-  box-shadow: var(--shadow-lg);
-}
-
 /* The dashed tree: the Figma's drawing, in the panel's ink. */
 .outline {
   position: absolute;
@@ -143,8 +135,7 @@
 /* Desktop: the same solid brown panel, floating in the bottom end
    corner of the map, clear of the map controls. */
 @media (min-width: 56rem) {
-  .panel,
-  :global(:root[data-theme="dark"]) .panel {
+  .panel {
     --panel-ink: var(--pane-on-brown);
     --panel-cta-ink: var(--pane-ink);
 

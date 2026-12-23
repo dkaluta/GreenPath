@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickLanguage } from "./languages";
+import { OFFERED, pickLanguage } from "./languages";
 
 describe("pickLanguage", () => {
   it("uses the saved choice first", () => {
@@ -8,6 +8,12 @@ describe("pickLanguage", () => {
 
   it("ignores a saved value we do not speak", () => {
     expect(pickLanguage("fr", ["en-GB"])).toBe("en");
+  });
+
+  it("passes over a language not offered (English on the web)", () => {
+    expect(pickLanguage("en", [], OFFERED)).toBe("he");
+    expect(pickLanguage(null, ["en-US", "ar"], OFFERED)).toBe("ar");
+    expect(pickLanguage(null, ["en-GB"], OFFERED)).toBe("he");
   });
 
   it("matches the browser's languages by their base", () => {

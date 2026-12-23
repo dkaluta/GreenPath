@@ -45,38 +45,18 @@
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="המסלול הירוק" />
     <!--
-      Light or dark before the app's code has loaded, so a dark page never
-      flashes white. client/lib/theme.ts does the same again and keeps it up
-      to date; keep the storage key in step with it.
-    -->
-    <script>
-      try {
-        var saved = localStorage.getItem("greenpath.theme");
-        document.documentElement.dataset.theme =
-          saved === "light" || saved === "dark"
-            ? saved
-            : matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
-      } catch (e) {}
-    </script>
-    <!--
-      The opening (client/features/launch/LaunchIntro.tsx) is yellow, or the
-      dark map's land in dark: the page and the browser's bars are that
-      colour from the first paint, so nothing white shows before it. It
-      sets <html data-launched> when it is over. Under reduced motion there
-      is no opening, so none of this. The colours are --color-sun and the
-      dark --map-land in client/styles/tokens.css: keep them in step.
+      The opening (client/features/launch/LaunchIntro.tsx) is yellow: the
+      page and the browser's bars are that colour from the first paint, so
+      nothing white shows before it. It sets <html data-launched> when it is
+      over. Under reduced motion there is no opening, so the bar is the
+      map's land at once. The colours are --color-sun and --map-land in
+      client/styles/tokens.css: keep them in step.
     -->
     <meta name="theme-color" content="#f1f58d" />
     <style>
       html:not([data-launched]),
       html:not([data-launched]) body {
         background-color: #f1f58d;
-      }
-      html[data-theme="dark"]:not([data-launched]),
-      html[data-theme="dark"]:not([data-launched]) body {
-        background-color: #3f4f3f;
       }
     </style>
     <script>
@@ -86,16 +66,7 @@
           document.documentElement.dataset.launched = "";
           document
             .querySelector('meta[name="theme-color"]')
-            .setAttribute(
-              "content",
-              document.documentElement.dataset.theme === "dark"
-                ? "#3f4f3f"
-                : "#afcbaf",
-            );
-        } else if (document.documentElement.dataset.theme === "dark") {
-          document
-            .querySelector('meta[name="theme-color"]')
-            .setAttribute("content", "#3f4f3f");
+            .setAttribute("content", "#afcbaf");
         }
       } catch (e) {}
     </script>

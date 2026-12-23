@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import {
   MapControls,
@@ -7,7 +7,6 @@ import {
   OPEN_RECENTS,
   startFilters,
   useLocate,
-  type MapFilter,
   type MapFilters,
   type LngLat,
   type MapHandle,
@@ -33,7 +32,6 @@ import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import {
-  FilterChips,
   FreeWalkPill,
   Greeting,
   Legend,
@@ -78,7 +76,9 @@ export default function HomePage() {
   }, [openRecents, navigate, location.pathname]);
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
-  const [filters, setFilters] = useState<MapFilters>(startFilters);
+  // No switches: what the map shows is fixed (the buildings' shadows only
+  // while the sun is up where it opens).
+  const [filters] = useState<MapFilters>(startFilters);
   /** Phone only: searching, with the recents or results dropped down under
       the field (the Figma's light card), not in a sheet the keyboard
       would cover. */
@@ -167,9 +167,6 @@ export default function HomePage() {
   };
   const closeWalk = () => navigate("/", { replace: true });
 
-  const toggleFilter = (filter: MapFilter) =>
-    setFilters((current) => ({ ...current, [filter]: !current[filter] }));
-
   const searchBox = (
     <SearchBox
       inputRef={searchRef}
@@ -255,12 +252,6 @@ export default function HomePage() {
           <Greeting />
         </div>
 
-        <FilterChips
-          className={styles.desktopChips}
-          filters={filters}
-          onToggle={toggleFilter}
-        />
-
         <Legend className={styles.desktopLegend} />
 
         <MapControls mapRef={mapRef} onLocate={locate} />
@@ -276,7 +267,7 @@ export default function HomePage() {
       title={t.map.myLocation}
       onClick={locate}
     >
-      <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true">
+      <svg width={18} height={18} viewBox="0 0 16 16" aria-hidden="true">
         <circle
           cx="8"
           cy="8"
@@ -288,6 +279,24 @@ export default function HomePage() {
         <circle cx="8" cy="8" r="3" fill="currentColor" />
       </svg>
     </button>
+  );
+
+  // Report a tree (the phone app's button too): the live camera.
+  const reportLink = (
+    <Link
+      to="/contribute"
+      className={styles.report}
+      aria-label={t.contribute.button}
+      title={t.contribute.button}
+    >
+      {/* The Figma's flag (1520:4332). */}
+      <svg width={19} height={28} viewBox="0 0 19 28" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M18.3349 0C18.7845 0 19.0271 0.527413 18.7345 0.868824L13.0893 7.45538C12.915 7.65877 12.9212 7.96065 13.1038 8.15664L18.6546 14.1149C18.9682 14.4515 18.7295 15 18.2695 15H2.35249C2.06181 15 1.82617 15.2356 1.82617 15.5263V26.9737C1.82617 27.2644 1.59053 27.5 1.29986 27.5H0.526316C0.23564 27.5 0 27.2644 0 26.9737V0.526316C0 0.23564 0.23564 0 0.526316 0L18.3349 0Z"
+        />
+      </svg>
+    </Link>
   );
 
   return (
@@ -341,7 +350,10 @@ export default function HomePage() {
         </div>
       ) : searching ? null : (
         <>
-          {locateButton}
+          <div className={styles.mapButtons}>
+            {reportLink}
+            {locateButton}
+          </div>
           <Greeting />
         </>
       )}

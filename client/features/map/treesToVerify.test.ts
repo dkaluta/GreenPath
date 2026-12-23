@@ -4,6 +4,7 @@ import { iconNames, stampFor } from "./markerIcons";
 import {
   CLUSTER_MAX_ZOOM,
   clusterTrees,
+  crownFilter,
   findTree,
   MAX_VERIFY_TILES,
   tapVerify,
@@ -134,6 +135,26 @@ describe("tapVerify", () => {
 
   it("ignores an id that is no longer there", () => {
     expect(tapVerify(clusterTrees(trees, 18), "gone")).toBeNull();
+  });
+});
+
+describe("crownFilter", () => {
+  it("leaves out the crowns of the trees shown on their own, not in pills", () => {
+    // At 15 the a's and b's are pills and c1 stands alone.
+    expect(crownFilter(clusterTrees(trees, 15))).toEqual([
+      "!",
+      ["in", ["get", "id"], ["literal", ["c1"]]],
+    ]);
+    const close = crownFilter(clusterTrees(trees, 18)) as unknown[] | null;
+    expect(close?.[1]).toEqual([
+      "in",
+      ["get", "id"],
+      ["literal", expect.arrayContaining(["a1", "a2", "a3", "b1", "b2", "c1"])],
+    ]);
+  });
+
+  it("is null when no tree stands on its own", () => {
+    expect(crownFilter([])).toBeNull();
   });
 });
 

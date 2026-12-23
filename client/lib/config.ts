@@ -22,6 +22,7 @@ import {
 import {
   LANG_STORAGE_KEY,
   LANGUAGES,
+  OFFERED,
   pickLanguage,
   type Direction,
   type Lang,
@@ -36,6 +37,7 @@ import {
 export const LANG: Lang = pickLanguage(
   readSavedLanguage(),
   navigator.languages,
+  OFFERED,
 );
 
 /** Text direction for the whole app, from the language. */

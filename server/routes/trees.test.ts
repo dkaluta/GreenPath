@@ -418,12 +418,12 @@ describe("buildCollection", () => {
           ai_species: null,
           photo_path: "p.jpg",
           created_at: "2026-11-04T00:00:00.000Z",
-          rarity: "giant",
+          rarity: "species",
         },
       ],
     );
     expect(built.species[0].verifications.map((v) => v.rarity)).toEqual([
-      "giant",
+      "species",
       "heritage",
       // A value the app does not know, and a row from before the marks.
       null,

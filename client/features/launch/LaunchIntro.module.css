@@ -20,12 +20,6 @@
   pointer-events: none;
 }
 
-/* Dark: the dark map's land, as the phone's launch screen. */
-:global(:root[data-theme="dark"]) .screen {
-  background-color: var(--map-land);
-  color: var(--map-poi);
-}
-
 .out {
   animation: fade-out 320ms ease-out both;
 }

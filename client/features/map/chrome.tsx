@@ -197,7 +197,7 @@ export function RailButton({
  * The menu behind the desktop rail's menu button and the phone's profile
  * button, kept to the main things: who is signed in (by pseudonymous
  * username, never the email), the collection, the leaderboard, finishing
- * the account's setup if it needs it, the settings (theme, language,
+ * the account's setup if it needs it, the settings (language,
  * address, passkeys, source code: pages/settings), and signing in or out.
  * The map screens have no header, so this is where those live.
  */

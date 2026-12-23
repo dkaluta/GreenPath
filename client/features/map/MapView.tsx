@@ -14,7 +14,6 @@ import { useNavigate } from "react-router";
 import { DIRECTION, LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
-import { currentTheme, subscribeTheme } from "../../lib/theme";
 import { demoTreesGeoJSON } from "@shared/demo";
 import { isDemoMode, subscribeDemoMode } from "../demo/mode";
 import { canopiesToGeoJSON, type TreePoint } from "./canopies";
@@ -313,7 +312,7 @@ export function MapView({
     );
 
     // The trees to verify, and the distance beside the dot.
-    let colors = readMapColors();
+    const colors = readMapColors();
     const verifyLayer = attachVerifyLayer(map, () => ({
       verify: latest.current.verify,
       colors,
@@ -545,20 +544,6 @@ export function MapView({
       latest.current.onMoveEnd?.([c.lng, c.lat], map.getZoom());
     });
 
-    // Light and dark: when the theme changes (the menu's switch, or the
-    // computer under System), tokens.css has already switched the --map-*
-    // tokens. Rebuild the style from them, then put our data back.
-    let theme = currentTheme();
-    const stopFollowingTheme = subscribeTheme(() => {
-      if (currentTheme() === theme) return;
-      theme = currentTheme();
-      colors = readMapColors();
-      map.setStyle(liveStyle(latest.current), {
-        diff: true,
-      });
-      map.once("styledata", redraw);
-    });
-
     // Demo mode on or off: the demo trees come and go with the style.
     const stopFollowingDemo = subscribeDemoMode(() => {
       popup.remove();
@@ -577,7 +562,6 @@ export function MapView({
       canopiesRef.current = null;
       detachGestures();
       stopGrain();
-      stopFollowingTheme();
       stopFollowingDemo();
       map.remove();
       mapRef.current = null;
@@ -981,6 +965,10 @@ function liveStyle({
     lang: LANG,
     glyphs: glyphsUrl(window.location.origin),
     treeTiles: treeTilesUrl(window.location.origin),
+    // Set aside on the web: the trees' shadows, and the fountains and
+    // benches (the phone apps still draw them).
+    treeShadows: false,
+    amenities: false,
     demoTrees: isDemoMode(),
     solid,
     light: sunLight(shadowHour),
@@ -1135,7 +1123,7 @@ async function printSnapshot(
   document.body.append(container);
   const bounds = new maplibregl.LngLatBounds(fit[0], fit[0]);
   for (const point of fit) bounds.extend(point);
-  const lightColors = readLightMapColors();
+  const lightColors = readMapColors();
   const map = new maplibregl.Map({
     container,
     style: buildMapStyle({
@@ -1169,22 +1157,6 @@ async function printSnapshot(
   } finally {
     map.remove();
     container.remove();
-  }
-}
-
-/**
- * The --map-* tokens of the light theme, read while the page is dark: the
- * page is switched to light for one style read, before anything paints.
- */
-function readLightMapColors() {
-  const root = document.documentElement;
-  const theme = root.dataset.theme;
-  root.dataset.theme = "light";
-  try {
-    return readMapColors(root);
-  } finally {
-    if (theme === undefined) delete root.dataset.theme;
-    else root.dataset.theme = theme;
   }
 }
 

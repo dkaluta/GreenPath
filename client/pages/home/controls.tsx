@@ -1,8 +1,6 @@
 import type { Ref } from "react";
 import { toggleDemoMode } from "../../features/demo/mode";
 import { useLongPress } from "../../features/demo/useLongPress";
-import type { MapFilter, MapFilters } from "../../features/map";
-import { CheckIcon } from "../../features/map/icons";
 import { PlaceList } from "../../features/places/PlaceList";
 import type { Place } from "../../features/places/search";
 import { cx } from "../../lib/cx";
@@ -144,46 +142,6 @@ function LoopIcon() {
       <path d="M20 12a8 8 0 1 1-2.34-5.66" />
       <path d="M20 4v5h-5" />
     </svg>
-  );
-}
-
-const FILTERS: MapFilter[] = [
-  "shade",
-  "shadows",
-  "trees",
-  "parks",
-  "fountains",
-  "benches",
-];
-
-export function FilterChips({
-  filters,
-  onToggle,
-  className,
-}: {
-  filters: MapFilters;
-  onToggle: (filter: MapFilter) => void;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cx(styles.chips, className)}
-      role="group"
-      aria-label={t.map.filtersLabel}
-    >
-      {FILTERS.map((filter) => (
-        <button
-          key={filter}
-          type="button"
-          className={styles.chip}
-          aria-pressed={filters[filter]}
-          onClick={() => onToggle(filter)}
-        >
-          {filters[filter] ? <CheckIcon size={16} /> : null}
-          {t.map.filters[filter]}
-        </button>
-      ))}
-    </div>
   );
 }
 

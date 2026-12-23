@@ -4,7 +4,7 @@ import { LANG_STORAGE_KEY, type Lang } from "./languages";
 import { STRINGS } from "./strings";
 
 export { ADDRESSES, type Address } from "./address";
-export { LANGUAGES, type Lang } from "./languages";
+export { LANGUAGES, OFFERED, type Lang } from "./languages";
 export type { Strings } from "./strings";
 
 /**

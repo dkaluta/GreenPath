@@ -167,11 +167,10 @@ as Hebrew.
 - **Phone** (the wireframes): the map fills the screen. Floating pill controls
   sit on top, and everything else is a bottom sheet.
 - **Desktop**: laid out like Google Maps. A narrow rail on the start side (menu,
-  collection, recents), a floating search-and-results panel next to it, filter
-  chips along the top (shade, parks, water fountains, benches), and the map
-  controls (my location, zoom, layers) in the bottom corner. "Start" is the
-  right side in Hebrew and Arabic and the left in English, so the whole layout
-  mirrors.
+  collection, recents), a floating search-and-results panel next to it (no
+  filter switches: the map shows what it shows), and the map controls (my
+  location, zoom, layers) in the bottom corner. "Start" is the right side in
+  Hebrew and Arabic and the left in English, so the whole layout mirrors.
 - Desktop is for exploring and planning; turn-by-turn stays on phones.
 - **Every screen lives in that frame.** The home screen builds it itself; every
   other screen is a `<MapScreen>` (`client/features/map/MapScreen.tsx`), which

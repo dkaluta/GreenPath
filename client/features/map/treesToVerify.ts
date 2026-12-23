@@ -1,4 +1,5 @@
 import type { Feature, FeatureCollection, Point } from "geojson";
+import type { FilterSpecification } from "maplibre-gl";
 import {
   iconNames,
   pillDigits,
@@ -302,6 +303,24 @@ export type VerifyFeatureProps = {
   /** Drawing order: larger on top. */
   order: number;
 };
+
+/**
+ * The flat crowns' filter (TREES.canopy and TREES.demoCanopy), leaving out
+ * the trees the map shows as their own badge: the badge stands in for the
+ * tree, as the Figma's home draws them (שפה גרפית, 1520:913). Its shadow,
+ * the real shade, stays. Trees in a pill keep their crowns. Null when no
+ * tree stands on its own.
+ */
+export function crownFilter(
+  items: readonly VerifyItem[],
+): FilterSpecification | null {
+  const ids = items.flatMap((item) =>
+    item.type === "tree" ? [item.tree.id] : [],
+  );
+  return ids.length === 0
+    ? null
+    : ["!", ["in", ["get", "id"], ["literal", ids]]];
+}
 
 /**
  * The items as GeoJSON for the map. `onRoute` draws the smaller badges of

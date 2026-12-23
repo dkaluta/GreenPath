@@ -18,18 +18,20 @@ PMTiles file in R2, served by the Worker.
   link to its page in the national database. Not on screens that use taps for
   something else, such as placing a pin when reporting a tree.
 - **Rare trees** have a yellow sparkle over the crown, and their card says why:
-  a heritage tree, a species rare in the country or in its town, or a giant (see
+  a heritage tree, or a species rare in the country or in its town (see
   [Rare trees](#rare-trees) below). A check or report of one keeps the mark, and
   the collection shows it with a "rare" badge.
-- The "Trees" filter (web chips, the phone's map menu) hides all of it.
-- **Drinking fountains** (from zoom 15) and **benches** (from 16) come from the
-  same file, from OpenStreetMap. Tap one for what it is and what OSM says about
-  it: a fountain fills bottles, works only in summer, has water for dogs; a
-  bench has a backrest, a roof, so many seats, is made of wood. The card links
-  to the node on openstreetmap.org, where anyone can fix it. The "Water
-  fountains" and "Benches" filters hide them. The base map's own tiles have
-  fountains without any of these tags and no benches at all, which is why they
-  are ours.
+- The phone's map menu has a "Trees" filter that hides all of it; the web has no
+  switches. The trees' own shadows are drawn on the phone only: the web sets
+  them aside (`treeShadows: false` in `client/features/map/MapView.tsx`).
+- **Drinking fountains** (from zoom 15) and **benches** (from 16), on the phone
+  only for now (the web sets them aside: `amenities: false`), come from the same
+  file, from OpenStreetMap. Tap one for what it is and what OSM says about it: a
+  fountain fills bottles, works only in summer, has water for dogs; a bench has
+  a backrest, a roof, so many seats, is made of wood. The card links to the node
+  on openstreetmap.org, where anyone can fix it. The "Water fountains" and
+  "Benches" filters hide them. The base map's own tiles have fountains without
+  any of these tags and no benches at all, which is why they are ours.
 - Tree, fountain and bench cards on the home screen offer **walk here**, which
   opens the routes to that point. A fountain or bench wins over the crown it
   stands under.
@@ -47,7 +49,7 @@ twice) and only trees inside Israel's box, and writes
 
 | Layer       | Zooms  | Per point                                                                                                                                                                                 |
 | ----------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trees`     | 15     | `id` (מזעץ), `he`, `la`, `canopy` (m²), `height` (m), `source`, `rare` (heritage, species, city or giant; only on rare trees)                                                             |
+| `trees`     | 15     | `id` (מזעץ), `he`, `la`, `canopy` (m²), `height` (m), `source`, `rare` (heritage, species or city; only on rare trees)                                                                    |
 | `density`   | 13, 14 | `n`, trees in a cell of a 64 × 64 grid in the tile                                                                                                                                        |
 | `amenities` | 15     | `kind` (fountain or bench), `id` (OSM node), `name`, `name:en`, `name:ar`, `bottle`, `seasonal`, `covered`, `wheelchair`, `operator`, `dog`, `backrest` ("yes"/"no"), `seats`, `material` |
 
@@ -73,17 +75,16 @@ first of these that fits (the thresholds are `RARITY_RULES` there):
 - **species**: 15 surveyed trees or fewer in the whole country.
 - **city**: 2 or fewer in its town (`muni_name`), in a town with at least 1,000
   surveyed trees of known species, when the rest of the country has at least 50.
-- **giant**: a trunk or height past both the 99.5th percentile of its species
-  and 1.75 times its median, for species with 50 measured trees or more. Some
-  surveys measure in classes (Jerusalem's 2.5 m, 8.5 m…), so a tree has to be
-  past the cutoff, not on it. A tree seen only from the air has no species and
-  no height: it is a giant if its crown is in the widest 0.1% of the aerial
-  crowns.
+  There were giants too (a trunk or height far past its species', or a crown in
+  the widest 0.1% seen from the air), 2,836 of them, most from the air; they
+  were dropped in December 2026. Tiles built before that still say `giant`: the
+  app and the server read it as no mark (`rarityFrom` in `shared/rarity.ts`), so
+  it gets no sparkle and no badge.
 
-The December 2026 CSV gives 4,094 rare trees: 815 heritage, 378 species, 65 city
-and 2,836 giants (2,415 of them from the air). The server reads a checked tree's
-mark from the tiles (`server/lib/tiles/rarity.ts`) when it saves the check, so a
-new build of the tiles does not change what someone already found.
+The December 2026 CSV gives 1,258 rare trees: 815 heritage, 378 species and 65
+city. The server reads a checked tree's mark from the tiles
+(`server/lib/tiles/rarity.ts`) when it saves the check, so a new build of the
+tiles does not change what someone already found.
 
 The map overzooms the zoom 15 tiles, so there is no need for 16 and up. The
 December 2026 build: 2,945,496 trees (542,248 surveyed), 5,157 tiles, **40.3

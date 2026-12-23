@@ -4,7 +4,9 @@ import type { MapColors } from "./colors";
 import { markerColors } from "./colors";
 import { badgeIcon, nextIcon } from "./markerIcons";
 import { OVERLAY } from "./overlayStyle";
+import { TREES } from "./style";
 import {
+  crownFilter,
   SELECT_GROW_MS,
   tapVerify,
   verifyToGeoJSON,
@@ -87,6 +89,10 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
       unselect();
     items =
       visible && verify ? verifyItemsAt(verify, key, selected?.tree.id) : [];
+    // A tree shown as its own badge loses its crown (crownFilter).
+    const filter = crownFilter(items);
+    for (const layer of [TREES.canopy, TREES.demoCanopy])
+      if (map.getLayer(layer)) map.setFilter(layer, filter);
     map.getSource<GeoJSONSource>(OVERLAY.verifySource)?.setData(
       verifyToGeoJSON(items, markerColors(colors), {
         onRoute: !verify?.cluster,

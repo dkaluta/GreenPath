@@ -141,11 +141,6 @@
   line-height: 1;
 }
 
-/* The sun stays yellow at night: dark digits on it. */
-:root[data-theme="dark"] .badge {
-  color: var(--color-bg);
-}
-
 /* === The list: a sky-blue row per tree ================================= */
 
 .list {
@@ -223,10 +218,6 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
-}
-
-:root[data-theme="dark"] .rare {
-  color: var(--color-bg);
 }
 
 .chevron {
