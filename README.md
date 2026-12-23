@@ -26,17 +26,17 @@ screens, the Figma links and the rules every change has to follow.
 These come from the product doc and apply to every change:
 
 - **Hebrew and Arabic.** Hebrew is the default. Right to left comes first, and
-  every word on screen lives in `client/lib/i18n/strings.ts`. English is set
-  aside for now (its words stay there; `OFFERED` in
-  `client/lib/i18n/languages.ts`).
+  every word on screen lives in `client/lib/i18n/strings.ts`. The web sets
+  English aside for now (its words stay there; `OFFERED` in
+  `client/lib/i18n/languages.ts`); the phone apps still speak it.
 - **Pseudonymous.** People appear as three random English words, like
   `gentle shady olive`. Never show a real name or an email.
 - **Passkeys** are the way to sign in. The email given at sign-up is only for
   recovering the account.
 - **Turn-by-turn navigation is phone only**: mobile web now, React Native later.
   Desktop is for exploring and planning, laid out like Google Maps.
-- **The map looks like Apple Maps, in our colours**: the Figma's light look, the
-  only one.
+- **The map looks like Apple Maps, in our colours**: on the web, the Figma's
+  light look, the only one (the phone apps still follow the system).
 
 ## Getting started
 

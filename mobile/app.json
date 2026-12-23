@@ -5,7 +5,7 @@
     "scheme": "greenpath",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "il.org.greenpath.app",
@@ -60,7 +60,7 @@
         "expo-localization",
         {
           "supportsRTL": true,
-          "supportedLocales": ["he", "ar"]
+          "supportedLocales": ["he", "ar", "en"]
         }
       ],
       "@maplibre/maplibre-react-native",
@@ -111,7 +111,8 @@
     },
     "locales": {
       "he": "./locales/he.json",
-      "ar": "./locales/ar.json"
+      "ar": "./locales/ar.json",
+      "en": "./locales/en.json"
     },
     "icon": "./assets/icon.png"
   }

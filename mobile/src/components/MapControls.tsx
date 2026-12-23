@@ -18,6 +18,7 @@ import {
 import { font } from "@/theme/type";
 import * as Haptics from "expo-haptics";
 import { SymbolView, type SFSymbol } from "expo-symbols";
+import { useState } from "react";
 import {
   Alert,
   Linking,
@@ -31,6 +32,7 @@ import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
 import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LANG, t } from "@/lib/i18n";
+import { readTheme, setTheme, type ThemeSetting } from "@/lib/theme";
 import { colors, glassPalette } from "@/theme/colors";
 import type { VoiceSwitch } from "@/navigation/voice";
 import { BrandGlass } from "./Brand";
@@ -66,6 +68,12 @@ export function showMapCredits() {
     { text: t.map.sheetClose, style: "cancel" },
   ]);
 }
+
+const THEMES: { value: ThemeSetting; label: string }[] = [
+  { value: "system", label: t.theme.system },
+  { value: "light", label: t.theme.light },
+  { value: "dark", label: t.theme.dark },
+];
 
 /** What the map menu can show and hide; the web's filter chips. */
 const FILTERS: MapFilter[] = [
@@ -103,6 +111,7 @@ export function MapControls({
   credits?: boolean;
   style?: ViewStyle;
 }) {
+  const [theme, setThemeState] = useState(readTheme);
   const { session } = useAuth();
 
   // Saved with the profile first, as on the web: the app then restarts in
@@ -144,7 +153,7 @@ export function MapControls({
               />
             }
             modifiers={[
-              accessibilityLabel(filters ? t.map.layers : t.address.label),
+              accessibilityLabel(filters ? t.map.layers : t.theme.label),
             ]}
           >
             {filters && onToggleFilter ? (
@@ -162,6 +171,20 @@ export function MapControls({
                 ))}
               </Section>
             ) : null}
+            <Section title={t.theme.label}>
+              {THEMES.map((option) => (
+                <Button
+                  key={option.value}
+                  label={option.label}
+                  systemImage={option.value === theme ? "checkmark" : undefined}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    setTheme(option.value);
+                    setThemeState(option.value);
+                  }}
+                />
+              ))}
+            </Section>
             {/* Hebrew and Arabic only: English has no such forms. */}
             {LANG === "en" ? null : (
               <Section title={t.address.label}>

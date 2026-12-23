@@ -4,7 +4,7 @@ The phone app, in React Native with [Expo](https://docs.expo.dev) (SDK 58) and
 Expo Router. It talks to the same API as the web app
 (`https://app.greenpath.workers.dev`) and uses native UI wherever the platform
 has it: the navigation stack and large titles, the tab bar, search bars, sheets,
-SF Symbols and system colours, in the Figma's light look only.
+SF Symbols, system colours and dark mode.
 
 ## What it shares with the web app
 
@@ -27,11 +27,11 @@ The map is **MapLibre Native** (`@maplibre/maplibre-react-native`), not
 `react-native-maps`:
 
 - It draws the web map's own style (`client/features/map/style.ts`), so the
-  phone and the browser show the same OpenFreeMap tiles in our palette, with
-  labels in the app's language. The product rules ask for that look ("Maps look
-  like Apple Maps, in our colours"); Apple Maps through `react-native-maps`
-  cannot be recoloured, and on Android it would be Google Maps, which needs a
-  billed API key.
+  phone and the browser show the same OpenFreeMap tiles in our palette, light
+  and dark, with labels in the app's language. The product rules ask for that
+  look ("Maps look like Apple Maps, in our colours"); Apple Maps through
+  `react-native-maps` cannot be recoloured, and on Android it would be Google
+  Maps, which needs a billed API key.
 - The route overlays reuse the web's layers too: `src/map/style.ts` lifts the
   route and marker layers out of the web style and `src/map/MapView.tsx` draws
   them over `<GeoJSONSource>`s, with the web's `MapLine` and `MapMarker` data.
@@ -54,10 +54,9 @@ loads FormatJS's, with Hebrew, Arabic and English data.
   (`client/features/routes/WalkSetup.tsx`): the sky tint on the sheet's glass, a
   segmented picker, brown glass keys, the system switch and a brown glass
   button, with the limits in `shared/`.
-- System colours, light only (`userInterfaceStyle` in `app.json`;
-  `src/theme/colors.ts`), SF Symbols (`expo-symbols`, `@expo/ui`), Liquid Glass
-  buttons over the map (`expo-glass-effect`) and haptics (`expo-haptics`) on
-  choices.
+- System colours and dark mode (`src/theme/colors.ts`), SF Symbols
+  (`expo-symbols`, `@expo/ui`), Liquid Glass buttons over the map
+  (`expo-glass-effect`) and haptics (`expo-haptics`) on choices.
 - Destination search uses the web's street list and matching
   (`client/features/places/`), on the phone; recent destinations use the web's
   `client/pages/home/recents.ts` over the `localStorage` that `expo-sqlite`
@@ -208,10 +207,10 @@ screen, a search sheet at the bottom (`src/components/HomeSheet.tsx`: the search
 bar and the person's button; pulled up, shortcuts, recent destinations and, at
 the very bottom, the map credits the OpenStreetMap and OpenMapTiles licences
 require), a round walker for a free walk where Apple Maps has Look Around, and
-the map capsule (`src/components/MapControls.tsx`: the form of address, over my
-location). The walker is at the start side and the capsule at the end side, so
-both mirror in Hebrew and Arabic as Apple Maps does. Screens without the search
-sheet put the credits in the capsule.
+the map capsule (`src/components/MapControls.tsx`: light, dark or system, the
+web menu's choice, over my location). The walker is at the start side and the
+capsule at the end side, so both mirror in Hebrew and Arabic as Apple Maps does.
+Screens without the search sheet put the credits in the capsule.
 
 Choosing a route follows Apple Maps' directions (`src/routes/RouteSheet.tsx`):
 time bubbles on each route (`src/routes/callouts.ts` places them where the

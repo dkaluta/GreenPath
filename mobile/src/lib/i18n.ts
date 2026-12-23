@@ -12,7 +12,7 @@ import { ADDRESS } from "./address";
 /*
  * The app's language and words. The words are the web app's
  * client/lib/i18n/strings.ts, imported by path, so both apps say the same
- * thing in Hebrew and Arabic (English is set aside for now: languages.ts).
+ * thing in Hebrew, Arabic and English.
  *
  * The language is the one iOS or Android gives this app: the phone's own, or
  * the one picked for GreenPath alone in the system Settings (Settings ›
