@@ -1,12 +1,6 @@
 import { mapCredits } from "@client/features/map/credits";
 import { useState } from "react";
-import {
-  Image,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-} from "react-native";
+import { Image, Linking, Pressable, View, StyleSheet } from "react-native";
 import { LANG, t } from "@/lib/i18n";
 import { useWeatherMark } from "@/lib/weather";
 import { colors } from "@/theme/colors";
@@ -51,11 +45,7 @@ export default function CreditsScreen() {
   // The mark's width follows its picture, which differs by language.
   const [ratio, setRatio] = useState(4.5);
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      contentInsetAdjustmentBehavior="automatic"
-    >
+    <View style={styles.screen}>
       <Text style={styles.title} accessibilityRole="header">
         {t.map.attribution}
       </Text>
@@ -65,7 +55,7 @@ export default function CreditsScreen() {
           accessibilityRole="link"
           onPress={() => void Linking.openURL(credit.url)}
         >
-          <Text style={styles.link}>{credit.name}</Text>
+          <Text style={styles.link}>{credit.fullName ?? credit.name}</Text>
         </Pressable>
       ))}
       <Pressable
@@ -85,13 +75,13 @@ export default function CreditsScreen() {
         />
       </Pressable>
       <Text style={styles.notice}>{t.map.weatherModified}</Text>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 24, gap: 14 },
+  // As tall as the credits: the sheet fits its contents (app/_layout.tsx).
+  screen: { padding: 24, gap: 14, backgroundColor: colors.paper },
   title: {
     color: colors.secondaryLabel,
     fontSize: 15,

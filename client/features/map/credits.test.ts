@@ -30,4 +30,9 @@ describe("mapCredits", () => {
     for (const lang of ["he", "ar", "en"] as const)
       expect(STRINGS[lang].map.weatherModified).toMatch(/\bApple\b/);
   });
+
+  it("spells יע״ד out in each language, for where there is room", () => {
+    expect(mapCredits("he")[2].fullName).toBe("יער עירוני דיגיטלי");
+    expect(mapCredits("en")[2].fullName).toBe("Digital Urban Forest");
+  });
 });

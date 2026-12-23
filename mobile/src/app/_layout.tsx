@@ -14,7 +14,7 @@ import { directionReady, fixDirection } from "@/lib/direction";
 // Supabase Auth, and the token on every API call.
 import "@/lib/supabase";
 import { t } from "@/lib/i18n";
-import { palette } from "@/theme/colors";
+import { colors, palette } from "@/theme/colors";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1 } },
@@ -80,7 +80,9 @@ export default function RootLayout() {
               options={{
                 title: t.map.attribution,
                 presentation: "formSheet",
-                sheetAllowedDetents: [0.5],
+                sheetAllowedDetents: "fitToContents",
+                // The sheet's own colour under the home indicator too.
+                contentStyle: { backgroundColor: colors.paper },
                 sheetGrabberVisible: true,
                 headerShown: false,
               }}

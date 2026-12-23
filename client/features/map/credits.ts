@@ -10,6 +10,8 @@ import type { Lang } from "../../lib/i18n/languages";
 
 export type Credit = {
   name: string;
+  /** The name spelt out, where there is room (the iPhone's credits sheet). */
+  fullName?: string;
   url: string;
   /**
    * The provider's own mark, to show in place of the name where an image
@@ -38,6 +40,13 @@ function appleWeatherMark(lang: Lang): Credit["logo"] {
   };
 }
 
+/** יע״ד, the tree data, spelt out in each language. */
+const DIGITAL_FOREST: Record<Lang, string> = {
+  he: "יער עירוני דיגיטלי",
+  ar: "الغابة الحضرية الرقمية",
+  en: "Digital Urban Forest",
+};
+
 /**
  * "OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather", each a link. The
  * weather is Apple's attribution mark where an image can be shown: the web
@@ -51,7 +60,11 @@ export function mapCredits(lang: Lang): Credit[] {
   return [
     { name: "OpenStreetMap", url: "https://www.openstreetmap.org/copyright" },
     { name: "OpenFreeMap", url: "https://openfreemap.org" },
-    { name: "יע״ד", url: "https://app.digital-forest.org.il" },
+    {
+      name: "יע״ד",
+      fullName: DIGITAL_FOREST[lang],
+      url: "https://app.digital-forest.org.il",
+    },
     {
       name: "Apple Weather",
       url: `${WEATHERKIT}/legal-attribution.html`,
