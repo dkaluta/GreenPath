@@ -11,6 +11,7 @@ import { walkParam } from "@/lib/params";
 import { useAreaChallenges } from "@/routes/useAreaChallenges";
 import { words } from "@/lib/words";
 import { m3, shape } from "@/android/m3";
+import { skyPalette as sky } from "@/theme/colors";
 
 const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
   { unit: "minutes", icon: "clock" },
@@ -18,14 +19,14 @@ const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
 ];
 
 /**
- * Walk setup on Android, Figma 4178 (full flow) in the sheet the stack
- * presents (formSheet): one brown pane, "אורך ההליכה" in yellow; time or
- * distance as an M3 Expressive connected button group (the
- * unchosen ones yellow on raised brown, the chosen one full round in the
- * yellow); the length large and light between round − and + on raised
- * brown; the accessible-route switch (hills=gentle); where it starts on a
- * light field; and a large filled button. The
- * limits are the web's.
+ * Walk setup on Android, Figma 4178 (full flow; שפה גרפית 1482:4618) in
+ * the sheet the stack presents (formSheet): one sky pane, as the web
+ * draws it, "אורך ההליכה" in brown; time or distance as an M3 Expressive
+ * connected button group (the unchosen ones on the light field, the
+ * chosen one full round in sage); the length large and brown between
+ * brown − and + keys; the accessible-route switch (hills=gentle) and
+ * where it starts as outlined rows; and a large filled brown button with
+ * yellow words. The limits are the web's.
  */
 export default function WalkSetup() {
   const insets = useSafeAreaInsets();
@@ -65,7 +66,7 @@ export default function WalkSetup() {
           android_ripple={{ borderless: true, radius: 24 }}
           style={styles.close}
         >
-          <SymbolView name="xmark" size={24} tintColor={m3.onPane} />
+          <SymbolView name="xmark" size={24} tintColor={sky.ink} />
         </Pressable>
       </View>
 
@@ -84,13 +85,13 @@ export default function WalkSetup() {
               }}
               accessibilityRole="radio"
               accessibilityState={{ checked: chosen }}
-              android_ripple={{ color: "rgba(245, 245, 245, 0.12)" }}
+              android_ripple={{ color: "rgba(88, 69, 51, 0.12)" }}
               style={[
                 styles.segment,
                 chosen
-                  ? { backgroundColor: m3.sun, borderRadius: shape.full }
+                  ? { backgroundColor: sky.chosen, borderRadius: shape.full }
                   : {
-                      backgroundColor: m3.paneRaised,
+                      backgroundColor: sky.field,
                       borderTopStartRadius: first ? shape.full : 8,
                       borderBottomStartRadius: first ? shape.full : 8,
                       borderTopEndRadius: last ? shape.full : 8,
@@ -98,17 +99,8 @@ export default function WalkSetup() {
                     },
               ]}
             >
-              <SymbolView
-                name={icon}
-                size={20}
-                tintColor={chosen ? m3.onSun : m3.onPaneAccent}
-              />
-              <Text
-                style={[
-                  styles.segmentText,
-                  { color: chosen ? m3.onSun : m3.onPaneAccent },
-                ]}
-              >
+              <SymbolView name={icon} size={20} tintColor={sky.ink} />
+              <Text style={[styles.segmentText, { color: sky.ink }]}>
                 {t.walk.units[u]}
               </Text>
             </Pressable>
@@ -140,7 +132,7 @@ export default function WalkSetup() {
         onPress={() => toggleStepFree(!stepFree)}
         accessibilityRole="switch"
         accessibilityState={{ checked: stepFree }}
-        android_ripple={{ color: "rgba(245, 245, 245, 0.12)" }}
+        android_ripple={{ color: "rgba(88, 69, 51, 0.12)" }}
         style={styles.access}
       >
         <View style={styles.accessText}>
@@ -150,14 +142,14 @@ export default function WalkSetup() {
         <Switch
           value={stepFree}
           onValueChange={toggleStepFree}
-          trackColor={{ false: m3.paneRaised, true: m3.sun }}
-          thumbColor={stepFree ? m3.onSun : m3.onPaneMuted}
+          trackColor={{ false: sky.field, true: sky.leaf }}
+          thumbColor={stepFree ? m3.light : sky.ink}
           importantForAccessibility="no"
         />
       </Pressable>
 
       <View style={styles.from}>
-        <SymbolView name="location.fill" size={20} tintColor={m3.onLight} />
+        <SymbolView name="location.fill" size={20} tintColor={sky.ink} />
         <View style={styles.fromTexts}>
           <Text style={styles.fromText}>{t.walk.startPoint}</Text>
           <Text style={[styles.fromText, styles.fromStrong]}>
@@ -178,10 +170,10 @@ export default function WalkSetup() {
           });
         }}
         accessibilityRole="button"
-        android_ripple={{ color: "rgba(88, 69, 55, 0.16)" }}
+        android_ripple={{ color: "rgba(241, 245, 141, 0.16)" }}
         style={styles.go}
       >
-        <SymbolView name="figure.walk" size={26} tintColor={m3.onAction} />
+        <SymbolView name="figure.walk" size={26} tintColor={sky.onInk} />
         <Text style={styles.goText}>{t.walk.findRoute}</Text>
       </Pressable>
 
@@ -238,10 +230,10 @@ function RoundButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !enabled }}
-      android_ripple={{ borderless: true, radius: 28 }}
+      android_ripple={{ color: "rgba(241, 245, 141, 0.16)" }}
       style={[styles.round, !enabled && styles.disabled]}
     >
-      <SymbolView name={icon} size={24} tintColor={m3.onPaneAccent} />
+      <SymbolView name={icon} size={24} tintColor={sky.onInk} />
     </Pressable>
   );
 }
@@ -249,7 +241,7 @@ function RoundButton({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: m3.pane,
+    backgroundColor: m3.sky,
     paddingHorizontal: 24,
     paddingTop: 24,
     gap: 22,
@@ -257,7 +249,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   titles: { flex: 1, gap: 4 },
   title: {
-    color: m3.onPaneAccent,
+    color: sky.ink,
     fontSize: 28,
     lineHeight: 36,
     fontWeight: "500",
@@ -285,23 +277,26 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 4,
   },
+  // The Figma's brown keys (76 x 44, corners 11), at the 48dp touch size.
   round: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: m3.paneRaised,
+    width: 76,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: sky.ink,
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
   },
   disabled: { opacity: 0.38 },
   value: { flexDirection: "row", alignItems: "baseline", gap: 6 },
-  number: { color: m3.onPane, fontSize: 45, fontWeight: "500" },
-  unit: { color: m3.onPaneMuted, fontSize: 20 },
-  // The start: a light field, brown words.
+  number: { color: sky.ink, fontSize: 45, fontWeight: "500" },
+  unit: { color: sky.muted, fontSize: 20 },
+  // The start: an outlined row, as the Figma's.
   from: {
     minHeight: 56,
-    borderRadius: shape.full,
-    backgroundColor: m3.light,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: sky.line,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -309,17 +304,17 @@ const styles = StyleSheet.create({
   },
   fromTexts: { flex: 1, paddingVertical: 8 },
   fromText: {
-    color: m3.onLightMuted,
+    color: sky.muted,
     fontSize: 16,
     textAlign: "left",
   },
-  fromStrong: { color: m3.onLight, fontWeight: "600" },
+  fromStrong: { color: sky.ink, fontWeight: "600" },
   // The accessible route: an outlined row with the switch at its end.
   access: {
     minHeight: 72,
     borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: m3.paneRaised,
+    borderColor: sky.line,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -329,48 +324,48 @@ const styles = StyleSheet.create({
   },
   accessText: { flex: 1, gap: 2 },
   accessTitle: {
-    color: m3.onPane,
+    color: sky.ink,
     fontSize: 16,
     fontWeight: "600",
     textAlign: "left",
   },
-  accessBody: { color: m3.onPaneMuted, fontSize: 14, textAlign: "left" },
+  accessBody: { color: sky.muted, fontSize: 14, textAlign: "left" },
   // M3 Expressive's large filled button.
   go: {
     height: 72,
     borderRadius: shape.full,
-    backgroundColor: m3.action,
+    backgroundColor: sky.ink,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
     overflow: "hidden",
   },
-  goText: { color: m3.onAction, fontSize: 20, fontWeight: "600" },
+  goText: { color: sky.onInk, fontSize: 20, fontWeight: "600" },
   // An area already mapped. "left" is the start side in right-to-left.
   area: { gap: 10 },
   areaTitle: {
-    color: m3.onPaneAccent,
+    color: sky.ink,
     fontSize: 18,
     fontWeight: "600",
     textAlign: "left",
   },
-  areaBody: { color: m3.onPaneMuted, fontSize: 14, textAlign: "left" },
+  areaBody: { color: sky.muted, fontSize: 14, textAlign: "left" },
   areaItem: { gap: 4 },
   areaRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
   areaName: {
     flex: 1,
-    color: m3.onPane,
+    color: sky.ink,
     fontSize: 16,
     fontWeight: "600",
     textAlign: "left",
   },
-  areaCount: { color: m3.onPaneMuted, fontSize: 14 },
+  areaCount: { color: sky.muted, fontSize: 14 },
   areaTrack: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: m3.paneRaised,
+    backgroundColor: sky.field,
     overflow: "hidden",
   },
-  areaBar: { height: 6, borderRadius: 3, backgroundColor: m3.onPaneAccent },
+  areaBar: { height: 6, borderRadius: 3, backgroundColor: sky.leaf },
 });

@@ -13,7 +13,6 @@ import {
 } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
-  background,
   buttonBorderShape,
   buttonStyle,
   controlSize,
@@ -23,7 +22,7 @@ import {
   frame,
   padding,
   pickerStyle,
-  shapes,
+  strokeBorder,
   tag,
   tint,
   environment,
@@ -36,22 +35,23 @@ import { t } from "@/lib/i18n";
 import { walkParam } from "@/lib/params";
 import { useAreaChallenges } from "@/routes/useAreaChallenges";
 import { words } from "@/lib/words";
-import { GLASS_SCHEME, glassPalette } from "@/theme/colors";
+import { SKY_SCHEME, skyPalette } from "@/theme/colors";
 
 /** Time or distance, as Figma 4178 offers them. */
 const UNITS: WalkUnit[] = ["minutes", "meters"];
 
 /**
- * Walk setup, Figma 4178 (full flow) as a system sheet: "אורך ההליכה" with a
- * segmented picker for time or distance and a round close button, the
- * length large in the middle with − and +, the accessible-route switch
- * (step-free: hills=gentle), where it starts, and the yellow glass button
- * to find a route. The limits are the web's (WALK_LIMITS in shared/).
+ * Walk setup, Figma 4178 (full flow; שפה גרפית 1482:4618) as a system
+ * sheet in the Figma's sky blue, as the web draws it: "אורך ההליכה" in
+ * brown with a segmented picker for time or distance and a round close
+ * button, the length large in the middle between brown − and +, the
+ * accessible-route switch (step-free: hills=gentle) and where it starts
+ * as outlined rows, and the brown glass button with yellow words to find
+ * a route. The limits are the web's (WALK_LIMITS in shared/).
  */
 export default function WalkSetup() {
-  // Dark, as every pane over the map (glassPalette).
-  const brand = glassPalette;
-  const green = brand.tint;
+  // The Figma's sky pane, not the brown glass of the panes over the map.
+  const sky = skyPalette;
   const [unit, setUnit] = useState<WalkUnit>("minutes");
   const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
   const [stepFree, setStepFree] = useState(false);
@@ -68,14 +68,14 @@ export default function WalkSetup() {
   };
 
   return (
-    <Host style={{ flex: 1, backgroundColor: brand.routerSheet }}>
+    <Host style={{ flex: 1, backgroundColor: sky.pane }}>
       <VStack
         spacing={20}
         modifiers={[
           padding({ horizontal: 20, top: 24, bottom: 16 }),
-          environment({ key: "colorScheme", value: GLASS_SCHEME }),
-          foregroundStyle(brand.text),
-          tint(green),
+          environment({ key: "colorScheme", value: SKY_SCHEME }),
+          foregroundStyle(sky.ink),
+          tint(sky.ink),
           // Text without a font of its own: TheBasics, not SF.
           font({ textStyle: "body" }),
         ]}
@@ -86,7 +86,7 @@ export default function WalkSetup() {
           <Text
             modifiers={[
               font({ textStyle: "title2", weight: "bold" }),
-              foregroundStyle(green),
+              foregroundStyle(sky.ink),
             ]}
           >
             {t.walk.length}
@@ -121,29 +121,21 @@ export default function WalkSetup() {
         </HStack>
 
         {/* The length, large, with − and +. */}
-        <HStack
-          modifiers={[
-            padding({ all: 16 }),
-            background(
-              { type: "hierarchical", style: "quinary" },
-              shapes.roundedRectangle({
-                cornerRadius: 20,
-                roundedCornerStyle: "continuous",
-              }),
-            ),
-          ]}
-        >
+        <HStack>
           <Button
             onPress={() => step(-1)}
             modifiers={[
-              buttonStyle("bordered"),
-              buttonBorderShape("circle"),
+              // The Figma's brown keys, the sign in the yellow.
+              buttonStyle("borderedProminent"),
+              buttonBorderShape("roundedRectangle", 12),
+              tint(sky.ink),
+              foregroundStyle(sky.onInk),
               controlSize("large"),
               disabled(value - limits.step < limits.min),
               accessibilityLabel(t.walk.decrease),
             ]}
           >
-            <Image systemName="minus" size={18} />
+            <Image systemName="minus" size={18} color={sky.onInk} />
           </Button>
           <Spacer />
           <HStack spacing={6} alignment="firstTextBaseline">
@@ -157,7 +149,7 @@ export default function WalkSetup() {
             <Text
               modifiers={[
                 font({ textStyle: "title3", weight: "semibold" }),
-                foregroundStyle({ type: "hierarchical", style: "secondary" }),
+                foregroundStyle(sky.muted),
               ]}
             >
               {shown.unit}
@@ -167,14 +159,17 @@ export default function WalkSetup() {
           <Button
             onPress={() => step(1)}
             modifiers={[
-              buttonStyle("bordered"),
-              buttonBorderShape("circle"),
+              // The Figma's brown keys, the sign in the yellow.
+              buttonStyle("borderedProminent"),
+              buttonBorderShape("roundedRectangle", 12),
+              tint(sky.ink),
+              foregroundStyle(sky.onInk),
               controlSize("large"),
               disabled(value + limits.step > limits.max),
               accessibilityLabel(t.walk.increase),
             ]}
           >
-            <Image systemName="plus" size={18} />
+            <Image systemName="plus" size={18} color={sky.onInk} />
           </Button>
         </HStack>
 
@@ -185,7 +180,11 @@ export default function WalkSetup() {
             void Haptics.selectionAsync();
             setStepFree(on);
           }}
-          modifiers={[tint(brand.sun)]}
+          modifiers={[
+            tint(sky.leaf),
+            padding({ horizontal: 16, vertical: 12 }),
+            outlined(16),
+          ]}
         >
           <Text modifiers={[font({ textStyle: "headline" })]}>
             {t.walk.stepFree.title}
@@ -194,13 +193,16 @@ export default function WalkSetup() {
         </Toggle>
 
         {/* Where it starts: always the person's own location here. */}
-        <HStack spacing={8}>
-          <Image systemName="location.fill" size={15} color={green} />
+        <HStack
+          spacing={8}
+          modifiers={[padding({ horizontal: 16, vertical: 12 }), outlined(14)]}
+        >
+          <Image systemName="location.fill" size={15} color={sky.ink} />
           <VStack alignment="leading" spacing={2}>
             <Text
               modifiers={[
                 font({ textStyle: "footnote" }),
-                foregroundStyle({ type: "hierarchical", style: "secondary" }),
+                foregroundStyle(sky.muted),
               ]}
             >
               {t.walk.startPoint}
@@ -230,10 +232,10 @@ export default function WalkSetup() {
             });
           }}
           modifiers={[
-            // The sun's glass, as the routes sheet's "יוצאים".
+            // The Figma's brown button with yellow words, as glass.
             buttonStyle("glassProminent"),
-            tint(brand.sun),
-            foregroundStyle(brand.onSun),
+            tint(sky.ink),
+            foregroundStyle(sky.onInk),
             controlSize("extraLarge"),
             frame({ maxWidth: Infinity }),
           ]}
@@ -245,7 +247,7 @@ export default function WalkSetup() {
               <Text
                 modifiers={[
                   font({ textStyle: "headline", weight: "bold" }),
-                  foregroundStyle(green),
+                  foregroundStyle(sky.ink),
                 ]}
               >
                 {area.title}
@@ -253,7 +255,7 @@ export default function WalkSetup() {
               <Text
                 modifiers={[
                   font({ textStyle: "footnote" }),
-                  foregroundStyle({ type: "hierarchical", style: "secondary" }),
+                  foregroundStyle(sky.muted),
                 ]}
               >
                 {area.body}
@@ -273,10 +275,7 @@ export default function WalkSetup() {
                   <Text
                     modifiers={[
                       font({ textStyle: "footnote", weight: "semibold" }),
-                      foregroundStyle({
-                        type: "hierarchical",
-                        style: "secondary",
-                      }),
+                      foregroundStyle(sky.muted),
                     ]}
                   >
                     {item.progress}
@@ -285,17 +284,14 @@ export default function WalkSetup() {
                 <Text
                   modifiers={[
                     font({ textStyle: "footnote" }),
-                    foregroundStyle({
-                      type: "hierarchical",
-                      style: "secondary",
-                    }),
+                    foregroundStyle(sky.muted),
                   ]}
                 >
                   {item.body}
                 </Text>
                 <ProgressView
                   value={item.done / item.goal}
-                  modifiers={[tint(brand.sun)]}
+                  modifiers={[tint(sky.leaf)]}
                 />
               </VStack>
             ))}
@@ -305,4 +301,14 @@ export default function WalkSetup() {
       </VStack>
     </Host>
   );
+}
+
+/** The Figma's outlined rows: a brown line 1.5 wide, inset. */
+function outlined(cornerRadius: number) {
+  return strokeBorder({
+    content: skyPalette.line,
+    style: { lineWidth: 1.5 },
+    shape: "roundedRectangle",
+    cornerRadius,
+  });
 }
