@@ -140,32 +140,41 @@
 }
 
 .walkBottom .locate {
-  position: static;
   align-self: flex-end;
   flex: none;
 }
 
-/* My location: a brown 48px circle above the greeting, at the end side. */
-.locate {
+/* Over the greeting, at the end side (שפה גרפית, 1520:913): report a tree
+   (the flag) on top, my location under it, 12px apart. */
+.mapButtons {
   position: absolute;
   inset-block-end: calc(8.1875rem + 1.625rem);
-  inset-inline-end: 1.9375rem;
+  inset-inline-end: 1.4375rem;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* A brown 55px circle, the yellow icon in it. */
+.locate,
+.report {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 3rem;
-  block-size: 3rem;
+  inline-size: 3.4375rem;
+  block-size: 3.4375rem;
   padding: 0;
   border: 0;
-  border-radius: 1.5rem;
+  border-radius: 50%;
   background-color: var(--color-text);
   color: var(--color-sun);
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.1);
   cursor: pointer;
 }
 
-.locate:focus-visible {
+.locate:focus-visible,
+.report:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
 }

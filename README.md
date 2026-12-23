@@ -25,15 +25,18 @@ screens, the Figma links and the rules every change has to follow.
 
 These come from the product doc and apply to every change:
 
-- **Hebrew, Arabic and English.** Hebrew is the default. Right to left comes
-  first, and every word on screen lives in `client/lib/i18n/strings.ts`.
+- **Hebrew and Arabic.** Hebrew is the default. Right to left comes first, and
+  every word on screen lives in `client/lib/i18n/strings.ts`. English is set
+  aside for now (its words stay there; `OFFERED` in
+  `client/lib/i18n/languages.ts`).
 - **Pseudonymous.** People appear as three random English words, like
   `gentle shady olive`. Never show a real name or an email.
 - **Passkeys** are the way to sign in. The email given at sign-up is only for
   recovering the account.
 - **Turn-by-turn navigation is phone only**: mobile web now, React Native later.
   Desktop is for exploring and planning, laid out like Google Maps.
-- **The map looks like Apple Maps, in our colours**, light and dark.
+- **The map looks like Apple Maps, in our colours**: the Figma's light look, the
+  only one.
 
 ## Getting started
 
@@ -55,10 +58,9 @@ Then open **http://localhost:3000**. Sign-in needs real Supabase values in
 `.env`; see [Supabase setup](docs/02-supabase-setup.markdown). Everything else
 works without them.
 
-To try another language or the dark theme, open the app menu (the menu button on
-the desktop rail, the profile button on a phone). To see the phone-only screens
-on a computer, turn on the device toolbar in your browser's developer tools and
-pick a phone.
+To try Arabic, open the app menu (the menu button on the desktop rail, the
+profile button on a phone). To see the phone-only screens on a computer, turn on
+the device toolbar in your browser's developer tools and pick a phone.
 
 ## How the code is organised
 
