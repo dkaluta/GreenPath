@@ -46,7 +46,7 @@ they can save with an email and a passkey.
   free to use. Nothing happens to it on its own: only when the name generator
   picks that same name for someone else does the old account get a new name. If
   nobody asks for it, the name stays (`server/lib/profiles.ts`,
-  `supabase/migrations/20261223120000_profiles_temporary.sql`). Everything an
+  `supabase/migrations/20261223171117_profiles_temporary.sql`). Everything an
   account did is kept under its user id (a UUID), not its name, so a new name
   loses nothing.
 - Anonymous sign-ins must be turned on in Supabase (Authentication → Sign In /
