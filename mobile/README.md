@@ -51,9 +51,9 @@ loads FormatJS's, with Hebrew, Arabic and English data.
   heights, leaves the map usable above it and has its own close button, since
   iOS will not pop a screen under a presented sheet.
 - `src/app/walk.tsx`: walk setup, a form sheet laid out as the web's
-  (`client/features/routes/WalkSetup.tsx`): the sky tint on the sheet's
-  glass, a segmented picker, brown glass keys, the system switch and a brown
-  glass button, with the limits in `shared/`.
+  (`client/features/routes/WalkSetup.tsx`): the sky tint on the sheet's glass, a
+  segmented picker, brown glass keys, the system switch and a brown glass
+  button, with the limits in `shared/`.
 - System colours and dark mode (`src/theme/colors.ts`), SF Symbols
   (`expo-symbols`, `@expo/ui`), Liquid Glass buttons over the map
   (`expo-glass-effect`) and haptics (`expo-haptics`) on choices.
