@@ -145,7 +145,7 @@ describe("crownFilter", () => {
       "!",
       ["in", ["get", "id"], ["literal", ["c1"]]],
     ]);
-    const close = crownFilter(clusterTrees(trees, 18));
+    const close = crownFilter(clusterTrees(trees, 18)) as unknown[] | null;
     expect(close?.[1]).toEqual([
       "in",
       ["get", "id"],
