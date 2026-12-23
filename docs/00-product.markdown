@@ -182,14 +182,16 @@ as Hebrew.
   address in Hebrew and Arabic, and the map's credits), my location, and on a
   walk the voice.
 - **Credits in the settings.** The map has no (i) button: the credits are a row
-  in the settings, "OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather", each
+  in the settings, "OpenStreetMap / OpenFreeMap / יע״ד / Apple מזג אוויר", each
   name a link (`client/features/map/credits.ts`). On the web the weather is
   Apple's own attribution mark (WeatherKit's, in the app's language, which draws
-  Apple's logo); the phones' menus can show only words, so they write "Apple
-  Weather". On the phones the settings are the capsule's menu. Only a small "©
-  OpenStreetMap" stays on the map itself, as OpenStreetMap's licence asks: a
-  light pill in the labels' brown, linking to its copyright page, in the bottom
-  start corner on phones and the end corner on desktop, above the sheets.
+  Apple's logo); the phones' menus can show only words, so they write the mark's
+  own: " מזג אוויר" (" الطقس", " Weather") on the iPhone, whose fonts draw the
+  logo, and "Apple מזג אוויר" on Android. On the phones the settings are the
+  capsule's menu. Only a small "© OpenStreetMap" stays on the map itself, as
+  OpenStreetMap's licence asks: a light pill in the labels' brown, linking to
+  its copyright page, in the bottom start corner on phones and the end corner on
+  desktop, above the sheets.
 - **Every screen lives in that frame.** The home screen builds it itself; every
   other screen is a `<MapScreen>` (`client/features/map/MapScreen.tsx`), which
   puts it over the map:

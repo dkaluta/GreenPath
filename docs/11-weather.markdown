@@ -93,8 +93,9 @@ link to its data sources (https://weatherkit.apple.com/legal-attribution.html).
 The greeting shows no forecast, only words chosen by it. The settings' map
 credits show the mark: on the web the image from WeatherKit's attribution
 (https://weatherkit.apple.com/attribution/<lang>, in the app's language), and on
-the phones the words "Apple Weather", since their native menus show no images
-(`client/features/map/credits.ts`).
+the phones the mark's own words, " מזג אוויר" on the iPhone and "Apple מזג
+אוויר" on Android (الطقس in Arabic, Weather in English), since their native
+menus show no images (`client/features/map/credits.ts`).
 
 ## Shadows on the map
 
