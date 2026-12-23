@@ -192,12 +192,19 @@ describe("street trees", () => {
 
   it("say why a rare tree is rare, and ignore marks they do not know", () => {
     const at: [number, number] = [34.81, 32.07];
-    const giant = treeFromFeature({ source: "canopy", rare: "giant" }, at)!;
-    expect(giant.rare).toBe("giant");
-    expect(describeTree(giant, STRINGS.he.map.tree, "he").rare).toBe(
-      STRINGS.he.map.tree.rare.giant,
+    const heritage = treeFromFeature(
+      { source: "survey", rare: "heritage" },
+      at,
+    )!;
+    expect(heritage.rare).toBe("heritage");
+    expect(describeTree(heritage, STRINGS.he.map.tree, "he").rare).toBe(
+      STRINGS.he.map.tree.rare.heritage,
     );
     expect(treeFromFeature({ source: "survey", rare: "shiny" }, at)!.rare).toBe(
+      null,
+    );
+    // Dropped in December 2026, still in older tiles: no mark.
+    expect(treeFromFeature({ source: "canopy", rare: "giant" }, at)!.rare).toBe(
       null,
     );
   });
@@ -213,7 +220,12 @@ describe("street trees", () => {
       type: "symbol",
       source: TREES.source,
       "source-layer": "trees",
-      filter: ["has", "rare"],
+      // Not "giant", which older tiles still carry.
+      filter: [
+        "in",
+        ["get", "rare"],
+        ["literal", ["heritage", "species", "city"]],
+      ],
       layout: { "icon-image": "gp-sparkle" },
     });
   });

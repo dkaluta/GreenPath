@@ -10,7 +10,7 @@
  * - `trees`, at zoom 15: a point per tree with its id (מזעץ), species in
  *   Hebrew and Latin, canopy area, height and source (survey or canopy,
  *   the trees found from the air), and for the rare few a `rare` mark
- *   (heritage, species, city or giant: shared/rarity.ts, worked out from
+ *   (heritage, species or city: shared/rarity.ts, worked out from
  *   the whole country in rarity.ts). The map overzooms them past 15.
  * - `density`, at zooms 13 and 14: a point per occupied cell of a 64 × 64
  *   grid in each tile, with the number of trees in it, for the faint

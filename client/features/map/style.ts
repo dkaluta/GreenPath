@@ -5,6 +5,7 @@ import type {
   StyleSpecification,
 } from "maplibre-gl";
 import { demoTreesGeoJSON } from "@shared/demo";
+import { RARITIES } from "@shared/rarity";
 import type { Lang } from "../../lib/i18n/languages";
 import { markerColors, type MapColors } from "./colors";
 import { iconNames, type AmenityGlyph } from "./markerIcons";
@@ -868,7 +869,9 @@ function treeLayers(
       source: TREES.source,
       "source-layer": "trees",
       minzoom: 15,
-      filter: ["has", "rare"],
+      // The marks still given (shared/rarity.ts): tiles built before the
+      // giants were dropped still say "giant", which gets no sparkle.
+      filter: ["in", ["get", "rare"], ["literal", [...RARITIES]]],
       layout: {
         "icon-image": iconNames.sparkle,
         "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.6, 19, 1.1],

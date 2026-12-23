@@ -9,13 +9,15 @@
  *   heritage  the survey calls it a heritage or historic tree, or ancient
  *   species   one of the rarest species in the country
  *   city      a species that is common elsewhere but rare in its town
- *   giant     far bigger than others of its species (trunk or height), or,
- *             for a tree seen only from the air, one of the widest crowns
+ *
+ * There was a fourth, giant (far bigger than its species, or a crown among
+ * the widest seen from the air). It is dropped: tiles built before it went
+ * still carry "giant", and rarityFrom reads it as no mark at all.
  *
  * No imports, so the build scripts can run it straight from Node.
  */
 
-export const RARITIES = ["heritage", "species", "city", "giant"] as const;
+export const RARITIES = ["heritage", "species", "city"] as const;
 export type Rarity = (typeof RARITIES)[number];
 
 /** `value` as a rarity mark, or null if it is not one. */

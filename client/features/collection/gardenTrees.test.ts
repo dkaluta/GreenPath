@@ -11,7 +11,7 @@ const collection: Collection = {
       photo_url: null,
       photo_path: null,
       verifications: [
-        { at: "2026-11-20T10:00:00Z", street: "רוטשילד", rarity: "giant" },
+        { at: "2026-11-20T10:00:00Z", street: "רוטשילד", rarity: "heritage" },
         { at: "2026-11-01T10:00:00Z", street: null, rarity: null },
       ],
     },
@@ -35,7 +35,7 @@ describe("the garden", () => {
   it("lists every check, newest first, with its kind", () => {
     const trees = foundTrees(collection);
     expect(trees.map((tree) => [tree.kind, tree.street, tree.rarity])).toEqual([
-      ["broad", "רוטשילד", "giant"],
+      ["broad", "רוטשילד", "heritage"],
       ["flowering", "שינקין", null],
       ["broad", null, null],
     ]);
