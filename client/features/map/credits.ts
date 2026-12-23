@@ -49,20 +49,29 @@ const WEATHER_NAMES: Record<Lang, string> = {
 const APPLE_LOGO = "\uF8FF";
 
 /**
- * "OpenStreetMap / OpenFreeMap / יע״ד / Apple מזג אוויר", each a link.
- * The weather is Apple's attribution mark where an image can be shown.
- * Where only words can (the phones' menus, the image's alternative text),
- * it is the mark's own words: Apple's logo and the name on the iPhone
- * (`appleLogo`), "Apple" and the name elsewhere.
+ * "OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather", each a link. The
+ * weather is Apple's attribution mark where an image can be shown (its
+ * words in the app's language: " מזג אוויר"). Where only words can (the
+ * phones' menus, the image's alternative text), it is WeatherKit's own
+ * name for the service, "Apple Weather", in English in every language, as
+ * its attribution gives it.
  */
-export function mapCredits(lang: Lang, { appleLogo = false } = {}): Credit[] {
-  const weather = `${appleLogo ? APPLE_LOGO : "Apple"} ${WEATHER_NAMES[lang]}`;
+export function mapCredits(
+  lang: Lang,
+  /**
+   * On the iPhone, whose fonts draw Apple's logo: words as the mark has
+   * them, the logo and the name in the app's language (" מזג אוויר").
+   */
+  { appleLogo = false } = {},
+): Credit[] {
   return [
     { name: "OpenStreetMap", url: "https://www.openstreetmap.org/copyright" },
     { name: "OpenFreeMap", url: "https://openfreemap.org" },
     { name: "יע״ד", url: "https://app.digital-forest.org.il" },
     {
-      name: weather,
+      name: appleLogo
+        ? `${APPLE_LOGO} ${WEATHER_NAMES[lang]}`
+        : "Apple Weather",
       url: `${WEATHERKIT}/legal-attribution.html`,
       logo: appleWeatherMark(lang),
     },

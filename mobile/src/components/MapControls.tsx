@@ -37,8 +37,8 @@ import { BrandGlass } from "./Brand";
 
 /**
  * A menu item can show only words, so the weather is credited as Apple's
- * attribution mark reads: its logo, which the iPhone's fonts draw, and the
- * name (" מזג אוויר").
+ * mark reads: its logo, which the iPhone's fonts draw, and the name in the
+ * app's language (" מזג אוויר", " الطقس").
  */
 const CREDITS = mapCredits(LANG, { appleLogo: true });
 
