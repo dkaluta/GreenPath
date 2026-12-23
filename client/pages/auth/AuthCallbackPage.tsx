@@ -34,6 +34,7 @@ export default function AuthCallbackPage() {
       replace
       state={{
         step: flow?.mode === "signUp" ? "username" : "passkey",
+        // "claim" (a saved temporary account) also goes on to the passkey.
         mode: flow?.mode ?? "recover",
         from: flow?.from ?? "/",
       }}

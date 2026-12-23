@@ -183,12 +183,15 @@ export function RailButton({
 export function AppMenu({ trigger }: { trigger: ReactElement }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, profile, loading, needsPasskey, signOut } = useAuth();
+  const { user, profile, loading, needsPasskey, isTemporary, signOut } =
+    useAuth();
 
   return (
     <Menu trigger={trigger} className={styles.appMenu}>
       {user && profile ? (
-        <Menu.Group label={t.auth.signedInAs}>
+        <Menu.Group
+          label={isTemporary ? t.auth.temporaryAs : t.auth.signedInAs}
+        >
           <p className={styles.username}>
             <bdi dir="ltr">{profile.username}</bdi>
           </p>
@@ -197,6 +200,17 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
       <Menu.Item onClick={() => navigate("/garden")}>
         {t.nav.collection}
       </Menu.Item>
+      {user && !loading && isTemporary ? (
+        <Menu.Item
+          onClick={() =>
+            navigate("/signin", {
+              state: { step: "email", mode: "claim", from: location.pathname },
+            })
+          }
+        >
+          {t.auth.saveAccount}
+        </Menu.Item>
+      ) : null}
       {user && !loading && needsPasskey ? (
         <Menu.Item onClick={() => navigate("/signin")}>
           {t.auth.finishSetup}
@@ -209,7 +223,9 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
       {loading ? null : (
         <>
           <Menu.Separator />
-          {user ? (
+          {/* Signing out of a temporary account would lose it: sign in
+              to another account from the sign-in page instead. */}
+          {user && !isTemporary ? (
             <Menu.Item onClick={() => void signOut()}>
               {t.nav.signOut}
             </Menu.Item>

@@ -19,10 +19,35 @@
   element you style in a .module.css - is left entirely to its own CSS.
 */
 
-/* No blue (or grey) square where a phone is tapped: pressed buttons show
-   a ripple instead (client/lib/ripple.ts). */
+/* No blue (or grey) square where a phone is tapped: a pressed control
+   sinks a little and springs back instead (client/lib/press.ts). The
+   `scale` property, so it adds to any transform the control has; :where,
+   so a control's own transition wins over this one. */
 html {
   -webkit-tap-highlight-color: transparent;
+}
+
+:where(
+  button,
+  a[href],
+  [role="button"],
+  [role="menuitem"],
+  [role="tab"],
+  [role="option"],
+  summary
+) {
+  transition: scale 260ms var(--ease-spring);
+}
+
+[data-pressed] {
+  scale: 0.97;
+  transition: scale 90ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-pressed] {
+    scale: none;
+  }
 }
 
 body {

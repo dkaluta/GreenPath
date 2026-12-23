@@ -222,8 +222,13 @@ as Hebrew.
   stays, for the phone apps.
 - The garden opens signed out too: every kind still to find drawn dashed, and a
   way in to start growing it (`CollectionPage`).
-- Pressing a button on a phone shows a ripple from the finger, not the browser's
-  blue tap square (`client/lib/ripple.ts`).
+- No sign-in wall: the first thing that needs an account makes a temporary one,
+  with a generated name, which can be saved later with an email and a passkey.
+  An unsaved account away for 30 days can lose its name to someone new, and then
+  gets a new one (docs/12-design-review.markdown, Temporary accounts).
+- A pressed button sinks a little under a faint wash of the brand green and
+  springs back when let go, in place of the browser's blue tap square on phones
+  (`client/lib/press.ts`).
 
 ### One look, coloured by the time of day
 

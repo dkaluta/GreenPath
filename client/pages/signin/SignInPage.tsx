@@ -23,6 +23,13 @@ import styles from "./SignInPage.module.css";
  * Signed in already, "Add a passkey" in the footer opens the passkey step on
  * its own (mode "add"): one account can have a passkey on every device.
  *
+ * A temporary account (client/lib/auth.tsx) is saved in mode "claim":
+ *
+ *   email ─► link/code ─► passkey ─► done
+ *
+ * The email is added to the same user, so the name, the garden and the
+ * walks stay. Signing in to an existing account instead leaves it behind.
+ *
  * Supabase's own email has only a link, which lands on /auth/callback and
  * comes back here at the right step. A custom template can add a code, typed
  * on the "code" step. The email is only used for this, and is never shown
@@ -30,7 +37,7 @@ import styles from "./SignInPage.module.css";
  */
 type Step = "signIn" | "email" | "code" | "username" | "passkey";
 /** "add" is a signed-in person adding another passkey (another device). */
-type Mode = "signUp" | "recover" | "add";
+type Mode = "signUp" | "recover" | "add" | "claim";
 
 // Read once: whether WebAuthn exists does not change while the page is open.
 const SUPPORT = passkeySupport();
@@ -87,13 +94,18 @@ export default function SignInPage() {
 
   // Already signed in. Someone who has no passkey yet (they left half-way
   // through signing up) goes straight to making one; everyone else moves on.
+  // A temporary account counts as signed out here, except while saving it.
+  const signedIn = auth.user !== null && !auth.isTemporary;
   let current = step;
   // Adding a passkey needs someone signed in.
-  if (mode === "add" && !auth.user) current = "signIn";
-  if (auth.user && (step === "signIn" || step === "email" || step === "code")) {
+  if (mode === "add" && !signedIn) current = "signIn";
+  // Saving needs a temporary account; one saved already moves on.
+  if (mode === "claim" && !auth.user) current = "signIn";
+  if (signedIn && (step === "signIn" || step === "email" || step === "code")) {
     if (!auth.needsPasskey) return <Navigate to={from} replace />;
     current = "passkey";
   }
+  const claiming = mode === "claim" && auth.isTemporary;
 
   async function run(action: () => Promise<void>) {
     setError(null);
@@ -127,16 +139,23 @@ export default function SignInPage() {
   function onSendCode(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
-      await auth.sendEmailCode(email, mode === "signUp", from);
+      await send();
       setCode("");
       setStep("code");
     });
   }
 
+  function send() {
+    return claiming
+      ? auth.claimWithEmail(email, from)
+      : auth.sendEmailCode(email, mode === "signUp", from);
+  }
+
   function onVerify(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
-      await auth.verifyEmailCode(email, code);
+      if (claiming) await auth.verifyClaimCode(email, code);
+      else await auth.verifyEmailCode(email, code);
       setStep(mode === "signUp" ? "username" : "passkey");
     });
   }
@@ -175,6 +194,9 @@ export default function SignInPage() {
       return (
         <Frame title={t.auth.title}>
           <p className={styles.intro}>{t.auth.intro}</p>
+          {auth.isTemporary ? (
+            <p className={styles.notice}>{t.auth.leaveTemporary}</p>
+          ) : null}
           <form onSubmit={onSignIn}>
             {emailField}
             <Button type="submit" loading={busy} className={styles.fullWidth}>
@@ -188,7 +210,10 @@ export default function SignInPage() {
               <button
                 type="button"
                 className={styles.link}
-                onClick={() => go("email", "signUp")}
+                // A temporary account is saved, not replaced by a new one.
+                onClick={() =>
+                  go("email", auth.isTemporary ? "claim" : "signUp")
+                }
               >
                 {t.auth.createAccount}
               </button>
@@ -210,10 +235,20 @@ export default function SignInPage() {
     case "email":
       return (
         <Frame
-          title={mode === "signUp" ? t.auth.signUpTitle : t.auth.recoverTitle}
+          title={
+            claiming
+              ? t.auth.saveTitle
+              : mode === "signUp"
+                ? t.auth.signUpTitle
+                : t.auth.recoverTitle
+          }
         >
           <p className={styles.intro}>
-            {mode === "signUp" ? t.auth.signUpIntro : t.auth.recoverIntro}
+            {claiming
+              ? t.auth.saveIntro
+              : mode === "signUp"
+                ? t.auth.signUpIntro
+                : t.auth.recoverIntro}
           </p>
           <form onSubmit={onSendCode}>
             {emailField}
@@ -238,7 +273,9 @@ export default function SignInPage() {
     case "code":
       return (
         <Frame title={t.auth.codeTitle}>
-          <p className={styles.intro}>{t.auth.codeSent}</p>
+          <p className={styles.intro}>
+            {claiming ? t.auth.saveCodeSent : t.auth.codeSent}
+          </p>
           <form onSubmit={onVerify}>
             <Field label={t.auth.codeLabel}>
               <Input
@@ -275,7 +312,7 @@ export default function SignInPage() {
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                await auth.sendEmailCode(email, mode === "signUp", from);
+                await send();
                 setNotice(t.auth.resent);
               })
             }

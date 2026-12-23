@@ -670,6 +670,17 @@ const he = {
       loadFailed: "לא הצלחנו לטעון את מפתחות הגישה. נסה/י/ו שוב.",
       saveFailed: "לא הצלחנו לשמור את השינוי. נסה/י/ו שוב.",
     },
+    temporaryAs: "חשבון זמני בתור",
+    saveAccount: "שמירת החשבון",
+    saveTitle: "שמירת החשבון",
+    saveIntro:
+      "החשבון הזה זמני. עם אימייל ומפתח גישה הוא נשמר, עם השם, הגינה וכל מה [שעשית|שעשית|שעשיתם], ואפשר להיכנס אליו מכל מכשיר.",
+    saveCodeSent:
+      "שלחנו אימייל לכתובת הזו. פתח/י/ו את הקישור שבו במכשיר הזה, או הקל(י)ד/י/ו כאן את הקוד אם יש בו קוד.",
+    temporaryNote:
+      "החשבון שלך(ם) זמני. אם לא [תשמור|תשמרי|תשמרו] אותו, אחרי 30 יום בלי כניסה השם עלול לעבור למישהו אחר.",
+    leaveTemporary:
+      "כניסה לחשבון קיים תשאיר את החשבון הזמני מאחור, עם מה [שעשית|שעשית|שעשיתם] בו.",
     finishSetup: "השלמת ההרשמה",
     signedInAs: "[מחובר|מחוברת|מחוברים] בתור",
     notSetUpTitle: "Supabase עוד לא מוגדר",
@@ -698,6 +709,8 @@ const he = {
         "מפתח הגישה הזה שייך לחשבון אחר. בחר/י/ו את המפתח של האימייל [שהקלדת|שהקלדת|שהקלדתם].",
       tooManyPasskeys: "יש לחשבון כבר את המספר המרבי של מפתחות גישה.",
       linkFailed: "הקישור פג תוקף או שכבר השתמשו בו. בקש/י/ו חדש.",
+      emailTaken:
+        "לכתובת הזו כבר יש חשבון. אפשר להיכנס אליו, אבל מה [שעשית|שעשית|שעשיתם] בחשבון הזמני לא יעבור אליו.",
       generic: "משהו השתבש. נסה/י/ו שוב.",
     },
   },
@@ -1798,6 +1811,17 @@ const ar: Strings = {
       loadFailed: "لم نتمكن من تحميل مفاتيح المرور. حاول/ي/وا مرة أخرى.",
       saveFailed: "لم نتمكن من حفظ التغيير. حاول/ي/وا مرة أخرى.",
     },
+    temporaryAs: "حساب مؤقت باسم",
+    saveAccount: "حفظ الحساب",
+    saveTitle: "حفظ الحساب",
+    saveIntro:
+      "هذا الحساب مؤقت. مع بريد إلكتروني ومفتاح مرور يُحفظ، مع الاسم والحديقة وكل ما فعلته(م)، ويمكن الدخول إليه من أي جهاز.",
+    saveCodeSent:
+      "أرسلنا رسالة إلى هذا العنوان. افتح/ي/وا الرابط الذي فيها على هذا الجهاز، أو اكتب/ي/وا هنا الرمز إن وُجد.",
+    temporaryNote:
+      "حسابك(م) مؤقت. إن لم تحفظه/ي/وه، فبعد 30 يومًا بلا دخول قد ينتقل الاسم إلى شخص آخر.",
+    leaveTemporary:
+      "الدخول إلى حساب موجود يترك الحساب المؤقت خلفك(م)، مع ما فعلته(م) فيه.",
     finishSetup: "إكمال التسجيل",
     signedInAs: "[متصل|متصلة|متصلون] باسم",
     notSetUpTitle: "لم يتم إعداد Supabase بعد",
@@ -1828,6 +1852,8 @@ const ar: Strings = {
       tooManyPasskeys: "وصل الحساب إلى الحد الأقصى من مفاتيح المرور.",
       linkFailed:
         "انتهت صلاحية الرابط أو سبق استخدامه. اطلب/ي/وا رابطًا جديدًا.",
+      emailTaken:
+        "لهذا العنوان حساب بالفعل. يمكن الدخول إليه، لكن ما فعلته(م) في الحساب المؤقت لن ينتقل إليه.",
       generic: "حدث خطأ ما. حاول/ي/وا مرة أخرى.",
     },
   },
@@ -2913,6 +2939,17 @@ const en: Strings = {
       loadFailed: "We couldn't load your passkeys. Try again.",
       saveFailed: "We couldn't save the change. Try again.",
     },
+    temporaryAs: "Temporary account as",
+    saveAccount: "Save the account",
+    saveTitle: "Save the account",
+    saveIntro:
+      "This account is temporary. With an email and a passkey it is saved, with its name, the garden and everything you did, and you can sign in to it on any device.",
+    saveCodeSent:
+      "We sent an email to this address. Open its link on this device, or type its code here if it has one.",
+    temporaryNote:
+      "Your account is temporary. Unless you save it, after 30 days without opening the app its name may go to someone else.",
+    leaveTemporary:
+      "Signing in to an existing account leaves the temporary one behind, with what you did in it.",
     finishSetup: "Finish signing up",
     signedInAs: "Signed in as",
     notSetUpTitle: "Supabase is not set up yet",
@@ -2942,6 +2979,8 @@ const en: Strings = {
       tooManyPasskeys: "This account already has the most passkeys allowed.",
       linkFailed:
         "That link has expired or was already used. Ask for a new one.",
+      emailTaken:
+        "This address already has an account. You can sign in to it, but what you did in the temporary account will not move to it.",
       generic: "Something went wrong. Try again.",
     },
   },

@@ -270,13 +270,20 @@ function Navigation({ state }: { state: NavigationState }) {
   // trees still ahead, at when the walker should be PROMPT_M from each at
   // the route's pace (features/walks/alert.ts). Back in view, the page
   // geofences again itself.
-  const lockScreen = useRef({ onRoute, prompted, along, arrived: false });
+  const lockScreen = useRef({
+    onRoute,
+    prompted,
+    along,
+    arrived: false,
+    current: 0,
+  });
   useLayoutEffect(() => {
     lockScreen.current = {
       onRoute,
       prompted,
       along,
       arrived: progress.arrived,
+      current: progress.current,
     };
   });
   const pace =
@@ -287,8 +294,10 @@ function Navigation({ state }: { state: NavigationState }) {
         void cancelLockScreenAlerts();
         return;
       }
-      const { onRoute, prompted, along, arrived } = lockScreen.current;
+      const { onRoute, prompted, along, arrived, current } = lockScreen.current;
       if (arrived) return;
+      const inSeconds = (metres: number) =>
+        Math.round(Math.max(0, metres) / Math.max(pace, 0.3));
       const alerts = onRoute
         .filter(
           ({ tree, snap }) =>
@@ -297,9 +306,7 @@ function Navigation({ state }: { state: NavigationState }) {
         .sort((a, b) => a.snap.along - b.snap.along)
         .slice(0, LOCK_SCREEN_ALERTS)
         .map(({ tree, snap }) => ({
-          in_s: Math.round(
-            Math.max(0, snap.along - along - PROMPT_M) / Math.max(pace, 0.3),
-          ),
+          in_s: inSeconds(snap.along - along - PROMPT_M),
           title: t.verify.stop.title,
           body: t.verify.side.ahead.replace(
             "{distance}",
@@ -307,7 +314,24 @@ function Navigation({ state }: { state: NavigationState }) {
           ),
           tag: `verify-${tree.id}`,
         }));
-      void scheduleLockScreenAlerts(alerts);
+      // The turns ahead too, each BUZZ_M before it, as on the page.
+      const turns = steps
+        .map((step, n) => ({ step, n, at: line.along[step.at] }))
+        .filter(
+          ({ step, n, at }) =>
+            n >= current && step.kind !== "depart" && at > along + PASSED_M,
+        )
+        .slice(0, LOCK_SCREEN_ALERTS)
+        .map(({ step, n, at }) => ({
+          in_s: inSeconds(at - along - BUZZ_M),
+          title: formatStep(step),
+          body: t.screens.navigate.inDistance.replace(
+            "{distance}",
+            formatDistance(Math.min(BUZZ_M, at - along)),
+          ),
+          tag: `turn-${n}`,
+        }));
+      void scheduleLockScreenAlerts([...alerts, ...turns]);
     };
     document.addEventListener("visibilitychange", onVisibility);
     // Leaving the walk (or the end of it): none left behind.
@@ -315,7 +339,7 @@ function Navigation({ state }: { state: NavigationState }) {
       document.removeEventListener("visibilitychange", onVisibility);
       void cancelLockScreenAlerts();
     };
-  }, [pace]);
+  }, [pace, steps, line]);
   useEffect(() => {
     if (progress.arrived) void cancelLockScreenAlerts();
   }, [progress.arrived]);
@@ -519,15 +543,28 @@ function useWakeLock(on: boolean) {
   }, [on]);
 }
 
-/** A short buzz as the person nears each turn, and at the end. */
+/**
+ * As the person nears each turn, and the end: the turn's sound and a buzz,
+ * and with the page out of view a notification (features/walks/alert.ts).
+ */
 function useBuzzAtTurns(current: number, step: Step, toStep: number) {
   const buzzed = useRef(-1);
   const near = step.kind !== "depart" && toStep <= BUZZ_M;
   useEffect(() => {
     if (!near || buzzed.current === current) return;
     buzzed.current = current;
-    navigator.vibrate?.(step.kind === "arrive" ? [200, 100, 200] : 200);
-  }, [near, current, step.kind]);
+    walkAlert({
+      kind: "turn",
+      title: formatStep(step),
+      body: t.screens.navigate.inDistance.replace(
+        "{distance}",
+        formatDistance(toStep),
+      ),
+      tag: `turn-${current}`,
+    });
+    // Only once per turn, as it is reached: not again as the metres change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [near, current, step]);
 }
 
 /**

@@ -78,8 +78,10 @@ export type Variables = {
   /**
    * The logged-in person. Only the id: the email stays inside Supabase Auth
    * and is used only for account recovery, so no handler can leak it.
+   * `temporary` is true for an account not saved with an email yet
+   * (Supabase's anonymous sign-in).
    */
-  user: { id: string };
+  user: { id: string; temporary?: boolean };
 };
 
 export type AppEnv = { Bindings: Bindings; Variables: Variables };

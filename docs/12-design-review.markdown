@@ -6,25 +6,72 @@ what was done with each item, and the two lists it asks for.
 
 ## The items
 
-| Item                                                       | Status                                                                                                                                                                                                                                       |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| להוריד צל בניינים                                          | Done, on the web and both phone apps. Routing still counts the buildings' shade; only the drawing is gone.                                                                                                                                   |
-| להוריד ברזיות וספסלים                                      | Done on the web (the phone apps still draw them). The tiles, cards and tap code stay for when they come back.                                                                                                                                |
-| וגם טוגלים                                                 | Done on the web: no filter chips; the map shows a fixed set.                                                                                                                                                                                 |
-| (לשים ספסלים בפארקים)                                      | Open: see the questions for the designers below.                                                                                                                                                                                             |
-| להוריד גרסה כהה                                            | Done on the web (one look, the Figma's light one). The phone apps still follow the phone's dark mode.                                                                                                                                        |
-| להוריד תלת מימד מהמפה                                      | Done, on the web and both phone apps: the map is flat and north-up, and cannot be tilted or turned.                                                                                                                                          |
-| שינוי צבעים לפי שעות יום (שישארו הצבעים שלנו לפי הסטיילים) | Done on the web: morning, midday, evening and night, mixed only from the Figma's colour styles (`client/features/map/timeOfDay.ts`). The amounts are a first guess for the designers to tune.                                                |
-| לשקול שיטות geofence במובייל ווב                           | Considered and built: see Geofencing below.                                                                                                                                                                                                  |
-| צליל התרעה + נוטיפיקציה                                    | Done on the web: a chime, a buzz and a notification, also on a locked phone. The chime is a placeholder until the designers choose the sound ("למצוא צליל התרעה" in the other list).                                                         |
-| פלואו מורחב למשתמשים מנותקים                               | A first step: the garden opens signed out (every kind still to find, and a way in). Planning, walking and the summary already worked signed out; checking a tree asks to sign in and comes back to it. The full flow still needs its design. |
-| כשלוחצים לבטל את הריבוע הכחול — ripple effect              | Done on the web: no tap square on phones, and a ripple from the finger in the control's own ink (`client/lib/ripple.ts`).                                                                                                                    |
-| שאלות לסדנא, רשימת דברים שנכנסו שלא עברו אצל המעצבות       | Below.                                                                                                                                                                                                                                       |
+| Item                                                       | Status                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| להוריד צל בניינים                                          | Done, on the web and both phone apps. Routing still counts the buildings' shade; only the drawing is gone.                                                                                                                                                                                            |
+| להוריד ברזיות וספסלים                                      | Done on the web (the phone apps still draw them). The tiles, cards and tap code stay for when they come back.                                                                                                                                                                                         |
+| וגם טוגלים                                                 | Done on the web: no filter chips; the map shows a fixed set.                                                                                                                                                                                                                                          |
+| (לשים ספסלים בפארקים)                                      | Open: see the questions for the designers below.                                                                                                                                                                                                                                                      |
+| להוריד גרסה כהה                                            | Done on the web (one look, the Figma's light one). The phone apps still follow the phone's dark mode.                                                                                                                                                                                                 |
+| להוריד תלת מימד מהמפה                                      | Done, on the web and both phone apps: the map is flat and north-up, and cannot be tilted or turned.                                                                                                                                                                                                   |
+| שינוי צבעים לפי שעות יום (שישארו הצבעים שלנו לפי הסטיילים) | Done on the web: morning, midday, evening and night, mixed only from the Figma's colour styles (`client/features/map/timeOfDay.ts`). The amounts are a first guess for the designers to tune.                                                                                                         |
+| לשקול שיטות geofence במובייל ווב                           | Considered and built: see Geofencing below.                                                                                                                                                                                                                                                           |
+| צליל התרעה + נוטיפיקציה                                    | Done on the web: a chime, a buzz and a notification, also on a locked phone, for trees to verify and for turns, each with its own sound (the work table's "צליל לפנייה וצליל לעץ"). Both chimes are placeholders until the designers choose the sounds ("למצוא צליל התרעה" in the other list).        |
+| פלואו מורחב למשתמשים מנותקים                               | Done on the web: no sign-in wall. The first thing that needs an account (verifying a tree, a report, saving a walk) makes a temporary one with a generated name. "Save the account" in the menu and the garden adds an email and a passkey to it, and everything stays. See Temporary accounts below. |
+| כשלוחצים לבטל את הריבוע הכחול — ripple effect              | Done on the web, as a soft press rather than a ripple: no tap square on phones; a pressed control sinks to 97% under a faint wash of the brand green and springs back (`client/lib/press.ts`).                                                                                                        |
+| שאלות לסדנא, רשימת דברים שנכנסו שלא עברו אצל המעצבות       | Below.                                                                                                                                                                                                                                                                                                |
 
 The web also has only the full flow's screens now: home, free walk, routes, the
 walk (with its report and verify sheets), the camera, match, summary and the
 garden, with sign-in and settings. The leaderboard, tree reviews, tree stories
 (פתקים על עצים) and the starter kit's own pages are gone from it.
+
+## Temporary accounts
+
+The work table's "התחברות שקופה" (a passkey only as an option), as you described
+it: people without a login get a temporary account with a random name, which
+they can save with an email and a passkey.
+
+- It is a Supabase anonymous user (`signInAnonymously`), made by
+  `ensureAccount()` in `client/lib/auth.tsx` the first time something needs an
+  account. Just looking at the map, planning or walking makes none.
+- Saving it adds the email to the same user (`updateUser({ email })`, then the
+  emailed link or code), then a passkey. The user id stays the same, so the
+  name, the garden and the walks stay. An email that already has an account
+  cannot be added: they can sign in to that account instead, and the temporary
+  one stays behind.
+- The menu shows "Temporary account as" with the name, and "Save the account" in
+  place of signing out (signing out would lose it).
+- A temporary account that has not opened the app for 30 days leaves its name
+  free to use. Nothing happens to it on its own: only when the name generator
+  picks that same name for someone else does the old account get a new name. If
+  nobody asks for it, the name stays (`server/lib/profiles.ts`,
+  `supabase/migrations/20261223120000_profiles_temporary.sql`). Everything an
+  account did is kept under its user id (a UUID), not its name, so a new name
+  loses nothing.
+- Anonymous sign-ins must be turned on in Supabase (Authentication → Sign In /
+  Providers → Allow anonymous sign-ins). Until they are, the app falls back to
+  the sign-in page as before. Supabase advises a captcha with them, since anyone
+  can make accounts.
+
+## The work table
+
+The rows of the team's work table (the Google Doc) that this covers, and the
+ones it does not:
+
+- **Covered:** notifications with the phone in a pocket (a sound for a turn and
+  one for a tree), transparent sign-in (temporary accounts, a passkey only when
+  saving), press feedback in place of the blue square.
+- **Already done before:** the tree-to-verify mark that does not cover the tree
+  (on navigation).
+- **Not covered here:** the design font in new texts on route choice; the
+  free-walk setup by time or distance; fixing the three loops' shapes; checking
+  the summary against its design; level-up's final copy and its flat 2.5D
+  animation; navigating to the nearest missing tree from the garden; badges;
+  "report or camera" (a decision, then a name and an icon in place of the flag);
+  little shade and a planting request; variable scoring and a question mark on
+  trees; the map texture; Arabic; the workshop data, the street-walk video and
+  the class presentation (not code).
 
 ## Geofencing on the mobile web
 
@@ -84,10 +131,13 @@ the app is closed) is for the phone apps.
 אלה דברים שנבנו בלי פריים בפיגמה שמצאתי. צריך לאשר אותם או לעצב אותם:
 
 - **צבעי המפה לפי שעות היום:** כמה מכל סטייל נכנס בבוקר, בערב ובלילה.
-- **ה-ripple בלחיצה:** הצבע, השקיפות והמהירות.
+- **התגובה ללחיצה:** כמה הכפתור שוקע, כמה ירוק, ובאיזו מהירות הוא חוזר.
 - **ההתרעה על עץ לאימות:** הצליל (זמני), הרטט, והנוסח בהתרעה על מסך נעול ("עץ
   לאימות", "לפניך(ם), 30 מ׳").
 - **הגינה למשתמשים מנותקים:** הגינה הריקה עם "כדי לגדל את הגינה צריך להיכנס".
+- **החשבון הזמני:** "חשבון זמני בתור" בתפריט, "שמירת החשבון", המסך עם האימייל,
+  וההערה בגינה על 30 הימים.
+- **צליל לפנייה:** שני צלצולים קצרים, שונים מהצליל של עץ לאימות.
 - **המסלול הקצר להשוואה:** הקו האפור הדק, והשורה מתחת לכרטיסים ("המסלול הקצר לשם
   השוואה...").
 - **קטעי השמש במסלול:** הקטעים הכתומים על הקו הצהוב, והמקרא מתחת לכרטיסים.
@@ -106,6 +156,8 @@ the app is closed) is for the phone apps.
   park (a park with benches)? The Figma has a bench label (תווית מפה · ספסל,
   1298:268) but no map frame with one in a park. Until then the web shows no
   benches.
-- **The alert sound:** the file to use. Drop it in `client/public/sounds/` and
-  set `ALERT_SOUND_URL` in `client/features/walks/alert.ts`.
-- **The signed-out flow:** which screens it adds beyond the garden.
+- **The alert sounds:** a file for a tree and one for a turn. Drop them in
+  `client/public/sounds/` and set `ALERT_SOUND_URL` in
+  `client/features/walks/alert.ts`.
+- **The temporary account:** where saving it is offered, beyond the menu and the
+  garden, and whether the summary should ask too.

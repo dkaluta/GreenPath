@@ -74,7 +74,11 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
 
     // Only the id. The token also carries the email, which is for account
     // recovery only and must never reach a handler (docs/00-product.markdown).
-    c.set("user", { id: payload.sub });
+    // And whether it is a temporary account, not saved with an email yet.
+    c.set("user", {
+      id: payload.sub,
+      temporary: payload.is_anonymous === true,
+    });
   } catch (error) {
     // Expired, edited, or signed by someone who is not our Supabase project.
     if (error instanceof joseErrors.JOSEError) {

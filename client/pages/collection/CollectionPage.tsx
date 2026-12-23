@@ -83,6 +83,7 @@ function SignedOutGarden() {
 }
 
 function SignedInGarden() {
+  const { isTemporary } = useAuth();
   const collection = useCollection();
   const [kind, setKind] = useState<TreeKind | null>(null);
   const trees = useMemo(
@@ -160,6 +161,7 @@ function SignedInGarden() {
       </div>
 
       <aside className={styles.progress}>
+        {isTemporary ? <SaveAccountPrompt /> : null}
         <p className={styles.streets}>
           {plural(t.collection.streetsCount, data.streets_helped)}
         </p>
@@ -263,5 +265,23 @@ function Frame({
         {children}
       </div>
     </main>
+  );
+}
+
+/** A temporary account's garden: a way to save it, with its name. */
+function SaveAccountPrompt() {
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardText}>
+        <p className={styles.muted}>{t.auth.temporaryNote}</p>
+        <Link
+          to="/signin"
+          state={{ step: "email", mode: "claim", from: "/garden" }}
+          className={actions.primary}
+        >
+          {t.auth.saveAccount}
+        </Link>
+      </div>
+    </div>
   );
 }

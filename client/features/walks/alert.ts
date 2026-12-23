@@ -10,9 +10,10 @@ import { LANG } from "../../lib/config";
  * on the route screen calls primeWalkAlerts() first: it wakes the audio
  * and asks once whether the walk may notify.
  *
- * The chime is drawn here (two soft notes) until the designers choose the
- * sound (Figma: "למצוא צליל התרעה"). To use a file instead, put it in
- * client/public/sounds/ and set ALERT_SOUND_URL to its path.
+ * There are two sounds, one for a tree to verify and one for a turn (the
+ * work table's "צליל לפנייה וצליל לעץ"). They are drawn here until the
+ * designers choose them (Figma: "למצוא צליל התרעה"). To use files instead,
+ * put them in client/public/sounds/ and set ALERT_SOUND_URL.
  *
  * Geofencing on the mobile web: browsers have no background geofence, and
  * a locked phone stops the page and its location (iOS at once, Android's
@@ -30,8 +31,11 @@ import { LANG } from "../../lib/config";
  * alerts only while its page is open. See docs/12-design-review.markdown.
  */
 
-/** A recorded alert sound, served from client/public; null: the chime. */
-export const ALERT_SOUND_URL: string | null = null;
+/** Recorded sounds, served from client/public; null: the drawn chime. */
+export const ALERT_SOUND_URL: Record<AlertKind, string | null> = {
+  tree: null,
+  turn: null,
+};
 
 let audio: AudioContext | null = null;
 
@@ -145,37 +149,57 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
+/**
+ * What the alert is for, which says how it sounds: a tree to verify (two
+ * rising notes) or a turn (a double tick at one pitch), so the two can be
+ * told apart from a pocket.
+ */
+export type AlertKind = "tree" | "turn";
+
 /** The chime, a buzz, and a notification if the page is out of view. */
 export function walkAlert({
+  kind = "tree",
   title,
   body,
   tag,
 }: {
+  kind?: AlertKind;
   title: string;
   body: string;
-  /** One notification per tree: the same tag replaces, not stacks. */
+  /** One notification per tree or turn: the same tag replaces, not stacks. */
   tag: string;
 }) {
-  playChime();
-  navigator.vibrate?.([120, 80, 120]);
+  playChime(kind);
+  navigator.vibrate?.(kind === "turn" ? 200 : [120, 80, 120]);
   if (document.visibilityState !== "hidden") return;
   void showNotification(title, body, tag);
 }
 
+/** The notes of each sound: [frequency in Hz, start in seconds]. */
+const CHIMES: Record<AlertKind, readonly (readonly [number, number])[]> = {
+  // A tree: two notes a sixth apart, rising, E5 then C6.
+  tree: [
+    [659.25, 0],
+    [1046.5, 0.14],
+  ],
+  // A turn: a double tick, lower, both A4.
+  turn: [
+    [440, 0],
+    [440, 0.12],
+  ],
+};
+
 /** Plays the alert sound; silent where the browser does not allow it. */
-export function playChime() {
-  if (ALERT_SOUND_URL) {
-    void new Audio(ALERT_SOUND_URL).play().catch(() => {});
+export function playChime(kind: AlertKind = "tree") {
+  const file = ALERT_SOUND_URL[kind];
+  if (file) {
+    void new Audio(file).play().catch(() => {});
     return;
   }
   const context = audioContext();
   if (!context || context.state === "closed") return;
   const start = context.currentTime + 0.01;
-  // Two notes a sixth apart, soft and short: E5 then C6.
-  for (const [frequency, at] of [
-    [659.25, 0],
-    [1046.5, 0.14],
-  ] as const) {
+  for (const [frequency, at] of CHIMES[kind]) {
     const tone = context.createOscillator();
     const level = context.createGain();
     tone.type = "sine";

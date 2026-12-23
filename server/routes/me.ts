@@ -29,8 +29,19 @@ export function createMeRoutes(
   return (
     new Hono<AppEnv>()
       // The first call creates the profile, with a generated username.
+      // Opening the app counts as being seen: a temporary account keeps its
+      // name while it keeps coming back (server/lib/profiles.ts).
       .get("/", async (c) => {
-        const profile = await getOrCreateProfile(getStore(c), c.get("user").id);
+        const { id, temporary = false } = c.get("user");
+        const store = getStore(c);
+        const profile = await getOrCreateProfile(store, id);
+        // Best effort: the profile still comes back if this fails (say,
+        // before supabase/migrations/*_profiles_temporary.sql has run).
+        await store
+          .touch(id, temporary)
+          .catch((error: unknown) =>
+            console.error("Could not mark the profile as seen:", error),
+          );
         return c.json(profile);
       })
 
