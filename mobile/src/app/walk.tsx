@@ -22,6 +22,7 @@ import {
   disabled,
   environment,
   fixedSize,
+  font as symbolFont,
   foregroundStyle,
   frame,
   lineLimit,
@@ -130,7 +131,14 @@ export default function WalkSetup() {
                 accessibilityLabel(t.map.sheetClose),
               ]}
             >
-              <Image systemName="xmark" size={15} />
+              {/* SF Symbols take the system font's text style, so they grow
+                with Dynamic Type; a fixed `size` would not. */}
+              <Image
+                systemName="xmark"
+                modifiers={[
+                  symbolFont({ textStyle: "subheadline", weight: "semibold" }),
+                ]}
+              />
             </Button>
           </HStack>
 
@@ -213,7 +221,11 @@ export default function WalkSetup() {
               accessibilityElement("combine"),
             ]}
           >
-            <Image systemName="location.fill" size={17} color={sky.ink} />
+            <Image
+              systemName="location.fill"
+              color={sky.ink}
+              modifiers={[symbolFont({ textStyle: "body" })]}
+            />
             <VStack alignment="leading" spacing={2}>
               <Text
                 modifiers={[
@@ -356,9 +368,11 @@ function StepKey({
     >
       <Image
         systemName={icon}
-        size={26}
         color={skyPalette.onInk}
-        modifiers={[frame({ width: 51, height: 48 })]}
+        modifiers={[
+          symbolFont({ textStyle: "title", weight: "semibold" }),
+          frame({ minWidth: 51, minHeight: 48 }),
+        ]}
       />
     </Button>
   );
