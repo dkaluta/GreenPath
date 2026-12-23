@@ -114,7 +114,12 @@ export default function WalkSetup() {
                 setUnit(u);
                 setValue(WALK_LIMITS[u].initial);
               }}
-              modifiers={[pickerStyle("segmented"), fixedSize()]}
+              modifiers={[
+                pickerStyle("segmented"),
+                // Large: nearer the web's 16 than the system's small default.
+                controlSize("large"),
+                fixedSize(),
+              ]}
             >
               {UNITS.map((u) => (
                 <Text key={u} modifiers={[tag(u)]}>
