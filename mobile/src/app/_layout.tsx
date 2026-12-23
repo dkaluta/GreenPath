@@ -74,6 +74,17 @@ export default function RootLayout() {
                 headerShown: false,
               }}
             />
+            {/* The map's credits, from the iPhone's settings menu. */}
+            <Stack.Screen
+              name="credits"
+              options={{
+                title: t.map.attribution,
+                presentation: "formSheet",
+                sheetAllowedDetents: [0.5],
+                sheetGrabberVisible: true,
+                headerShown: false,
+              }}
+            />
             <Stack.Screen
               name="walk"
               options={{

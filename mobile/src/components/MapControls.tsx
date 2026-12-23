@@ -5,7 +5,6 @@ import {
   Image,
   Menu,
   Section,
-  Text,
   VStack,
 } from "@expo/ui/swift-ui";
 import {
@@ -16,8 +15,8 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { Linking, Pressable, StyleSheet, type ViewStyle } from "react-native";
-import { mapCredits } from "@client/features/map/credits";
+import { Pressable, StyleSheet, type ViewStyle } from "react-native";
+import { router } from "expo-router";
 import { ADDRESS, ADDRESSES, setAddress, type Address } from "@/lib/address";
 import { saveAddress } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -35,13 +34,6 @@ import { BrandGlass } from "./Brand";
  * "i" is switched off in MapView). Nothing here switches what the map
  * shows: it always shows the shade, the parks and the trees.
  */
-
-/**
- * A menu item can show only words, so the weather is credited as Apple's
- * mark reads: its logo, which the iPhone's fonts draw, and the name in the
- * app's language (" מזג אוויר", " الطقس").
- */
-const CREDITS = mapCredits(LANG, { appleLogo: true });
 
 /** One button's slot in the capsule, in points. */
 const SLOT = { width: 52, height: 48 };
@@ -117,16 +109,14 @@ export function MapControls({
                 ))}
               </Section>
             )}
-            <Section title={t.map.attribution}>
-              {CREDITS.map((credit) => (
-                <Button
-                  key={credit.url}
-                  label={credit.name}
-                  onPress={() => void Linking.openURL(credit.url)}
-                />
-              ))}
-              {/* Apple's terms: word that its weather data was changed. */}
-              <Text>{t.map.weatherModified}</Text>
+            {/* A menu shows only words: the credits, with WeatherKit's own
+                mark, open in a sheet (app/credits.tsx). */}
+            <Section>
+              <Button
+                label={t.map.attribution}
+                systemImage="info.circle"
+                onPress={() => router.push("/credits")}
+              />
             </Section>
           </Menu>
           {voice ? divider : null}
