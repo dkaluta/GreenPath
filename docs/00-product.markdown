@@ -181,18 +181,20 @@ as Hebrew.
   the trees. The phones' map capsule keeps only a settings menu (the form of
   address in Hebrew and Arabic, and the map's credits), my location, and on a
   walk the voice.
-- **Credits in the settings.** The map has no (i) button: the credits are a row
-  in the settings, "OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather", each
-  name a link (`client/features/map/credits.ts`). On the web the weather is
-  Apple's own attribution mark (WeatherKit's, in the app's language, which draws
-  Apple's logo); the phones' menus can show only words. The iPhone, whose fonts
-  draw the logo, writes the mark's own words (" מזג אוויר", " الطقس", "
-  Weather"); Android writes WeatherKit's name for it, "Apple Weather", in
-  English in every language. On the phones the settings are the capsule's menu.
-  Only a small "© OpenStreetMap" stays on the map itself, as OpenStreetMap's
-  licence asks: a light pill in the labels' brown, linking to its copyright
-  page, in the bottom start corner on phones and the end corner on desktop,
-  above the sheets.
+- **Credits in the settings, and the map's (i).** The settings have a row of map
+  credits, "OpenStreetMap / OpenFreeMap / MapLibre / יע״ד / Apple Weather", each
+  name a link (`client/features/map/credits.ts`); MapLibre's opens its licence,
+  which the apps carry. The weather is Apple's own attribution mark on the web
+  and in the iPhone's credits sheet (WeatherKit's, in the app's language; a
+  native menu shows no images, so the iPhone's menu opens the sheet, where יע״ד
+  is spelt out too); Android's menu writes "Apple Weather", in English in every
+  language. Under them: the weather data from Apple has been modified, as
+  Apple's terms ask. On the map itself, MapLibre's (i) in the app's look (a
+  brown "i" on a light circle) holds "© OpenMapTiles © OpenStreetMap
+  contributors", as their licences ask: open at first on the web, folded once
+  the map moves; on the phones it opens MapLibre's own credits dialog. In the
+  bottom start corner on phones (above the greeting on the web) and the end
+  corner on desktop.
 - **Every screen lives in that frame.** The home screen builds it itself; every
   other screen is a `<MapScreen>` (`client/features/map/MapScreen.tsx`), which
   puts it over the map:

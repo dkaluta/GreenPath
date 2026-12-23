@@ -16,7 +16,18 @@ import { getWeather } from "./api";
 
 const Weather = requireOptionalNativeModule<{
   current(lat: number, lng: number): Promise<CurrentWeather>;
+  attribution(): Promise<WeatherMark>;
 }>("Weather");
+
+/** WeatherKit's attribution (WeatherService.attribution). */
+export type WeatherMark = {
+  /** The combined mark for light backgrounds: Apple's logo and "Weather". */
+  lightMark: string;
+  darkMark: string;
+  /** The page of its data sources, which the mark links to. */
+  legalPage: string;
+  serviceName: string;
+};
 
 const KEEP_MS = 15 * 60 * 1000;
 
@@ -53,6 +64,20 @@ export function useWeatherNow(point: LatLng | null): WeatherNow | null {
     queryKey: ["weather", near?.lat ?? null, near?.lng ?? null],
     queryFn: ({ signal }) => weatherAt(near, signal),
     staleTime: KEEP_MS,
+    retry: false,
+  });
+  return data ?? null;
+}
+
+/**
+ * WeatherKit's own mark, from WeatherKit on the iPhone, or null until known
+ * and where there is none (Android, or no answer).
+ */
+export function useWeatherMark(): WeatherMark | null {
+  const { data } = useQuery({
+    queryKey: ["weather-mark"],
+    queryFn: () => (Weather ? Weather.attribution() : null),
+    staleTime: Infinity,
     retry: false,
   });
   return data ?? null;

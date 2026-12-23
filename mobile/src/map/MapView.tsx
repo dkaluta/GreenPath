@@ -66,7 +66,7 @@ import { TreeBadge } from "@/components/Brand";
 import { colors, radii } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { MARKER_IMAGES } from "./markerImages";
-import { OsmCredit } from "./OsmCredit";
+import { MapCredit } from "./MapCredit";
 import { SelectedTree, UserLabel } from "./SelectedTree";
 import { MAP_COLORS, splitStyle } from "./style";
 
@@ -89,9 +89,9 @@ const MARKER_COLORS = markerColors(MAP_COLORS);
  *   start    where to open when there is nothing to fit yet (a route's
  *            start); else where the person last was, else Givatayim
  *   showsUser  the system location dot (needs location permission)
- *   credit   the small "© OpenStreetMap" in the bottom start corner, above
- *            `padding.bottom` (OsmCredit); false where the screen places
- *            it itself
+ *   credit   the map's (i) in the bottom start corner, above
+ *            `padding.bottom` (MapCredit); false where the screen places
+ *            it itself (with the handle's showCredits)
  *
  * The map lies flat and cannot be tilted, as the Figma draws it, and, as
  * on the web, draws the tree crowns without their shadows.
@@ -134,6 +134,8 @@ export type MapHandle = {
   fitTo: (points: LngLat[]) => void;
   /** Shows exactly this area, at once: another screen's map, taken over. */
   showBounds: (bounds: [number, number, number, number]) => void;
+  /** Opens MapLibre's credits dialog, for an (i) the screen places itself. */
+  showCredits: () => void;
 };
 
 export type MapViewProps = {
@@ -318,6 +320,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   };
 
   useImperativeHandle(ref, () => ({
+    showCredits: () => void map.current?.showAttribution(),
     flyTo: (center, zoom = 16) =>
       camera.current?.flyTo({ center, zoom, duration: 800 }),
     fitTo,
@@ -351,7 +354,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         style={StyleSheet.absoluteFill}
         mapStyle={base as never}
         logo={false}
-        // The credits are in MapControls, as Apple Maps keeps its own.
+        // Our own (i) opens its credits (MapCredit); the rest are in
+        // MapControls, as Apple Maps keeps its own.
         attribution={false}
         compass
         compassPosition={{ top: inset.top, right: safe.right + 12 }}
@@ -547,7 +551,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         {...(Platform.OS === "android" ? PLAIN_GRAIN : {})}
       />
       {credit ? (
-        <OsmCredit
+        <MapCredit
+          onPress={() => void map.current?.showAttribution()}
           style={{
             position: "absolute",
             bottom: (padding?.bottom ?? 0) + 6,

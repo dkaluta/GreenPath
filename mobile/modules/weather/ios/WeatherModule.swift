@@ -14,6 +14,18 @@ struct Now: Record {
   @Field var cloudCover: Double = 0
 }
 
+/// WeatherKit's attribution, as Apple asks it shown wherever its weather is
+/// credited: the combined mark (Apple's logo and "Weather" in the phone's
+/// language) and the page of its data sources.
+struct Mark: Record {
+  /// The mark for light backgrounds, a PNG.
+  @Field var lightMark: String = ""
+  @Field var darkMark: String = ""
+  @Field var legalPage: String = ""
+  /// "Apple Weather".
+  @Field var serviceName: String = ""
+}
+
 /// Apple's WeatherKit on the device, for home's greeting: needs the
 /// com.apple.developer.weatherkit entitlement (app.json) and WeatherKit on
 /// the App ID. See docs/11-weather.markdown.
@@ -34,6 +46,16 @@ public class WeatherModule: Module {
       now.uvIndex = weather.uvIndex.value
       now.cloudCover = weather.cloudCover
       return now
+    }
+
+    AsyncFunction("attribution") { () -> Mark in
+      let attribution = try await WeatherService.shared.attribution
+      let mark = Mark()
+      mark.lightMark = attribution.combinedMarkLightURL.absoluteString
+      mark.darkMark = attribution.combinedMarkDarkURL.absoluteString
+      mark.legalPage = attribution.legalPageURL.absoluteString
+      mark.serviceName = attribution.serviceName
+      return mark
     }
   }
 }
