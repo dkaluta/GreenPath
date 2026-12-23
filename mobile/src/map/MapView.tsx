@@ -69,6 +69,7 @@ import {
   CLUSTER_ZOOM_TO,
   SELECT_GROW_MS,
   tapVerify,
+  crownFilter,
   verifyItemsAt,
   verifyToGeoJSON,
   type VerifyTree,
@@ -338,6 +339,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     if (!verify || filters?.trees === false || zoom === null) return [];
     return verifyItemsAt(verify, zoom, selected?.id);
   }, [verify, filters?.trees, zoom, selected?.id]);
+  const crowns = useMemo(() => crownFilter(verifyItems), [verifyItems]);
   const verifyData = useMemo(
     () =>
       verifyToGeoJSON(verifyItems, colors, {
@@ -578,6 +580,11 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
                   : {}),
                 ...(crownIn3D
                   ? { paint: { ...layer.paint, "icon-opacity": 0 } }
+                  : {}),
+                // A tree shown as its own badge loses its crown. Always
+                // given, so dropping it lets every crown back.
+                ...(CROWN_LAYERS.includes(layer.id)
+                  ? { filter: crowns ?? ["all"] }
                   : {}),
               } as LayerProps)}
             />
