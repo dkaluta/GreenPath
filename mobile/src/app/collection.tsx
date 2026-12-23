@@ -24,6 +24,7 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -39,6 +40,7 @@ import { deletePhoto, getCollection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fill, LANG, LANGUAGES, t } from "@/lib/i18n";
 import { colors, radii } from "@/theme/colors";
+import { m3 } from "@/android/m3";
 
 // Its types are written against another copy of React's, which this
 // workspace's React does not take as a component; the props are these.
@@ -123,6 +125,28 @@ export default function CollectionScreen() {
       byKind.set(tree.kind, (byKind.get(tree.kind) ?? 0) + 1);
     return byKind;
   }, [trees]);
+
+  // SwiftUI's ContentUnavailableView has no Android side: it crashed the
+  // screen there. The same empty state, in React Native and M3's colours.
+  if (!signedIn && Platform.OS === "android") {
+    return (
+      <View style={styles.signedOut}>
+        <SymbolView name="leaf" size={48} tintColor={m3.onSurfaceVariant} />
+        <Text style={styles.signedOutTitle} accessibilityRole="header">
+          {t.collection.title}
+        </Text>
+        <Text style={styles.signedOutBody}>{t.verify.signInBody}</Text>
+        <Pressable
+          onPress={() => router.push("/signin")}
+          accessibilityRole="button"
+          android_ripple={{ color: "rgba(241, 245, 141, 0.16)" }}
+          style={styles.signedOutButton}
+        >
+          <Text style={styles.signedOutButtonText}>{t.nav.signIn}</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   if (!signedIn) {
     return (
@@ -587,6 +611,35 @@ function ActionRow({
 }
 
 const styles = StyleSheet.create({
+  signedOut: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingHorizontal: 32,
+    backgroundColor: m3.surface,
+  },
+  signedOutTitle: { color: m3.onSurface, fontSize: 22, fontWeight: "600" },
+  signedOutBody: {
+    color: m3.onSurfaceVariant,
+    fontSize: 16,
+    textAlign: "center",
+  },
+  signedOutButton: {
+    marginTop: 8,
+    minHeight: 48,
+    paddingHorizontal: 24,
+    borderRadius: 999,
+    backgroundColor: m3.pane,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  signedOutButtonText: {
+    color: m3.onPaneAccent,
+    fontSize: 16,
+    fontWeight: "600",
+  },
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { paddingBottom: 40 },
   inset: { marginHorizontal: 36 },
