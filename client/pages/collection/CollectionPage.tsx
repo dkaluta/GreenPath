@@ -7,7 +7,6 @@ import {
   kindsToFind,
 } from "../../features/collection/gardenTrees";
 import {
-  Chevron,
   Garden,
   KindTabs,
   TreeList,
@@ -23,7 +22,6 @@ import {
 import { RankIcon } from "../../features/collection/RankIcon";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import { useBack } from "../../features/map";
-import { JoinReviewers } from "../../features/review/JoinReviewers";
 
 import actions from "../../features/verifications/actions.module.css";
 import {
@@ -170,13 +168,6 @@ export default function CollectionPage() {
             aria-label={challengeWords.title}
           />
         </div>
-
-        <Link to="/leaderboard" className={styles.card}>
-          <span className={styles.cardTitle}>{t.leaderboard.link}</span>
-          <Chevron />
-        </Link>
-
-        <JoinReviewers />
       </aside>
     </Frame>
   );

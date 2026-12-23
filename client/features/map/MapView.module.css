@@ -164,26 +164,6 @@
   background-color: #77624f;
 }
 
-/* "סיפורים על העץ": as the verify button, raised brown. */
-.treeStories {
-  justify-self: stretch;
-  margin-block-start: 0.375rem;
-  padding: 0.625rem var(--space-4);
-  border: 0;
-  border-radius: 0.675rem;
-  background-color: var(--pane-brown-raised);
-  color: var(--pane-on-brown);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.4;
-  cursor: pointer;
-}
-
-.treeStories:hover {
-  background-color: #77624f;
-}
-
 /* As the Figma's "לא עכשיו >": quiet light words, centred, with "›". */
 .treeLink {
   justify-self: center;
@@ -202,7 +182,7 @@
   text-decoration: underline;
 }
 
-:is(.treeWalk, .treeVerify, .treeStories, .treeLink):focus-visible,
+:is(.treeWalk, .treeVerify, .treeLink):focus-visible,
 .treePopup :global(.maplibregl-popup-close-button):focus-visible {
   outline: var(--focus-ring-width) solid var(--pane-sun);
   outline-offset: 2px;

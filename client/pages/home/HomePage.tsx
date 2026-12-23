@@ -21,7 +21,6 @@ import {
   useTreesToVerify,
 } from "../../features/map/useTreesToVerify";
 import { useOpenNearby } from "../../features/map/startView";
-import { useStoryMarks } from "../../features/stories/hooks";
 import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
 import { useServerPlaces } from "../../features/places/useServerPlaces";
@@ -111,8 +110,6 @@ export default function HomePage() {
     [view],
   );
   const toVerify = useTreesToVerify(tiles);
-  // A small mark on trees that have notes (tree stories).
-  const storyMarks = useStoryMarks(tiles);
   const verify = useMemo(
     () => ({
       trees: toVerify.trees,
@@ -194,7 +191,6 @@ export default function HomePage() {
         )
       }
       verify={verify}
-      markers={storyMarks}
       onMoveEnd={(center, zoom) => setView({ center, zoom })}
       attribution={isDesktop ? "end" : "start"}
       insets={
