@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { useState } from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/theme/type";
 import { t } from "@/lib/i18n";
@@ -13,20 +13,20 @@ import { words } from "@/lib/words";
 import { m3, shape } from "@/android/m3";
 import { skyPalette as sky } from "@/theme/colors";
 
-const UNITS: { unit: WalkUnit; icon: SFSymbol }[] = [
-  { unit: "minutes", icon: "clock" },
-  { unit: "meters", icon: "ruler" },
-];
+/** Time or distance, as Figma 4178 offers them. */
+const UNITS: WalkUnit[] = ["minutes", "meters"];
 
 /**
- * Walk setup on Android, Figma 4178 (full flow; שפה גרפית 1482:4618) in
- * the sheet the stack presents (formSheet): one sky pane, as the web
- * draws it, "אורך ההליכה" in brown; time or distance as an M3 Expressive
- * connected button group (the unchosen ones on the light field, the
- * chosen one full round in sage); the length large and brown between
- * brown − and + keys; the accessible-route switch (hills=gentle) and
- * where it starts as outlined rows; and a large filled brown button with
- * yellow words. The limits are the web's.
+ * Walk setup on Android as the web draws it (client/features/routes/
+ * WalkSetup.tsx; Figma 4178, full flow, and שפה גרפית 1482:4618), made
+ * M3 Expressive, in the sheet the stack presents (formSheet): one sky
+ * pane, "אורך ההליכה" in brown; time or distance as a connected button
+ * group in the title's row (the unchosen one on the light field, the
+ * chosen one full round in sage); the length large and brown between brown keys with the yellow
+ * chevrons (‹ less, › more, mirrored in right to left as the web's are);
+ * the accessible-route switch (hills=gentle) and where it starts as
+ * outlined cards; and a large filled brown button with yellow words. The
+ * limits are the web's.
  */
 export default function WalkSetup() {
   const insets = useSafeAreaInsets();
@@ -52,12 +52,55 @@ export default function WalkSetup() {
   };
 
   return (
-    <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
+    // Scrolls when a large font scale makes it taller than the sheet.
+    <ScrollView
+      style={styles.sheet}
+      contentContainerStyle={[
+        styles.screen,
+        { paddingBottom: insets.bottom + 16 },
+      ]}
+    >
       <View style={styles.header}>
         <View style={styles.titles}>
           <Text style={styles.title} accessibilityRole="header">
             {t.walk.length}
           </Text>
+        </View>
+        <View style={styles.group} accessibilityRole="radiogroup">
+          {UNITS.map((u, i) => {
+            const chosen = u === unit;
+            const first = i === 0;
+            const last = i === UNITS.length - 1;
+            return (
+              <Pressable
+                key={u}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setUnit(u);
+                  setValue(WALK_LIMITS[u].initial);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: chosen }}
+                android_ripple={{ color: "rgba(88, 69, 51, 0.12)" }}
+                style={[
+                  styles.segment,
+                  chosen
+                    ? { backgroundColor: sky.chosen, borderRadius: shape.full }
+                    : {
+                        backgroundColor: sky.field,
+                        borderTopStartRadius: first ? shape.full : 8,
+                        borderBottomStartRadius: first ? shape.full : 8,
+                        borderTopEndRadius: last ? shape.full : 8,
+                        borderBottomEndRadius: last ? shape.full : 8,
+                      },
+                ]}
+              >
+                <Text style={[styles.segmentText, { color: sky.ink }]}>
+                  {t.walk.units[u]}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
         <Pressable
           onPress={() => router.back()}
@@ -70,47 +113,9 @@ export default function WalkSetup() {
         </Pressable>
       </View>
 
-      <View style={styles.group} accessibilityRole="radiogroup">
-        {UNITS.map(({ unit: u, icon }, i) => {
-          const chosen = u === unit;
-          const first = i === 0;
-          const last = i === UNITS.length - 1;
-          return (
-            <Pressable
-              key={u}
-              onPress={() => {
-                void Haptics.selectionAsync();
-                setUnit(u);
-                setValue(WALK_LIMITS[u].initial);
-              }}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: chosen }}
-              android_ripple={{ color: "rgba(88, 69, 51, 0.12)" }}
-              style={[
-                styles.segment,
-                chosen
-                  ? { backgroundColor: sky.chosen, borderRadius: shape.full }
-                  : {
-                      backgroundColor: sky.field,
-                      borderTopStartRadius: first ? shape.full : 8,
-                      borderBottomStartRadius: first ? shape.full : 8,
-                      borderTopEndRadius: last ? shape.full : 8,
-                      borderBottomEndRadius: last ? shape.full : 8,
-                    },
-              ]}
-            >
-              <SymbolView name={icon} size={20} tintColor={sky.ink} />
-              <Text style={[styles.segmentText, { color: sky.ink }]}>
-                {t.walk.units[u]}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
       <View style={styles.stepper}>
         <RoundButton
-          icon="minus"
+          icon="chevron.backward"
           label={t.walk.decrease}
           enabled={canLess}
           onPress={() => step(-1)}
@@ -120,7 +125,7 @@ export default function WalkSetup() {
           <Text style={styles.unit}>{shown.unit}</Text>
         </View>
         <RoundButton
-          icon="plus"
+          icon="chevron.forward"
           label={t.walk.increase}
           enabled={canMore}
           onPress={() => step(1)}
@@ -208,7 +213,7 @@ export default function WalkSetup() {
           ))}
         </View>
       ) : null}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -239,19 +244,18 @@ function RoundButton({
 }
 
 const styles = StyleSheet.create({
+  sheet: { flex: 1, backgroundColor: m3.sky },
   screen: {
-    flex: 1,
-    backgroundColor: m3.sky,
     paddingHorizontal: 24,
     paddingTop: 24,
     gap: 22,
   },
-  header: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  header: { flexDirection: "row", alignItems: "center", gap: 8 },
   titles: { flex: 1, gap: 4 },
   title: {
     color: sky.ink,
-    fontSize: 28,
-    lineHeight: 36,
+    fontSize: 24,
+    lineHeight: 32,
     fontWeight: "500",
     textAlign: "left",
   },
@@ -262,26 +266,27 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   group: { flexDirection: "row", gap: 2 },
+  // Two segments in the title's row, as the web's 62 x 42, at 48dp.
   segment: {
-    flex: 1,
-    minHeight: 64,
+    minWidth: 68,
+    minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
     overflow: "hidden",
   },
-  segmentText: { fontSize: 14, fontWeight: "600" },
+  segmentText: { fontSize: 16, fontWeight: "500" },
   stepper: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 4,
   },
-  // The Figma's brown keys (76 x 44, corners 11), at the 48dp touch size.
+  // The web's brown keys: 75 x 66, corners 14.
   round: {
-    width: 76,
-    height: 48,
-    borderRadius: 12,
+    width: 75,
+    height: 66,
+    borderRadius: 14,
     backgroundColor: sky.ink,
     overflow: "hidden",
     alignItems: "center",

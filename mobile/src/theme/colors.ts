@@ -177,8 +177,11 @@ export const GLASS_SCHEME = "dark" as const;
 export const skyPalette = {
   /** Over a router sheet's light glass: near opaque, so it reads as the sky. */
   pane: alpha("#d9e7ff", 0.94),
+  /** The same as a tint on the sheet's own glass, the map faint through it. */
+  glass: alpha("#d9e7ff", 0.82),
   ink: "#584533",
-  muted: alpha("#584533", 0.7),
+  // 82%: 4.7:1 on the sky, past the 4.5:1 that small words need.
+  muted: alpha("#584533", 0.82),
   /** The outlined rows: the accessible route, the start. */
   line: "#584537",
   /** The time/distance choice: the light field, the chosen one in sage. */
