@@ -150,6 +150,19 @@ export const glassPalette = {
   tint: "#f1f58d",
   text: "#f5f5f5",
   /**
+   * Hints and second lines: the off-white at 85%, not the Figma's 60% or
+   * the system's secondary. The glass's brown shows the map through it, and
+   * without an HDR screen (the iPhone 11) 60% read at 3.6:1; this keeps
+   * them past the 4.5:1 that small words need.
+   */
+  muted: alpha("#f5f5f5", 0.85),
+  /**
+   * The edge of a control set into the brown (the search field, the
+   * avatar): over 3:1 against the sheet, where Liquid Glass's own rim
+   * leans on HDR's highlights and vanishes on an SDR screen.
+   */
+  edge: alpha("#f5f5f5", 0.5),
+  /**
    * The Figma's light panes (the search bar, the turn banner, the route
    * rows: #f5f5f5 with brown words), as light glass among the brown.
    */

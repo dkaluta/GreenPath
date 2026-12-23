@@ -10,6 +10,7 @@ import {
   padding,
   scaleEffect,
   shapes,
+  strokeBorder,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { font } from "@/theme/type";
@@ -60,6 +61,13 @@ export function ProfileAvatar({
         frame({ width: size, height: size }),
         glassEffect({
           glass: { variant: "regular", interactive: true, tint: brand.glass },
+          shape: "circle",
+        }),
+        // The search field's edge, so the bubble stays apart from the sheet
+        // on a screen without HDR.
+        strokeBorder({
+          content: brand.edge,
+          style: { lineWidth: 1 },
           shape: "circle",
         }),
       ]}
