@@ -25,6 +25,7 @@ import { useServerPlaces } from "../../features/places/useServerPlaces";
 import { useOrigin } from "../../features/routes/hooks";
 import { WalkSetup } from "../../features/routes/WalkSetup";
 import { ScanIcon } from "../../features/contributions/ScanIcon";
+import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
@@ -75,6 +76,8 @@ export default function HomePage() {
     // Once: a reload or going back should not open them again.
     void navigate(location.pathname, { replace: true, state: null });
   }, [openRecents, navigate, location.pathname]);
+  // The home map: no walk is going on, so there is none to come back to.
+  useEffect(() => clearKeptRoute(), []);
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
   /** Phone only: searching, with the recents or results dropped down under

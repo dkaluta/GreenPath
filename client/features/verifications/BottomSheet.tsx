@@ -1,28 +1,21 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { cx } from "../../lib/cx";
 import { MapView } from "../map";
 import styles from "./BottomSheet.module.css";
 
 /**
- * The phone layout's bottom sheet: a card that rises from the bottom over
- * the map. Escape and a tap on the dimmed map call `onClose`.
- *
- * `variant="sheet"` touches the bottom edge (the report sheet);
- * `variant="card"` floats above it with a margin (the stop card). The map
- * is drawn behind it, slightly dimmed.
+ * A brown card that rises from the bottom over the map (Figma 1762:28579).
+ * Escape and a tap on the dimmed map call `onClose`. `icon` stands at the
+ * start of the title.
  */
 export function BottomSheet({
   title,
   onClose,
-  variant = "sheet",
-  action,
+  icon,
   children,
 }: {
   title: string;
   onClose: () => void;
-  variant?: "sheet" | "card";
-  /** A button at the end of the title row, such as close. */
-  action?: ReactNode;
+  icon?: ReactNode;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -54,16 +47,13 @@ export function BottomSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={cx(styles.panel, styles[variant])}
+        className={styles.panel}
       >
-        {variant === "sheet" ? (
-          <div className={styles.handle} aria-hidden="true" />
-        ) : null}
         <header className={styles.header}>
+          {icon}
           <h1 id={titleId} className={styles.title}>
             {title}
           </h1>
-          {action}
         </header>
         {children}
       </div>

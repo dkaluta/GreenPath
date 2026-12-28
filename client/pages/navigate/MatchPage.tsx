@@ -16,6 +16,7 @@ import {
 } from "../../features/verifications/flow";
 import { useCreateVerification } from "../../features/verifications/hooks";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
+import { afterCheck } from "../../features/routes/keptRoute";
 import { fill } from "../../features/walks/format";
 import { recordTree } from "../../features/walks/session";
 import { useAuth } from "../../lib/auth";
@@ -74,7 +75,7 @@ export default function MatchPage() {
                   ? fill(t.verify.match.savedSame, { species: name })
                   : t.verify.match.savedTree,
           });
-          navigate("/navigate");
+          navigate(afterCheck());
         },
       },
     );

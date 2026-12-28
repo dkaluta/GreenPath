@@ -25,6 +25,7 @@ import {
   toWalkInput,
 } from "../../features/walks/session";
 import { shadeReportLines } from "../../features/walks/shadeWords";
+import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { useAuth } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
@@ -64,6 +65,8 @@ export default function SummaryPage() {
     if (!local) return;
     finish.mutate(toWalkInput(local), { onSuccess: () => clearWalk() });
   }
+
+  useEffect(() => clearKeptRoute(), []);
 
   // A walk to save and nobody signed in: a temporary account keeps it
   // (client/lib/auth.tsx). Saving it later keeps the walk too.

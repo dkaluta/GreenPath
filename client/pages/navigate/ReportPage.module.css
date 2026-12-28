@@ -1,56 +1,51 @@
+/* The report's card (1762:28579): three rows of 60px, 9px apart, and the two
+   answers under them. On the brown card of BottomSheet. */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9375rem;
+}
+
 .kinds {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0.5625rem;
   margin: 0;
   padding: 0;
-  list-style: none;
+  border: 0;
 }
 
-/*
- * A row: words at the start, the round icon at the end. On the brown pane,
- * as the Figma's fields on it: a raised brown, 14px corners, light words,
- * and the icon on the yellow.
- */
+/* Light, the chosen one yellow: 14px corners, dark words. */
 .kind {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  inline-size: 100%;
-  min-block-size: 4.25rem;
-  padding: 0.75rem 1rem;
-  border: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  min-block-size: 3.75rem;
+  padding: 0.5rem 1.375rem;
   border-radius: var(--pane-radius-inner);
-  background-color: var(--pane-brown-raised);
-  color: var(--pane-on-brown);
-  font: inherit;
+  background-color: var(--pane-light);
+  color: var(--pane-ink);
   text-align: start;
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
-.kind:hover {
-  background-color: #77624f;
+.kind:has(input:checked) {
+  background-color: var(--pane-sun);
 }
 
-.kind:focus-visible {
+.kind:has(input:focus-visible) {
   outline: var(--focus-ring-width) solid var(--pane-sun);
   outline-offset: 2px;
 }
 
-.kind:disabled {
-  cursor: progress;
-}
-
-.kind:disabled:not([aria-busy="true"]) {
-  opacity: 0.55;
-}
-
-.text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+.kind input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Figma "טקסט רץ": 18/20. */
@@ -62,42 +57,58 @@
 
 /* Figma "הערות קטנות": 14px. */
 .hint {
-  color: var(--pane-on-brown-muted);
   font-size: 0.875rem;
+  line-height: 1.2;
 }
 
-.icon {
+/* The yellow 48px circle by the title, a tree in a viewfinder. */
+.scan {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border-radius: var(--radius-full);
-  background-color: var(--pane-sun);
-  color: var(--pane-ink);
-}
-
-/* Close: a light circle on the brown, as the walk pane's. */
-.close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
+  inline-size: 3rem;
+  block-size: 3rem;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-full);
-  background-color: var(--pane-brown-raised);
-  color: var(--pane-on-brown);
+  border-radius: 50%;
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
   cursor: pointer;
 }
 
-.close:hover {
-  background-color: #77624f;
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
-.close:focus-visible {
-  outline: var(--focus-ring-width) solid var(--pane-sun);
+.send,
+.cancel {
+  flex: 1;
+  min-block-size: 3.0625rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.675rem;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.send {
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+  font-weight: 500;
+}
+
+.cancel {
+  background: none;
+  color: var(--pane-sun);
+}
+
+.scan:focus-visible,
+.send:focus-visible,
+.cancel:focus-visible {
+  outline: var(--focus-ring-width) solid var(--pane-on-brown);
   outline-offset: 2px;
 }
 
@@ -113,8 +124,18 @@
   display: none;
 }
 
-.status {
+.status,
+.error {
   margin: 0;
-  color: var(--pane-on-brown-muted);
+  color: var(--pane-on-brown);
   font-size: var(--text-sm);
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

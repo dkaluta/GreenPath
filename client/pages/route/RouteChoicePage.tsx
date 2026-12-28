@@ -49,6 +49,7 @@ import { useHills } from "../../features/routes/hills";
 import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
 import { OUTSIDE_CODES, outsideText } from "../../features/routes/outside";
 import type { NavigationState } from "../../features/routes/navigation";
+import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { routeLines } from "../../features/routes/lines";
 import { useTreesAlong } from "../../features/routes/treesAlong";
 import { shareUrl } from "../../features/routes/share";
@@ -472,6 +473,7 @@ export default function RouteChoicePage() {
                   primeWalkAlerts();
                   // A new walk, measured from here on, against this plan.
                   startWalk(selected?.shade ?? null);
+                  clearKeptRoute();
                   navigate("/navigate", {
                     state: {
                       route: selected,

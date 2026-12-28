@@ -18,6 +18,7 @@ import { BackIcon, TrashIcon } from "../../features/verifications/icons";
 import { fileToJpeg, frameToJpeg } from "../../features/verifications/photo";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { ApiRequestError } from "../../lib/api";
+import { afterCheck } from "../../features/routes/keptRoute";
 import { useAuth } from "../../lib/auth";
 import { t } from "../../lib/i18n";
 import styles from "./CapturePage.module.css";
@@ -169,7 +170,7 @@ export default function CapturePage() {
         onSuccess: () => {
           clearFlow();
           toast.add({ title: t.verify.capture.noTreeSaved });
-          navigate("/navigate");
+          navigate(afterCheck());
         },
         onError: () => setError(t.verify.match.failed),
       },

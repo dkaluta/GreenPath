@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { useNavigate } from "react-router";
+import { TreeGlyph } from "../../features/contributions/ScanIcon";
 import { startFlow, type StopTree } from "../../features/verifications/flow";
 import { ensureWalk } from "../../features/walks/session";
 import { useAuth } from "../../lib/auth";
@@ -7,9 +8,9 @@ import { t } from "../../lib/i18n";
 import styles from "./StopPrompt.module.css";
 
 /**
- * Figma 1058:685, "עץ לאימות": the brown panel across the bottom of the
- * map that asks to verify a tree on the way, with a dashed tree drawn at its
- * edge. It says nothing of the tree's kind or whether it is rare: that is
+ * Figma 1762:29809, "עץ לאימות": the brown card at the bottom of the map
+ * that asks to verify a tree on the way, with the default tree every tree to
+ * check is drawn as. It says nothing of the tree's kind or whether it is rare: that is
  * for the check to find out. NavigatePage opens it over the live navigation; StopPage shows it
  * over a map of its own (opened from the home map, or after signing in).
  *
@@ -64,12 +65,16 @@ export function StopPrompt({
       tabIndex={-1}
       className={styles.panel}
     >
-      <span className={styles.outline} aria-hidden="true" />
-      <div className={styles.words}>
-        <h2 id={titleId} className={styles.title}>
-          {t.verify.stop.title}
-        </h2>
-        <p className={styles.body}>{t.verify.stop.body}</p>
+      <div className={styles.about}>
+        <span className={styles.tree} aria-hidden="true">
+          <TreeGlyph height={39} />
+        </span>
+        <div className={styles.words}>
+          <h2 id={titleId} className={styles.title}>
+            {t.verify.stop.title}
+          </h2>
+          <p className={styles.body}>{t.verify.stop.body}</p>
+        </div>
       </div>
       <div className={styles.actions}>
         <button

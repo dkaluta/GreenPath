@@ -177,20 +177,24 @@ const he = {
     },
   },
   report: {
-    title: "מה רואים כאן?",
-    close: "סגירה",
+    title: "עדכון חדש",
+    close: "ביטול",
+    send: "המשך",
     photo: {
       title: "צילום עץ",
       hint: "מצלמים את העץ, והוא נבדק מול המפה",
     },
     kinds: {
-      missing_from_map: { title: "עץ שלא מופיע במפה", hint: "" },
+      missing_from_map: { title: "עץ חדש", hint: "העץ לא מופיע במפה" },
       gone: { title: "עץ חסר", hint: "במפה יש עץ, אבל כאן אין" },
       no_shade: {
-        title: "אין כאן צל",
-        hint: "במפה מסומן מוצל, אבל לא מצאתי עץ או צל",
+        title: "צל חסר",
+        hint: "מסומן קטע מוצל, אבל הוא לא",
       },
-      damaged: { title: "עץ פגוע", hint: "יישלח לעירייה, לא יוצג במפה" },
+      damaged: {
+        title: "עץ פגוע או חולה",
+        hint: "המידע יישלח לעירייה לבדיקה",
+      },
     },
     locating: "מאתרים את המיקום שלך(ם)…",
     sent: "תודה! הדיווח נשלח",
@@ -1027,22 +1031,26 @@ const ar: Strings = {
     },
   },
   report: {
-    title: "ماذا [ترى|ترين|ترون] هنا؟",
-    close: "إغلاق",
+    title: "تحديث جديد",
+    close: "إلغاء",
+    send: "متابعة",
     photo: {
       title: "تصوير شجرة",
       hint: "صوّر/ي/وا الشجرة، ونقارنها بالخريطة",
     },
     kinds: {
-      missing_from_map: { title: "شجرة غير موجودة على الخريطة", hint: "" },
+      missing_from_map: {
+        title: "شجرة جديدة",
+        hint: "الشجرة غير موجودة على الخريطة",
+      },
       gone: { title: "شجرة مفقودة", hint: "على الخريطة شجرة، لكن لا شجرة هنا" },
       no_shade: {
-        title: "لا ظل هنا",
-        hint: "مُعلَّم مظللًا في الخريطة، لكن لم أجد شجرة أو ظلًا",
+        title: "ظل ناقص",
+        hint: "المقطع مُعلَّم مظللًا، لكنه ليس كذلك",
       },
       damaged: {
-        title: "شجرة متضررة",
-        hint: "يُرسل إلى البلدية، ولا يظهر على الخريطة",
+        title: "شجرة متضررة أو مريضة",
+        hint: "تُرسل المعلومات إلى البلدية للفحص",
       },
     },
     locating: "نحدد موقعك(م)…",
@@ -1861,25 +1869,29 @@ const en: Strings = {
     },
   },
   report: {
-    title: "What do you see here?",
-    close: "Close",
+    title: "New update",
+    close: "Cancel",
+    send: "Continue",
     photo: {
       title: "Photograph a tree",
       hint: "Take a photo of the tree and we'll match it to the map",
     },
     kinds: {
-      missing_from_map: { title: "A tree that isn't on the map", hint: "" },
+      missing_from_map: {
+        title: "A new tree",
+        hint: "The tree isn't on the map",
+      },
       gone: {
         title: "A missing tree",
         hint: "The map shows a tree, but there isn't one here",
       },
       no_shade: {
-        title: "No shade here",
-        hint: "The map says shaded, but I found no tree or shade",
+        title: "Missing shade",
+        hint: "The map says shaded, but it isn't",
       },
       damaged: {
-        title: "A damaged tree",
-        hint: "Sent to the municipality, not shown on the map",
+        title: "A damaged or sick tree",
+        hint: "Sent to the municipality to check",
       },
     },
     locating: "Finding your location…",
