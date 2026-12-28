@@ -1,6 +1,6 @@
 import type { CreateWalkInput } from "@shared/schemas/walk";
 import type { VerificationAnswer } from "@shared/schemas/verification";
-import { POINTS, WALK_MIN_M } from "@shared/points";
+import { pointsFor } from "@shared/points";
 import type { Rarity } from "@shared/rarity";
 import type { Point } from "@shared/schemas/report";
 import type { Route } from "@shared/schemas/route";
@@ -37,7 +37,7 @@ export type WalkTree = {
   answer: VerificationAnswer;
   /** Why it turned out to be rare, if it did; missing in older walks. */
   rarity?: Rarity | null;
-  /** What the check earned, as the server counted it. */
+  /** What it earned, when the server said (shared/points.ts). */
   points?: number;
 };
 
@@ -202,22 +202,25 @@ export function summarizeWalk(walk: WalkSession) {
 
 /**
  * What the walk earned: how much the person's points grew, once `now` is
- * known, else what its trees and the walk itself are worth.
+ * known, else what its trees are worth, each tree once.
  */
 export function walkPoints(
-  {
-    trees,
-    pointsBefore,
-    distanceM,
-  }: Pick<WalkSession, "trees" | "pointsBefore" | "distanceM">,
+  { trees, pointsBefore }: Pick<WalkSession, "trees" | "pointsBefore">,
   now?: number,
 ) {
   if (pointsBefore !== undefined && now !== undefined)
     return Math.max(0, now - pointsBefore);
-  return trees.reduce(
-    (sum, tree) => sum + (tree.points ?? 0),
-    distanceM >= WALK_MIN_M ? POINTS.walk : 0,
+  const worth = new Map<string, number>();
+  trees.forEach((tree, i) =>
+    worth.set(
+      tree.treeId ?? `tree:${i}`,
+      Math.max(
+        worth.get(tree.treeId ?? `tree:${i}`) ?? 0,
+        tree.points ?? pointsFor(tree.rarity ?? null),
+      ),
+    ),
   );
+  return [...worth.values()].reduce((sum, points) => sum + points, 0);
 }
 
 /** The body for POST /api/walks, ending the walk now. */

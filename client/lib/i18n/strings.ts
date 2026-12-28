@@ -140,12 +140,58 @@ const he = {
     freeWalkActive: "סיבוב חופשי בצל",
     closeFreeWalk: "סגירת הסיבוב החופשי",
   },
+  points: {
+    /** After a check, one line each: what the points are for. */
+    parts: {
+      check: "אימות עץ",
+      recheck: "אימות חוזר",
+      first: "גילוי ראשון",
+      species: "מין חדש בגינה",
+      remote: "עץ מרוחק",
+      daily: "האימות הראשון היום",
+      new_tree: "עץ חדש במפה",
+      no_tree: "אין כאן עץ",
+      no_shade: "אין כאן צל",
+      walk: "סיום הליכה",
+    },
+    rare: "עץ נדיר",
+    box: "קופסת הפתעה",
+    now: "+{count} נקודות",
+    later: "ועוד {count} כשמישהו נוסף יאשר",
+    /** Saved, but no points, and why. */
+    blocked: {
+      again: "על כל עץ מקבלים נקודות פעם ב־30 יום. האימות נשמר, תודה!",
+      too_far: "נקודות מקבלים רק ליד העץ, עד 30 מטר ממנו. האימות נשמר, תודה!",
+      no_location: "נקודות מקבלים רק כשהמיקום פעיל ליד העץ. האימות נשמר, תודה!",
+    },
+    toNext: {
+      one: "עוד אימות אחד בערך לשלב הבא: {rank}",
+      other: "עוד {count} אימותים בערך לשלב הבא: {rank}",
+    },
+    finishing: "כולל {count} על סיום ההליכה",
+    how: {
+      title: "איך צוברים נקודות?",
+      intro: "כל פעולה שמשפרת את המפה שווה נקודות, והן מגדלות את העץ בגינה.",
+      surprise:
+        "יש עצים ששווים יותר: גילוי ראשון, מין חדש, עץ מרוחק או עץ נדיר. כמה בדיוק? זה מתגלה רק אחרי האימות.",
+      acts: "על מה מקבלים",
+      check: "אימות עץ ליד העץ, עם צילום",
+      newTree: "עץ חדש שלא במפה",
+      noTree: "עץ שבמפה אבל לא קיים",
+      noShade: "אין צל במקום שמסומן",
+      walk: "סיום הליכה",
+      confirmed: "{now}, ועוד {later} באישור",
+      stages: "שלבי הצמיחה",
+      note: "דיווח על עץ פגוע חשוב לעירייה, אבל לא מזכה בנקודות. על אותו עץ מקבלים נקודות פעם ב־30 יום, ודיווח שהתברר כשגוי מאבד אותן.",
+      close: "הבנתי",
+    },
+  },
   progress: {
     avatarLabel: "אני: {rank}, {points}. תפריט והגינה שלי",
     /** On the profile ring: the points so far. */
     points: { one: "נקודה אחת", other: "{count} נק׳" },
     rankLine: "דרגה {level} · {rank}",
-    toNext: "עוד {count} נקודות לדרגה הבאה: {rank}",
+    toNext: "עוד {count} אימותים לדרגה הבאה: {rank}",
     top: "[הגעת|הגעת|הגעתם] לדרגה הגבוהה ביותר",
     ranks: {
       sprout: "נבט",
@@ -380,19 +426,6 @@ const he = {
     /** After "none of these", or "not sure". */
     unnamed: "נרשם כעץ בלי מין. נבקש מאחרים לעבור לידו ולזהות אותו.",
     points: "+{count} נקודות",
-    /** One part of the points: "First to find it +15". */
-    part: "{what} ⁦+{count}⁩",
-    parts: {
-      check: "אימות עץ",
-      again: "אימות חוזר",
-      noTree: "אין כאן עץ",
-      first: "גילוי ראשון",
-      species: "מין חדש בגינה",
-      remote: "לא אומת שנה",
-      day: "ראשון להיום",
-      rare: "עץ נדיר",
-      box: "תיבת הפתעה",
-    },
     prompt: "רגע ששווה לזכור במפגש עם העץ?",
     placeholder: "אפשר לכתוב כאן",
     private: "רק [אתה רואה|את רואה|אתם רואים] את הפתקים שלך(ם).",
@@ -421,7 +454,10 @@ const he = {
       other:
         "עד כה [אימתת|אימתת|אימתתם] {count} עצים [וצברת|וצברת|וצברתם] {points} נקודות",
     },
-    toNext: "עוד {count} נקודות לשלב הבא",
+    toNext: {
+      one: "עוד אימות אחד לשלב הבא",
+      other: "עוד {count} אימותים לשלב הבא",
+    },
     why: "כל אימות מדייק את מפת הצל של העיר, ועוזר לראות איפה חסרים עצים",
   },
   summary: {
@@ -1042,11 +1078,60 @@ const ar: Strings = {
     freeWalkActive: "جولة حرة في الظل",
     closeFreeWalk: "إغلاق الجولة الحرة",
   },
+  points: {
+    /** After a check, one line each: what the points are for. */
+    parts: {
+      check: "التحقق من شجرة",
+      recheck: "تحقق متكرر",
+      first: "اكتشاف أول",
+      species: "نوع جديد في الحديقة",
+      remote: "شجرة بعيدة",
+      daily: "أول تحقق اليوم",
+      new_tree: "شجرة جديدة على الخريطة",
+      no_tree: "لا توجد شجرة هنا",
+      no_shade: "لا يوجد ظل هنا",
+      walk: "إنهاء النزهة",
+    },
+    rare: "شجرة نادرة",
+    box: "صندوق المفاجآت",
+    now: "+{count} نقطة",
+    later: "و{count} أخرى عندما يؤكد شخص آخر",
+    /** Saved, but no points, and why. */
+    blocked: {
+      again: "تُمنح النقاط عن كل شجرة مرة كل 30 يومًا. حُفظ التحقق، شكرًا!",
+      too_far:
+        "تُمنح النقاط بجانب الشجرة فقط، حتى 30 مترًا منها. حُفظ التحقق، شكرًا!",
+      no_location:
+        "تُمنح النقاط فقط عند تفعيل الموقع بجانب الشجرة. حُفظ التحقق، شكرًا!",
+    },
+    toNext: {
+      one: "حوالي تحقق واحد للمرحلة التالية: {rank}",
+      other: "حوالي {count} تحققات للمرحلة التالية: {rank}",
+    },
+    finishing: "منها {count} لإنهاء النزهة",
+    how: {
+      title: "كيف تُجمع النقاط؟",
+      intro:
+        "كل عمل يحسّن الخريطة يساوي نقاطًا، والنقاط تنمّي الشجرة في الحديقة.",
+      surprise:
+        "بعض الأشجار تساوي أكثر: اكتشاف أول، نوع جديد، شجرة بعيدة أو نادرة. كم بالضبط؟ يُكشف ذلك بعد التحقق فقط.",
+      acts: "على ماذا تُمنح النقاط",
+      check: "التحقق من شجرة بجانبها، مع صورة",
+      newTree: "شجرة جديدة ليست على الخريطة",
+      noTree: "شجرة على الخريطة لكنها غير موجودة",
+      noShade: "لا ظل في مكان محدد كمظلل",
+      walk: "إنهاء النزهة",
+      confirmed: "{now}، و{later} أخرى عند التأكيد",
+      stages: "مراحل النمو",
+      note: "البلاغ عن شجرة متضررة مهم للبلدية، لكنه لا يمنح نقاطًا. تُمنح النقاط عن الشجرة نفسها مرة كل 30 يومًا، والبلاغ الذي يتبيّن أنه خاطئ يفقدها.",
+      close: "فهمت",
+    },
+  },
   progress: {
     avatarLabel: "أنا: {rank}، {points}. القائمة وحديقتي",
     points: { one: "نقطة واحدة", other: "{count} نقطة" },
     rankLine: "المستوى {level} · {rank}",
-    toNext: "{count} نقطة أخرى للمستوى التالي: {rank}",
+    toNext: "{count} تحققات أخرى للمستوى التالي: {rank}",
     top: "وصلت(م) إلى أعلى مستوى",
     ranks: {
       sprout: "برعم",
@@ -1285,19 +1370,6 @@ const ar: Strings = {
     /** After "none of these", or "not sure". */
     unnamed: "سُجّلت كشجرة بلا نوع. سنطلب من آخرين المرور بها والتعرّف عليها.",
     points: "+{count} نقاط",
-    /** One part of the points: "First to find it +15". */
-    part: "{what} ⁦+{count}⁩",
-    parts: {
-      check: "التحقق من شجرة",
-      again: "تحقق متكرر",
-      noTree: "لا شجرة هنا",
-      first: "اكتشاف أول",
-      species: "نوع جديد في الحديقة",
-      remote: "لم تُفحص منذ عام",
-      day: "الأول اليوم",
-      rare: "شجرة نادرة",
-      box: "صندوق مفاجأة",
-    },
     prompt: "لحظة تستحق التذكّر مع هذه الشجرة؟",
     placeholder: "اكتب/ي/وا هنا",
     private: "أنت(م) فقط من يرى ملاحظاتك(م).",
@@ -1324,7 +1396,10 @@ const ar: Strings = {
       one: "تحقّقت(م) حتى الآن من شجرة واحدة، والنقاط: {points}",
       other: "الأشجار التي تحقّقت(م) منها حتى الآن: {count}، والنقاط: {points}",
     },
-    toNext: "النقاط حتى المرحلة التالية: {count}",
+    toNext: {
+      one: "تحقق واحد حتى المرحلة التالية",
+      other: "عمليات التحقق حتى المرحلة التالية: {count}",
+    },
     why: "كل تحقق يجعل خريطة الظل في المدينة أدق، ويساعد على رؤية أين تنقص الأشجار",
   },
   summary: {
@@ -1929,11 +2004,61 @@ const en: Strings = {
     freeWalkActive: "Free walk in the shade",
     closeFreeWalk: "Close the free walk",
   },
+  points: {
+    /** After a check, one line each: what the points are for. */
+    parts: {
+      check: "Tree checked",
+      recheck: "Checked again",
+      first: "First to find it",
+      species: "New kind in your garden",
+      remote: "Remote tree",
+      daily: "First check today",
+      new_tree: "New tree on the map",
+      no_tree: "No tree here",
+      no_shade: "No shade here",
+      walk: "Walk finished",
+    },
+    rare: "Rare tree",
+    box: "Surprise box",
+    now: "+{count} points",
+    later: "{count} more when someone else confirms",
+    /** Saved, but no points, and why. */
+    blocked: {
+      again:
+        "Each tree gives points once in 30 days. Your check is saved, thank you!",
+      too_far:
+        "Points are given only by the tree, up to 30 metres away. Your check is saved, thank you!",
+      no_location:
+        "Points are given only with location on, by the tree. Your check is saved, thank you!",
+    },
+    toNext: {
+      one: "About one more check to the next stage: {rank}",
+      other: "About {count} more checks to the next stage: {rank}",
+    },
+    finishing: "{count} of them for finishing the walk",
+    how: {
+      title: "How do points work?",
+      intro:
+        "Everything that improves the map earns points, and points grow the tree in your garden.",
+      surprise:
+        "Some trees are worth more: a first find, a new kind, a remote tree or a rare one. How much? You find out only after checking.",
+      acts: "What earns points",
+      check: "Checking a tree, next to it, with a photo",
+      newTree: "A new tree the map does not have",
+      noTree: "A tree on the map that is not there",
+      noShade: "No shade where the map shows it",
+      walk: "Finishing a walk",
+      confirmed: "{now}, and {later} once confirmed",
+      stages: "Stages of growth",
+      note: "Reporting a damaged tree matters to the city but earns no points. The same tree gives points once in 30 days, and a report found to be wrong loses them.",
+      close: "Got it",
+    },
+  },
   progress: {
     avatarLabel: "Me: {rank}, {points}. Menu and my garden",
     points: { one: "1 point", other: "{count} pts" },
     rankLine: "Level {level} · {rank}",
-    toNext: "{count} more points to the next level: {rank}",
+    toNext: "{count} more checks to the next level: {rank}",
     top: "You reached the highest level",
     ranks: {
       sprout: "Sprout",
@@ -2180,19 +2305,6 @@ const en: Strings = {
     unnamed:
       "Saved as a tree with no species yet. Others will be asked to stop by and identify it.",
     points: "+{count} points",
-    /** One part of the points: "First to find it +15". */
-    part: "{what} ⁦+{count}⁩",
-    parts: {
-      check: "Tree check",
-      again: "Repeat check",
-      noTree: "No tree here",
-      first: "First to find it",
-      species: "New species",
-      remote: "Unchecked for a year",
-      day: "First today",
-      rare: "Rare tree",
-      box: "Surprise box",
-    },
     prompt: "A moment with this tree worth remembering?",
     placeholder: "Write it here",
     private: "Only you can see your notes.",
@@ -2220,7 +2332,10 @@ const en: Strings = {
       one: "You have checked 1 tree so far, for {points} points",
       other: "You have checked {count} trees so far, for {points} points",
     },
-    toNext: "{count} more points to the next stage",
+    toNext: {
+      one: "1 more check to the next stage",
+      other: "{count} more checks to the next stage",
+    },
     why: "Every check sharpens the city's shade map and helps show where trees are missing",
   },
   summary: {

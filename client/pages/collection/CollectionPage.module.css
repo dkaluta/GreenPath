@@ -202,6 +202,7 @@ a.card:focus-visible {
 
 .cardText {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 0.25rem;
 }
@@ -218,6 +219,25 @@ a.card:focus-visible {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.2;
+}
+
+/* Opens the rules of the points, under the rank. */
+.how {
+  align-self: flex-start;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.how:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .rankIcon {

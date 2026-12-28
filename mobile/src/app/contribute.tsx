@@ -53,6 +53,8 @@ import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
 import { addReported } from "@/navigation/reported";
 import { TreeBadge } from "@/components/Brand";
 import { GlassButton } from "@/components/GlassButton";
+import { awardLine } from "@client/features/points/words";
+import type { Award } from "@shared/schemas/points";
 import { VerifiedTree } from "@/contribute/VerifiedTree";
 import { kindFor, type TreeKind } from "@client/features/collection/kinds";
 import {
@@ -120,6 +122,8 @@ export default function ContributeScreen() {
   const [sending, setSending] = useState(false);
   /** Photos of the tree now, when the photo went to a report as an angle. */
   const [doneAngle, setDoneAngle] = useState<number | null>(null);
+  /** What the report earned, for the thanks. */
+  const [award, setAward] = useState<Award | null>(null);
 
   const uploading = useRef<{
     controller: AbortController;
@@ -316,7 +320,7 @@ export default function ContributeScreen() {
       effectiveChoice === NEW ? "new" : kind;
     const treeId = effectiveChoice === NEW ? null : effectiveChoice;
     try {
-      await createContribution({
+      const saved = await createContribution({
         kind: contributionKind,
         tree_id: treeId,
         location: pin,
@@ -330,6 +334,7 @@ export default function ContributeScreen() {
         // The line beside the send button says so.
         photo_licence: PHOTO_LICENCE,
       });
+      setAward(saved.award ?? null);
       if (!demoChoice) {
         if (treeId) addReported(treeId);
         if (preset) addReported(preset);
@@ -463,7 +468,9 @@ export default function ContributeScreen() {
           ) : (
             <>
               <Text style={styles.doneStatus}>{t.contribute.done.status}</Text>
-              <Text style={styles.doneText}>{t.contribute.done.body}</Text>
+              <Text style={styles.doneText}>
+                {awardLine(award, LANG, t) ?? t.contribute.done.body}
+              </Text>
             </>
           )}
           <GlassButton

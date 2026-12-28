@@ -1,11 +1,12 @@
 import { rarityFrom, type Rarity } from "@shared/rarity";
+import { pointsFor } from "@shared/points";
 import { type Collection, photoPathSchema } from "@shared/schemas/verification";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
-import { pointsOf } from "../lib/points";
 import { IMAGE_BUCKET, IMAGE_URL_TTL_SECONDS } from "../lib/storage";
+import { pointsTotal } from "../lib/points";
 import { createAdminClient } from "../lib/supabase";
 
 /*
@@ -55,7 +56,7 @@ export function buildCollection(
   checked: VerificationRow[],
   reportStreets: (string | null)[],
   contributions: ContributionRow[] = [],
-): Omit<Collection, "species" | "points"> & {
+): Omit<Collection, "species"> & {
   species: (Omit<Collection["species"][number], "photo_url"> & {
     photo_path: string | null;
   })[];
@@ -126,6 +127,16 @@ export function buildCollection(
       .map((street) => street.trim().toLocaleLowerCase()),
   );
 
+  // Each tree once, however many times it was checked, at its best.
+  const worth = new Map<string, number>();
+  verifications.forEach((row, i) => {
+    const key = row.tree_id ?? `row:${i}`;
+    worth.set(
+      key,
+      Math.max(worth.get(key) ?? 0, pointsFor(rarityFrom(row.rarity))),
+    );
+  });
+
   return {
     species: [...bySpecies.entries()]
       .map(([species, entry]) => ({
@@ -142,6 +153,7 @@ export function buildCollection(
     trees_verified: verifications.filter((row) => row.answer !== "no_tree")
       .length,
     trees_discovered: contributions.filter((row) => row.kind === "new").length,
+    points: [...worth.values()].reduce((sum, n) => sum + n, 0),
     rare_trees: [
       ...new Set(
         verifications.flatMap((row) =>
@@ -186,18 +198,10 @@ export const collection = new Hono<AppEnv>()
         .neq("status", "rejected")
         .limit(ROW_LIMIT)
         .returns<ContributionRow[]>(),
-      pointsOf(supabase, userId).catch((error: unknown) => {
-        console.error("count points failed:", error);
-        return null;
-      }),
+      pointsTotal(supabase, userId),
     ]);
 
-    if (
-      verifications.error ||
-      reports.error ||
-      contributions.error ||
-      !points
-    ) {
+    if (verifications.error || reports.error || contributions.error) {
       console.error(
         "load collection failed:",
         verifications.error ?? reports.error ?? contributions.error,
@@ -223,7 +227,8 @@ export const collection = new Hono<AppEnv>()
 
     const result: Collection = {
       ...built,
-      points: points.total,
+      // Without the points table, what the trees alone are worth.
+      points: points ?? built.points,
       species: built.species.map(({ photo_path, ...entry }) => ({
         ...entry,
         photo_path,
@@ -240,8 +245,8 @@ export const collection = new Hono<AppEnv>()
    * own photos after it was sent, and the check or report it was sent
    * with: neither means anything without the photo, and a report's photo
    * may be shared on (routes/photos.ts) only while the report is there.
-   * The person's points and garden follow, since both are counted from
-   * these rows.
+   * The person's garden follows, since it is counted from these rows, and
+   * so do its points (point_events, on delete cascade).
    */
   .delete(
     "/photos",

@@ -3,6 +3,7 @@ import { createWalkSchema } from "@shared/schemas/walk";
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
+import { awardWalk } from "../lib/points";
 import { createAdminClient } from "../lib/supabase";
 
 /*
@@ -126,5 +127,11 @@ export const walks = new Hono<AppEnv>()
       console.error("create walk failed:", error);
       return fail(c, 500, "database_error", "Could not save the walk.");
     }
-    return c.json({ ...data, trees: treesOf(data, trees.data) }, 201);
+    const award = await awardWalk(supabase, {
+      userId,
+      walkId: data.id,
+      distanceM: data.distance_m,
+      startedAt: data.started_at,
+    });
+    return c.json({ ...data, trees: treesOf(data, trees.data), award }, 201);
   });

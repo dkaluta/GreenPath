@@ -209,7 +209,8 @@ export function clusterView(cluster: TreeCluster): {
 
 /**
  * What the map shows of the trees to verify at `zoom`. On the home map
- * (`cluster`) nothing until VERIFY_MIN_ZOOM, then pills and trees; on a
+ * (`cluster`) nothing until VERIFY_MIN_ZOOM, then pills and trees, with the
+ * tree being checked (`next`) on its own at every zoom; on a
  * route every tree on it, but further out than VERIFY_ROUTE_MIN_ZOOM only
  * the next one and the tapped one (`keep`).
  */
@@ -222,10 +223,16 @@ export function verifyItemsAt(
   zoom: number,
   keep?: string | null,
 ): VerifyItem[] {
-  if (verify.cluster)
-    return zoom < VERIFY_MIN_ZOOM
-      ? []
-      : clusterTrees(verify.trees, zoom, { keep });
+  if (verify.cluster) {
+    const alone = verify.trees.filter((t) => t.id === verify.next);
+    const rest = alone.length
+      ? verify.trees.filter((t) => t.id !== verify.next)
+      : verify.trees;
+    return [
+      ...(zoom < VERIFY_MIN_ZOOM ? [] : clusterTrees(rest, zoom, { keep })),
+      ...alone.map((tree) => ({ type: "tree" as const, tree })),
+    ];
+  }
   const trees =
     zoom < VERIFY_ROUTE_MIN_ZOOM
       ? verify.trees.filter((t) => t.id === verify.next || t.id === keep)

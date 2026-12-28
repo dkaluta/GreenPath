@@ -1,7 +1,9 @@
-import { createReportSchema } from "@shared/schemas/report";
+import type { ClaimKind } from "@shared/points";
+import { createReportSchema, type ReportKind } from "@shared/schemas/report";
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
+import { awardClaim } from "../lib/points";
 import { createAdminClient } from "../lib/supabase";
 
 /*
@@ -14,13 +16,21 @@ import { createAdminClient } from "../lib/supabase";
 const COLUMNS =
   "id, kind, tree_id, lat, lng, street, send_to_municipality, show_on_map, created_at";
 
+/** What each report earns as; a damaged tree is for the city, not the map. */
+const CLAIMS: Partial<Record<ReportKind, ClaimKind>> = {
+  missing_from_map: "new_tree",
+  gone: "no_tree",
+  no_shade: "no_shade",
+};
+
 export const reports = new Hono<AppEnv>()
 
   // POST /api/reports - send one. Responds 201 with the saved report.
   .post("/", validate("json", createReportSchema), async (c) => {
     const { kind, tree_id, location, street } = c.req.valid("json");
 
-    const { data, error } = await createAdminClient(c.env)
+    const db = createAdminClient(c.env);
+    const { data, error } = await db
       .from("tree_reports")
       .insert({
         kind,
@@ -38,5 +48,17 @@ export const reports = new Hono<AppEnv>()
       console.error("create report failed:", error);
       return fail(c, 500, "database_error", "Could not send the report.");
     }
-    return c.json(data, 201);
+    // The report is placed where the phone is.
+    const claim = CLAIMS[kind];
+    const award = claim
+      ? await awardClaim(db, {
+          userId: c.get("user").id,
+          source: { report_id: data.id as string },
+          kind: claim,
+          treeId: tree_id ?? null,
+          at: location ?? null,
+          phone: location ?? null,
+        })
+      : null;
+    return c.json({ ...data, award }, 201);
   });

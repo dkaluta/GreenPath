@@ -11,6 +11,7 @@ import actions from "../../features/verifications/actions.module.css";
 import {
   clearFlow,
   currentFlow,
+  phoneFields,
   REFERENCE_VIEWS,
   type ReferenceView,
 } from "../../features/verifications/flow";
@@ -90,6 +91,7 @@ export default function MatchPage() {
         answer: value,
         tree_photo_path: flow.treePhoto?.path,
         leaves_photo_path: flow.leavesPhoto?.path,
+        ...phoneFields(flow.phone),
       },
       {
         onSuccess: (saved) => {
@@ -99,7 +101,7 @@ export default function MatchPage() {
               species: value === "same" ? species : null,
               answer: value,
               rarity: saved.rarity,
-              points: saved.points?.total,
+              points: saved.award?.points,
             },
             had?.points,
           );
@@ -112,7 +114,7 @@ export default function MatchPage() {
               lng: flow.tree.lng,
             },
             rarity: saved.rarity,
-            earned: saved.points ?? null,
+            award: saved.award ?? null,
             before: had
               ? { trees: had.trees_verified, points: had.points }
               : null,

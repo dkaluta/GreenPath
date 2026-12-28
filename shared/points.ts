@@ -1,71 +1,111 @@
+import type { AwardPart } from "./schemas/points";
+import type { Rarity } from "./rarity";
+
 /*
- * What each action is worth, from the team's points table (December 2026).
- * The server counts them (server/lib/points.ts) from the checks, reports and
- * walks already stored, so nothing extra is saved, and changing a number
- * here changes everybody's points and stage at once.
- *
- *   a check = (base + bonuses) × 2 if the tree is rare + the surprise box
+ * The points system: what each action that helps the map is worth, and the
+ * stages of growth the points add up to. The rules in words are in
+ * docs/13-points.markdown; the server (server/lib/points.ts) decides which
+ * apply, and stores what it gave in point_events.
  *
  * Nobody is told what a tree is worth before they check it.
  */
 export const POINTS = {
-  /** A check of a tree on the map. */
+  /** Checking a tree on the map. */
   check: 10,
-  /** Instead of `check`: somebody checked it in the last half year. */
-  again: 3,
-  /** Nobody had checked the tree before. */
+  /** ...one that somebody checked in the last RECHECK_DAYS. */
+  recheck: 3,
+  /** Nobody had checked it before. */
   first: 15,
-  /** A species their garden did not have. */
+  /** A species not in the person's garden yet. */
   species: 10,
-  /** Nobody had checked it for a year. */
+  /** Far from where people check, or not checked for a year. */
   remote: 10,
-  /** Their first check that day, in Israel. */
-  day: 10,
-  /** A tree the map does not have, then once it is confirmed. */
-  newTree: 25,
-  newTreeConfirmed: 50,
-  /** No tree where the map has one, then once somebody else says so. */
-  noTree: 5,
-  noTreeConfirmed: 10,
-  /** No shade where the map has it, then once somebody else says so. */
-  noShade: 5,
-  noShadeConfirmed: 5,
-  /** A finished walk. */
+  /** The first check of the day. */
+  daily: 10,
+  /** A tree the map does not have. */
+  new_tree: 25,
+  /** A tree on the map that is not there. */
+  no_tree: 5,
+  /** No shade where the map says there is. */
+  no_shade: 5,
+  /** Finishing a walk. */
   walk: 20,
 } as const;
 
-/** A rare tree (shared/rarity.ts) multiplies its points, bonuses included. */
-export const RARE_TIMES = 2;
-/** About one check in this many opens a surprise box... */
-export const BOX_ONE_IN = 5;
-/** ...with one of these in it. */
-export const BOX_POINTS = [5, 10, 20] as const;
-/** The same person earns from the same tree once in this many days. */
-export const SAME_TREE_DAYS = 30;
-/** A check this recent, by anyone, makes the next one worth `again`. */
-export const AGAIN_DAYS = 182;
-/** A tree nobody checked for this long is worth `remote` more. */
-export const REMOTE_DAYS = 365;
-/** A shorter walk than this earns nothing, so opening and closing one can't. */
-export const WALK_MIN_M = 500;
+/** What a report is worth on top, once somebody else confirms it. */
+export const CONFIRMED_POINTS = {
+  new_tree: 50,
+  no_tree: 10,
+  no_shade: 5,
+} as const;
+export type ClaimKind = keyof typeof CONFIRMED_POINTS;
 
-/** The points that reach each of the five stages of growth, in order. */
+/** About one check in five opens a surprise box. */
+export const BOX_CHANCE = 0.2;
+export const BOX_POINTS = [5, 10, 20] as const;
+
+/** A check counts this near the tree, in metres, and by a phone's error. */
+export const NEAR_TREE_M = 30;
+export const NEAR_TREE_SLACK_M = 20;
+/** One person's points for one tree, once in this many days. */
+export const SAME_TREE_DAYS = 30;
+/** A tree checked more recently than this is only a re-check. */
+export const RECHECK_DAYS = 182;
+/** A tree, or a whole area, nobody checked for this long is remote. */
+export const REMOTE_DAYS = 365;
+/** How far around a tree nobody checked anything, for it to be remote. */
+export const REMOTE_M = 500;
+/** A walk shorter than this earns nothing for finishing. */
+export const MIN_WALK_M = 300;
+
+/** The points each stage of growth starts at, from a sprout to a grown tree. */
 export const STAGE_POINTS = [0, 50, 200, 500, 1200] as const;
 
-/** What made up a check's points, in the order the thanks card tells them. */
-export const POINT_PARTS = [
-  "check",
-  "again",
-  "noTree",
-  "first",
-  "species",
-  "remote",
-  "day",
-  "rare",
-  "box",
-] as const;
-export type PointPart = (typeof POINT_PARTS)[number];
-export type Earned = {
-  total: number;
-  parts: { part: PointPart; points: number }[];
+/** What a check earns on average: turns points into "N more trees". */
+export const POINTS_PER_CHECK = 18;
+
+/** What is known about a check, for its score. */
+export type CheckFacts = {
+  /** Somebody checked this tree in the last RECHECK_DAYS. */
+  recent: boolean;
+  /** Nobody ever checked it. */
+  first: boolean;
+  newSpecies: boolean;
+  remote: boolean;
+  /** The person's first check today. */
+  daily: boolean;
 };
+
+/** The base first, then each bonus, in the order they are shown. */
+export function checkParts(facts: CheckFacts): AwardPart[] {
+  const parts: AwardPart[] = [
+    facts.recent
+      ? { key: "recheck", points: POINTS.recheck }
+      : { key: "check", points: POINTS.check },
+  ];
+  if (facts.first) parts.push({ key: "first", points: POINTS.first });
+  if (facts.newSpecies) parts.push({ key: "species", points: POINTS.species });
+  if (facts.remote) parts.push({ key: "remote", points: POINTS.remote });
+  if (facts.daily) parts.push({ key: "daily", points: POINTS.daily });
+  return parts;
+}
+
+/** (Base + bonuses), twice for a rare tree, and the surprise box on top. */
+export function sumParts(parts: AwardPart[], rare: boolean, box = 0): number {
+  const sum = parts.reduce((total, part) => total + part.points, 0);
+  return sum * (rare ? 2 : 1) + box;
+}
+
+/** The points in the surprise box, or null for the usual: no box. */
+export function openBox(random: () => number = Math.random): number | null {
+  if (random() >= BOX_CHANCE) return null;
+  return BOX_POINTS[Math.floor(random() * BOX_POINTS.length)] ?? null;
+}
+
+/**
+ * A tree's plain worth, for when the server gave no score (the points
+ * table is missing, or an older server).
+ */
+export function pointsFor(rarity: Rarity | null): number {
+  return POINTS.check * (rarity ? 2 : 1);
+}

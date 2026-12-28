@@ -142,7 +142,7 @@ export default function SummaryPage() {
   // Not until the walk is saved and the garden has its latest trees, or the
   // number would jump.
   const points =
-    local && (finish.isSuccess || finish.isError) && !collection.isFetching
+    local && !collection.isFetching && !finish.isPending
       ? walkPoints(local, collection.data?.points)
       : 0;
   // The kinds first found on this walk, once the garden has loaded with them.
@@ -195,6 +195,13 @@ export default function SummaryPage() {
       {points > 0 ? (
         <p className={styles.points}>
           {fill(t.summary.points, { count: formatNumber(points) })}
+          {finish.data?.award?.points ? (
+            <span className={styles.finishing}>
+              {fill(t.points.finishing, {
+                count: formatNumber(finish.data.award.points),
+              })}
+            </span>
+          ) : null}
         </p>
       ) : null}
 

@@ -252,12 +252,14 @@ as Hebrew.
   [Identifying a tree to check](08-tree-contributions.markdown#identifying-a-tree-to-check).
 - A check goes camera, match, thanks, then back to the walk. The route is kept
   on the device meanwhile (`client/features/routes/keptRoute.ts`), so the walk
-  goes on where it was. The thanks card gives the points and what they are made
-  of, one after the other (docs/08, Points), says only now that a tree is rare,
-  and has a box for a private note on it (docs/08, Tree notes). The first tree,
-  and each one that reaches a stage, opens the level-up screen; its turning
-  trees are the outlines of the Figma's GIF frames
-  (`client/features/collection/growth/`), still under reduced motion.
+  goes on where it was. The thanks card gives the points one step at a time
+  ([13. Points](13-points.markdown)), says only now that a tree is rare, and has
+  a box for a private note on it (docs/08, Tree notes). The map behind the cards
+  keeps the route and the other trees to verify
+  (`client/features/routes/CheckMap.tsx`). The first tree, and each one that
+  reaches a stage, opens the level-up screen; its turning trees are the outlines
+  of the Figma's GIF frames (`client/features/collection/growth/`), still under
+  reduced motion.
 - In the garden, a kind still to find can be tapped: it turns yellow and says
   how to know it and where to look (`client/features/collection/kindGuide.ts`).
 - The summary says "you arrived" only when the walk reached its destination. The

@@ -16,7 +16,9 @@ export function useCreateReport() {
 }
 
 /** Where the phone is now, or null if it can't or won't say. */
-export function currentPosition(timeoutMs = 10_000): Promise<Point | null> {
+export function currentPosition(
+  timeoutMs = 10_000,
+): Promise<(Point & { accuracy: number }) | null> {
   if (!("geolocation" in navigator)) return Promise.resolve(null);
   return new Promise((resolve) => {
     // The browser's timeout waits for the permission prompt, so keep our own.
@@ -27,6 +29,7 @@ export function currentPosition(timeoutMs = 10_000): Promise<Point | null> {
         resolve({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
+          accuracy: position.coords.accuracy,
         });
       },
       () => {

@@ -1,19 +1,19 @@
 import { challengeOfMonth, type ChallengeKey } from "@shared/challenges";
-import { STAGE_POINTS } from "@shared/points";
+import { POINTS_PER_CHECK, STAGE_POINTS } from "@shared/points";
 import type { Collection } from "@shared/schemas/verification";
 
 export { CHALLENGES, type ChallengeKey } from "@shared/challenges";
 
 /*
- * Progress in the guide: a rank that grows with a person's points
- * (shared/points.ts), like Waze's levels, and the challenge of the month. Both are worked out
+ * Progress in the guide: a rank that grows with the points a person
+ * earned, like Waze's levels, and the challenge of the month. Both are worked out
  * here from GET /api/collection, so nothing extra is stored.
  */
 
 /** The Figma's five stages of growth (1289:442), from a sprout to a grown tree. */
 export type RankKey = "sprout" | "sapling" | "young" | "maturing" | "grown";
 
-/** The points that reach each rank, in order. */
+/** The points each rank starts at, in order (shared/points.ts). */
 export const RANKS: { key: RankKey; from: number }[] = [
   { key: "sprout", from: STAGE_POINTS[0] },
   { key: "sapling", from: STAGE_POINTS[1] },
@@ -26,8 +26,11 @@ export type Rank = {
   /** 1 for the first rank. */
   level: number;
   key: RankKey;
-  /** The next rank and the points left to it, or null at the top. */
-  next: { key: RankKey; remaining: number } | null;
+  /**
+   * The next rank, or null at the top: the points missing, and about how
+   * many checks that is, since the app speaks in trees.
+   */
+  next: { key: RankKey; remaining: number; checks: number } | null;
   /** How far towards the next rank, 0 to 1 (1 at the top). */
   progress: number;
 };
@@ -42,7 +45,11 @@ export function rankFor(points: number): Rank {
   return {
     level: index + 1,
     key: current.key,
-    next: { key: next.key, remaining: next.from - points },
+    next: {
+      key: next.key,
+      remaining: next.from - points,
+      checks: Math.ceil((next.from - points) / POINTS_PER_CHECK),
+    },
     progress: (points - current.from) / (next.from - current.from),
   };
 }

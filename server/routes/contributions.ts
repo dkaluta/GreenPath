@@ -20,6 +20,7 @@ import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import { ownsPhotos } from "../lib/photos";
 import { cityIdAt } from "../lib/routing/cities";
+import { awardCheck, awardClaim } from "../lib/points";
 import { createAdminClient } from "../lib/supabase";
 import { rarityOf } from "../lib/tiles/rarity";
 import { recognizeContribution, recognizerFor } from "../lib/treeRecognition";
@@ -304,6 +305,7 @@ export const contributions = new Hono<AppEnv>()
     let duplicateOf: string | null = null;
     let datasetSpecies: string | null = null;
     let rarity: Rarity | null = null;
+    let treeAt: { lat: number; lng: number } | null = null;
 
     if (input.tree_id) {
       // The tree has to be a real יע"ד tree near where the pin is.
@@ -320,6 +322,7 @@ export const contributions = new Hono<AppEnv>()
           "That tree is not near the pin. Choose a tree close to it.",
         );
       }
+      treeAt = { lat: tree.lat, lng: tree.lng };
       datasetSpecies = tree.species_en ?? tree.genus ?? null;
       // A rare tree keeps its mark, for the badge in the collection.
       rarity = await rarityOf(c.env.TREE_TILES, tree.id, tree);
@@ -418,7 +421,32 @@ export const contributions = new Hono<AppEnv>()
         // No execution context (tests, Node): it just runs.
       }
     }
-    return c.json(data, 201);
+
+    const phone = {
+      ...input.photo_location,
+      accuracy: input.photo_accuracy_m,
+    };
+    const source = { contribution_id: data.id };
+    const award =
+      input.tree_id && treeAt
+        ? await awardCheck(db, {
+            userId,
+            source,
+            treeId: input.tree_id,
+            tree: treeAt,
+            phone,
+            species: datasetSpecies,
+            rare: rarity !== null,
+          })
+        : await awardClaim(db, {
+            userId,
+            source,
+            kind: "new_tree",
+            treeId: null,
+            at: input.location,
+            phone,
+          });
+    return c.json({ ...data, award }, 201);
   });
 
 function databaseError(c: Parameters<typeof fail>[0], error: unknown) {

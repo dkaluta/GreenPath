@@ -197,6 +197,25 @@ export function trackOffRoute(
   return { since, off: state.off || now - since >= OFF_ROUTE_MS };
 }
 
+/** The place `along` metres from the start of the line, as a snap. */
+export function pointAlong(line: Line, along: number): Snap {
+  const at = Math.max(0, Math.min(line.total, along));
+  const end = line.along.findIndex((metres, i) => i > 0 && metres >= at);
+  const index = Math.max(0, (end < 0 ? line.coords.length - 1 : end) - 1);
+  const [from, to] = [line.coords[index], line.coords[index + 1]];
+  const length = line.along[index + 1] - line.along[index];
+  const part = length > 0 ? (at - line.along[index]) / length : 0;
+  return {
+    point: [
+      from[0] + (to[0] - from[0]) * part,
+      from[1] + (to[1] - from[1]) * part,
+    ],
+    along: at,
+    index,
+    distance: 0,
+  };
+}
+
 /** The walked part of the line: from the start to the snapped point. */
 export function walkedPart(line: Line, snap: Snap): [number, number][] {
   return [

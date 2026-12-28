@@ -1,400 +1,513 @@
 import {
-  AGAIN_DAYS,
-  BOX_ONE_IN,
-  BOX_POINTS,
+  type ClaimKind,
+  checkParts,
+  CONFIRMED_POINTS,
+  MIN_WALK_M,
+  NEAR_TREE_M,
+  NEAR_TREE_SLACK_M,
+  openBox,
   POINTS,
-  RARE_TIMES,
+  RECHECK_DAYS,
   REMOTE_DAYS,
+  REMOTE_M,
   SAME_TREE_DAYS,
-  WALK_MIN_M,
-  type Earned,
+  sumParts,
 } from "@shared/points";
-import { rarityFrom } from "@shared/rarity";
-import { metresBetween } from "@shared/schemas/contribution";
-import type { createAdminClient } from "./supabase";
+import { boxAround, metresBetween } from "@shared/schemas/contribution";
+import type { Award, AwardBlock, AwardPart } from "@shared/schemas/points";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { startOfIsraelDay } from "./israelTime";
 
 /*
- * A person's points (shared/points.ts), counted afresh from their stored
- * rows and from when others checked the same trees. A rejected report, or a
- * deleted photo, is simply no longer there to count.
+ * Giving points (docs/13-points.markdown). The amounts and the sum are in
+ * shared/points.ts; this finds out which apply, and writes them down in
+ * point_events (20261228120000_point_events.sql).
  *
- * Of other people only the tree, the time and the answer are read, and none
- * of it leaves the server.
+ * Points never stop anything from being saved: whatever goes wrong here is
+ * logged, the award is null, and the screen thanks without a score.
  */
 
-/** A check of a tree on the map, or a photo report that confirms or updates one. */
-export type CheckRow = {
-  id: string;
-  tree_id: string | null;
-  /** Null when the answer gave the garden no species. */
-  species: string | null;
-  /** The map has a tree here and there is none. */
-  no_tree: boolean;
-  rarity: string | null;
-  created_at: string;
-};
-export type NewTreeRow = {
-  id: string;
-  rarity: string | null;
-  /** A reviewer approved it, or somebody else reported the same tree. */
-  confirmed: boolean;
-  species: string | null;
-  created_at: string;
-};
-export type NoShadeRow = { lat: number; lng: number; created_at: string };
-export type WalkRow = { distance_m: number };
-/** Anyone's check of one of the person's trees. */
-export type TreeHistoryRow = {
-  tree_id: string;
-  mine: boolean;
-  no_tree: boolean;
-  created_at: string;
+type Point = { lat: number; lng: number };
+/** Where the phone was, and how sure it was of it, in metres. */
+export type Fix = Point & { accuracy?: number | null };
+
+/** The saved row the points are for. */
+type Source =
+  | { verification_id: string }
+  | { contribution_id: string }
+  | { report_id: string }
+  | { walk_id: string };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Two reports of a place this near each other are of the same thing. */
+const SAME_PLACE_M: Record<ClaimKind, number> = {
+  new_tree: 10,
+  no_tree: 10,
+  no_shade: 30,
 };
 
-export type PointsInput = {
-  checks: CheckRow[];
-  newTrees: NewTreeRow[];
-  history: TreeHistoryRow[];
-  noShade: NoShadeRow[];
-  othersNoShade: NoShadeRow[];
-  walks: WalkRow[];
-};
+const daysAgo = (days: number) =>
+  new Date(Date.now() - days * DAY_MS).toISOString();
 
-const DAY_MS = 86_400_000;
-/** Two reports of missing shade this close are about the same spot. */
-const SAME_SPOT_M = 30;
+type Result<T> = { data: T | null; error: unknown };
 
-const israelDay = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Jerusalem",
-});
-
-/**
- * What the surprise box of a check holds: 0 for most. From the check's
- * random id, so it is the same whenever the points are counted, and nobody
- * can tell before the check is saved.
- */
-export function boxOf(id: string): number {
-  // FNV-1a, with a last mix so its low bits are even.
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++)
-    hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193);
-  hash = Math.imul(hash ^ (hash >>> 15), 0x2c1b3c6d);
-  hash = (hash ^ (hash >>> 13)) >>> 0;
-  if (hash % BOX_ONE_IN !== 0) return 0;
-  return BOX_POINTS[Math.floor(hash / BOX_ONE_IN) % BOX_POINTS.length];
-}
-
-/** Pure, so it can be tested without a database. */
-export function countPoints(input: PointsInput) {
-  const byTree = new Map<string, (TreeHistoryRow & { time: number })[]>();
-  for (const row of input.history) {
-    const list = byTree.get(row.tree_id) ?? [];
-    list.push({ ...row, time: Date.parse(row.created_at) });
-    byTree.set(row.tree_id, list);
-  }
-
-  const earned = new Map<string, Earned>();
-  let total = 0;
-  const garden = new Set<string>();
-  const days = new Set<string>();
-  /** When each tree last paid this person. */
-  const paid = new Map<string, number>();
-
-  const rows = [
-    ...input.checks.map((row) => ({ ...row, isNew: false as const })),
-    ...input.newTrees.map((row) => ({ ...row, isNew: true as const })),
-  ].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
-
-  for (const row of rows) {
-    const time = Date.parse(row.created_at);
-    const rare = rarityFrom(row.rarity) !== null;
-
-    if (row.isNew) {
-      const points =
-        POINTS.newTree + (row.confirmed ? POINTS.newTreeConfirmed : 0);
-      total += rare ? points * RARE_TIMES : points;
-      if (row.species) garden.add(row.species);
-      continue;
-    }
-
-    const parts: Earned["parts"] = [];
-    const seen = row.tree_id ? (byTree.get(row.tree_id) ?? []) : [];
-    const last = row.tree_id ? paid.get(row.tree_id) : undefined;
-    const tooSoon = last !== undefined && time - last < SAME_TREE_DAYS * DAY_MS;
-
-    if (tooSoon) {
-      // Nothing for the same tree again so soon.
-    } else if (row.no_tree) {
-      const others = seen.filter((other) => !other.mine);
-      const agreed = others.some((other) => other.no_tree);
-      // Somebody photographed it there afterwards: the report was wrong.
-      const wrong =
-        !agreed && others.some((other) => !other.no_tree && other.time > time);
-      if (!wrong)
-        parts.push({
-          part: "noTree",
-          points: POINTS.noTree + (agreed ? POINTS.noTreeConfirmed : 0),
-        });
-    } else {
-      const before = seen
-        .filter((other) => !other.no_tree && other.time < time)
-        .map((other) => other.time);
-      const since = before.length ? time - Math.max(...before) : null;
-      const recent = since !== null && since < AGAIN_DAYS * DAY_MS;
-      parts.push(
-        recent
-          ? { part: "again", points: POINTS.again }
-          : { part: "check", points: POINTS.check },
-      );
-      // Without the tree's id nobody can say it was the first.
-      if (since === null && row.tree_id)
-        parts.push({ part: "first", points: POINTS.first });
-      if (row.species && !garden.has(row.species))
-        parts.push({ part: "species", points: POINTS.species });
-      if (since !== null && since >= REMOTE_DAYS * DAY_MS)
-        parts.push({ part: "remote", points: POINTS.remote });
-      const day = israelDay.format(time);
-      if (!days.has(day)) parts.push({ part: "day", points: POINTS.day });
-      days.add(day);
-
-      if (rare) {
-        const sum = parts.reduce((all, { points }) => all + points, 0);
-        parts.push({ part: "rare", points: sum * (RARE_TIMES - 1) });
-      }
-      const box = boxOf(row.id);
-      if (box) parts.push({ part: "box", points: box });
-    }
-
-    if (row.species) garden.add(row.species);
-    if (row.tree_id && parts.length > 0) paid.set(row.tree_id, time);
-    const sum = parts.reduce((all, { points }) => all + points, 0);
-    earned.set(row.id, { total: sum, parts });
-    total += sum;
-  }
-
-  // One spot without shade, once in SAME_TREE_DAYS.
-  const spots: NoShadeRow[] = [];
-  for (const row of [...input.noShade].sort(
-    (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at),
-  )) {
-    const near = (other: NoShadeRow) =>
-      metresBetween(other, row) <= SAME_SPOT_M;
-    const time = Date.parse(row.created_at);
-    if (
-      spots.some(
-        (spot) =>
-          near(spot) &&
-          time - Date.parse(spot.created_at) < SAME_TREE_DAYS * DAY_MS,
-      )
-    )
-      continue;
-    spots.push(row);
-    total +=
-      POINTS.noShade +
-      (input.othersNoShade.some(near) ? POINTS.noShadeConfirmed : 0);
-  }
-
-  total +=
-    POINTS.walk *
-    input.walks.filter((walk) => walk.distance_m >= WALK_MIN_M).length;
-
-  return { total, earned };
-}
-
-/** Plenty for one person; keeps a runaway account from costing a lot. */
-const ROW_LIMIT = 5000;
-/** Ids in one query's address. */
-const CHUNK = 100;
-
-type Db = ReturnType<typeof createAdminClient>;
-type Answer<T> = { data: T[] | null; error: unknown };
-
-function rowsOf<T>({ data, error }: Answer<T>): T[] {
+/** The rows, or throws. */
+function rows<T>({ data, error }: Result<T[]>): T[] {
   if (error) throw error;
   return data ?? [];
 }
 
-const chunks = <T>(list: T[]) =>
-  Array.from({ length: Math.ceil(list.length / CHUNK) }, (_, i) =>
-    list.slice(i * CHUNK, (i + 1) * CHUNK),
-  );
+/** Somebody's points, or null when they cannot be read. */
+export async function pointsTotal(
+  db: SupabaseClient,
+  userId: string,
+): Promise<number | null> {
+  try {
+    const { data, error } = await db.rpc("points_total", { p_user: userId });
+    if (error) throw error;
+    return typeof data === "number" ? data : null;
+  } catch (error) {
+    console.error("reading points failed:", error);
+    return null;
+  }
+}
 
-/** The person's points, and what each of their checks earned. Throws. */
-export async function pointsOf(db: Db, userId: string) {
-  type Check = Omit<CheckRow, "no_tree"> & { answer: string };
-  type Report = {
-    id: string;
-    kind: "confirm" | "update" | "new";
-    tree_id: string | null;
-    dataset_species: string | null;
-    ai_species: string | null;
-    rarity: string | null;
-    status: string;
-    created_at: string;
-  };
-  const [checked, reported, unshaded, walked] = await Promise.all([
-    db
-      .from("tree_verifications")
-      .select("id, tree_id, species, answer, rarity, created_at")
-      .eq("user_id", userId)
-      .limit(ROW_LIMIT)
-      .returns<Check[]>(),
-    db
-      .from("tree_contributions")
-      .select(
-        "id, kind, tree_id, dataset_species, ai_species, rarity, status, created_at",
-      )
-      .eq("user_id", userId)
-      .neq("status", "rejected")
-      .limit(ROW_LIMIT)
-      .returns<Report[]>(),
-    db
-      .from("tree_reports")
-      .select("lat, lng, created_at")
-      .eq("user_id", userId)
-      .eq("kind", "no_shade")
-      .not("lat", "is", null)
-      .limit(ROW_LIMIT)
-      .returns<NoShadeRow[]>(),
-    db
-      .from("walks")
-      .select("distance_m")
-      .eq("user_id", userId)
-      .limit(ROW_LIMIT)
-      .returns<WalkRow[]>(),
-  ]);
-  const reports = rowsOf<Report>(reported);
-  const noShade = rowsOf<NoShadeRow>(unshaded);
+async function safely(work: () => Promise<Award>): Promise<Award | null> {
+  try {
+    return await work();
+  } catch (error) {
+    console.error("giving points failed:", error);
+    return null;
+  }
+}
 
-  const checks: CheckRow[] = [
-    ...rowsOf<Check>(checked).map(({ answer, species, ...row }) => ({
-      ...row,
-      species: answer === "same" ? species : null,
-      no_tree: answer === "no_tree",
-    })),
-    ...reports
-      .filter((row) => row.kind !== "new")
-      .map((row) => ({
-        id: row.id,
-        tree_id: row.tree_id,
-        species: row.kind === "confirm" ? row.dataset_species : row.ai_species,
-        no_tree: false,
-        rarity: row.rarity,
-        created_at: row.created_at,
-      })),
-  ];
-  const trees = [
-    ...new Set(checks.flatMap((row) => (row.tree_id ? [row.tree_id] : []))),
-  ];
-  const waiting = reports.filter(
-    (row) => row.kind === "new" && row.status !== "approved",
-  );
+/** Whether the phone was by the tree; null when it was. */
+export function awayFrom(
+  tree: Point,
+  phone: Fix | null | undefined,
+): AwardBlock | null {
+  if (!phone) return "no_location";
+  const slack = Math.min(phone.accuracy ?? 0, NEAR_TREE_SLACK_M);
+  return metresBetween(tree, phone) <= NEAR_TREE_M + slack ? null : "too_far";
+}
 
-  const [treeChecks, treeReports, twins, others] = await Promise.all([
-    Promise.all(
-      chunks(trees).map((ids) =>
-        db
-          .from("tree_verifications")
-          .select("tree_id, user_id, answer, created_at")
-          .in("tree_id", ids)
-          .limit(ROW_LIMIT)
-          .returns<
-            {
-              tree_id: string;
-              user_id: string;
-              answer: string;
-              created_at: string;
-            }[]
-          >(),
-      ),
-    ),
-    Promise.all(
-      chunks(trees).map((ids) =>
-        db
-          .from("tree_contributions")
-          .select("tree_id, user_id, created_at")
-          .in("tree_id", ids)
-          .neq("status", "rejected")
-          .limit(ROW_LIMIT)
-          .returns<
-            { tree_id: string; user_id: string; created_at: string }[]
-          >(),
-      ),
-    ),
-    Promise.all(
-      chunks(waiting).map((rows) =>
-        db
-          .from("tree_contributions")
-          .select("duplicate_of")
-          .in(
-            "duplicate_of",
-            rows.map((row) => row.id),
-          )
-          .neq("user_id", userId)
-          .neq("status", "rejected")
-          .limit(ROW_LIMIT)
-          .returns<{ duplicate_of: string }[]>(),
-      ),
-    ),
-    noShade.length
-      ? db
-          .from("tree_reports")
-          .select("lat, lng, created_at")
-          .eq("kind", "no_shade")
-          .neq("user_id", userId)
-          // A little wider than the reports themselves, for the ones beside.
-          .gte("lat", Math.min(...noShade.map((row) => row.lat)) - 0.001)
-          .lte("lat", Math.max(...noShade.map((row) => row.lat)) + 0.001)
-          .gte("lng", Math.min(...noShade.map((row) => row.lng)) - 0.001)
-          .lte("lng", Math.max(...noShade.map((row) => row.lng)) + 0.001)
-          .limit(ROW_LIMIT)
-          .returns<NoShadeRow[]>()
-      : { data: [], error: null },
-  ]);
-  const seconded = new Set(
-    twins.flatMap((answer) =>
-      rowsOf<{ duplicate_of: string }>(answer).map((row) => row.duplicate_of),
-    ),
-  );
+async function finish(
+  db: SupabaseClient,
+  userId: string,
+  award: Omit<Award, "total">,
+): Promise<Award> {
+  const total = await pointsTotal(db, userId);
+  if (total === null) throw new Error("no total");
+  return { ...award, total };
+}
 
-  return countPoints({
-    checks,
-    newTrees: reports
-      .filter((row) => row.kind === "new")
-      .map((row) => ({
-        id: row.id,
-        rarity: row.rarity,
-        species: row.ai_species,
-        confirmed: row.status === "approved" || seconded.has(row.id),
-        created_at: row.created_at,
-      })),
-    history: [
-      ...treeChecks.flatMap((answer) =>
-        rowsOf<{
-          tree_id: string;
-          user_id: string;
-          answer: string;
-          created_at: string;
-        }>(answer).map((row) => ({
-          tree_id: row.tree_id,
-          mine: row.user_id === userId,
-          no_tree: row.answer === "no_tree",
-          created_at: row.created_at,
-        })),
-      ),
-      ...treeReports.flatMap((answer) =>
-        rowsOf<{ tree_id: string; user_id: string; created_at: string }>(
-          answer,
-        ).map((row) => ({
-          tree_id: row.tree_id,
-          mine: row.user_id === userId,
-          no_tree: false,
-          created_at: row.created_at,
-        })),
-      ),
-    ],
-    noShade,
-    othersNoShade: rowsOf<NoShadeRow>(others),
-    walks: rowsOf<WalkRow>(walked),
+function nothing(db: SupabaseClient, userId: string, blocked: AwardBlock) {
+  return finish(db, userId, {
+    points: 0,
+    parts: [],
+    rare: false,
+    box: null,
+    later: 0,
+    blocked,
   });
+}
+
+async function write(
+  db: SupabaseClient,
+  event: {
+    user_id: string;
+    kind: string;
+    points: number;
+    parts: AwardPart[];
+    rare?: boolean;
+    tree_id?: string | null;
+    lat?: number | null;
+    lng?: number | null;
+  } & Partial<Record<string, unknown>>,
+) {
+  const { error } = await db.from("point_events").insert(event);
+  if (error) throw error;
+}
+
+/** Whether they had points for this tree in the last SAME_TREE_DAYS. */
+async function hadPointsFor(
+  db: SupabaseClient,
+  userId: string,
+  treeId: string,
+) {
+  const found = rows(
+    await db
+      .from("point_events")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("tree_id", treeId)
+      .in("kind", ["check", "no_tree"])
+      .gte("created_at", daysAgo(SAME_TREE_DAYS))
+      .limit(1),
+  );
+  return found.length > 0;
+}
+
+/** A tree on the map was checked, or photographed and confirmed. */
+export function awardCheck(
+  db: SupabaseClient,
+  check: {
+    userId: string;
+    source: Source;
+    treeId: string;
+    tree: Point;
+    phone: Fix | null;
+    species: string | null;
+    rare: boolean;
+  },
+): Promise<Award | null> {
+  const { userId, source, treeId, tree, species, rare } = check;
+  return safely(async () => {
+    const away = awayFrom(tree, check.phone);
+    if (away) return nothing(db, userId, away);
+    if (await hadPointsFor(db, userId, treeId))
+      return nothing(db, userId, "again");
+
+    // The row just saved is among these: left out by its id.
+    const self =
+      "verification_id" in source
+        ? source.verification_id
+        : "contribution_id" in source
+          ? source.contribution_id
+          : "";
+    const checks = () =>
+      db
+        .from("tree_verifications")
+        .select("id, created_at")
+        .neq("id", self)
+        .neq("answer", "no_tree");
+    const photographed = () =>
+      db
+        .from("tree_contributions")
+        .select("id, created_at")
+        .neq("id", self)
+        .neq("status", "rejected");
+    type Row = { id: string; created_at: string };
+    const newest = { ascending: false };
+
+    const [west, south, east, north] = boxAround(tree, REMOTE_M);
+    const yearAgo = daysAgo(REMOTE_DAYS);
+    const [
+      treeChecks,
+      treePhotos,
+      speciesChecks,
+      speciesPhotos,
+      areaChecks,
+      areaPhotos,
+      today,
+    ] = await Promise.all([
+      checks()
+        .eq("tree_id", treeId)
+        .order("created_at", newest)
+        .limit(1)
+        .returns<Row[]>(),
+      photographed()
+        .eq("tree_id", treeId)
+        .order("created_at", newest)
+        .limit(1)
+        .returns<Row[]>(),
+      checks()
+        .eq("user_id", userId)
+        .eq("species", species ?? "")
+        .limit(1)
+        .returns<Row[]>(),
+      photographed()
+        .eq("user_id", userId)
+        .eq("dataset_species", species ?? "")
+        .limit(1)
+        .returns<Row[]>(),
+      checks()
+        .gte("created_at", yearAgo)
+        .gte("lat", south)
+        .lte("lat", north)
+        .gte("lng", west)
+        .lte("lng", east)
+        .limit(1)
+        .returns<Row[]>(),
+      photographed()
+        .gte("created_at", yearAgo)
+        .gte("lat", south)
+        .lte("lat", north)
+        .gte("lng", west)
+        .lte("lng", east)
+        .limit(1)
+        .returns<Row[]>(),
+      db
+        .from("point_events")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("kind", "check")
+        .gte("created_at", startOfIsraelDay(Date.now()).toISOString())
+        .limit(1)
+        .returns<{ id: string }[]>(),
+    ]);
+
+    const last = [...rows(treeChecks), ...rows(treePhotos)]
+      .map((row) => row.created_at)
+      .sort()
+      .at(-1);
+    const nobodyNear = !rows(areaChecks).length && !rows(areaPhotos).length;
+    const parts = checkParts({
+      first: !last,
+      recent: Boolean(last && last >= daysAgo(RECHECK_DAYS)),
+      newSpecies: Boolean(
+        species && !rows(speciesChecks).length && !rows(speciesPhotos).length,
+      ),
+      remote: last ? last < yearAgo : nobodyNear,
+      daily: !rows(today).length,
+    });
+    const box = openBox();
+    const points = sumParts(parts, rare, box ?? 0);
+
+    await write(db, {
+      user_id: userId,
+      kind: "check",
+      points,
+      parts,
+      rare,
+      tree_id: treeId,
+      lat: tree.lat,
+      lng: tree.lng,
+      ...source,
+    });
+    await undoNoTree(db, userId, treeId);
+    return finish(db, userId, {
+      points,
+      parts,
+      rare,
+      box,
+      later: 0,
+      blocked: null,
+    });
+  });
+}
+
+type ClaimRow = {
+  id: string;
+  user_id: string;
+  rare: boolean;
+  tree_id: string | null;
+  lat: number | null;
+  lng: number | null;
+  verification_id: string | null;
+  contribution_id: string | null;
+  report_id: string | null;
+};
+const CLAIM_COLUMNS =
+  "id, user_id, rare, tree_id, lat, lng, verification_id, contribution_id, report_id";
+
+/** Reports of the same thing in the same place, first one first. */
+async function claimsLike(
+  db: SupabaseClient,
+  kind: ClaimKind,
+  at: { treeId: string | null; point: Point | null },
+): Promise<ClaimRow[]> {
+  const query = db
+    .from("point_events")
+    .select(CLAIM_COLUMNS)
+    .eq("kind", kind)
+    .order("created_at", { ascending: true })
+    .limit(50);
+  if (at.treeId)
+    return rows(await query.eq("tree_id", at.treeId).returns<ClaimRow[]>());
+  if (!at.point) return [];
+  const radius = SAME_PLACE_M[kind];
+  const [west, south, east, north] = boxAround(at.point, radius);
+  const found = rows(
+    await query
+      .gte("lat", south)
+      .lte("lat", north)
+      .gte("lng", west)
+      .lte("lng", east)
+      .returns<ClaimRow[]>(),
+  );
+  return found.filter(
+    (row) =>
+      row.lat !== null &&
+      row.lng !== null &&
+      metresBetween({ lat: row.lat, lng: row.lng }, at.point!) <= radius,
+  );
+}
+
+/** The rest of a report's points: somebody else confirmed it. Once. */
+async function confirmClaim(
+  db: SupabaseClient,
+  kind: ClaimKind,
+  claim: ClaimRow,
+) {
+  const { error } = await db.from("point_events").upsert(
+    {
+      user_id: claim.user_id,
+      kind: "confirmed",
+      points: CONFIRMED_POINTS[kind] * (claim.rare ? 2 : 1),
+      rare: claim.rare,
+      tree_id: claim.tree_id,
+      lat: claim.lat,
+      lng: claim.lng,
+      verification_id: claim.verification_id,
+      contribution_id: claim.contribution_id,
+      report_id: claim.report_id,
+    },
+    {
+      onConflict:
+        "user_id,kind,verification_id,contribution_id,report_id,walk_id",
+      ignoreDuplicates: true,
+    },
+  );
+  if (error) throw error;
+}
+
+/**
+ * Something the map has wrong: a new tree, a tree that is not there, no
+ * shade. A little now, and the rest once somebody else reports the same
+ * (or, for a photographed new tree, a reviewer approves it). Reporting what
+ * somebody already did gives the first one the rest.
+ */
+export function awardClaim(
+  db: SupabaseClient,
+  claim: {
+    userId: string;
+    source: Source;
+    kind: ClaimKind;
+    treeId: string | null;
+    /** The tree, or the place. */
+    at: Point | null;
+    /** Where the phone was, for a tree on the map. */
+    phone: Fix | null;
+  },
+): Promise<Award | null> {
+  const { userId, source, kind, treeId, at } = claim;
+  return safely(async () => {
+    if (!at) return nothing(db, userId, "no_location");
+    const away = awayFrom(at, claim.phone);
+    if (away) return nothing(db, userId, away);
+    if (treeId && (await hadPointsFor(db, userId, treeId)))
+      return nothing(db, userId, "again");
+
+    const earlier = await claimsLike(db, kind, { treeId, point: at });
+    if (earlier.some((row) => row.user_id === userId))
+      return nothing(db, userId, "again");
+    const first = earlier[0];
+    if (first) await confirmClaim(db, kind, first);
+
+    const parts: AwardPart[] = [{ key: kind, points: POINTS[kind] }];
+    const points = sumParts(parts, false);
+    await write(db, {
+      user_id: userId,
+      kind,
+      points,
+      parts,
+      tree_id: treeId,
+      lat: at.lat,
+      lng: at.lng,
+      ...source,
+    });
+    return finish(db, userId, {
+      points,
+      parts,
+      rare: false,
+      box: null,
+      later: first ? 0 : CONFIRMED_POINTS[kind],
+      blocked: null,
+    });
+  });
+}
+
+/**
+ * Somebody photographed a tree that others said is not there: they were
+ * wrong, and their points go, unless a second person had confirmed it.
+ */
+async function undoNoTree(db: SupabaseClient, userId: string, treeId: string) {
+  const claims = await claimsLike(db, "no_tree", { treeId, point: null });
+  // Two people saw no tree: one photo does not settle that.
+  if (new Set(claims.map((row) => row.user_id)).size !== 1) return;
+  const wrong = claims
+    .filter((row) => row.user_id !== userId)
+    .map((row) => row.id);
+  if (!wrong.length) return;
+  const { error } = await db.from("point_events").delete().in("id", wrong);
+  if (error) throw error;
+}
+
+/** A finished walk. Two walks at the same time count once. */
+export function awardWalk(
+  db: SupabaseClient,
+  walk: {
+    userId: string;
+    walkId: string;
+    distanceM: number;
+    startedAt: string;
+  },
+): Promise<Award | null> {
+  const { userId } = walk;
+  return safely(async () => {
+    const parts: AwardPart[] = [];
+    if (walk.distanceM >= MIN_WALK_M) {
+      const since = rows(
+        await db
+          .from("point_events")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("kind", "walk")
+          .gte("created_at", walk.startedAt)
+          .limit(1),
+      );
+      if (!since.length) {
+        parts.push({ key: "walk", points: POINTS.walk });
+        await write(db, {
+          user_id: userId,
+          kind: "walk",
+          points: POINTS.walk,
+          parts,
+          walk_id: walk.walkId,
+        });
+      }
+    }
+    return finish(db, userId, {
+      points: sumParts(parts, false),
+      parts,
+      rare: false,
+      box: null,
+      later: 0,
+      blocked: null,
+    });
+  });
+}
+
+/**
+ * A reviewer decided on a photographed tree: an approved new tree earns the
+ * rest of its points, and a rejected report loses what it earned.
+ */
+export async function settleContribution(
+  db: SupabaseClient,
+  id: string,
+  status: "approved" | "rejected",
+) {
+  try {
+    if (status === "rejected") {
+      const { error } = await db
+        .from("point_events")
+        .delete()
+        .eq("contribution_id", id);
+      if (error) throw error;
+      return;
+    }
+    const [claim] = rows(
+      await db
+        .from("point_events")
+        .select(CLAIM_COLUMNS)
+        .eq("contribution_id", id)
+        .eq("kind", "new_tree")
+        .limit(1)
+        .returns<ClaimRow[]>(),
+    );
+    if (claim) await confirmClaim(db, "new_tree", claim);
+  } catch (error) {
+    console.error("settling points failed:", error);
+  }
 }

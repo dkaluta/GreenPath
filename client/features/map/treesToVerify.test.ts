@@ -268,6 +268,16 @@ describe("verifyItemsAt", () => {
     expect(verifyItemsAt({ trees: [a, b], cluster: true }, 14)).toEqual([]);
     expect(verifyItemsAt({ trees: [a, b], cluster: true }, 15).length).toBe(1);
   });
+  it("keeps the tree being checked out of the pills, at every zoom", () => {
+    const check = { trees: [a, b], cluster: true, next: "b" };
+    for (const zoom of [13, 15, 17]) {
+      const shown = verifyItemsAt(check, zoom);
+      expect(shown.some((i) => i.type === "tree" && i.tree.id === "b")).toBe(
+        true,
+      );
+      expect(shown.length).toBe(zoom < 15 ? 1 : 2);
+    }
+  });
   it("shows only the next and tapped trees of a walk further out", () => {
     const walk = { trees: [a, b], next: "b" };
     expect(

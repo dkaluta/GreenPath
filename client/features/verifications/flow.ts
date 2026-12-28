@@ -60,7 +60,19 @@ export type VerifyFlow = {
   tree: StopTree;
   treePhoto: UploadedPhoto | null;
   leavesPhoto: UploadedPhoto | null;
+  /** Where the phone was at the photo: points are given only by the tree. */
+  phone?: { lat: number; lng: number; accuracy: number } | null;
 };
+
+/** The phone's place as POST /api/verifications takes it. */
+export function phoneFields(phone: VerifyFlow["phone"]) {
+  return phone
+    ? {
+        phone_location: { lat: phone.lat, lng: phone.lng },
+        phone_accuracy_m: phone.accuracy,
+      }
+    : {};
+}
 
 const KEY = "greenpath.verify";
 

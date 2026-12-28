@@ -1,10 +1,11 @@
 import { rarityFrom } from "@shared/rarity";
+import type { Award } from "@shared/schemas/points";
 import { createVerificationSchema } from "@shared/schemas/verification";
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import { ownsPhotos } from "../lib/photos";
-import { pointsOf } from "../lib/points";
+import { awardCheck, awardClaim } from "../lib/points";
 import { cityIdAt } from "../lib/routing/cities";
 import { rarityOf } from "../lib/tiles/rarity";
 import { createAdminClient } from "../lib/supabase";
@@ -65,15 +66,31 @@ export const verifications = new Hono<AppEnv>()
       console.error("create verification failed:", error);
       return fail(c, 500, "database_error", "Could not save your answer.");
     }
-    // What it earned, for the thanks card. The check is saved either way.
-    const earned = await pointsOf(db, c.get("user").id)
-      .then((points) => points.earned.get(data.id) ?? null)
-      .catch((cause: unknown) => {
-        console.error("count points failed:", cause);
-        return null;
-      });
-    return c.json(
-      { ...data, rarity: rarityFrom(data.rarity), points: earned },
-      201,
-    );
+
+    const found = rarityFrom(data.rarity);
+    const phone = input.phone_location
+      ? { ...input.phone_location, accuracy: input.phone_accuracy_m }
+      : null;
+    let award: Award | null = null;
+    if (input.tree_id && input.location) {
+      const about = {
+        userId: c.get("user").id,
+        source: { verification_id: data.id as string },
+        treeId: input.tree_id,
+        phone,
+      };
+      award = noTree
+        ? await awardClaim(db, {
+            ...about,
+            kind: "no_tree",
+            at: input.location,
+          })
+        : await awardCheck(db, {
+            ...about,
+            tree: input.location,
+            species: input.species ?? null,
+            rare: found !== null,
+          });
+    }
+    return c.json({ ...data, rarity: found, award }, 201);
   });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { awardSchema } from "./points";
 import { verificationAnswerSchema } from "./verification";
 
 /*
@@ -37,6 +38,8 @@ export const walkSchema = z.object({
   started_at: z.string(),
   ended_at: z.string(),
   trees_verified: z.number(),
+  /** What it earned; null when points could not be given. */
+  award: awardSchema.nullish(),
   trees: z.array(
     z.object({
       tree_id: z.string().nullable(),

@@ -19,6 +19,7 @@ import {
 import { RankIcon } from "../../features/collection/RankIcon";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import { useBack } from "../../features/map";
+import { HowPoints } from "../../features/points/HowPoints";
 
 import { useNotes } from "../../features/notes/hooks";
 import actions from "../../features/verifications/actions.module.css";
@@ -193,11 +194,21 @@ function SignedInGarden() {
             <p className={styles.cardDetail}>
               {rank.next
                 ? fill(t.progress.toNext, {
-                    count: formatNumber(rank.next.remaining),
+                    count: formatNumber(rank.next.checks),
                     rank: t.progress.ranks[rank.next.key],
                   })
                 : t.progress.top}
             </p>
+            <progress
+              className={styles.bar}
+              max={1}
+              value={rank.progress}
+              aria-label={plural(t.progress.points, data.points)}
+            />
+            <p className={styles.cardDetail}>
+              {plural(t.progress.points, data.points)}
+            </p>
+            <HowPoints className={styles.how} />
           </div>
         </div>
 

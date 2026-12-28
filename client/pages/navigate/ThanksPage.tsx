@@ -1,14 +1,16 @@
 import type { Rarity } from "@shared/rarity";
-import type { Earned } from "@shared/points";
+import { pointsFor } from "@shared/points";
 import { NOTE_MAX_LENGTH } from "@shared/schemas/note";
+import type { Award } from "@shared/schemas/points";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { Spinner, useToast } from "../../components";
 import { kindFor } from "../../features/collection/kinds";
 import { rankFor } from "../../features/collection/progress";
 import { TreeArt } from "../../features/collection/TreeArt";
-import { MapView } from "../../features/map";
 import { useNotes, useSaveNote } from "../../features/notes/hooks";
+import { Score } from "../../features/points/Score";
+import { CheckMap } from "../../features/routes/CheckMap";
 import { afterCheck } from "../../features/routes/keptRoute";
 import { fill, formatNumber } from "../../features/walks/format";
 import { cx } from "../../lib/cx";
@@ -21,8 +23,8 @@ export type ThanksState = {
   tree: { id: string; species: string; lat: number; lng: number };
   /** Why the tree is rare, if it turned out to be. */
   rarity: Rarity | null;
-  /** What the check earned, part by part; null if not known. */
-  earned: Earned | null;
+  /** What it earned; null when the server gave no score. */
+  award: Award | null;
   /** The person's trees and points before this one; null if not known. */
   before: { trees: number; points: number } | null;
 };
@@ -30,11 +32,10 @@ export type ThanksState = {
 /**
  * Figma 1860:2421 and, for a rare tree, 1860:2575: the card after a check,
  * over the map. Only here does the tree show what it is and what it was
- * worth. The box is for a note of the person's own, which nobody else
- * ever sees (server/routes/notes.ts); one they wrote on this tree before is
- * there to change. Then on to the
- * level-up screen, if this tree moved the person up a stage, or back to
- * the walk.
+ * worth, one step at a time (Score). The box is for a note of the person's
+ * own, which nobody else ever sees (server/routes/notes.ts); one they wrote
+ * on this tree before is there to change. Then on to the level-up screen, if
+ * this tree moved the person up a stage, or back to the walk.
  *
  *   navigate("/navigate/thanks", { state: ThanksState })
  */
@@ -45,7 +46,7 @@ export default function ThanksPage() {
 }
 
 function Thanks({
-  state: { tree, rarity, earned, before },
+  state: { tree, rarity, award, before },
 }: {
   state: ThanksState;
 }) {
@@ -53,6 +54,7 @@ function Thanks({
   const toast = useToast();
   const notes = useNotes();
   const save = useSaveNote();
+  const plain = pointsFor(rarity);
   const card = useRef<HTMLElement>(null);
 
   const kept =
@@ -64,27 +66,24 @@ function Thanks({
   useEffect(() => card.current?.focus({ preventScroll: true }), []);
 
   const next = useCallback(() => {
-    const points = (before?.points ?? 0) + (earned?.total ?? 0);
+    const points = award?.total ?? (before ? before.points + plain : 0);
+    const had = award ? award.total - award.points : (before?.points ?? 0);
     // The first tree of all starts the first stage; later ones may end one.
     const up =
       before !== null &&
-      (before.trees === 0 ||
-        rankFor(points).level > rankFor(before.points).level);
+      points > had &&
+      (before.trees === 0 || rankFor(points).level > rankFor(had).level);
     if (up)
       navigate("/navigate/level", {
         replace: true,
         state: { trees: before.trees + 1, points } satisfies LevelUpState,
       });
     else navigate(afterCheck(), { replace: true });
-  }, [before, earned, navigate]);
+  }, [award, before, navigate, plain]);
 
   return (
     <main className={styles.screen}>
-      <MapView
-        center={[tree.lng, tree.lat]}
-        zoom={17}
-        insets={{ bottom: 456 }}
-      />
+      <CheckMap tree={tree} bottom={456} />
       <section
         ref={card}
         className={cx(styles.card, rarity && styles.rare)}
@@ -100,29 +99,13 @@ function Thanks({
         {tree.species ? null : (
           <p className={styles.unnamed}>{t.notes.unnamed}</p>
         )}
-        {earned && earned.total > 0 ? (
-          <>
-            <p className={styles.points}>
-              {fill(t.notes.points, { count: formatNumber(earned.total) })}
-            </p>
-            {/* Then what made it up, one after the other: the base first. */}
-            {earned.parts.length > 1 ? (
-              <ul className={styles.parts}>
-                {earned.parts.map(({ part, points }, i) => (
-                  <li
-                    key={part}
-                    style={{ animationDelay: `${0.4 + i * 0.35}s` }}
-                  >
-                    {fill(t.notes.part, {
-                      what: t.notes.parts[part],
-                      count: formatNumber(points),
-                    })}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </>
-        ) : null}
+        {award ? (
+          <Score award={award} />
+        ) : (
+          <p className={styles.points}>
+            {fill(t.notes.points, { count: formatNumber(plain) })}
+          </p>
+        )}
 
         {notes.data ? (
           <div className={styles.memory}>
