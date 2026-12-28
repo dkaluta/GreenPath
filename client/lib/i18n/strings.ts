@@ -809,7 +809,7 @@ const he = {
   places: {
     change: "שינוי",
     edit: "עריכה",
-    startPlaceholder: "כתובת או מקום שממנו מתחילים",
+    startPlaceholder: "רחוב או מקום",
     destinationPlaceholder: "לאן הולכים?",
     cancel: "ביטול",
     kinds: {
@@ -1751,7 +1751,7 @@ const ar: Strings = {
   places: {
     change: "تغيير",
     edit: "تعديل",
-    startPlaceholder: "العنوان أو المكان الذي نبدأ منه",
+    startPlaceholder: "شارع أو مكان",
     destinationPlaceholder: "إلى أين نمشي؟",
     cancel: "إلغاء",
     kinds: {
@@ -2694,7 +2694,7 @@ const en: Strings = {
   places: {
     change: "Change",
     edit: "Edit",
-    startPlaceholder: "An address or place to start from",
+    startPlaceholder: "Street or place",
     destinationPlaceholder: "Where to?",
     cancel: "Cancel",
     kinds: {

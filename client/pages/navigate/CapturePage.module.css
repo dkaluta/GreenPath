@@ -166,11 +166,15 @@
   position: absolute;
   inset-block-end: calc(var(--shutter-bottom) + (var(--shutter-size) - 2.75rem) / 2);
   inset-inline-end: var(--space-4);
+  /* The room beside the shutter: longer words wrap instead of going under it. */
+  max-inline-size: calc(50% - var(--shutter-size) / 2 - var(--space-4));
   min-block-size: 2.75rem;
   padding-inline: var(--space-2);
   border: 0;
   background: none;
   color: inherit;
+  text-align: center;
+  text-wrap: balance;
   font: inherit;
   font-size: var(--text-sm);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
