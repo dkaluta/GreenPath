@@ -1,10 +1,9 @@
 import type { Rarity } from "@shared/rarity";
-import { pointsFor } from "@shared/points";
+import type { Earned } from "@shared/points";
 import { NOTE_MAX_LENGTH } from "@shared/schemas/note";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { Spinner, useToast } from "../../components";
-import { useCollection } from "../../features/collection/hooks";
 import { kindFor } from "../../features/collection/kinds";
 import { rankFor } from "../../features/collection/progress";
 import { TreeArt } from "../../features/collection/TreeArt";
@@ -22,6 +21,8 @@ export type ThanksState = {
   tree: { id: string; species: string; lat: number; lng: number };
   /** Why the tree is rare, if it turned out to be. */
   rarity: Rarity | null;
+  /** What the check earned, part by part; null if not known. */
+  earned: Earned | null;
   /** The person's trees and points before this one; null if not known. */
   before: { trees: number; points: number } | null;
 };
@@ -43,10 +44,13 @@ export default function ThanksPage() {
   return <Thanks state={state} />;
 }
 
-function Thanks({ state: { tree, rarity, before } }: { state: ThanksState }) {
+function Thanks({
+  state: { tree, rarity, earned, before },
+}: {
+  state: ThanksState;
+}) {
   const navigate = useNavigate();
   const toast = useToast();
-  const collection = useCollection();
   const notes = useNotes();
   const save = useSaveNote();
   const card = useRef<HTMLElement>(null);
@@ -59,14 +63,8 @@ function Thanks({ state: { tree, rarity, before } }: { state: ThanksState }) {
 
   useEffect(() => card.current?.focus({ preventScroll: true }), []);
 
-  // Nothing for a tree they had already checked: its points count once.
-  const earned =
-    collection.data && !collection.isFetching && before
-      ? collection.data.points > before.points
-      : true;
-
   const next = useCallback(() => {
-    const points = (before?.points ?? 0) + (earned ? pointsFor(rarity) : 0);
+    const points = (before?.points ?? 0) + (earned?.total ?? 0);
     // The first tree of all starts the first stage; later ones may end one.
     const up =
       before !== null &&
@@ -78,7 +76,7 @@ function Thanks({ state: { tree, rarity, before } }: { state: ThanksState }) {
         state: { trees: before.trees + 1, points } satisfies LevelUpState,
       });
     else navigate(afterCheck(), { replace: true });
-  }, [before, earned, rarity, navigate]);
+  }, [before, earned, navigate]);
 
   return (
     <main className={styles.screen}>
@@ -99,12 +97,28 @@ function Thanks({ state: { tree, rarity, before } }: { state: ThanksState }) {
         <h1 id="thanks-title" className={styles.title}>
           {rarity ? t.notes.rare : t.notes.thanks}
         </h1>
-        {earned ? (
-          <p className={styles.points}>
-            {fill(t.notes.points, {
-              count: formatNumber(pointsFor(rarity)),
-            })}
-          </p>
+        {earned && earned.total > 0 ? (
+          <>
+            <p className={styles.points}>
+              {fill(t.notes.points, { count: formatNumber(earned.total) })}
+            </p>
+            {/* Then what made it up, one after the other: the base first. */}
+            {earned.parts.length > 1 ? (
+              <ul className={styles.parts}>
+                {earned.parts.map(({ part, points }, i) => (
+                  <li
+                    key={part}
+                    style={{ animationDelay: `${0.4 + i * 0.35}s` }}
+                  >
+                    {fill(t.notes.part, {
+                      what: t.notes.parts[part],
+                      count: formatNumber(points),
+                    })}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
         ) : null}
 
         {notes.data ? (

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { POINT_PARTS } from "../points";
 import { RARITIES } from "../rarity";
 import { pointSchema, streetSchema, treeIdSchema } from "./report";
 
@@ -59,6 +60,15 @@ export const verificationSchema = z.object({
   tree_photo_path: z.string().nullable(),
   leaves_photo_path: z.string().nullable(),
   created_at: z.string(),
+  /** What the check earned (shared/points.ts); null if not known. */
+  points: z
+    .object({
+      total: z.number(),
+      parts: z.array(
+        z.object({ part: z.enum(POINT_PARTS), points: z.number() }),
+      ),
+    })
+    .nullish(),
 });
 
 /** GET /api/collection */
@@ -90,7 +100,7 @@ export const collectionSchema = z.object({
   trees_verified: z.number(),
   /** New trees this person photographed that the dataset did not have. */
   trees_discovered: z.number(),
-  /** What their trees are worth together (shared/points.ts). */
+  /** What their checks, reports and walks earned (shared/points.ts). */
   points: z.number().default(0),
   /** The rare trees among them, by id: only these show as rare on the map. */
   rare_trees: z.array(z.string()).default([]),

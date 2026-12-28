@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { VerifiedTreesDownload } from "../../features/export/VerifiedTreesDownload";
 import { BackChevron, MapScreen } from "../../features/map";
@@ -119,13 +119,7 @@ export default function SettingsPage() {
                 {i > 0 ? " / " : null}
                 <a href={credit.url} target="_blank" rel="noreferrer">
                   {credit.logo ? (
-                    <img
-                      className={styles.creditMark}
-                      src={credit.logo.src}
-                      srcSet={credit.logo.srcSet}
-                      height={credit.logo.height}
-                      alt={credit.name}
-                    />
+                    <CreditMark name={credit.name} logo={credit.logo} />
                   ) : (
                     credit.name
                   )}
@@ -149,6 +143,28 @@ export default function SettingsPage() {
         </a>
       </div>
     </MapScreen>
+  );
+}
+
+/** A credit's own mark, or its name in words if the picture does not load. */
+function CreditMark({
+  name,
+  logo,
+}: {
+  name: string;
+  logo: NonNullable<ReturnType<typeof mapCredits>[number]["logo"]>;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return name;
+  return (
+    <img
+      className={styles.creditMark}
+      src={logo.src}
+      srcSet={logo.srcSet}
+      height={logo.height}
+      alt={name}
+      onError={() => setFailed(true)}
+    />
   );
 }
 

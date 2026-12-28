@@ -183,6 +183,21 @@ describe("POST /api/verifications", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("says what the check earned", async () => {
+    const row = { id: "v1", ...valid, created_at: "2026-11-25T10:05:00.000Z" };
+    results["tree_verifications.insert"] = { data: row, error: null };
+    results["tree_verifications.select"] = {
+      data: [{ ...row, user_id: USER }],
+      error: null,
+    };
+    const response = await post("/api/verifications", valid);
+    const { points } = (await response.json()) as {
+      points: { total: number; parts: { part: string; points: number }[] };
+    };
+    expect(points.parts).toContainEqual({ part: "check", points: 10 });
+    expect(points.parts).toContainEqual({ part: "first", points: 15 });
+  });
+
   it("needs a photo unless there is no tree", async () => {
     const response = await post("/api/verifications", {
       ...valid,
@@ -272,6 +287,7 @@ describe("GET /api/collection", () => {
     results["tree_verifications.select"] = {
       data: [
         {
+          id: "v1",
           species: "Olea europaea",
           street: "Katznelson",
           answer: "same",
@@ -307,12 +323,23 @@ describe("GET /api/collection", () => {
       ],
       streets_helped: 2,
       trees_discovered: 0,
-      points: 10,
+      points: expect.any(Number) as number,
       rare_trees: [],
       trees_verified: 1,
     });
-    for (const call of calls) {
-      expect(call.filters).toContainEqual(["eq", "user_id", USER]);
+    // Their own rows only, but for whether others checked or reported the
+    // same trees and spots, which the points need (lib/points.ts).
+    const own = ["eq", "user_id", USER];
+    const others = calls.filter(
+      (call) => !call.filters.some((f) => String(f) === String(own)),
+    );
+    for (const call of others) {
+      expect(["tree_reports", "tree_verifications"]).toContain(call.table);
+      expect(
+        call.filters.some(
+          (f) => f[0] === "in" || (f[0] === "neq" && f[1] === "user_id"),
+        ),
+      ).toBe(true);
     }
   });
 });
@@ -415,12 +442,6 @@ describe("buildCollection", () => {
       [],
     );
     expect(built.rare_trees).toEqual(["rare"]);
-    // Ten, twice that for a rare one, and each tree once.
-    expect(built.points).toBe(50);
-    expect(
-      buildCollection([row({ tree_id: "a" }), row({ tree_id: "a" })], [])
-        .points,
-    ).toBe(10);
   });
 
   it("keeps each found tree's rarity, from checks and reports", () => {

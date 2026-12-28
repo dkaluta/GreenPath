@@ -79,6 +79,7 @@ export default function MatchPage() {
               species: flow.tree.species,
               answer: value,
               rarity: saved.rarity,
+              points: saved.points?.total,
             },
             had?.points,
           );
@@ -91,6 +92,7 @@ export default function MatchPage() {
               lng: flow.tree.lng,
             },
             rarity: saved.rarity,
+            earned: saved.points ?? null,
             before: had
               ? { trees: had.trees_verified, points: had.points }
               : null,

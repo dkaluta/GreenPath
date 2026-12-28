@@ -42,7 +42,7 @@ type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
 
 /**
  * The walk that just ended (Figma 1762:28994): its shade in a yellow circle,
- * the title, the points its trees earned, what was checked on it and the
+ * the title, the points it and its trees earned, what was checked on it and the
  * first kind it added to the garden, then "my garden" and back to the map.
  * A walk can end anywhere, so the title says "you arrived" only when it did
  * reach its destination. Left out, as nothing records or knows them yet: the
@@ -139,9 +139,10 @@ export default function SummaryPage() {
         ...shadeReport(local),
       })
     : [];
-  // Not until the garden has its latest trees, or the number would jump.
+  // Not until the walk is saved and the garden has its latest trees, or the
+  // number would jump.
   const points =
-    local && !collection.isFetching
+    local && (finish.isSuccess || finish.isError) && !collection.isFetching
       ? walkPoints(local, collection.data?.points)
       : 0;
   // The kinds first found on this walk, once the garden has loaded with them.

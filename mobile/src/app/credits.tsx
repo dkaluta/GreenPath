@@ -58,6 +58,8 @@ export default function CreditsScreen() {
   const legal = mark && !ours ? mark.legalPage : WEATHER.url;
   // The mark's width follows its picture, which differs by language.
   const [ratio, setRatio] = useState(4.5);
+  // The picture that did not load: its name in words instead.
+  const [failed, setFailed] = useState<string | null>(null);
   return (
     <View style={styles.screen}>
       <Text style={styles.title} accessibilityRole="header">
@@ -78,15 +80,20 @@ export default function CreditsScreen() {
         onPress={() => void Linking.openURL(legal)}
         style={styles.markRow}
       >
-        <Image
-          source={{ uri }}
-          style={{ height: MARK_HEIGHT, width: MARK_HEIGHT * ratio }}
-          resizeMode="contain"
-          onLoad={({ nativeEvent: { source } }) => {
-            if (source.width && source.height)
-              setRatio(source.width / source.height);
-          }}
-        />
+        {failed === uri ? (
+          <Text style={styles.link}>{WEATHER.name}</Text>
+        ) : (
+          <Image
+            source={{ uri }}
+            style={{ height: MARK_HEIGHT, width: MARK_HEIGHT * ratio }}
+            resizeMode="contain"
+            onError={() => setFailed(uri)}
+            onLoad={({ nativeEvent: { source } }) => {
+              if (source.width && source.height)
+                setRatio(source.width / source.height);
+            }}
+          />
+        )}
       </Pressable>
       <Text style={styles.notice}>{t.map.weatherModified}</Text>
     </View>

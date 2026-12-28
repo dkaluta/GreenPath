@@ -15,8 +15,8 @@ describe("rankFor", () => {
   it("counts towards the next rank", () => {
     const rank = rankFor(110);
     expect(rank).toMatchObject({ level: 2, key: "sapling" });
-    expect(rank.next).toEqual({ key: "young", remaining: 40 });
-    expect(rank.progress).toBeCloseTo(0.6);
+    expect(rank.next).toEqual({ key: "young", remaining: 90 });
+    expect(rank.progress).toBeCloseTo(0.4);
   });
 
   it("stops at the top", () => {

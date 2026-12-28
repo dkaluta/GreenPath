@@ -26,6 +26,8 @@ export function useFinishWalk() {
         ...(walks ?? []).filter((w) => w.id !== walk.id),
       ]);
       void queryClient.invalidateQueries({ queryKey: walkKeys.all });
+      // A finished walk earns points.
+      void queryClient.invalidateQueries({ queryKey: ["collection"] });
     },
   });
 }

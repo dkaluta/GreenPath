@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import { ownsPhotos } from "../lib/photos";
+import { pointsOf } from "../lib/points";
 import { cityIdAt } from "../lib/routing/cities";
 import { rarityOf } from "../lib/tiles/rarity";
 import { createAdminClient } from "../lib/supabase";
@@ -40,7 +41,8 @@ export const verifications = new Hono<AppEnv>()
         ? await rarityOf(c.env.TREE_TILES, input.tree_id, input.location)
         : null;
 
-    const { data, error } = await createAdminClient(c.env)
+    const db = createAdminClient(c.env);
+    const { data, error } = await db
       .from("tree_verifications")
       .insert({
         user_id: c.get("user").id,
@@ -63,5 +65,15 @@ export const verifications = new Hono<AppEnv>()
       console.error("create verification failed:", error);
       return fail(c, 500, "database_error", "Could not save your answer.");
     }
-    return c.json({ ...data, rarity: rarityFrom(data.rarity) }, 201);
+    // What it earned, for the thanks card. The check is saved either way.
+    const earned = await pointsOf(db, c.get("user").id)
+      .then((points) => points.earned.get(data.id) ?? null)
+      .catch((cause: unknown) => {
+        console.error("count points failed:", cause);
+        return null;
+      });
+    return c.json(
+      { ...data, rarity: rarityFrom(data.rarity), points: earned },
+      201,
+    );
   });

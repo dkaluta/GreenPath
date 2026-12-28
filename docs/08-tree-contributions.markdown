@@ -149,7 +149,7 @@ what the person said, the national database's species and what recognition
 guessed (a hint, never a decision). Approve, or reject with a reason from a
 fixed list (`review_reason`) and an optional note. Reviewers never decide their
 own reports, a report is decided once, and only one report of the same tree can
-be approved. Points follow: see `shared/points.ts`.
+be approved. Points follow: see [Points](#points).
 
 ### Who reviews
 
@@ -276,6 +276,38 @@ Reports count in the person's collection while pending and once approved, never
 once rejected (`server/routes/collection.ts`): a confirmed tree under the
 dataset's species, an updated or new one under the species recognition found.
 New trees also count as `trees_discovered`.
+
+## Points
+
+The team's points table (December 2026), in `shared/points.ts`. A person's stage
+of growth follows their points: 50, 200, 500 and 1,200.
+
+| What                                                          | Points                       |
+| ------------------------------------------------------------- | ---------------------------- |
+| a check of a tree on the map                                  | 10                           |
+| ... that anyone checked in the last half year                 | 3 instead                    |
+| ... that nobody had checked                                   | +15                          |
+| ... of a species new to their garden                          | +10                          |
+| ... that nobody checked for a year                            | +10                          |
+| ... their first that day                                      | +10                          |
+| a rare tree (`shared/rarity.ts`)                              | all of it doubled            |
+| a surprise box, about one check in five                       | +5, 10 or 20, after doubling |
+| a tree the map does not have                                  | 25, and 50 once confirmed    |
+| no tree where the map has one                                 | 5, and 10 once seconded      |
+| no shade where the map has it                                 | 5, and 5 once seconded       |
+| a finished walk of at least 500 m                             | 20                           |
+| a damaged tree, or "a tree is missing here" without its photo | 0                            |
+
+- **Counting:** `server/lib/points.ts`, from the rows already stored, each time
+  they are asked for. So a rejected report or a deleted photo takes its points
+  with it, and a new number applies to everyone at once.
+- **Confirmed** means a reviewer approved the report, or somebody else reported
+  the same tree. **Seconded** means somebody else said the same. A "no tree"
+  that somebody else then photographs is worth nothing.
+- **Once in 30 days** for the same person and tree.
+- **Not built yet:** 5 points for a better photo (nothing judges the photos), a
+  tree "far from the usual routes" (undefined; only the year without a check
+  counts), and the server refusing checks from more than 30 m away.
 
 ## Tree notes
 
