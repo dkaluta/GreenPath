@@ -19,28 +19,36 @@ function withRank(line: string, rank: string) {
   );
 }
 
+/** What the thanks card passes on: their trees and points now. */
+export type LevelUpState = { trees: number; points: number };
+
 /**
  * Figma 1762:30416 to 1762:30531, "עלית שלב!": the tree just checked moved
  * the person up a stage of growth. The stage's tree turning inside a ring
  * filled a fifth for each stage, what the tree is now, how many trees they
- * have checked and how many to the next stage. The first two stages and the
+ * have checked, their points (1686:752), and the points to the next stage. The first two stages and the
  * last three are laid out a little differently, as the Figma has them.
  *
- *   navigate("/navigate/level", { state: { trees: 15 } })
+ *   navigate("/navigate/level", { state: { trees: 15, points: 150 } })
  */
 export default function LevelUpPage() {
-  const state = useLocation().state as { trees?: number } | null;
+  const state = useLocation().state as Partial<LevelUpState> | null;
   const back = afterCheck();
-  if (!state?.trees) return <Navigate to={back} replace />;
+  if (!state?.trees || state.points === undefined)
+    return <Navigate to={back} replace />;
 
-  const rank = rankFor(state.trees);
+  const rank = rankFor(state.points);
   const total = RANKS.length;
   const early = rank.level <= 2;
   // In the middle of a sentence, so in small letters.
   const name = t.progress.ranks[rank.key].toLocaleLowerCase(LANG);
-  const checked = plural(t.levelUp.checked, state.trees);
+  const checked = fill(plural(t.levelUp.checked, state.trees), {
+    points: formatNumber(state.points),
+  });
   const toNext = rank.next
-    ? plural(t.levelUp.toNext, rank.next.remaining)
+    ? fill(t.levelUp.toNext, {
+        count: formatNumber(rank.next.remaining),
+      })
     : t.progress.top;
   const r = 108.5;
   const length = 2 * Math.PI * r;

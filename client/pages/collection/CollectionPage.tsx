@@ -129,7 +129,7 @@ function SignedInGarden() {
   const shown = kind ? trees.filter((tree) => tree.kind === kind) : trees;
   // A kind not found yet, chosen: how to find one, in place of the list.
   const toFind = kind && !counts.has(kind) ? kind : null;
-  const rank = rankFor(data.trees_verified);
+  const rank = rankFor(data.points);
   const challenge = challengeFor(data);
   const challengeWords = t.progress.challenges[challenge.key];
 

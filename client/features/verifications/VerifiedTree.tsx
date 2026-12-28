@@ -136,7 +136,7 @@ function Me() {
   if (!user) return null;
   return (
     <span className={styles.me} aria-hidden="true">
-      <Avatar rank={rankFor(collection.data?.trees_verified ?? 0)} />
+      <Avatar rank={rankFor(collection.data?.points ?? 0)} />
     </span>
   );
 }

@@ -15,7 +15,7 @@ import styles from "./ProfileMenu.module.css";
 export function ProfileMenu({ className }: { className?: string }) {
   const { user } = useAuth();
   const collection = useCollection({ enabled: Boolean(user) });
-  const rank = rankFor(collection.data?.trees_verified ?? 0);
+  const rank = rankFor(collection.data?.points ?? 0);
   const points = plural(t.progress.points, collection.data?.points ?? 0);
   return (
     <AppMenu

@@ -7,20 +7,20 @@ describe("rankFor", () => {
     expect(rankFor(0)).toMatchObject({
       level: 1,
       key: "sprout",
-      next: { key: "sapling", remaining: 5 },
+      next: { key: "sapling", remaining: 50 },
       progress: 0,
     });
   });
 
   it("counts towards the next rank", () => {
-    const rank = rankFor(11);
+    const rank = rankFor(110);
     expect(rank).toMatchObject({ level: 2, key: "sapling" });
-    expect(rank.next).toEqual({ key: "young", remaining: 4 });
+    expect(rank.next).toEqual({ key: "young", remaining: 40 });
     expect(rank.progress).toBeCloseTo(0.6);
   });
 
   it("stops at the top", () => {
-    expect(rankFor(500)).toMatchObject({
+    expect(rankFor(5000)).toMatchObject({
       level: 5,
       key: "grown",
       next: null,

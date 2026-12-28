@@ -28,6 +28,7 @@ import { fill, formatNumber } from "../../features/walks/format";
 import { ApiRequestError } from "../../lib/api";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
+import type { LevelUpState } from "./LevelUpPage";
 import styles from "./ThanksPage.module.css";
 
 /** What MatchPage passes on once an answer is saved. */
@@ -72,25 +73,26 @@ function Thanks({ state: { tree, rarity, before } }: { state: ThanksState }) {
 
   useEffect(() => card.current?.focus({ preventScroll: true }), []);
 
-  const next = useCallback(() => {
-    const level = before ? rankFor(before.trees + 1).level : 0;
-    // The first tree of all starts the first stage; later ones may end one.
-    const up =
-      before !== null &&
-      (before.trees === 0 || level > rankFor(before.trees).level);
-    if (up)
-      navigate("/navigate/level", {
-        replace: true,
-        state: { trees: before.trees + 1 },
-      });
-    else navigate(afterCheck(), { replace: true });
-  }, [before, navigate]);
-
   // Nothing for a tree they had already checked: its points count once.
   const earned =
     collection.data && !collection.isFetching && before
       ? collection.data.points > before.points
       : true;
+
+  const next = useCallback(() => {
+    const points = (before?.points ?? 0) + (earned ? pointsFor(rarity) : 0);
+    // The first tree of all starts the first stage; later ones may end one.
+    const up =
+      before !== null &&
+      (before.trees === 0 ||
+        rankFor(points).level > rankFor(before.points).level);
+    if (up)
+      navigate("/navigate/level", {
+        replace: true,
+        state: { trees: before.trees + 1, points } satisfies LevelUpState,
+      });
+    else navigate(afterCheck(), { replace: true });
+  }, [before, earned, rarity, navigate]);
 
   const choices = template ? templateChoices(t, template) : [];
   const ready =

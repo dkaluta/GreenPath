@@ -1,40 +1,40 @@
 import { challengeOfMonth, type ChallengeKey } from "@shared/challenges";
+import { STAGE_POINTS } from "@shared/points";
 import type { Collection } from "@shared/schemas/verification";
 
 export { CHALLENGES, type ChallengeKey } from "@shared/challenges";
 
 /*
- * Progress in the guide: a rank that grows with every tree a person checks,
- * like Waze's levels, and the challenge of the month. Both are worked out
+ * Progress in the guide: a rank that grows with a person's points
+ * (shared/points.ts), like Waze's levels, and the challenge of the month. Both are worked out
  * here from GET /api/collection, so nothing extra is stored.
  */
 
 /** The Figma's five stages of growth (1289:442), from a sprout to a grown tree. */
 export type RankKey = "sprout" | "sapling" | "young" | "maturing" | "grown";
 
-/** The trees to check to reach each rank, in order. */
+/** The points that reach each rank, in order. */
 export const RANKS: { key: RankKey; from: number }[] = [
-  { key: "sprout", from: 0 },
-  { key: "sapling", from: 5 },
-  { key: "young", from: 15 },
-  { key: "maturing", from: 40 },
-  { key: "grown", from: 100 },
+  { key: "sprout", from: STAGE_POINTS[0] },
+  { key: "sapling", from: STAGE_POINTS[1] },
+  { key: "young", from: STAGE_POINTS[2] },
+  { key: "maturing", from: STAGE_POINTS[3] },
+  { key: "grown", from: STAGE_POINTS[4] },
 ];
 
 export type Rank = {
   /** 1 for the first rank. */
   level: number;
   key: RankKey;
-  /** The next rank, or null at the top. */
+  /** The next rank and the points left to it, or null at the top. */
   next: { key: RankKey; remaining: number } | null;
   /** How far towards the next rank, 0 to 1 (1 at the top). */
   progress: number;
 };
 
-export function rankFor(treesVerified: number): Rank {
+export function rankFor(points: number): Rank {
   let index = 0;
-  while (index + 1 < RANKS.length && treesVerified >= RANKS[index + 1].from)
-    index++;
+  while (index + 1 < RANKS.length && points >= RANKS[index + 1].from) index++;
   const current = RANKS[index];
   const next = RANKS[index + 1];
   if (!next)
@@ -42,8 +42,8 @@ export function rankFor(treesVerified: number): Rank {
   return {
     level: index + 1,
     key: current.key,
-    next: { key: next.key, remaining: next.from - treesVerified },
-    progress: (treesVerified - current.from) / (next.from - current.from),
+    next: { key: next.key, remaining: next.from - points },
+    progress: (points - current.from) / (next.from - current.from),
   };
 }
 
