@@ -153,6 +153,8 @@ export const uploads = new Hono<AppEnv>()
         );
       }
 
+      const tag = await db.from("tree_photos").delete().eq("photo_path", path);
+      if (tag.error) console.error("delete geotag failed:", tag.error);
       const { error } = await db.storage.from(IMAGE_BUCKET).remove([path]);
       if (error) {
         console.error("upload delete failed:", error);

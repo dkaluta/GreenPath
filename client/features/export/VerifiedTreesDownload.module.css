@@ -33,8 +33,8 @@
   padding-inline: 1rem;
   border: 0;
   border-radius: 0.875rem;
-  background-color: var(--pane-sun);
-  color: var(--pane-ink);
+  background-color: var(--color-sun);
+  color: var(--color-text);
   font: inherit;
   cursor: pointer;
 }

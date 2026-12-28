@@ -29,6 +29,16 @@ export function isMobileDevice(signals: DeviceSignals): boolean {
   return MOBILE_UA.test(signals.userAgent) && signals.touchOnly;
 }
 
+/**
+ * A computer, which gets the QR code in place of the app (./PhoneOnly.tsx):
+ * a mouse or a trackpad, on something that does not call itself a phone. By
+ * the device, not the window, so a narrow window is still a computer and a
+ * tablet is not one.
+ */
+export function isComputer(signals: DeviceSignals): boolean {
+  return !signals.touchOnly && !signals.uaDataMobile;
+}
+
 /** Reads the signals from the real browser. */
 export function readDeviceSignals(): DeviceSignals {
   const nav = navigator as Navigator & {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router";
 import { useToast } from "../../components";
-import { MapScreen } from "../../features/map";
+import { MapScreen, useUserLocation } from "../../features/map";
 import {
   discardUpload,
   type UploadedPhoto,
@@ -14,6 +14,7 @@ import {
   writeFlow,
 } from "../../features/verifications/flow";
 import guide from "../../features/verifications/art/camera-guide.svg";
+import { identifyPhoto } from "../../features/verifications/identify";
 import { BackIcon, TrashIcon } from "../../features/verifications/icons";
 import { fileToJpeg, frameToJpeg } from "../../features/verifications/photo";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
@@ -24,6 +25,10 @@ import { t } from "../../lib/i18n";
 import styles from "./CapturePage.module.css";
 
 type Camera = "starting" | "live" | "unavailable";
+type Geotag = NonNullable<UploadedPhoto["geotag"]>;
+
+/** A location fix older than this, in milliseconds, is not used. */
+const MAX_FIX_AGE_MS = 30_000;
 
 /**
  * Figma "Ready for dev", 1058:816 ("צילום עץ לאימות"): the camera, full
@@ -33,6 +38,10 @@ type Camera = "starting" | "live" | "unavailable";
  * there is no second step for the leaves); it uploads as soon as it is
  * taken, and the checking screen follows. "No tree here" records that
  * answer and goes back to navigating.
+ *
+ * Every photo is tagged with where the phone was at the shutter, to tell
+ * which tree it is of (features/verifications/identify.ts). Without a fix
+ * it goes untagged: the shutter never waits for one.
  *
  * Uses the live camera (getUserMedia) where the browser allows it, and
  * falls back to the phone's own camera app through
@@ -56,6 +65,13 @@ export default function CapturePage() {
   const pending = useRef<Promise<UploadedPhoto> | null>(null);
   /** "Use photo" pressed: waiting on the upload, then on to checking. */
   const [sending, setSending] = useState(false);
+  /** Where the photo just taken was taken. */
+  const geotag = useRef<Geotag | null>(null);
+  const here = useUserLocation({ auto: false });
+  const { start: locate } = here;
+  useEffect(() => {
+    if (user) locate();
+  }, [user, locate]);
 
   useEffect(
     () => () => {
@@ -104,8 +120,9 @@ export default function CapturePage() {
    * The photo shows with "delete" and "use photo"; it uploads meanwhile,
    * so using it is quick, and deleting it takes the upload back.
    */
-  function submitPhoto(file: File | null) {
+  function submitPhoto(file: File | null, takenAt: Geotag | null) {
     if (!file) return;
+    geotag.current = takenAt;
     setError(null);
     setTaken(URL.createObjectURL(file));
     const done = upload.mutateAsync(file);
@@ -119,8 +136,13 @@ export default function CapturePage() {
     setSending(true);
     try {
       const photo = await done;
-      const next = { ...flow, treePhoto: photo, leavesPhoto: null };
+      const next = {
+        ...flow,
+        treePhoto: { ...photo, geotag: geotag.current },
+        leavesPhoto: null,
+      };
       writeFlow(next);
+      void identifyPhoto(next);
       setFlow(next);
       navigate("/navigate/checking");
     } catch (err) {
@@ -148,9 +170,19 @@ export default function CapturePage() {
     );
   }
 
+  /** Where the phone is now, if a fix is fresh. */
+  function fixNow(): Geotag | null {
+    const { position, accuracy, timestamp } = here;
+    if (!position || accuracy === null || timestamp === null) return null;
+    if (Date.now() - timestamp > MAX_FIX_AGE_MS) return null;
+    return { lat: position[1], lng: position[0], accuracy_m: accuracy };
+  }
+
   async function shoot() {
     if (camera === "live" && video.current?.videoWidth) {
-      submitPhoto(await frameToJpeg(video.current).catch(() => null));
+      // Read at the shutter, before the JPEG is made.
+      const at = fixNow();
+      submitPhoto(await frameToJpeg(video.current).catch(() => null), at);
     } else {
       fileInput.current?.click();
     }
@@ -248,10 +280,13 @@ export default function CapturePage() {
           const file = event.target.files?.[0];
           event.target.value = "";
           if (!file) return;
+          // A picture picked from the gallery was taken somewhere else.
+          const justTaken = Date.now() - file.lastModified < 60_000;
+          const at = justTaken ? fixNow() : null;
           // Scaled down when the browser can; sent as it is when not.
           void fileToJpeg(file)
             .catch(() => file)
-            .then(submitPhoto);
+            .then((jpeg) => submitPhoto(jpeg, at));
         }}
       />
       {taken ? (

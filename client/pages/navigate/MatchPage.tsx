@@ -15,12 +15,15 @@ import {
   REFERENCE_VIEWS,
   type ReferenceView,
 } from "../../features/verifications/flow";
+import { recognizedName } from "../../features/verifications/identify";
+import { stockPhotos } from "../../features/verifications/stockPhotos";
 import { useCreateVerification } from "../../features/verifications/hooks";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { afterCheck } from "../../features/routes/keptRoute";
-import { fill } from "../../features/walks/format";
+import { fill, formatPercent } from "../../features/walks/format";
 import { recordTree } from "../../features/walks/session";
 import { useAuth } from "../../lib/auth";
+import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import styles from "./MatchPage.module.css";
@@ -33,8 +36,11 @@ import type { ThanksState } from "./ThanksPage";
  * the person's own photo small beside them, opening large (1762:30603), and
  * the species' card over the edge. Then yes / wrong / not sure. Until there
  * are example pictures of a species, the person's photo fills the top, and
- * what to look for stands where the tags would. The Figma's match percent is
- * left out: nothing scores it. An answer goes on to the thanks card.
+ * what to look for stands where the tags would. The species is the one image
+ * recognition found, with how sure it is, or else the one the data has
+ * (features/verifications/identify.ts). The examples are openly licensed
+ * stock photos (stockPhotos.ts), each credited on it. An answer goes on to
+ * the thanks card.
  */
 export default function MatchPage() {
   const navigate = useNavigate();
@@ -49,7 +55,8 @@ export default function MatchPage() {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const back = useBack(afterCheck());
 
-  const name = speciesName(flow.tree.species);
+  const name =
+    recognizedName(flow.tree, LANG) ?? speciesName(flow.tree.species);
 
   function answer(value: VerificationAnswer) {
     setChosen(value);
@@ -115,8 +122,11 @@ export default function MatchPage() {
 
   const busy = verify.isPending;
   const images = flow.tree.referenceImages ?? {};
+  const stock = stockPhotos(flow.tree.species);
   const imageFor = (v: ReferenceView) =>
-    images[v] ?? (v === "whole" ? flow.tree.referenceImageUrl : null);
+    images[v] ??
+    stock[v]?.src ??
+    (v === "whole" ? flow.tree.referenceImageUrl : null);
   const views = REFERENCE_VIEWS.filter((v) => imageFor(v));
   const shown = views.includes(view) ? view : views[0];
   const own = flow.treePhoto.url;
@@ -126,6 +136,8 @@ export default function MatchPage() {
     ? fill(t.verify.match.question, { species: name })
     : t.verify.match.questionUnknown;
   const src = shown ? imageFor(shown) : own;
+  const credit = shown && !images[shown] ? stock[shown] : undefined;
+  const sure = flow.tree.identified?.confidence;
 
   const body = (
     <>
@@ -141,6 +153,18 @@ export default function MatchPage() {
                 : t.verify.match.yourPhoto
             }
           />
+        ) : null}
+        {credit ? (
+          <a
+            className={styles.credit}
+            href={credit.source}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <bdi dir="ltr">
+              {credit.author} · {credit.licence}
+            </bdi>
+          </a>
         ) : null}
       </div>
 
@@ -181,7 +205,13 @@ export default function MatchPage() {
             <TreeArt kind={kind} height={79} />
           </span>
           <div className={styles.words}>
-            <p className={styles.label}>{t.verify.match.guideLabel}</p>
+            <p className={styles.label}>
+              {sure
+                ? fill(t.verify.match.identified, {
+                    percent: formatPercent(sure),
+                  })
+                : t.verify.match.guideLabel}
+            </p>
             <h2 id="match-name" className={styles.name}>
               {name || t.verify.match.questionUnknown}
             </h2>

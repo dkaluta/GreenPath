@@ -5,7 +5,12 @@ import type {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 
-export type UploadedPhoto = { path: string; url: string | null };
+export type UploadedPhoto = {
+  path: string;
+  url: string | null;
+  /** Where the phone was when it was taken, if it shared that. */
+  geotag?: { lat: number; lng: number; accuracy_m: number } | null;
+};
 
 /** Uploads one photo through POST /api/uploads, the same flow events use. */
 export function useUploadPhoto() {

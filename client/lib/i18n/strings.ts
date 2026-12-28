@@ -62,6 +62,12 @@ const he = {
     continue: "המשך",
     backToMap: "חזרה למפה",
   },
+  /** A computer, in place of the app: a QR code for the phone. */
+  desktop: {
+    title: "המסלול הירוק מחכה בטלפון",
+    body: "סרוק/י/ו את הקוד במצלמת הטלפון, או פתח/י/ו בו את הכתובת.",
+    code: "קוד QR לפתיחת האתר בטלפון",
+  },
   mobileOnly: {
     title: "זה עובד בטלפון",
     body: "בדיקת עצים ודיווח עליהם צריכים את המצלמה והמיקום של הטלפון. פתח/י/ו את המסלול הירוק בדפדפן של הטלפון.",
@@ -343,6 +349,8 @@ const he = {
       question: "זה {species}?",
       /** The match card (full flow, 1372:854). */
       guideLabel: "תווית מגדיר",
+      /** Image recognition's own word for how sure it is. */
+      identified: "זיהוי לפי הצילום · {percent}",
       marks: "סימני זיהוי",
       compare: "[השווה|השווי|השוו] לדוגמה",
       yesSpecies: "כן, זה {species}",
@@ -1030,6 +1038,12 @@ const ar: Strings = {
     continue: "متابعة",
     backToMap: "العودة إلى الخريطة",
   },
+  /** A computer, in place of the app: a QR code for the phone. */
+  desktop: {
+    title: "المسار الأخضر بانتظارك على الهاتف",
+    body: "امسح/ي/وا الرمز بكاميرا الهاتف، أو افتح/ي/وا العنوان فيه.",
+    code: "رمز QR لفتح الموقع على الهاتف",
+  },
   mobileOnly: {
     title: "هذا يعمل على الهاتف",
     body: "فحص الأشجار والإبلاغ عنها يحتاجان إلى كاميرا الهاتف وموقعه. افتح/ي/وا المسار الأخضر في متصفح الهاتف.",
@@ -1307,6 +1321,7 @@ const ar: Strings = {
     match: {
       question: "هل هذه {species}؟",
       guideLabel: "بطاقة الدليل",
+      identified: "التعرّف من الصورة · {percent}",
       marks: "علامات التعرّف",
       compare: "قارن/ي/وا بالمثال",
       yesSpecies: "نعم، هذه {species}",
@@ -1971,6 +1986,12 @@ const en: Strings = {
     continue: "Continue",
     backToMap: "Back to the map",
   },
+  /** A computer, in place of the app: a QR code for the phone. */
+  desktop: {
+    title: "GreenPath is on your phone",
+    body: "Scan the code with your phone’s camera, or open the address there.",
+    code: "QR code to open the site on a phone",
+  },
   mobileOnly: {
     title: "This works on your phone",
     body: "Checking and reporting trees needs your phone's camera and location. Open GreenPath in your phone's browser.",
@@ -2255,6 +2276,7 @@ const en: Strings = {
     match: {
       question: "Is this a {species}?",
       guideLabel: "Field guide",
+      identified: "Identified from your photo · {percent}",
       marks: "How to tell",
       compare: "Compare with the examples",
       yesSpecies: "Yes, it’s a {species}",

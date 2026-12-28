@@ -23,6 +23,8 @@ export type StopTree = {
   /** Which side of the walker it is on, and how far. */
   side: "left" | "right" | "ahead";
   distanceM: number;
+  /** What image recognition said the photo shows, when it was sure enough. */
+  identified?: { confidence: number; nameHe: string | null } | null;
   /** A picture of the species, when there is one. */
   referenceImageUrl?: string | null;
   /**

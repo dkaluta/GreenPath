@@ -1,0 +1,25 @@
+import { useState } from "react";
+import { Outlet, useLocation } from "react-router";
+import { DesktopSplash } from "../features/launch/DesktopSplash";
+import { isComputer, readDeviceSignals } from "./device";
+
+/**
+ * Open on a computer too, by their address: the Hasadna's team downloads
+ * the verified trees from the settings, signed in.
+ */
+const ON_COMPUTERS = ["/settings", "/signin"];
+
+/**
+ * Around the whole app: on a computer the splash with the QR code shows
+ * instead (features/launch/DesktopSplash.tsx). Phones and tablets get the
+ * app. The rule is in ./device.ts.
+ */
+export function PhoneOnly() {
+  const { pathname } = useLocation();
+  const [computer] = useState(() => isComputer(readDeviceSignals()));
+  return computer && !ON_COMPUTERS.includes(pathname) ? (
+    <DesktopSplash />
+  ) : (
+    <Outlet />
+  );
+}

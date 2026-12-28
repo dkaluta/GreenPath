@@ -93,8 +93,34 @@ from platform.claude.com, `sk-ant-...`) in `.env` for local runs and as a Worker
 `ai_status = 'skipped'`, exactly as before, and nothing calls the API. Never put
 the key in a `VITE_` variable or in code.
 
-Cost: one request with one photo per report, and one more request, with all the
-tree's photos, per angle added.
+Cost: one request with one photo per check on a walk, one per report, and one
+more request, with all the tree's photos, per angle added.
+
+### Identifying a tree to check
+
+The photo taken to check a tree on a walk is looked at too, before the match
+screen: `POST /api/identify` (`server/routes/identify.ts`) says which tree of
+the data it is and what species it looks like.
+
+- **Which tree** (`server/lib/matchTree.ts`): the photo's geotag, taken at the
+  shutter. It stays the tree the app asked about, unless the phone was clearly
+  by another one, or the data and the photo both point to a neighbour. A fix
+  vaguer than 20 m moves nothing. A photo picked from the gallery has no geotag.
+- **Which species**: the same recognizer as reports, told the date, what usually
+  flowers or fruits in Israel then (`server/lib/treeSeason.ts`, from general
+  knowledge: **the Hasadna should go over that calendar**), and the species
+  recorded nearby. Reports are now told the season too.
+- **What the person is asked**: recognition's species when it is at least 50%
+  sure and the data has none, or at least 70% sure and the data says otherwise;
+  the label says it is from the photo, and how sure. The person still decides.
+- **It never blocks a check.** The screen waits up to about 10 seconds; on any
+  failure it asks about what the data says.
+
+The geotag and the answer are kept in `public.tree_photos`
+(`20261228120000_tree_photos.sql`): where a person stood, so only the server
+reads it, it is in no export, and it is deleted with the photo and the account.
+Until that migration is applied, or without the Claude key, `status` is `off`
+and the app works as before. At most 100 photos a person a day are looked at.
 
 ### Re-running
 

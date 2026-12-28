@@ -172,6 +172,14 @@ as Hebrew.
 
 - **Phone** (the wireframes): the map fills the screen. Floating pill controls
   sit on top, and everything else is a bottom sheet.
+- **Computers get a QR code, not the app** (28.12.2026): a yellow screen with
+  the logo and a code that opens greenpath.org.il on a phone
+  (`client/features/launch/DesktopSplash.tsx`). A computer is a device with a
+  mouse that does not call itself a phone, whatever the window's size
+  (`isComputer()` in `client/lib/device.ts`); tablets keep the app. Two
+  addresses stay open there: `/settings`, where the Hasadna's team downloads the
+  verified trees, and `/signin`. What is said about desktop below is for those
+  and for wide tablets.
 - **Desktop**: laid out like Google Maps. A narrow rail on the start side (menu,
   collection, recents), a floating search-and-results panel next to it, and the
   map controls (my location, zoom) in the bottom corner. "Start" is the right
@@ -230,6 +238,17 @@ as Hebrew.
   - The short route (המסלול הקצר) is a card like the others, last. For a while
     in December 2026 it was only compared with, not offered; the screens of
     27.12 brought its card back.
+- The match screen shows stock photos of the species (whole tree, trunk, leaves,
+  fruit) from `client/public/trees/`, and the person's own photo in a circle
+  under them. They are from iNaturalist, CC0, CC BY or CC BY-SA, with the
+  photographer's name on the photo
+  (`client/features/verifications/stockPhotos.ts`, 16 species, `whole` missing
+  for one). A species without any shows the person's photo large, with its
+  signs.
+- Which tree it is, and its species, come from the photo: its geotag, image
+  recognition, the season and the trees around. Without an answer the screen
+  asks about what the data says, as before. See
+  [Identifying a tree to check](08-tree-contributions.markdown#identifying-a-tree-to-check).
 - A check goes camera, match, thanks, then back to the walk. The route is kept
   on the device meanwhile (`client/features/routes/keptRoute.ts`), so the walk
   goes on where it was. The thanks card gives the points (10 a tree, 20 a rare

@@ -328,6 +328,12 @@ export const collection = new Hono<AppEnv>()
       }
       if (reports.data.length)
         for (const row of extras.data ?? []) paths.add(row.photo_path);
+      // Where each photo was taken goes with it.
+      const tags = await db
+        .from("tree_photos")
+        .delete()
+        .in("photo_path", [...paths]);
+      if (tags.error) console.error("delete geotag failed:", tags.error);
       const { error } = await db.storage.from(IMAGE_BUCKET).remove([...paths]);
       // The rows are gone, so nothing links to the file any more; a file
       // left behind is only tidied, not shown.
