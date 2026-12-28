@@ -8,6 +8,7 @@ import { cities } from "./routes/cities";
 import { collection } from "./routes/collection";
 import { contributions } from "./routes/contributions";
 import { coverage } from "./routes/coverage";
+import { exportRoutes } from "./routes/export";
 import { events } from "./routes/events";
 import { fonts } from "./routes/fonts";
 import { health } from "./routes/health";
@@ -92,6 +93,8 @@ app.route("/api/stories", stories);
 app.route("/api/access", access);
 // Tree reports, for reviewers only (the route checks).
 app.route("/api/review", review);
+// The verified trees as a file, for the Hasadna's team only (the route checks).
+app.route("/api/export", exportRoutes);
 
 // Any /api/* URL we did not define above. Without this, an unknown API URL
 // would fall through and return the HTML page, which is very confusing to debug.

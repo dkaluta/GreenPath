@@ -30,6 +30,15 @@ const he = {
     settings: "הגדרות",
     back: "חזרה",
   },
+  /** The Hasadna's team's download, in the settings. */
+  exportTrees: {
+    title: "העצים המאומתים",
+    body: "כל העצים שאומתו, בקובץ GeoJSON. רק צוות הסדנא רואה את זה.",
+    download: "הורדת GeoJSON",
+    preparing: "מכינים את הקובץ",
+    done: "עצים בקובץ: {count}",
+    failed: "ההורדה נכשלה. נסה/י/ו שוב.",
+  },
   settings: {
     account: "חשבון",
     about: "על GreenPath",
@@ -138,7 +147,7 @@ const he = {
     /** On the profile ring: the points so far. */
     points: { one: "נקודה אחת", other: "{count} נק׳" },
     rankLine: "דרגה {level} · {rank}",
-    toNext: "עוד {count} אימותים לדרגה הבאה: {rank}",
+    toNext: "עוד {count} נקודות לדרגה הבאה: {rank}",
     top: "[הגעת|הגעת|הגעתם] לדרגה הגבוהה ביותר",
     ranks: {
       sprout: "נבט",
@@ -444,13 +453,11 @@ const he = {
     first: "{rank} ראשון במפת הצל",
     now: "העץ שלך(ם) הוא עכשיו {rank}",
     checked: {
-      one: "עד כה [אימתת|אימתת|אימתתם] עץ אחד",
-      other: "עד כה [אימתת|אימתת|אימתתם] {count} עצים",
+      one: "עד כה [אימתת|אימתת|אימתתם] עץ אחד [וצברת|וצברת|וצברתם] {points} נקודות",
+      other:
+        "עד כה [אימתת|אימתת|אימתתם] {count} עצים [וצברת|וצברת|וצברתם] {points} נקודות",
     },
-    toNext: {
-      one: "עוד אימות אחד לשלב הבא",
-      other: "עוד {count} אימותים לשלב הבא",
-    },
+    toNext: "עוד {count} נקודות לשלב הבא",
     why: "כל אימות מדייק את מפת הצל של העיר, ועוזר לראות איפה חסרים עצים",
   },
   summary: {
@@ -992,6 +999,14 @@ const ar: Strings = {
     settings: "الإعدادات",
     back: "رجوع",
   },
+  exportTrees: {
+    title: "الأشجار التي تم التحقق منها",
+    body: "كل الأشجار التي تم التحقق منها، في ملف GeoJSON. يظهر هذا لفريق هسدنا فقط.",
+    download: "تنزيل GeoJSON",
+    preparing: "نجهّز الملف",
+    done: "عدد الأشجار في الملف: {count}",
+    failed: "فشل التنزيل. حاول/ي/وا مرة أخرى.",
+  },
   settings: {
     account: "الحساب",
     about: "عن GreenPath",
@@ -1094,7 +1109,7 @@ const ar: Strings = {
     avatarLabel: "أنا: {rank}، {points}. القائمة وحديقتي",
     points: { one: "نقطة واحدة", other: "{count} نقطة" },
     rankLine: "المستوى {level} · {rank}",
-    toNext: "{count} تحققات أخرى للمستوى التالي: {rank}",
+    toNext: "{count} نقطة أخرى للمستوى التالي: {rank}",
     top: "وصلت(م) إلى أعلى مستوى",
     ranks: {
       sprout: "برعم",
@@ -1404,13 +1419,10 @@ const ar: Strings = {
     first: "أول {rank} في خريطة الظل",
     now: "شجرتك(م) الآن: {rank}",
     checked: {
-      one: "تحقّقت(م) حتى الآن من شجرة واحدة",
-      other: "الأشجار التي تحقّقت(م) منها حتى الآن: {count}",
+      one: "تحقّقت(م) حتى الآن من شجرة واحدة، والنقاط: {points}",
+      other: "الأشجار التي تحقّقت(م) منها حتى الآن: {count}، والنقاط: {points}",
     },
-    toNext: {
-      one: "تحقق واحد حتى المرحلة التالية",
-      other: "عمليات التحقق حتى المرحلة التالية: {count}",
-    },
+    toNext: "النقاط حتى المرحلة التالية: {count}",
     why: "كل تحقق يجعل خريطة الظل في المدينة أدق، ويساعد على رؤية أين تنقص الأشجار",
   },
   summary: {
@@ -1928,6 +1940,14 @@ const en: Strings = {
     settings: "Settings",
     back: "Back",
   },
+  exportTrees: {
+    title: "Verified trees",
+    body: "Every verified tree, as a GeoJSON file. Only the Hasadna's team sees this.",
+    download: "Download GeoJSON",
+    preparing: "Preparing the file",
+    done: "Trees in the file: {count}",
+    failed: "The download failed. Please try again.",
+  },
   settings: {
     account: "Account",
     about: "About GreenPath",
@@ -2030,7 +2050,7 @@ const en: Strings = {
     avatarLabel: "Me: {rank}, {points}. Menu and my garden",
     points: { one: "1 point", other: "{count} pts" },
     rankLine: "Level {level} · {rank}",
-    toNext: "{count} more checks to the next level: {rank}",
+    toNext: "{count} more points to the next level: {rank}",
     top: "You reached the highest level",
     ranks: {
       sprout: "Sprout",
@@ -2347,13 +2367,10 @@ const en: Strings = {
     first: "A first {rank} on the shade map",
     now: "Your tree is now a {rank}",
     checked: {
-      one: "You have checked 1 tree so far",
-      other: "You have checked {count} trees so far",
+      one: "You have checked 1 tree so far, for {points} points",
+      other: "You have checked {count} trees so far, for {points} points",
     },
-    toNext: {
-      one: "1 more check to the next stage",
-      other: "{count} more checks to the next stage",
-    },
+    toNext: "{count} more points to the next stage",
     why: "Every check sharpens the city's shade map and helps show where trees are missing",
   },
   summary: {

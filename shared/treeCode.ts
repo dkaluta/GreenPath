@@ -46,3 +46,26 @@ export function treeCode(lat: number, lng: number): string {
 export function treeCodeUrl(code: string) {
   return `https://app.digital-forest.org.il/trees/${encodeURIComponent(code)}`;
 }
+
+/** The middle of a full tree code's cell, or null if it is not one. */
+export function treeCodeCentre(
+  code: string,
+): { lat: number; lng: number } | null {
+  if (!TREE_CODE_PATTERN.test(code)) return null;
+  const digits = [...code.replace("+", "")].map((c) => ALPHABET.indexOf(c));
+  let lat = 0;
+  let lng = 0;
+  for (let i = 0; i < PAIRS * 2; i += 2) {
+    lat = lat * 20 + digits[i];
+    lng = lng * 20 + digits[i + 1];
+  }
+  for (const digit of digits.slice(PAIRS * 2)) {
+    lat = lat * 5 + Math.floor(digit / 4);
+    lng = lng * 4 + (digit % 4);
+  }
+  const at = {
+    lat: (lat + 0.5) / LAT_PER_DEGREE - 90,
+    lng: (lng + 0.5) / LNG_PER_DEGREE - 180,
+  };
+  return at.lat <= 90 && at.lng <= 180 ? at : null;
+}

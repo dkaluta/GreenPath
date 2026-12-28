@@ -201,6 +201,29 @@ which are ODbL, so the export is ODbL too. Photos are CC BY 4.0, credited to
 "GreenPath contributors", never to a username: one name on every photo of a
 person would tie their walks together.
 
+### Verified trees
+
+The Hasadna's team (people in `public.reviewers` with `can_grant`) gets every
+verified tree as one GeoJSON file, signed in as themselves, with no server key:
+Settings → "העצים המאומתים", which only they see. It is
+`GET /api/export/verified-trees` (`server/routes/export.ts`,
+`server/lib/verifiedTrees.ts`), refused with a 403 to anyone else.
+
+One point per tree, from two sources: the checks people made on walks and the
+reports a reviewer approved. A tree is in the file when a reviewer approved a
+report of it, or when more people answered "yes" than "wrong" or "no tree here".
+Each person counts once a tree, by their latest answer. A tree people disagree
+on evenly, or that is gone, is left out.
+
+Each point has `meta-tree-id` (the מזעץ, a Google Plus Code, which also says
+where the point goes), `species`, `verified-by` (`reviewer` or `walkers`),
+`new-tree`, `condition`, how many people gave each answer (`people-same`,
+`people-different`, `people-not-sure`, `people-no-tree`), `first-checked` and
+`last-checked` (days in Israel) and `meta-source`. `species` is what the person
+was asked about on the match screen and said yes to, which may be image
+recognition's name rather than the dataset's. What never goes out is the same as
+above, and the licence is ODbL too.
+
 ### Photo consent
 
 Beside the send button, the report screen (web and phone) says that sending
