@@ -12,6 +12,7 @@ import {
   tilesForView,
   VERIFY_MIN_ZOOM,
   viewBounds,
+  type VerifyTree,
 } from "../../features/map/treesToVerify";
 import {
   stopTreeFrom,
@@ -106,15 +107,19 @@ export default function HomePage() {
     () => ({
       trees: toVerify.trees,
       cluster: true,
-      onSelect: (tree: { id: string; position: LngLat }) => {
+      onSelect: (tree: VerifyTree) => {
         const record = toVerify.byId.get(tree.id);
         if (!record) return;
         navigate("/navigate/stop", {
           state: {
-            tree: stopTreeFrom(record, {
-              side: "ahead",
-              metres: position ? metresBetween(position, tree.position) : 0,
-            }),
+            tree: stopTreeFrom(
+              record,
+              {
+                side: "ahead",
+                metres: position ? metresBetween(position, tree.position) : 0,
+              },
+              tree.needsSpecies,
+            ),
           },
         });
       },

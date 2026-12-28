@@ -1,7 +1,9 @@
+import { treesQuerySchema } from "@shared/schemas/tree";
 import { describe, expect, it } from "vitest";
 import { FALLBACK_MARKER_COLORS } from "./colors";
 import { iconNames } from "./markerIcons";
 import {
+  boxesOfTiles,
   CLUSTER_MAX_ZOOM,
   clusterTrees,
   crownFilter,
@@ -177,6 +179,28 @@ describe("verifyToGeoJSON", () => {
     });
     expect(geo.features.map((f) => f.properties.id)).not.toContain("c1");
     expect(geo.features).toHaveLength(trees.length - 1);
+  });
+});
+
+describe("boxesOfTiles", () => {
+  it("covers the tiles with few boxes, none over the API's limit", () => {
+    const tiles = tilesForView([34.781, 32.071, 34.799, 32.089]);
+    const boxes = boxesOfTiles(tiles);
+    expect(boxes.length).toBeLessThan(5);
+    for (const box of boxes)
+      expect(treesQuerySchema.safeParse({ bbox: box.join(",") }).success).toBe(
+        true,
+      );
+    for (const [west, south, east, north] of tiles)
+      expect(
+        boxes.some(
+          (box) =>
+            box[0] <= west &&
+            box[1] <= south &&
+            box[2] >= east &&
+            box[3] >= north,
+        ),
+      ).toBe(true);
   });
 });
 

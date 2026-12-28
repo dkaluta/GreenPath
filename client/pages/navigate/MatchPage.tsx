@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Dialog } from "../../components";
 import { useCollection } from "../../features/collection/hooks";
-import { speciesName } from "../../features/collection/species";
 import { kindFor } from "../../features/collection/kinds";
 import { speciesInfo } from "../../features/collection/speciesInfo";
 import { TreeArt } from "../../features/collection/TreeArt";
@@ -15,12 +14,15 @@ import {
   REFERENCE_VIEWS,
   type ReferenceView,
 } from "../../features/verifications/flow";
-import { recognizedName } from "../../features/verifications/identify";
+import {
+  candidateName,
+  identifiedTree,
+} from "../../features/verifications/identify";
 import { stockPhotos } from "../../features/verifications/stockPhotos";
 import { useCreateVerification } from "../../features/verifications/hooks";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { afterCheck } from "../../features/routes/keptRoute";
-import { fill, formatPercent } from "../../features/walks/format";
+import { fill, formatNumber, formatPercent } from "../../features/walks/format";
 import { recordTree } from "../../features/walks/session";
 import { useAuth } from "../../lib/auth";
 import { LANG } from "../../lib/config";
@@ -36,9 +38,11 @@ import type { ThanksState } from "./ThanksPage";
  * the person's own photo small beside them, opening large (1762:30603), and
  * the species' card over the edge. Then yes / wrong / not sure. Until there
  * are example pictures of a species, the person's photo fills the top, and
- * what to look for stands where the tags would. The species is the one image
- * recognition found, with how sure it is, or else the one the data has
- * (features/verifications/identify.ts). The examples are openly licensed
+ * what to look for stands where the tags would. Up to three species are asked
+ * about, one after the other: those image recognition found, with how sure it
+ * is, and the one the data has (features/verifications/identify.ts). After
+ * "none of these" the tree is saved as a tree of no known species, and other
+ * people are sent to it to name it (server/lib/unidentified.ts). The examples are openly licensed
  * stock photos (stockPhotos.ts), each credited on it. An answer goes on to
  * the thanks card.
  */
@@ -55,17 +59,33 @@ export default function MatchPage() {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const back = useBack(afterCheck());
 
-  const name =
-    recognizedName(flow.tree, LANG) ?? speciesName(flow.tree.species);
+  // The species it could be, asked about one after the other.
+  const candidates =
+    flow.tree.candidates ?? identifiedTree(flow.tree, null).candidates ?? [];
+  const [at, setAt] = useState(0);
+  const asked = candidates.at(at);
+  const species = asked?.species ?? "";
+  const last = at >= candidates.length - 1;
+  const name = asked ? candidateName(asked, LANG) : "";
+
+  /** "No": the next species it could be, or after the last, none of them. */
+  function no() {
+    if (last) return answer("different");
+    setAt(at + 1);
+    setView("whole");
+  }
 
   function answer(value: VerificationAnswer) {
+    // Only a yes names the tree. Otherwise it is a tree all the same, and
+    // what the data called it, if anything, is what the answer is about.
+    const named = value === "same" ? species : flow.tree.species;
     setChosen(value);
     const had = collection.data;
     verify.mutate(
       {
         tree_id: flow.tree.id,
         location: { lat: flow.tree.lat, lng: flow.tree.lng },
-        species: flow.tree.species || null,
+        species: named || null,
         street: flow.tree.street,
         answer: value,
         tree_photo_path: flow.treePhoto?.path,
@@ -76,7 +96,7 @@ export default function MatchPage() {
           recordTree(
             {
               treeId: flow.tree.id,
-              species: flow.tree.species,
+              species: value === "same" ? species : null,
               answer: value,
               rarity: saved.rarity,
               points: saved.points?.total,
@@ -87,7 +107,7 @@ export default function MatchPage() {
           const thanks: ThanksState = {
             tree: {
               id: flow.tree.id,
-              species: flow.tree.species,
+              species: value === "same" ? species : "",
               lat: flow.tree.lat,
               lng: flow.tree.lng,
             },
@@ -124,22 +144,24 @@ export default function MatchPage() {
 
   const busy = verify.isPending;
   const images = flow.tree.referenceImages ?? {};
-  const stock = stockPhotos(flow.tree.species);
+  const stock = stockPhotos(species);
   const imageFor = (v: ReferenceView) =>
-    images[v] ??
+    (species === flow.tree.species ? images[v] : null) ??
     stock[v]?.src ??
-    (v === "whole" ? flow.tree.referenceImageUrl : null);
+    (v === "whole" && species === flow.tree.species
+      ? flow.tree.referenceImageUrl
+      : null);
   const views = REFERENCE_VIEWS.filter((v) => imageFor(v));
   const shown = views.includes(view) ? view : views[0];
   const own = flow.treePhoto.url;
-  const info = flow.tree.species ? speciesInfo(flow.tree.species) : null;
-  const kind = kindFor({ latin: flow.tree.species, hebrew: name });
+  const info = species ? speciesInfo(species) : null;
+  const kind = kindFor({ latin: species, hebrew: name });
   const title = name
     ? fill(t.verify.match.question, { species: name })
     : t.verify.match.questionUnknown;
   const src = shown ? imageFor(shown) : own;
-  const credit = shown && !images[shown] ? stock[shown] : undefined;
-  const sure = flow.tree.identified?.confidence;
+  const credit = shown && src === stock[shown]?.src ? stock[shown] : undefined;
+  const sure = asked?.confidence;
 
   const body = (
     <>
@@ -213,13 +235,24 @@ export default function MatchPage() {
                     percent: formatPercent(sure),
                   })
                 : t.verify.match.guideLabel}
+              {candidates.length > 1 ? (
+                <>
+                  {" · "}
+                  <span className={styles.option}>
+                    {fill(t.verify.match.option, {
+                      number: formatNumber(at + 1),
+                      total: formatNumber(candidates.length),
+                    })}
+                  </span>
+                </>
+              ) : null}
             </p>
             <h2 id="match-name" className={styles.name}>
               {name || t.verify.match.questionUnknown}
             </h2>
-            {flow.tree.species && flow.tree.species !== name ? (
+            {species && species !== name ? (
               <p className={styles.name} lang="la">
-                <bdi>{flow.tree.species}</bdi>
+                <bdi>{species}</bdi>
               </p>
             ) : null}
           </div>
@@ -251,10 +284,14 @@ export default function MatchPage() {
               className={styles.other}
               disabled={busy}
               aria-busy={busy && chosen === value}
-              onClick={() => answer(value)}
+              onClick={value === "different" ? no : () => answer(value)}
             >
               {value === "different"
-                ? t.verify.match.noOther
+                ? last
+                  ? candidates.length > 1
+                    ? t.verify.match.none
+                    : t.verify.match.noOther
+                  : t.verify.match.noNext
                 : t.verify.match.notSure}
               <span aria-hidden="true"> &gt;</span>
             </button>
@@ -276,7 +313,7 @@ export default function MatchPage() {
   // species.
   return (
     <main className={styles.page} aria-labelledby="match-title">
-      <h1 id="match-title" className={styles.visuallyHidden}>
+      <h1 id="match-title" aria-live="polite" className={styles.visuallyHidden}>
         {title}
       </h1>
       <button type="button" className={styles.back} onClick={back}>

@@ -14,7 +14,7 @@ import type { UploadedPhoto } from "./hooks";
 export type StopTree = {
   /** The יע"ד id. */
   id: string;
-  /** What the dataset says it is, as a scientific name. */
+  /** What the dataset says it is, as a scientific name; "" if it does not. */
   species: string;
   street: string | null;
   houseNumber: string | null;
@@ -23,8 +23,13 @@ export type StopTree = {
   /** Which side of the walker it is on, and how far. */
   side: "left" | "right" | "ahead";
   distanceM: number;
-  /** What image recognition said the photo shows, when it was sure enough. */
-  identified?: { confidence: number; nameHe: string | null } | null;
+  /** A tree somebody photographed already, whose species nobody could tell. */
+  needsSpecies?: boolean;
+  /**
+   * The species to ask about, one after the other, once the photo was
+   * looked at (identify.ts).
+   */
+  candidates?: TreeCandidate[];
   /** A picture of the species, when there is one. */
   referenceImageUrl?: string | null;
   /**
@@ -32,6 +37,15 @@ export type StopTree = {
    * comparison. The whole tree falls back to referenceImageUrl.
    */
   referenceImages?: Partial<Record<ReferenceView, string>>;
+};
+
+/** A species a photographed tree could be. */
+export type TreeCandidate = {
+  species: string;
+  /** Recognition's Hebrew name for it. */
+  nameHe: string | null;
+  /** How sure recognition is, 0 to 1; null for the dataset's own species. */
+  confidence: number | null;
 };
 
 export type ReferenceView = "whole" | "leaf" | "trunk" | "fruit";

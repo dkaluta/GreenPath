@@ -13,19 +13,30 @@ export const TREE_NEAR_ROUTE_M = 15;
  */
 export const TREE_SPACING_M = 50;
 
-/** The trees along the line, the first of each `spacing` metres, in order. */
+/**
+ * The trees along the line, the first of each `spacing` metres, in order.
+ * The ones `wanted` picks go first, and the rest around them.
+ */
 export function spacedAlong<T extends { snap: { along: number } }>(
   trees: T[],
   spacing = TREE_SPACING_M,
+  wanted: (tree: T) => boolean = () => false,
 ): T[] {
+  const byPlace = (a: T, b: T) => a.snap.along - b.snap.along;
+  const sorted = [...trees].sort(byPlace);
   const kept: T[] = [];
-  for (const tree of [...trees].sort((a, b) => a.snap.along - b.snap.along)) {
-    const last = kept.at(-1);
-    if (!last || tree.snap.along - last.snap.along >= spacing) {
+  for (const tree of [
+    ...sorted.filter(wanted),
+    ...sorted.filter((tree) => !wanted(tree)),
+  ]) {
+    if (
+      kept.every(
+        (other) => Math.abs(tree.snap.along - other.snap.along) >= spacing,
+      )
+    )
       kept.push(tree);
-    }
   }
-  return kept;
+  return kept.sort(byPlace);
 }
 
 /**
@@ -48,6 +59,8 @@ export function useTreesAlong(
           .map((tree) => ({ tree, snap: snapToLine(line, tree.position) }))
           .filter(({ snap }) => snap.distance <= TREE_NEAR_ROUTE_M),
         spacing,
+        // Past a tree waiting for a name rather than its neighbour.
+        ({ tree }) => tree.needsSpecies === true,
       ),
     [toVerify, line, spacing],
   );

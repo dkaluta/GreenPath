@@ -29,6 +29,11 @@ create table if not exists public.tree_photos (
   ai_species text check (length(ai_species) <= 200),
   ai_species_he text check (length(ai_species_he) <= 200),
   ai_confidence real check (ai_confidence between 0 and 1),
+  -- Every species it could be, likeliest first, up to three (the first is
+  -- the one above): [{ "species", "species_he", "confidence" }]. The person
+  -- is asked about each in turn.
+  ai_candidates jsonb not null default '[]'
+    check (jsonb_typeof(ai_candidates) = 'array'),
   ai_model text,
 
   created_at timestamptz not null default now(),

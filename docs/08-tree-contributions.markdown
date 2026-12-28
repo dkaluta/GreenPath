@@ -100,7 +100,7 @@ more request, with all the tree's photos, per angle added.
 
 The photo taken to check a tree on a walk is looked at too, before the match
 screen: `POST /api/identify` (`server/routes/identify.ts`) says which tree of
-the data it is and what species it looks like.
+the data it is and which species it could be.
 
 - **Which tree** (`server/lib/matchTree.ts`): the photo's geotag, taken at the
   shutter. It stays the tree the app asked about, unless the phone was clearly
@@ -110,9 +110,20 @@ the data it is and what species it looks like.
   flowers or fruits in Israel then (`server/lib/treeSeason.ts`, from general
   knowledge: **the Hasadna should go over that calendar**), and the species
   recorded nearby. Reports are now told the season too.
-- **What the person is asked**: recognition's species when it is at least 50%
-  sure and the data has none, or at least 70% sure and the data says otherwise;
-  the label says it is from the photo, and how sure. The person still decides.
+- **What the person is asked**: up to three species, one after the other, each
+  over stock photos of it: "is this the tree?". Recognition's guesses, likeliest
+  first, with how sure it is, and the species the data has, which goes first
+  unless recognition is at least 70% sure
+  (`client/features/verifications/identify.ts`). The person decides.
+- **None of them**: it is still a tree. The answer is saved as `different` with
+  the species the data had, or none, and the tree waits for a name, as does one
+  they were not sure of.
+- **Sending people to it**: `GET /api/trees/unidentified?bbox=`
+  (`server/lib/unidentified.ts`) lists the trees waiting for a name. The walk
+  goes past them before their neighbours, home's map shows them, and their card
+  asks which tree it is. Nobody is sent back to their own. A tree stops waiting
+  once more people name one species than say anything else, or a reviewer
+  approves a report with one.
 - **It never blocks a check.** The screen waits up to about 10 seconds; on any
   failure it asks about what the data says.
 
@@ -232,22 +243,48 @@ The Hasadna's team (people in `public.reviewers` with `can_grant`) gets every
 verified tree as one GeoJSON file, signed in as themselves, with no server key:
 Settings → "העצים המאומתים", which only they see. It is
 `GET /api/export/verified-trees` (`server/routes/export.ts`,
-`server/lib/verifiedTrees.ts`), refused with a 403 to anyone else.
+`server/lib/verifiedTrees.ts`), refused with a 403 to anyone else. Their
+programs get what is new in it with a key instead: [The API](#the-api).
 
 One point per tree, from two sources: the checks people made on walks and the
 reports a reviewer approved. A tree is in the file when a reviewer approved a
-report of it, or when more people answered "yes" than "wrong" or "no tree here".
-Each person counts once a tree, by their latest answer. A tree people disagree
-on evenly, or that is gone, is left out.
+report of it, when more people photographed a tree there than answered "no tree
+here", or, for a new tree, when a second person reported it too. Each person
+counts once a tree, by their latest answer. A tree nobody could name, or that
+people disagree on, is in it with an empty `species`; one that is gone is not.
 
 Each point has `meta-tree-id` (the מזעץ, a Google Plus Code, which also says
-where the point goes), `species`, `verified-by` (`reviewer` or `walkers`),
+where the point goes), `species`, `finding` (`new`: the national data lacks the
+tree; `identified`: it had no species for it, or another one; `confirmed`),
+`dataset-species` (what the national data calls it: empty if nothing, null for a
+new tree or one not in our copy), `verified-by` (`reviewer` or `walkers`),
 `new-tree`, `condition`, how many people gave each answer (`people-same`,
 `people-different`, `people-not-sure`, `people-no-tree`), `first-checked` and
 `last-checked` (days in Israel) and `meta-source`. `species` is what the person
 was asked about on the match screen and said yes to, which may be image
 recognition's name rather than the dataset's. What never goes out is the same as
 above, and the licence is ODbL too.
+
+### The API
+
+`GET /api/hasadna/trees` (`server/routes/hasadna.ts`) serves the Hasadna's
+programs what GreenPath found that the national data lacks, as GeoJSON: new
+trees, each with the מזעץ made from its place, and trees whose species people
+told. The points are the ones above.
+
+```bash
+curl "https://your-address/api/hasadna/trees?since=2026-12-01" \
+  -H "Authorization: Bearer $HASADNA_API_KEY"
+```
+
+- `finding`: `new` or `identified` for one kind, `all` to have the trees that
+  were only confirmed too.
+- `since`: only trees last checked on that day or later (Israel's days).
+
+The key is the Worker secret `HASADNA_API_KEY`: a long random string
+(`openssl rand -hex 32`) made for them alone. It opens only this address;
+changing it ends the old one. Without it the address answers 503. A new tree
+only one person reported is not served until a reviewer approves it.
 
 ### Photo consent
 

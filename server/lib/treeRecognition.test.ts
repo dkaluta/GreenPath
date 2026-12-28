@@ -171,6 +171,7 @@ const ANSWER: Recognition = {
   species: "Ficus microcarpa",
   species_he: "פיקוס השדרות",
   confidence: 0.8,
+  others: [],
   matches_dataset: "yes",
   condition: "healthy",
   notes: "עלים צפופים וגזע אפור.",

@@ -2,14 +2,21 @@ import {
   MAX_TREES,
   treesQuerySchema,
   type TreesResponse,
+  type UnidentifiedResponse,
 } from "@shared/schemas/tree";
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
-import { validate } from "../lib/errors";
+import { fail, validate } from "../lib/errors";
+import { requireAuth } from "../middleware/auth";
+import { findUnidentified } from "../lib/unidentified";
 import { citiesInBox, cityRef, cityTrees } from "../lib/routing/cities";
 import { COUNTRY, routerFetch } from "../lib/routing/remote";
 
 /*
+ * GET /api/trees/unidentified?bbox= - the ids of the trees there that people
+ * photographed and could not name (lib/unidentified.ts), for the app to send
+ * others to. Public too; for somebody logged in, without their own.
+ *
  * GET /api/trees?bbox=minLng,minLat,maxLng,maxLat - the street trees in a box
  * of at most ~2 km a side. Public.
  *
@@ -20,17 +27,32 @@ import { COUNTRY, routerFetch } from "../lib/routing/remote";
  * is one (lib/routing/remote.ts); without it, an empty list and no cities. The same trees are in the `trees` table
  * for joins with reports and verifications; see supabase/migrations/.
  */
-export const trees = new Hono<AppEnv>().get(
-  "/",
-  validate("query", treesQuerySchema),
-  async (c) => {
+export const trees = new Hono<AppEnv>()
+  .get(
+    "/unidentified",
+    (c, next) =>
+      c.req.header("Authorization") ? requireAuth(c, next) : next(),
+    validate("query", treesQuerySchema),
+    async (c) => {
+      const { bbox } = c.req.valid("query");
+      const me = (c.get("user") as { id: string } | undefined)?.id ?? null;
+      try {
+        const ids = await findUnidentified(c.env, bbox, me);
+        c.header("Cache-Control", "private, no-store");
+        return c.json({ ids } satisfies UnidentifiedResponse);
+      } catch (error) {
+        console.error("find unidentified trees failed:", error);
+        return fail(c, 500, "database_error", "Could not load the trees.");
+      }
+    },
+  )
+  .get("/", validate("query", treesQuerySchema), async (c) => {
     const { bbox } = c.req.valid("query");
     const body = await findTrees(c.env, bbox);
     // The data changes only when the build runs again.
     c.header("Cache-Control", "public, max-age=3600");
     return c.json(body);
-  },
-);
+  });
 
 /**
  * The trees in a box: the bundled cities' it touches, else the routing

@@ -67,6 +67,7 @@ const olive: Recognition = {
   species: "Olea europaea",
   species_he: "זית אירופי",
   confidence: 0.9,
+  others: [],
   matches_dataset: null,
   condition: null,
   notes: null,
@@ -113,9 +114,13 @@ describe("POST /api/identify", () => {
     expect(await res.json()).toEqual({
       status: "done",
       tree: { id: "tlv-1", ...place, species: null },
-      species: "Olea europaea",
-      species_he: "זית אירופי",
-      confidence: 0.9,
+      candidates: [
+        {
+          species: "Olea europaea",
+          species_he: "זית אירופי",
+          confidence: 0.9,
+        },
+      ],
     });
     expect(recognize).toHaveBeenCalledWith(
       expect.objectContaining({ context: expect.stringContaining("Taken on") }),
@@ -124,6 +129,34 @@ describe("POST /api/identify", () => {
       { op: "insert", values: { ...place, accuracy_m: 6, user_id: ME } },
       { op: "update", values: { ai_species: "Olea europaea" } },
     ]);
+  });
+
+  it("offers up to three species, likeliest first, each once", async () => {
+    const other = (species: string, confidence: number) => ({
+      species,
+      species_he: null,
+      confidence,
+    });
+    const res = await ask(async () => ({
+      ...olive,
+      confidence: 0.4,
+      others: [
+        other("Quercus ilex", 0.2),
+        other("Olea europaea", 0.1),
+        other("Ceratonia siliqua", 0.3),
+        other("Ficus carica", 0.05),
+      ],
+    }));
+    const { candidates } = (await res.json()) as {
+      candidates: { species: string }[];
+    };
+    const names = candidates.map((one) => one.species);
+    expect(names).toEqual([
+      "Olea europaea",
+      "Ceratonia siliqua",
+      "Quercus ilex",
+    ]);
+    expect(writes[1].values.ai_candidates).toEqual(candidates);
   });
 
   it("refuses somebody else's photo", async () => {
@@ -136,7 +169,10 @@ describe("POST /api/identify", () => {
 
   it("names nothing when the photo shows no tree", async () => {
     const res = await ask(async () => ({ ...olive, is_tree: false }));
-    expect(await res.json()).toMatchObject({ status: "done", species: null });
+    expect(await res.json()).toMatchObject({
+      status: "done",
+      candidates: [],
+    });
   });
 
   it("still answers when recognition fails", async () => {
@@ -147,7 +183,7 @@ describe("POST /api/identify", () => {
     expect(await res.json()).toMatchObject({
       status: "failed",
       tree: { id: "tlv-1" },
-      species: null,
+      candidates: [],
     });
   });
 
@@ -173,17 +209,15 @@ describe("POST /api/identify", () => {
         data: {
           tree_id: "tlv-1",
           ai_status: "done",
-          ai_species: "Olea europaea",
-          ai_species_he: null,
-          ai_confidence: 0.8,
-          ai_is_tree: true,
+          ai_candidates: [
+            { species: "Olea europaea", species_he: null, confidence: 0.8 },
+          ],
         },
       },
     };
     expect(await (await ask(recognize)).json()).toMatchObject({
       status: "done",
-      species: "Olea europaea",
-      confidence: 0.8,
+      candidates: [{ species: "Olea europaea", confidence: 0.8 }],
     });
     expect(recognize).not.toHaveBeenCalled();
   });

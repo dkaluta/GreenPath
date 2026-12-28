@@ -36,6 +36,12 @@ export type Bindings = {
    */
   ANTHROPIC_API_KEY?: string;
   /**
+   * The key the Hasadna's programs send to GET /api/hasadna/trees
+   * (routes/hasadna.ts): a long random string, theirs alone. Optional:
+   * without it that address answers 503.
+   */
+  HASADNA_API_KEY?: string;
+  /**
    * The map's street trees as one PMTiles file (key trees.pmtiles), served
    * by server/routes/tiles.ts. Optional: without it the map has no trees.
    * See docs/09-tree-tiles.markdown.

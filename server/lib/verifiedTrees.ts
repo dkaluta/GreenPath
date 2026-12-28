@@ -1,6 +1,7 @@
 import { treeCode, treeCodeCentre } from "@shared/treeCode";
 import type { VerificationAnswer } from "@shared/schemas/verification";
 import type { Bindings } from "../env";
+import { findTrees } from "../routes/trees";
 import { createAdminClient } from "./supabase";
 import { dayInIsrael, EXPORT_LICENCE } from "./treeExport";
 
@@ -11,8 +12,10 @@ import { dayInIsrael, EXPORT_LICENCE } from "./treeExport";
  * serves it to the Hasadna's team; see docs/08-tree-contributions.markdown.
  *
  * A tree is verified when a reviewer approved a report of it, or when more
- * people said "yes, that is the tree" than said it is another or is gone.
- * Each person counts once a tree, by their latest answer.
+ * people photographed a tree there than found none (settle() below): one
+ * nobody could name is a tree all the same, with an empty species. A new
+ * tree also counts once a second person reported it. Each person counts once
+ * a tree, by their latest answer.
  *
  * As with the reports' export, nothing says who checked a tree or when they
  * walked there: counts and days only. User ids are read to count people and
@@ -40,6 +43,8 @@ export type ApprovedRow = {
   ai_species: string | null;
   condition: string | null;
   captured_at: string;
+  /** Not reviewed yet, but somebody else reported the same new tree. */
+  seconded?: boolean;
 };
 
 export type VerifiedTree = {
@@ -47,6 +52,16 @@ export type VerifiedTree = {
   "meta-tree-id": string;
   /** The scientific name people confirmed; empty when nobody named one. */
   species: string;
+  /**
+   * What the national data lacked: the tree itself ("new") or its species
+   * ("identified": it had none, or another one). Otherwise "confirmed".
+   */
+  finding: "new" | "identified" | "confirmed";
+  /**
+   * What the national data calls it, "" if nothing; null for a new tree, or
+   * when the tree was not found in our copy of the data.
+   */
+  "dataset-species": string | null;
   /** Who settled it: a reviewer's approval, or the walkers' answers. */
   "verified-by": "reviewer" | "walkers";
   /** True for a tree the national data did not have. */
@@ -72,12 +87,42 @@ export type VerifiedTreesGeoJson = {
   }[];
 };
 
+/**
+ * What people's latest answers about one tree come to. It is a tree when
+ * more of them photographed one than found none, even when none could name
+ * it; and it has a species when more of them said it is that one than that
+ * it is not, and no other did as well.
+ */
+export function settle(
+  answers: Iterable<{ answer: VerificationAnswer; species: string | null }>,
+) {
+  const count = { same: 0, different: 0, not_sure: 0, no_tree: 0 };
+  const votes = new Map<string, number>();
+  for (const { answer, species } of answers) {
+    count[answer]++;
+    if (!species || (answer !== "same" && answer !== "different")) continue;
+    votes.set(
+      species,
+      (votes.get(species) ?? 0) + (answer === "same" ? 1 : -1),
+    );
+  }
+  const [first, second] = [...votes].sort((a, b) => b[1] - a[1]);
+  const named = first && first[1] > 0 && first[1] !== second?.[1];
+  return {
+    count,
+    isTree: count.same + count.different > count.no_tree,
+    species: named ? first[0] : null,
+  };
+}
+
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /** Pure, so it can be tested without a database. */
 export function verifiedTrees(
   checks: CheckRow[],
   approved: ApprovedRow[],
+  /** The national data's species by tree id; "" for a tree without one. */
+  dataset: ReadonlyMap<string, string> = new Map(),
 ): VerifiedTreesGeoJson {
   type Entry = {
     at: { lat: number; lng: number } | null;
@@ -133,24 +178,17 @@ export function verifiedTrees(
   const features: VerifiedTreesGeoJson["features"] = [];
   for (const [code, { at, answers, report, isNew, times }] of trees) {
     if (!at) continue;
-    const count = { same: 0, different: 0, not_sure: 0, no_tree: 0 };
-    const named = new Map<string, number>();
-    for (const row of answers.values()) {
-      count[row.answer]++;
-      if (row.answer === "same" && row.species)
-        named.set(row.species, (named.get(row.species) ?? 0) + 1);
-    }
-    if (!report && count.same <= count.different + count.no_tree) continue;
+    const { count, isTree, species: byWalkers } = settle(answers.values());
+    if (!report && !isTree) continue;
 
-    const byWalkers = [...named].sort(
-      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
-    )[0]?.[0];
     const byReport =
       report &&
       (report.kind === "confirm"
         ? report.dataset_species
         : report.species || report.ai_species);
     times.sort();
+    const species = byReport || byWalkers || "";
+    const recorded = isNew ? null : (dataset.get(code) ?? null);
     features.push({
       type: "Feature",
       id: code,
@@ -160,8 +198,14 @@ export function verifiedTrees(
       },
       properties: {
         "meta-tree-id": code,
-        species: byReport || byWalkers || "",
-        "verified-by": report ? "reviewer" : "walkers",
+        species,
+        finding: isNew
+          ? "new"
+          : species && species.toLowerCase() !== recorded?.toLowerCase()
+            ? "identified"
+            : "confirmed",
+        "dataset-species": recorded,
+        "verified-by": report && !report.seconded ? "reviewer" : "walkers",
         "new-tree": isNew,
         condition: report?.condition ?? "",
         "people-same": count.same,
@@ -199,7 +243,16 @@ export async function loadVerifiedTrees(
       if ((data ?? []).length < PAGE) return rows;
     }
   };
-  const [checks, approved] = await Promise.all([
+  type NewRow = ApprovedRow & {
+    id: string;
+    user_id: string;
+    duplicate_of: string | null;
+    status: string;
+    ai_is_tree: boolean | null;
+  };
+  const report =
+    "kind, tree_code, tree_id, lat, lng, dataset_species, species, ai_species, condition, captured_at";
+  const [checks, approved, reported] = await Promise.all([
     all<CheckRow>((from, to) =>
       db
         .from("tree_verifications")
@@ -212,15 +265,115 @@ export async function loadVerifiedTrees(
     all<ApprovedRow>((from, to) =>
       db
         .from("tree_contributions")
-        .select(
-          "kind, tree_code, tree_id, lat, lng, dataset_species, species, ai_species, condition, captured_at",
-        )
+        .select(report)
         .eq("status", "approved")
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to)
         .returns<ApprovedRow[]>(),
     ),
+    all<NewRow>((from, to) =>
+      db
+        .from("tree_contributions")
+        .select(`id, user_id, duplicate_of, status, ai_is_tree, ${report}`)
+        .eq("kind", "new")
+        .neq("status", "rejected")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+        .returns<NewRow[]>(),
+    ),
   ]);
-  return verifiedTrees(checks, approved);
+  const reports = [...approved, ...secondedTrees(reported)];
+  return verifiedTrees(
+    checks,
+    reports,
+    await datasetSpecies(env, [...checks, ...reports]),
+  );
+}
+
+/**
+ * The new trees no reviewer decided on that somebody else reported too: the
+ * first report of each. Left out once a report of the same tree is approved,
+ * or when recognition saw no tree in it.
+ */
+export function secondedTrees<
+  T extends ApprovedRow & {
+    id: string;
+    user_id: string;
+    duplicate_of: string | null;
+    status: string;
+    ai_is_tree: boolean | null;
+  },
+>(reported: T[]): ApprovedRow[] {
+  return reported.flatMap((first) => {
+    if (first.status !== "pending" || first.ai_is_tree === false) return [];
+    const twins = reported.filter((row) => row.duplicate_of === first.id);
+    if (twins.some((row) => row.status === "approved")) return [];
+    if (!twins.some((row) => row.user_id !== first.user_id)) return [];
+    const { kind, tree_code, tree_id, lat, lng, captured_at } = first;
+    const { dataset_species, species, ai_species, condition } = first;
+    return [
+      {
+        kind,
+        tree_code,
+        tree_id,
+        lat,
+        lng,
+        dataset_species,
+        species,
+        ai_species,
+        condition,
+        captured_at,
+        seconded: true,
+      },
+    ];
+  });
+}
+
+/** Boxes of trees asked for at a time, and their side in degrees. */
+const BOXES_AT_ONCE = 6;
+const BOX_DEG = 0.005;
+
+/** What our copy of the national data calls each of these trees. */
+async function datasetSpecies(
+  env: Bindings,
+  rows: { tree_id: string | null; lat: number | null; lng: number | null }[],
+): Promise<Map<string, string>> {
+  const wanted = new Set<string>();
+  const boxes = new Map<string, [number, number, number, number]>();
+  for (const { tree_id, ...row } of rows) {
+    if (!tree_id) continue;
+    const at =
+      treeCodeCentre(tree_id) ??
+      (row.lat !== null && row.lng !== null
+        ? { lat: row.lat, lng: row.lng }
+        : null);
+    if (!at) continue;
+    wanted.add(tree_id);
+    const x = Math.floor(at.lng / BOX_DEG);
+    const y = Math.floor(at.lat / BOX_DEG);
+    // A little over, for a tree on the line.
+    boxes.set(`${x},${y}`, [
+      x * BOX_DEG - 1e-5,
+      y * BOX_DEG - 1e-5,
+      (x + 1) * BOX_DEG + 1e-5,
+      (y + 1) * BOX_DEG + 1e-5,
+    ]);
+  }
+  const species = new Map<string, string>();
+  const list = [...boxes.values()];
+  for (let i = 0; i < list.length; i += BOXES_AT_ONCE) {
+    const found = await Promise.all(
+      list.slice(i, i + BOXES_AT_ONCE).map((box) => findTrees(env, box)),
+    );
+    for (const { trees } of found)
+      for (const tree of trees)
+        if (wanted.has(tree.id))
+          species.set(
+            tree.id,
+            tree.species_en ?? tree.genus ?? tree.species_he ?? "",
+          );
+  }
+  return species;
 }

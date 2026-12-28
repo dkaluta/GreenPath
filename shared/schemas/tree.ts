@@ -48,7 +48,9 @@ export const treesQuerySchema = z.object({
     )
     .refine(
       (n) =>
-        n[2] - n[0] <= MAX_TREES_BBOX_DEG && n[3] - n[1] <= MAX_TREES_BBOX_DEG,
+        // 34.78 - 34.76 is a hair over 0.02 in floating point.
+        n[2] - n[0] <= MAX_TREES_BBOX_DEG + 1e-9 &&
+        n[3] - n[1] <= MAX_TREES_BBOX_DEG + 1e-9,
       { message: "The box is too big; zoom in" },
     )
     .transform((n) => n as [number, number, number, number]),
@@ -68,3 +70,9 @@ export const treesResponseSchema = z.object({
 
 export type Tree = z.infer<typeof treeSchema>;
 export type TreesResponse = z.infer<typeof treesResponseSchema>;
+
+/** GET /api/trees/unidentified */
+export type UnidentifiedResponse = {
+  /** Trees photographed already, whose species nobody could tell. */
+  ids: string[];
+};

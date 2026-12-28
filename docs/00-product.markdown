@@ -246,8 +246,9 @@ as Hebrew.
   for one). A species without any shows the person's photo large, with its
   signs.
 - Which tree it is, and its species, come from the photo: its geotag, image
-  recognition, the season and the trees around. Without an answer the screen
-  asks about what the data says, as before. See
+  recognition, the season and the trees around. The screen asks about up to
+  three species in turn; a tree none of them fits is saved as a tree with no
+  species, and other people are sent to it to name it. See
   [Identifying a tree to check](08-tree-contributions.markdown#identifying-a-tree-to-check).
 - A check goes camera, match, thanks, then back to the walk. The route is kept
   on the device meanwhile (`client/features/routes/keptRoute.ts`), so the walk

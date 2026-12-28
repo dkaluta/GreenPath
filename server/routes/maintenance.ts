@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
+import { sameSecret } from "../lib/secrets";
 import {
   approvedReports,
   dayInIsrael,
@@ -93,15 +94,3 @@ export const maintenance = new Hono<AppEnv>()
       return c.body(toCsv(rows));
     },
   );
-
-/** Compares two secrets without leaking, through timing, how much matched. */
-async function sameSecret(a: string, b: string): Promise<boolean> {
-  const digest = async (s: string) =>
-    new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)),
-    );
-  const [x, y] = await Promise.all([digest(a), digest(b)]);
-  let diff = 0;
-  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  return diff === 0;
-}

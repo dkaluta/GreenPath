@@ -1,7 +1,8 @@
-import type { Identification } from "@shared/schemas/identify";
+import { type Identification, MAX_CANDIDATES } from "@shared/schemas/identify";
 import { CATALOGUE } from "../collection/catalogue";
 import { api } from "../../lib/api";
-import type { StopTree, VerifyFlow } from "./flow";
+import { speciesName } from "../collection/species";
+import type { StopTree, TreeCandidate, VerifyFlow } from "./flow";
 
 /*
  * Asking which tree the photo shows (POST /api/identify), between the
@@ -10,10 +11,8 @@ import type { StopTree, VerifyFlow } from "./flow";
  * match screen asks about the tree the data expects, as before.
  */
 
-/** Below this the match screen asks what the data says, if it says. */
+/** Below this the match screen first asks what the data says, if it says. */
 const SURE_OVER_DATA = 0.7;
-/** Below this it is no better than a guess. */
-const SURE = 0.5;
 
 const asked = new Map<string, Promise<Identification | null>>();
 
@@ -39,34 +38,60 @@ export function identifyPhoto(
   return answer;
 }
 
-/** The tree to ask about, once the photo was looked at. */
+const same = (a: string, b: string) => {
+  const [x, y] = [a, b].map((name) => name.trim().toLowerCase());
+  // "Ficus", all the data often has, is the same tree as "Ficus microcarpa".
+  return x === y || x.startsWith(`${y} `) || y.startsWith(`${x} `);
+};
+
+/**
+ * The tree to ask about, once the photo was looked at, with the species to
+ * ask about in turn: recognition's, likeliest first, and the one the data
+ * has, which goes first unless recognition is surer than that.
+ */
 export function identifiedTree(
   tree: StopTree,
   found: Identification | null,
 ): StopTree {
-  if (!found) return tree;
   // The photo may be of the tree beside the one asked about.
-  const moved = found.tree.id !== tree.id;
-  const recorded = moved ? (found.tree.species ?? "") : tree.species;
-  const at = moved
-    ? { id: found.tree.id, lat: found.tree.lat, lng: found.tree.lng }
-    : {};
-  const confidence = found.confidence ?? 0;
-  const sure = confidence >= (recorded ? SURE_OVER_DATA : SURE);
-  if (!found.species || !sure)
-    return { ...tree, ...at, species: recorded, identified: null };
-  return {
-    ...tree,
-    ...at,
-    species: found.species,
-    identified: { confidence, nameHe: found.species_he },
-  };
+  const moved = found !== null && found.tree.id !== tree.id;
+  const next: StopTree = moved
+    ? {
+        ...tree,
+        id: found.tree.id,
+        lat: found.tree.lat,
+        lng: found.tree.lng,
+        species: found.tree.species ?? "",
+        needsSpecies: false,
+      }
+    : tree;
+
+  const candidates: TreeCandidate[] = (found?.candidates ?? []).map(
+    ({ species, species_he, confidence }) => ({
+      species,
+      nameHe: species_he,
+      confidence,
+    }),
+  );
+  if (next.species) {
+    const sure = (candidates[0]?.confidence ?? 0) >= SURE_OVER_DATA;
+    const at = candidates.findIndex((one) => same(one.species, next.species));
+    const recorded =
+      at >= 0
+        ? candidates.splice(at, 1)[0]
+        : { species: next.species, nameHe: null, confidence: null };
+    candidates.splice(at === 0 || !sure ? 0 : 1, 0, recorded);
+  }
+  return { ...next, candidates: candidates.slice(0, MAX_CANDIDATES) };
 }
 
-/** Its name in Hebrew as recognition gave it, for a kind we have no word for. */
-export function recognizedName(tree: StopTree, lang: string): string | null {
+/** The species' name: ours, or recognition's Hebrew for one we do not have. */
+export function candidateName(
+  { species, nameHe }: TreeCandidate,
+  lang: string,
+): string {
   const known = CATALOGUE.some(
-    (s) => s.scientific.split(" ")[0] === tree.species.split(" ")[0],
+    (s) => s.scientific.split(" ")[0] === species.split(" ")[0],
   );
-  return !known && lang === "he" ? (tree.identified?.nameHe ?? null) : null;
+  return (!known && lang === "he" && nameHe) || speciesName(species);
 }

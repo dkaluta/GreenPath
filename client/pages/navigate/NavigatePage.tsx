@@ -247,9 +247,11 @@ function Navigation({
     () => new Set(readWalk()?.trees.flatMap((tree) => tree.treeId ?? [])),
   );
   // The tree just walked up to, for the alert below.
-  const [alert, setAlert] = useState<{ id: string; metres: number } | null>(
-    null,
-  );
+  const [alert, setAlert] = useState<{
+    id: string;
+    metres: number;
+    needsSpecies?: boolean;
+  } | null>(null);
   if (
     snap &&
     !off.off &&
@@ -263,8 +265,11 @@ function Navigation({
     setPrompted(new Set([...prompted, nextTree.tree.id]));
     if (record) {
       const metres = Math.max(0, nextTree.snap.along - along);
-      setStopTree(stopTreeFrom(record, { side: "ahead", metres }));
-      setAlert({ id: nextTree.tree.id, metres });
+      const { needsSpecies } = nextTree.tree;
+      setStopTree(
+        stopTreeFrom(record, { side: "ahead", metres }, needsSpecies),
+      );
+      setAlert({ id: nextTree.tree.id, metres, needsSpecies });
     }
   }
   // Walking up to it also chimes, buzzes and, with the page out of view,
@@ -272,7 +277,9 @@ function Navigation({
   useEffect(() => {
     if (!alert) return;
     walkAlert({
-      title: t.verify.stop.title,
+      title: alert.needsSpecies
+        ? t.verify.stop.whichTitle
+        : t.verify.stop.title,
       body: t.verify.side.ahead.replace(
         "{distance}",
         formatDistance(alert.metres),
@@ -290,10 +297,14 @@ function Navigation({
         const at = onRoute.find((t) => t.tree.id === tree.id);
         if (!record || !at) return;
         setStopTree(
-          stopTreeFrom(record, {
-            side: "ahead",
-            metres: Math.abs(at.snap.along - along),
-          }),
+          stopTreeFrom(
+            record,
+            {
+              side: "ahead",
+              metres: Math.abs(at.snap.along - along),
+            },
+            at.tree.needsSpecies,
+          ),
         );
       },
     }),

@@ -97,6 +97,9 @@ function Thanks({
         <h1 id="thanks-title" className={styles.title}>
           {rarity ? t.notes.rare : t.notes.thanks}
         </h1>
+        {tree.species ? null : (
+          <p className={styles.unnamed}>{t.notes.unnamed}</p>
+        )}
         {earned && earned.total > 0 ? (
           <>
             <p className={styles.points}>

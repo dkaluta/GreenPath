@@ -41,6 +41,8 @@ export function useCreateVerification() {
       api<Verification>("/api/verifications", { method: "POST", body: input }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["collection"] });
+      // The trees still waiting for a name.
+      void queryClient.invalidateQueries({ queryKey: ["unidentified"] });
     },
   });
 }

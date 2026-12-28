@@ -211,6 +211,10 @@
   line-height: 1.0625rem;
 }
 
+.option {
+  white-space: nowrap;
+}
+
 .name {
   margin: 0;
   overflow-wrap: anywhere;

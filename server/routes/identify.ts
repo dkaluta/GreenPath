@@ -7,6 +7,8 @@ import {
   type Identification,
   IDENTIFY_PER_DAY,
   identifyInputSchema,
+  MAX_CANDIDATES,
+  type SpeciesCandidate,
 } from "@shared/schemas/identify";
 import { Hono, type Context } from "hono";
 import type { AppEnv } from "../env";
@@ -27,7 +29,7 @@ import { findTrees } from "./trees";
 /*
  * POST /api/identify - which tree a photo just taken to check one shows.
  * The app calls it between the camera and the match screen, which then asks
- * about the species it found.
+ * about each species it could be, one after the other.
  *
  * It keeps the photo's geotag (tree_photos), picks the tree by it
  * (lib/matchTree.ts), and asks image recognition for the species, giving it
@@ -39,16 +41,34 @@ import { findTrees } from "./trees";
 /** The app moves on without an answer after about this long. */
 const TIMEOUT_MS = 12_000;
 
-const COLUMNS =
-  "tree_id, ai_status, ai_species, ai_species_he, ai_confidence, ai_is_tree";
+const COLUMNS = "tree_id, ai_status, ai_candidates";
 type Row = {
   tree_id: string | null;
   ai_status: string;
-  ai_species: string | null;
-  ai_species_he: string | null;
-  ai_confidence: number | null;
-  ai_is_tree: boolean | null;
+  ai_candidates: SpeciesCandidate[];
 };
+
+/** The species it could be, likeliest first, each once; none if no tree. */
+export function candidatesOf(seen: Recognition): SpeciesCandidate[] {
+  if (!seen.is_tree || !seen.species) return [];
+  const all = [
+    {
+      species: seen.species,
+      species_he: seen.species_he,
+      confidence: seen.confidence ?? 0,
+    },
+    ...seen.others,
+  ];
+  return all
+    .filter(
+      (one, i) =>
+        all.findIndex(
+          (other) => other.species.toLowerCase() === one.species.toLowerCase(),
+        ) === i,
+    )
+    .sort((a, b) => b.confidence - a.confidence)
+    .slice(0, MAX_CANDIDATES);
+}
 
 export function createIdentifyRoutes(
   getRecognizer: (c: Context<AppEnv>) => TreeRecognizer | null = (c) =>
@@ -89,20 +109,8 @@ export function createIdentifyRoutes(
       const answer = (
         status: Identification["status"],
         tree: Candidate,
-        seen: Pick<
-          Recognition,
-          "species" | "species_he" | "confidence" | "is_tree"
-        > | null = null,
-      ) => {
-        const found = seen?.is_tree ? seen : null;
-        return c.json({
-          status,
-          tree,
-          species: found?.species ?? null,
-          species_he: found?.species_he ?? null,
-          confidence: found?.confidence ?? null,
-        } satisfies Identification);
-      };
+        candidates: SpeciesCandidate[] = [],
+      ) => c.json({ status, tree, candidates } satisfies Identification);
       const byPlace = matchTree(asked, nearby, geotag);
 
       const dayAgo = new Date(now.getTime() - 24 * 3600_000).toISOString();
@@ -138,12 +146,7 @@ export function createIdentifyRoutes(
         return answer(
           "done",
           [asked, ...nearby].find((t) => t.id === data.tree_id) ?? byPlace,
-          {
-            is_tree: data.ai_is_tree === true,
-            species: data.ai_species,
-            species_he: data.ai_species_he,
-            confidence: data.ai_confidence,
-          },
+          data.ai_candidates,
         );
       }
       if (error) {
@@ -190,11 +193,12 @@ export function createIdentifyRoutes(
               .join(" "),
           }),
         );
+        const candidates = candidatesOf(seen);
         const tree = matchTree(
           asked,
           nearby,
           geotag,
-          seen.is_tree ? seen.species : null,
+          candidates[0]?.species ?? null,
         );
         const { error: updateError } = await db
           .from("tree_photos")
@@ -202,14 +206,15 @@ export function createIdentifyRoutes(
             tree_id: tree.id,
             ai_status: "done",
             ai_is_tree: seen.is_tree,
-            ai_species: seen.species,
-            ai_species_he: seen.species_he,
-            ai_confidence: seen.confidence,
+            ai_species: candidates[0]?.species ?? null,
+            ai_species_he: candidates[0]?.species_he ?? null,
+            ai_confidence: candidates[0]?.confidence ?? null,
+            ai_candidates: candidates,
             ai_model: recognizer.name,
           })
           .eq("photo_path", input.photo_path);
         if (updateError) console.error("save identification:", updateError);
-        return answer("done", tree, seen);
+        return answer("done", tree, candidates);
       } catch (err) {
         console.error("identify failed:", err);
         await db

@@ -305,6 +305,11 @@ const he = {
       body: "העץ במפה, אבל עוד לא אומת. אימות מעדכן את הצל במסלולים.",
       photograph: "לאמת את העץ",
       later: "לא עכשיו",
+      /** A tree already photographed, whose species nobody could tell. */
+      whichTitle: "איזה עץ זה?",
+      whichBody:
+        "כבר צילמו את העץ הזה, ועוד לא יודעים מה המין שלו. צילום נוסף יעזור לזהות אותו.",
+      identify: "לזהות את העץ",
     },
     signInTitle: "כדי לעזור למפה צריך להיכנס",
     signInBody: "הדיווחים והאימותים נשמרים בשם המשתמש הבדוי שלך(ם).",
@@ -347,6 +352,10 @@ const he = {
       yesSpecies: "כן, זה {species}",
       yesTree: "כן, זה העץ",
       noOther: "לא, הזיהוי שגוי",
+      /** Up to three species are asked about, one after the other. */
+      option: "אפשרות {number} מתוך {total}",
+      noNext: "לא, להציע אחר",
+      none: "אף אחד מהם",
       questionUnknown: "זה העץ שעל המפה?",
       example: "דוגמה · {view}",
       views: { whole: "כל העץ", trunk: "גזע", leaf: "עלים", fruit: "פרי" },
@@ -368,6 +377,8 @@ const he = {
   notes: {
     thanks: "תודה על האימות!",
     rare: "[מצאת|מצאת|מצאתם] עץ נדיר!",
+    /** After "none of these", or "not sure". */
+    unnamed: "נרשם כעץ בלי מין. נבקש מאחרים לעבור לידו ולזהות אותו.",
     points: "+{count} נקודות",
     /** One part of the points: "First to find it +15". */
     part: "{what} ⁦+{count}⁩",
@@ -1197,6 +1208,11 @@ const ar: Strings = {
       body: "الشجرة على الخريطة، لكن لم يُتحقق منها بعد. التحقق يحدّث الظل في المسارات.",
       photograph: "التحقق من الشجرة",
       later: "ليس الآن",
+      /** A tree already photographed, whose species nobody could tell. */
+      whichTitle: "ما هذه الشجرة؟",
+      whichBody:
+        "صُوّرت هذه الشجرة من قبل، ولم يُعرف نوعها بعد. صورة أخرى تساعد على التعرّف عليها.",
+      identify: "التعرّف على الشجرة",
     },
     signInTitle: "سجّل/ي/وا الدخول لتساعد/ي/وا الخريطة",
     signInBody: "تُحفظ البلاغات والتحققات باسم المستخدم المستعار الخاص بك(م).",
@@ -1238,6 +1254,10 @@ const ar: Strings = {
       yesSpecies: "نعم، هذه {species}",
       yesTree: "نعم، هذه الشجرة",
       noOther: "لا، التعرّف خاطئ",
+      /** Up to three species are asked about, one after the other. */
+      option: "الاقتراح {number} من {total}",
+      noNext: "لا، اقتراح آخر",
+      none: "لا شيء منها",
       questionUnknown: "هل هذه الشجرة التي على الخريطة؟",
       example: "مثال · {view}",
       views: {
@@ -1262,6 +1282,8 @@ const ar: Strings = {
   notes: {
     thanks: "شكرًا على التحقق!",
     rare: "[وجدتَ|وجدتِ|وجدتم] شجرة نادرة!",
+    /** After "none of these", or "not sure". */
+    unnamed: "سُجّلت كشجرة بلا نوع. سنطلب من آخرين المرور بها والتعرّف عليها.",
     points: "+{count} نقاط",
     /** One part of the points: "First to find it +15". */
     part: "{what} ⁦+{count}⁩",
@@ -2079,6 +2101,11 @@ const en: Strings = {
       body: "This tree is on the map but nobody has checked it yet. Checking it updates the shade on the routes.",
       photograph: "Check the tree",
       later: "Not now",
+      /** A tree already photographed, whose species nobody could tell. */
+      whichTitle: "Which tree is this?",
+      whichBody:
+        "Someone photographed this tree, but nobody knows its species yet. Another photo will help identify it.",
+      identify: "Identify the tree",
     },
     signInTitle: "Sign in to help the map",
     signInBody:
@@ -2121,6 +2148,10 @@ const en: Strings = {
       yesSpecies: "Yes, it’s a {species}",
       yesTree: "Yes, it’s this tree",
       noOther: "No, wrong tree",
+      /** Up to three species are asked about, one after the other. */
+      option: "Option {number} of {total}",
+      noNext: "No, try another",
+      none: "None of these",
       questionUnknown: "Is this the tree on the map?",
       example: "Example · {view}",
       views: {
@@ -2145,6 +2176,9 @@ const en: Strings = {
   notes: {
     thanks: "Thanks for checking!",
     rare: "You found a rare tree!",
+    /** After "none of these", or "not sure". */
+    unnamed:
+      "Saved as a tree with no species yet. Others will be asked to stop by and identify it.",
     points: "+{count} points",
     /** One part of the points: "First to find it +15". */
     part: "{what} ⁦+{count}⁩",

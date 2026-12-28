@@ -43,6 +43,16 @@ export const recognitionSchema = z.object({
   species_he: z.string().trim().min(1).max(200).nullable(),
   /** How sure it is of the species, 0 to 1. */
   confidence: z.number().min(0).max(1).nullable(),
+  /** What else it could be, likeliest first: at most two are used. */
+  others: z
+    .array(
+      z.object({
+        species: z.string().trim().min(1).max(200),
+        species_he: z.string().trim().min(1).max(200).nullable(),
+        confidence: z.number().min(0).max(1),
+      }),
+    )
+    .default([]),
   /** Whether it looks like the dataset's species; null for a new tree. */
   matches_dataset: z.enum(["yes", "no", "unsure"]).nullable(),
   condition: treeConditionSchema.nullable(),
@@ -117,6 +127,7 @@ Look at the photo and answer:
 - species: the tree's scientific name (genus and species, for example "Ficus microcarpa"), or only the genus if that is all you can tell, or null if you cannot tell. Street trees in Israel are often Ficus, Melia, Jacaranda, Delonix, Tipuana, Washingtonia, Phoenix, Platanus, Morus, Ceratonia, Olea, Quercus, Pinus, Eucalyptus, Brachychiton, Koelreuteria and Celtis, but do not assume.
 - species_he: the same species' common Hebrew name, as Israel's national urban forest database (יער עירוני דיגיטלי) and municipal tree surveys write it, spelled as they spell it, for example "זית אירופי" (Olea europaea), "פיקוס השדרות" (Ficus microcarpa), "ברכיכיטון צפצפתי" (Brachychiton populneum), "חרוב מצוי" (Ceratonia siliqua), "מכנף נאה" (Tipuana tipu), "אזדרכת מצויה" (Melia azedarach), "ושינגטוניה חסונה" (Washingtonia robusta); for a genus only, the genus' Hebrew name ("פיקוס"). Null when species is null.
 - confidence: how sure you are of the species, from 0 to 1; null when species is null.
+- others: the next most likely species after that one, likeliest first, up to two, each with its species, species_he and confidence as above. Give two whenever the photo leaves room for them, since a person standing by the tree is asked about each in turn; they must be different species that could really look like this photo. The confidences of all of them together are at most 1. An empty list when species is null.
 - matches_dataset: only when the database's species is given: "yes" if the photo looks like that species (or at least its genus when the database gives only a genus), "no" if it clearly is something else, "unsure" if you cannot tell. Null when no database species is given.
 - condition: "healthy", "stressed" (sparse or yellowing leaves, dieback), "damaged" (broken limbs, wounds, leaning dangerously) or "dead"; null if the photo does not show enough.
 - notes: one or two short sentences in Hebrew for the human reviewer: what you saw that decided it, and anything odd (several trees in the frame, a photo of a screen, the tree cut off). Null if there is nothing to say.

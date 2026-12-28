@@ -10,6 +10,7 @@ import { coverage } from "./routes/coverage";
 import { exportRoutes } from "./routes/export";
 import { fonts } from "./routes/fonts";
 import { identify } from "./routes/identify";
+import { hasadna } from "./routes/hasadna";
 import { health } from "./routes/health";
 import { challenges } from "./routes/challenges";
 import { notes } from "./routes/notes";
@@ -67,6 +68,8 @@ app.route("/api/preview", preview);
 app.route("/api/photos", photos);
 // Jobs for whoever runs the app: they check the server's key themselves.
 app.route("/api/maintenance", maintenance);
+// What we found that the national data lacks, for the Hasadna's own key.
+app.route("/api/hasadna", hasadna);
 
 // ---------------------------------------------------------------------------
 // Everything registered BELOW this line requires a logged-in user.

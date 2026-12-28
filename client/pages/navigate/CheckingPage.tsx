@@ -22,8 +22,8 @@ const MAX_WAIT_MS = 10_000;
  * from kind to kind while it is compared with the trees nearby, then
  * settles on the kind of tree it found. Then the comparison (MatchPage).
  * Meanwhile the photo is identified (features/verifications/identify.ts),
- * and the tree to ask about follows the answer; without one in time it
- * stays the tree the data expects.
+ * and the species to ask about follow the answer; without one in time it is
+ * the one the data expects.
  */
 export default function CheckingPage() {
   const navigate = useNavigate();
@@ -59,7 +59,13 @@ export default function CheckingPage() {
   return (
     <VerifiedTree
       photo={flow.treePhoto.url}
-      kind={settled ? kindFor({ latin: flow.tree.species }) : null}
+      kind={
+        settled
+          ? kindFor({
+              latin: flow.tree.candidates?.[0]?.species ?? flow.tree.species,
+            })
+          : null
+      }
       status={`${t.verify.checking.title} ${t.verify.checking.body}`}
       // Figma 4005 (full flow): the tree and the avatar, no logo.
       logo={false}

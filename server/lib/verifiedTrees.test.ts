@@ -1,6 +1,7 @@
 import { treeCode, treeCodeCentre } from "@shared/treeCode";
 import { describe, expect, it } from "vitest";
 import {
+  secondedTrees,
   verifiedTrees,
   type ApprovedRow,
   type CheckRow,
@@ -74,10 +75,62 @@ describe("verifiedTrees", () => {
     });
   });
 
-  it("leaves out trees people disagree on, and ones that are gone", () => {
+  it("keeps a tree nobody could name, with no species", () => {
+    const disagreed = [check("a", "same"), check("b", "different")];
+    const noneFits = [check("a", "different", { species: null })];
+    for (const checks of [disagreed, noneFits])
+      expect(verifiedTrees(checks, []).features[0].properties).toMatchObject({
+        species: "",
+        finding: "confirmed",
+      });
+    // Once somebody names it, "none of these" does not count against that.
     expect(
-      verifiedTrees([check("a", "same"), check("b", "different")], []).features,
-    ).toEqual([]);
+      verifiedTrees([...noneFits, check("b", "same")], []).features[0]
+        .properties.species,
+    ).toBe("Olea europaea");
+  });
+
+  it("says what the national data lacked", () => {
+    const finding = (recorded: string) =>
+      verifiedTrees([check("a", "same")], [], new Map([[TREE, recorded]]))
+        .features[0].properties.finding;
+    expect(finding("")).toBe("identified");
+    expect(finding("Olea")).toBe("identified");
+    expect(finding("Olea europaea")).toBe("confirmed");
+    expect(verifiedTrees([], [report()]).features[0].properties).toMatchObject({
+      finding: "new",
+      "dataset-species": null,
+    });
+  });
+
+  it("counts a new tree once a second person reports it", () => {
+    const row = (id: string, user_id: string, more = {}) => ({
+      ...report(),
+      id,
+      user_id,
+      duplicate_of: null as string | null,
+      status: "pending",
+      ai_is_tree: true,
+      ...more,
+    });
+    const first = row("1", "a");
+    const twin = (user: string, more = {}) =>
+      row("2", user, { duplicate_of: "1", ...more });
+    expect(secondedTrees([first])).toEqual([]);
+    expect(secondedTrees([first, twin("a")])).toEqual([]);
+    // The approved one is in the file already.
+    expect(secondedTrees([first, twin("b", { status: "approved" })])).toEqual(
+      [],
+    );
+    const [seconded] = secondedTrees([first, twin("b")]);
+    expect(JSON.stringify(seconded)).not.toContain("user_id");
+    expect(verifiedTrees([], [seconded]).features[0].properties).toMatchObject({
+      finding: "new",
+      "verified-by": "walkers",
+    });
+  });
+
+  it("leaves out trees that are gone, and ones nobody was sure of", () => {
     expect(verifiedTrees([check("a", "no_tree")], []).features).toEqual([]);
     expect(verifiedTrees([check("a", "not_sure")], []).features).toEqual([]);
   });
