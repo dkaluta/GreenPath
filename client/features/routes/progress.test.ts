@@ -4,6 +4,7 @@ import { directions } from "./directions";
 import {
   measureLine,
   ON_ROUTE,
+  pointAlong,
   progressAlong,
   routeAhead,
   snapToLine,
@@ -211,5 +212,28 @@ describe("routeAhead", () => {
     const coords = ahead.route.geometry.coordinates;
     expect(coords[0]).toEqual(snap.point);
     expect(ahead.route.segment_shade).toHaveLength(coords.length - 1);
+  });
+});
+
+describe("pointAlong", () => {
+  const line = measureLine(
+    route([
+      [0, 0],
+      [100, 0],
+      [100, 50],
+    ]).geometry.coordinates as [number, number][],
+  );
+
+  it("is the place that far from the start, round corners too", () => {
+    const snap = pointAlong(line, 125);
+    const [lng, lat] = at(100, 25);
+    expect(snap.point[0]).toBeCloseTo(lng, 6);
+    expect(snap.point[1]).toBeCloseTo(lat, 6);
+    expect(snapToLine(line, snap.point).along).toBeCloseTo(125, 0);
+  });
+
+  it("stays on the line past either end", () => {
+    expect(pointAlong(line, -10).along).toBe(0);
+    expect(pointAlong(line, 9999).along).toBe(line.total);
   });
 });

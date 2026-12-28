@@ -9,15 +9,9 @@ import {
   type LngLat,
   type MapHandle,
 } from "../../features/map";
-import {
-  tilesForView,
-  VERIFY_MIN_ZOOM,
-  viewBounds,
-} from "../../features/map/treesToVerify";
-import {
-  stopTreeFrom,
-  useTreesToVerify,
-} from "../../features/map/useTreesToVerify";
+import { viewBounds } from "../../features/map/treesToVerify";
+import { useTreesInView } from "../../features/map/useTreesInView";
+import { stopTreeFrom } from "../../features/map/useTreesToVerify";
 import { useOpenNearby } from "../../features/map/startView";
 import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
@@ -94,30 +88,14 @@ export default function HomePage() {
 
   // The trees waiting to be verified around where the map is (Figma
   // 723:6364): pills far out, each tree close up; a tap opens its card.
-  const [view, setView] = useState<{ center: LngLat; zoom: number } | null>(
-    null,
-  );
-  const tiles = useMemo(
-    () =>
-      view && view.zoom >= VERIFY_MIN_ZOOM
-        ? tilesForView(
-            viewBounds(
-              view.center,
-              view.zoom,
-              window.innerWidth,
-              window.innerHeight,
-            ),
-          )
-        : [],
-    [view],
-  );
-  const toVerify = useTreesToVerify(tiles);
+  const toVerify = useTreesInView();
+  const { trees, byId } = toVerify;
   const verify = useMemo(
     () => ({
-      trees: toVerify.trees,
+      trees,
       cluster: true,
       onSelect: (tree: { id: string; position: LngLat }) => {
-        const record = toVerify.byId.get(tree.id);
+        const record = byId.get(tree.id);
         if (!record) return;
         navigate("/navigate/stop", {
           state: {
@@ -129,7 +107,7 @@ export default function HomePage() {
         });
       },
     }),
-    [toVerify, navigate, position],
+    [trees, byId, navigate, position],
   );
   useOpenNearby(mapRef);
 
@@ -192,7 +170,12 @@ export default function HomePage() {
         )
       }
       verify={verify}
-      onMoveEnd={(center, zoom) => setView({ center, zoom })}
+      onMoveEnd={(center, zoom) =>
+        toVerify.look(
+          viewBounds(center, zoom, window.innerWidth, window.innerHeight),
+          zoom,
+        )
+      }
       credit={isDesktop ? "end" : "start"}
       insets={
         isDesktop
