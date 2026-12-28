@@ -51,11 +51,11 @@
 }
 
 .badge {
-  /* 38px down, its far edge 35px in from the end side: it hangs out past
-     the ring's lower start corner, toward the middle of the screen. */
+  /* 38px down, hanging 30px out past the ring's start side, as the Figma's
+     51px tag does. Longer points grow over the ring, not over the search. */
   position: absolute;
   inset-block-start: 2.375rem;
-  inset-inline-end: 2.1875rem;
+  inset-inline-start: -1.875rem;
   padding: 0.1875rem 0.5rem;
   border-radius: 0.4375rem;
   background-color: var(--color-text);

@@ -90,13 +90,12 @@
 
 /* Figma "כותרת": TheBasics Medium. */
 .panelTitle {
-  overflow: hidden;
+  min-inline-size: 0;
   color: inherit;
   font-size: 1.625rem;
   font-weight: 500;
   line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /*
