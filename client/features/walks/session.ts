@@ -1,5 +1,7 @@
 import type { CreateWalkInput } from "@shared/schemas/walk";
 import type { VerificationAnswer } from "@shared/schemas/verification";
+import { pointsFor } from "@shared/points";
+import type { Rarity } from "@shared/rarity";
 import type { Point } from "@shared/schemas/report";
 import type { Route } from "@shared/schemas/route";
 import type { Line } from "../routes/progress";
@@ -33,6 +35,8 @@ export type WalkTree = {
   treeId: string | null;
   species: string | null;
   answer: VerificationAnswer;
+  /** Why it turned out to be rare, if it did; missing in older walks. */
+  rarity?: Rarity | null;
 };
 
 export type WalkSession = {
@@ -186,6 +190,15 @@ export function summarizeWalk(walk: WalkSession) {
         ? Math.min(1, walk.shadedM / walk.shadeKnownM)
         : null,
   };
+}
+
+/** What the walk's trees were worth, each tree once. */
+export function walkPoints(trees: WalkTree[]) {
+  const worth = new Map<string, number>();
+  trees.forEach((tree, i) =>
+    worth.set(tree.treeId ?? `tree:${i}`, pointsFor(tree.rarity ?? null)),
+  );
+  return [...worth.values()].reduce((sum, points) => sum + points, 0);
 }
 
 /** The body for POST /api/walks, ending the walk now. */

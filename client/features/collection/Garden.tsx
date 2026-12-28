@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { Rarity } from "@shared/rarity";
 import { Link } from "react-router";
 import { LANG } from "../../lib/config";
@@ -33,11 +34,21 @@ export function Garden({
   trees,
   toFind,
   label,
+  selected = null,
+  onSelect,
 }: {
   trees: FoundTree[];
   toFind: TreeKind[];
   label: string;
+  /** The kind chosen in the tabs: lit, and brought into view, if to find. */
+  selected?: TreeKind | null;
+  /** Makes the kinds to find buttons, choosing (or letting go of) one. */
+  onSelect?: (kind: TreeKind | null) => void;
 }) {
+  const lit = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    lit.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [selected]);
   const drawn = [
     ...trees.map((tree) => ({
       key: tree.key,
@@ -53,7 +64,7 @@ export function Garden({
     })),
   ];
   return (
-    <div className={styles.garden} role="img" aria-label={label}>
+    <div className={styles.garden} role="group" aria-label={label}>
       <div className={styles.gardenScroll}>
         {/* The trees' row, as wide as they are: it scrolls. */}
         <div className={styles.gardenRow}>
@@ -64,23 +75,50 @@ export function Garden({
               ? Math.min(width, treeWidth(before.kind, before.height)) *
                 (tree.dashed ? 0.1 : 0.3)
               : 0;
+            const place =
+              index > 0
+                ? { marginInlineStart: `${-overlap / 16}rem` }
+                : undefined;
+            const art = (
+              <TreeArt
+                kind={tree.kind}
+                height={tree.height}
+                dashed={tree.dashed}
+                grain
+              />
+            );
+            if (!tree.dashed || !onSelect)
+              return (
+                <span
+                  key={tree.key}
+                  className={styles.gardenTree}
+                  style={place}
+                  aria-hidden="true"
+                >
+                  {art}
+                </span>
+              );
+            const on = selected === tree.kind;
             return (
-              <span
+              <button
                 key={tree.key}
-                className={styles.gardenTree}
-                style={
-                  index > 0
-                    ? { marginInlineStart: `${-overlap / 16}rem` }
-                    : undefined
-                }
+                ref={on ? lit : undefined}
+                type="button"
+                className={`${styles.gardenTree} ${styles.toFind}`}
+                style={place}
+                aria-pressed={on}
+                aria-label={`${t.collection.kinds[tree.kind]}, ${t.collection.garden.toFind}`}
+                onClick={() => onSelect(on ? null : tree.kind)}
               >
-                <TreeArt
-                  kind={tree.kind}
-                  height={tree.height}
-                  dashed={tree.dashed}
-                  grain
-                />
-              </span>
+                {on ? (
+                  <TreeArt
+                    kind={tree.kind}
+                    height={tree.height}
+                    className={styles.lit}
+                  />
+                ) : null}
+                {art}
+              </button>
             );
           })}
         </div>
@@ -105,8 +143,16 @@ export function KindTabs({
   selected: TreeKind | null;
   onSelect: (kind: TreeKind | null) => void;
 }) {
+  // A kind chosen in the garden above: its tab comes into view.
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    tabs.current
+      ?.querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selected]);
   return (
     <div
+      ref={tabs}
       className={styles.tabs}
       role="group"
       aria-label={t.collection.garden.kindsLabel}

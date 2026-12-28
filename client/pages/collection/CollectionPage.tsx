@@ -7,6 +7,7 @@ import {
   kindsToFind,
 } from "../../features/collection/gardenTrees";
 import { Garden, KindTabs, TreeList } from "../../features/collection/Garden";
+import { KindToFind } from "../../features/collection/KindToFind";
 import { useCollection } from "../../features/collection/hooks";
 import { KINDS, type TreeKind } from "../../features/collection/kinds";
 import { Avatar } from "../../features/collection/Avatar";
@@ -33,11 +34,13 @@ import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import styles from "./CollectionPage.module.css";
 
 /**
- * Figma 3298 (full flow), after "Ready for dev" 1058:984, "הגינה שלי": the trees the person has
+ * Figma 1841:4743, "הגינה שלי": the trees the person has
  * checked, grown into a garden that scrolls sideways with the kinds still
  * to find drawn as dashed outlines; a tab for each kind of tree with how
  * many of it they have; and one row per tree, newest first, to its kind's
- * page. Below, their rank and the month's challenge.
+ * page. A kind still to find, tapped there or in the tabs, turns yellow and
+ * says how to know it and where to look (1841:3355). Below, their rank and
+ * the month's challenge.
  *
  * On phones the Figma's own page (back chevron and title, no map), in one
  * column. On laptops the same page in two: the garden, its tabs and the
@@ -124,6 +127,8 @@ function SignedInGarden() {
   const data = collection.data;
   const count = plural(t.collection.garden.count, trees.length);
   const shown = kind ? trees.filter((tree) => tree.kind === kind) : trees;
+  // A kind not found yet, chosen: how to find one, in place of the list.
+  const toFind = kind && !counts.has(kind) ? kind : null;
   const rank = rankFor(data.trees_verified);
   const challenge = challengeFor(data);
   const challengeWords = t.progress.challenges[challenge.key];
@@ -136,7 +141,13 @@ function SignedInGarden() {
       rank={rank}
     >
       <div className={styles.main}>
-        <Garden trees={trees} toFind={kindsToFind(counts)} label={count} />
+        <Garden
+          trees={trees}
+          toFind={kindsToFind(counts)}
+          label={count}
+          selected={kind}
+          onSelect={setKind}
+        />
         <KindTabs
           total={trees.length}
           counts={counts}
@@ -144,23 +155,23 @@ function SignedInGarden() {
           onSelect={setKind}
         />
 
-        {trees.length === 0 ? (
+        {toFind ? (
+          <div className={styles.sheet}>
+            <KindToFind kind={toFind} />
+          </div>
+        ) : trees.length === 0 ? (
           <div className={styles.message}>
             <p className={styles.muted}>{t.collection.empty}</p>
             <Link to="/" className={actions.primary}>
               {t.actions.backToMap}
             </Link>
           </div>
-        ) : shown.length === 0 ? (
-          <div className={styles.message}>
-            <p className={styles.muted}>{t.collection.garden.toFind}</p>
-          </div>
         ) : (
           <TreeList trees={shown} />
         )}
       </div>
 
-      <aside className={styles.progress}>
+      <aside className={`${styles.progress} ${toFind ? styles.aside : ""}`}>
         {isTemporary ? <SaveAccountPrompt /> : null}
         <p className={styles.streets}>
           {plural(t.collection.streetsCount, data.streets_helped)}
@@ -252,14 +263,20 @@ function Frame({
           </h1>
           {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
           {rank ? (
-            <p className={styles.level}>
-              <Avatar rank={rank} look="garden" />
-              <span>
-                {fill(t.collection.garden.level, {
-                  level: formatNumber(rank.level),
-                })}
-              </span>
-            </p>
+            <span
+              className={styles.level}
+              role="img"
+              aria-label={fill(t.progress.rankLine, {
+                level: formatNumber(rank.level),
+                rank: t.progress.ranks[rank.key],
+              })}
+            >
+              <Avatar
+                rank={rank}
+                look="garden"
+                tag={t.progress.ranks[rank.key]}
+              />
+            </span>
           ) : null}
         </header>
         {children}

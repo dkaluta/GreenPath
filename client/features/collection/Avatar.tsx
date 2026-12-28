@@ -19,7 +19,7 @@ export function Avatar({
   rank: Rank;
   /** The words on the brown tag; without them, no tag. */
   tag?: string;
-  /** "garden": the garden page's 50px ring (full flow, 3298), yellow inside. */
+  /** "garden": the garden page's ring (1841:4743), yellow inside. */
   look?: "home" | "garden";
   className?: string;
 }) {
@@ -55,8 +55,8 @@ export function Avatar({
         }}
       />
       {tag ? (
-        <span className={styles.badge} aria-hidden="true">
-          {tag}
+        <span className={styles.badgePlace} aria-hidden="true">
+          <span className={styles.badge}>{tag}</span>
         </span>
       ) : null}
     </span>

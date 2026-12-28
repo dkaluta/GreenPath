@@ -45,12 +45,37 @@
   margin-inline-start: -1.8rem;
 }
 
+/* A kind still to find: tapped, it turns yellow inside its outline. */
+.toFind {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.toFind:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.lit {
+  position: absolute;
+  inset: 0;
+  color: var(--color-sun);
+}
+
+.toFind > :last-child {
+  position: relative;
+}
+
 /* === Tabs: one per kind ================================================ */
 
 .tabs {
   display: flex;
   margin-block-start: 0.75rem;
-  padding-inline: 2rem;
+  padding-inline: 1.125rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -148,7 +173,7 @@
   flex-direction: column;
   gap: 0.5625rem;
   margin: 0.875rem 0 0;
-  padding: 0 2rem;
+  padding: 0 1.125rem;
   list-style: none;
 }
 

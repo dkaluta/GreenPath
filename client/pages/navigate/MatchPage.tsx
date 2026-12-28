@@ -70,6 +70,7 @@ export default function MatchPage() {
             treeId: flow.tree.id,
             species: flow.tree.species,
             answer: value,
+            rarity: saved.rarity,
           });
           clearFlow();
           const thanks: ThanksState = {

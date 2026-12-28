@@ -523,7 +523,11 @@ function Navigation({
 
             <nav className={styles.actions} aria-label={t.stub.next}>
               {progress.arrived ? (
-                <Link to="/summary" className={actions.primary}>
+                <Link
+                  to="/summary"
+                  state={{ arrived: state.route.kind !== "loop" }}
+                  className={actions.primary}
+                >
                   {t.actions.finish}
                 </Link>
               ) : (
