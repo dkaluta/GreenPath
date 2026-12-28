@@ -232,10 +232,12 @@ as Hebrew.
     27.12 brought its card back.
 - A check goes camera, match, thanks, then back to the walk. The route is kept
   on the device meanwhile (`client/features/routes/keptRoute.ts`), so the walk
-  goes on where it was. The thanks card gives the points (10 a tree, 20 a rare
-  one, `shared/points.ts`), says only now that a tree is rare, and offers a set
-  phrase about it. The first tree, and each one that reaches a stage, opens the
-  level-up screen; its turning trees are the outlines of the Figma's GIF frames
+  goes on where it was. The thanks card gives the points one step at a time
+  ([13. Points](13-points.markdown)), says only now that a tree is rare, and
+  offers a set phrase about it. The map behind the cards keeps the route and the
+  other trees to verify (`client/features/routes/CheckMap.tsx`). The first tree,
+  and each one that reaches a stage, opens the level-up screen; its turning
+  trees are the outlines of the Figma's GIF frames
   (`client/features/collection/growth/`), still under reduced motion.
 - In the garden, a kind still to find can be tapped: it turns yellow and says
   how to know it and where to look (`client/features/collection/kindGuide.ts`).

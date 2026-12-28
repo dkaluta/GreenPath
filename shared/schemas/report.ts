@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { awardSchema } from "./points";
 
 /*
  * Reports people send while walking (screen 4a, "מה רואים כאן?").
@@ -71,6 +72,8 @@ export const reportSchema = z.object({
   /** ...and are not drawn on the map. */
   show_on_map: z.boolean(),
   created_at: z.string(),
+  /** What it earned; null when points could not be given. */
+  award: awardSchema.nullish(),
 });
 
 export type ReportKind = z.infer<typeof reportKindSchema>;

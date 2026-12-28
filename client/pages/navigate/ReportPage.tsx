@@ -7,9 +7,11 @@ import { BottomSheet } from "../../features/verifications/BottomSheet";
 import type { StopTree } from "../../features/verifications/flow";
 import { ScanIcon } from "../../features/contributions/ScanIcon";
 import { afterCheck } from "../../features/routes/keptRoute";
+import { awardLine } from "../../features/points/words";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { ApiRequestError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./ReportPage.module.css";
 
@@ -50,11 +52,17 @@ export default function ReportPage() {
     }
 
     createReport.mutate(
-      { kind, tree_id: treeId, location: point, street: tree?.street ?? null },
       {
-        onSuccess: () => {
+        kind,
+        tree_id: treeId,
+        location: point && { lat: point.lat, lng: point.lng },
+        street: tree?.street ?? null,
+      },
+      {
+        onSuccess: (saved) => {
           toast.add({
             title: kind === "damaged" ? t.report.sentDamaged : t.report.sent,
+            description: awardLine(saved.award, LANG, t),
           });
           close();
         },

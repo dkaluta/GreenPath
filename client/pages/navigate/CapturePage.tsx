@@ -11,15 +11,20 @@ import {
 import {
   clearFlow,
   currentFlow,
+  phoneFields,
+  type VerifyFlow,
   writeFlow,
 } from "../../features/verifications/flow";
 import guide from "../../features/verifications/art/camera-guide.svg";
 import { BackIcon, TrashIcon } from "../../features/verifications/icons";
 import { fileToJpeg, frameToJpeg } from "../../features/verifications/photo";
+import { currentPosition } from "../../features/reports/hooks";
+import { awardLine } from "../../features/points/words";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { ApiRequestError } from "../../lib/api";
 import { afterCheck } from "../../features/routes/keptRoute";
 import { useAuth } from "../../lib/auth";
+import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./CapturePage.module.css";
 
@@ -54,6 +59,10 @@ export default function CapturePage() {
   const [taken, setTaken] = useState<string | null>(null);
   /** Its upload, started at once so "use" is quick; null once deleted. */
   const pending = useRef<Promise<UploadedPhoto> | null>(null);
+  /** Where the phone was at the photo, asked for as it is taken. */
+  const phone = useRef<Promise<VerifyFlow["phone"]>>(Promise.resolve(null));
+  /** "No tree here" pressed: finding where the phone is. */
+  const [locating, setLocating] = useState(false);
   /** "Use photo" pressed: waiting on the upload, then on to checking. */
   const [sending, setSending] = useState(false);
 
@@ -108,6 +117,7 @@ export default function CapturePage() {
     if (!file) return;
     setError(null);
     setTaken(URL.createObjectURL(file));
+    phone.current = currentPosition(8000);
     const done = upload.mutateAsync(file);
     done.catch(() => undefined);
     pending.current = done;
@@ -119,7 +129,12 @@ export default function CapturePage() {
     setSending(true);
     try {
       const photo = await done;
-      const next = { ...flow, treePhoto: photo, leavesPhoto: null };
+      const next = {
+        ...flow,
+        treePhoto: photo,
+        leavesPhoto: null,
+        phone: await phone.current,
+      };
       writeFlow(next);
       setFlow(next);
       navigate("/navigate/checking");
@@ -156,8 +171,11 @@ export default function CapturePage() {
     }
   }
 
-  function noTree() {
+  async function noTree() {
     setError(null);
+    setLocating(true);
+    const at = await currentPosition(8000);
+    setLocating(false);
     verify.mutate(
       {
         tree_id: flow.tree.id,
@@ -165,11 +183,15 @@ export default function CapturePage() {
         species: flow.tree.species || null,
         street: flow.tree.street,
         answer: "no_tree",
+        ...phoneFields(at),
       },
       {
-        onSuccess: () => {
+        onSuccess: (saved) => {
           clearFlow();
-          toast.add({ title: t.verify.capture.noTreeSaved });
+          toast.add({
+            title: t.verify.capture.noTreeSaved,
+            description: awardLine(saved.award, LANG, t),
+          });
           navigate(afterCheck());
         },
         onError: () => setError(t.verify.match.failed),
@@ -185,7 +207,7 @@ export default function CapturePage() {
     );
   }
 
-  const busy = verify.isPending;
+  const busy = verify.isPending || locating;
 
   return (
     <div className={styles.screen}>
@@ -297,7 +319,7 @@ export default function CapturePage() {
             type="button"
             className={styles.aside}
             disabled={busy}
-            onClick={noTree}
+            onClick={() => void noTree()}
           >
             {t.verify.capture.noTree}
           </button>

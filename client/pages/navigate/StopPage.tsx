@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { MapView } from "../../features/map";
+import { CheckMap } from "../../features/routes/CheckMap";
 import { FIXTURE_TREE } from "../../features/verifications/fixture";
 import {
   clearFlow,
@@ -28,11 +28,17 @@ export default function StopPage() {
 
   // Read once: a new tree starts a fresh check; otherwise carry on with the
   // one in progress.
-  const [tree] = useState<StopTree>(() => {
+  const [tree, setTree] = useState<StopTree>(() => {
     const passed = (location.state as { tree?: StopTree } | null)?.tree;
     if (passed) return startFlow(passed).tree;
     return readFlow()?.tree ?? startFlow(FIXTURE_TREE).tree;
   });
+
+  // Another tree tapped on the map: the card is about that one now.
+  const select = useCallback(
+    (tapped: StopTree) => setTree(startFlow(tapped).tree),
+    [],
+  );
 
   // Back where the person came from: the home map, or navigation.
   const opened = location.key === "default";
@@ -44,12 +50,8 @@ export default function StopPage() {
 
   return (
     <main className={styles.screen}>
-      {/* The map stays behind the panel, around the tree. */}
-      <MapView
-        center={[tree.lng, tree.lat]}
-        zoom={17}
-        insets={{ bottom: 256 }}
-      />
+      {/* The map they came from stays behind the panel, around the tree. */}
+      <CheckMap tree={tree} bottom={256} onSelect={select} />
       <StopPrompt tree={tree} onLater={later} />
     </main>
   );

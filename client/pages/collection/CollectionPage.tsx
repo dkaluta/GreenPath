@@ -19,6 +19,7 @@ import {
 import { RankIcon } from "../../features/collection/RankIcon";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import { useBack } from "../../features/map";
+import { HowPoints } from "../../features/points/HowPoints";
 
 import actions from "../../features/verifications/actions.module.css";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
@@ -129,7 +130,7 @@ function SignedInGarden() {
   const shown = kind ? trees.filter((tree) => tree.kind === kind) : trees;
   // A kind not found yet, chosen: how to find one, in place of the list.
   const toFind = kind && !counts.has(kind) ? kind : null;
-  const rank = rankFor(data.trees_verified);
+  const rank = rankFor(data.points);
   const challenge = challengeFor(data);
   const challengeWords = t.progress.challenges[challenge.key];
 
@@ -191,11 +192,21 @@ function SignedInGarden() {
             <p className={styles.cardDetail}>
               {rank.next
                 ? fill(t.progress.toNext, {
-                    count: formatNumber(rank.next.remaining),
+                    count: formatNumber(rank.next.checks),
                     rank: t.progress.ranks[rank.next.key],
                   })
                 : t.progress.top}
             </p>
+            <progress
+              className={styles.bar}
+              max={1}
+              value={rank.progress}
+              aria-label={plural(t.progress.points, data.points)}
+            />
+            <p className={styles.cardDetail}>
+              {plural(t.progress.points, data.points)}
+            </p>
+            <HowPoints className={styles.how} />
           </div>
         </div>
 

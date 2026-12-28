@@ -1,5 +1,6 @@
 import type { Rarity } from "@shared/rarity";
 import { pointsFor } from "@shared/points";
+import type { Award } from "@shared/schemas/points";
 import {
   STORY_FIX_ACCURACY_M,
   STORY_TEMPLATE_KEYS,
@@ -12,7 +13,9 @@ import { useCollection } from "../../features/collection/hooks";
 import { kindFor } from "../../features/collection/kinds";
 import { rankFor } from "../../features/collection/progress";
 import { TreeArt } from "../../features/collection/TreeArt";
-import { MapView, useUserLocation } from "../../features/map";
+import { Score } from "../../features/points/Score";
+import { useUserLocation } from "../../features/map";
+import { CheckMap } from "../../features/routes/CheckMap";
 import { afterCheck } from "../../features/routes/keptRoute";
 import {
   useAddStory,
@@ -35,6 +38,8 @@ export type ThanksState = {
   tree: { id: string; species: string; lat: number; lng: number };
   /** Why the tree is rare, if it turned out to be. */
   rarity: Rarity | null;
+  /** What it earned; null when the server gave no score. */
+  award: Award | null;
   /** The person's trees and points before this one; null if not known. */
   before: { trees: number; points: number } | null;
 };
@@ -42,7 +47,7 @@ export type ThanksState = {
 /**
  * Figma 1860:2421 and, for a rare tree, 1860:2575: the card after a check,
  * over the map. Only here does the tree show what it is and what it was
- * worth. The Figma's box for writing a memory takes set phrases instead
+ * worth, one step at a time (Score). The Figma's box for writing a memory takes set phrases instead
  * (shared/schemas/story.ts), with no free text and no sign of who left
  * them; a phrase someone else left on the tree shows above it. Then on to
  * the level-up screen, if this tree moved the person up a stage, or back to
@@ -56,7 +61,11 @@ export default function ThanksPage() {
   return <Thanks state={state} />;
 }
 
-function Thanks({ state: { tree, rarity, before } }: { state: ThanksState }) {
+function Thanks({
+  state: { tree, rarity, award, before },
+}: {
+  state: ThanksState;
+}) {
   const navigate = useNavigate();
   const toast = useToast();
   const collection = useCollection();
@@ -72,19 +81,34 @@ function Thanks({ state: { tree, rarity, before } }: { state: ThanksState }) {
 
   useEffect(() => card.current?.focus({ preventScroll: true }), []);
 
+  // The card grows with its score and what others left on the tree: the map
+  // keeps the tree and its credit above it.
+  const [covered, setCovered] = useState(456);
+  useEffect(() => {
+    if (!card.current) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setCovered(Math.round(entry.borderBoxSize[0].blockSize) + 12),
+    );
+    observer.observe(card.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const plain = pointsFor(rarity);
   const next = useCallback(() => {
-    const level = before ? rankFor(before.trees + 1).level : 0;
+    const now = award?.total ?? (before ? before.points + plain : 0);
+    const had = award ? award.total - award.points : (before?.points ?? 0);
     // The first tree of all starts the first stage; later ones may end one.
     const up =
       before !== null &&
-      (before.trees === 0 || level > rankFor(before.trees).level);
+      now > had &&
+      (before.trees === 0 || rankFor(now).level > rankFor(had).level);
     if (up)
       navigate("/navigate/level", {
         replace: true,
-        state: { trees: before.trees + 1 },
+        state: { trees: before.trees + 1, points: now },
       });
     else navigate(afterCheck(), { replace: true });
-  }, [before, navigate]);
+  }, [award, before, navigate, plain]);
 
   // Nothing for a tree they had already checked: its points count once.
   const earned =
@@ -142,11 +166,7 @@ function Thanks({ state: { tree, rarity, before } }: { state: ThanksState }) {
 
   return (
     <main className={styles.screen}>
-      <MapView
-        center={[tree.lng, tree.lat]}
-        zoom={17}
-        insets={{ bottom: 456 }}
-      />
+      <CheckMap tree={tree} bottom={covered} />
       <section
         ref={card}
         className={cx(styles.card, rarity && styles.rare)}
@@ -154,16 +174,19 @@ function Thanks({ state: { tree, rarity, before } }: { state: ThanksState }) {
         tabIndex={-1}
       >
         <span className={styles.tree} aria-hidden="true">
-          <TreeArt kind={kindFor({ latin: tree.species })} height={79} />
+          <TreeArt
+            kind={kindFor({ latin: tree.species })}
+            height={award ? 56 : 79}
+          />
         </span>
         <h1 id="thanks-title" className={styles.title}>
           {rarity ? t.stories.rare : t.stories.thanks}
         </h1>
-        {earned ? (
+        {award ? (
+          <Score award={award} />
+        ) : earned ? (
           <p className={styles.points}>
-            {fill(t.stories.points, {
-              count: formatNumber(pointsFor(rarity)),
-            })}
+            {fill(t.stories.points, { count: formatNumber(plain) })}
           </p>
         ) : null}
 

@@ -18,6 +18,7 @@ import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import { IMAGE_BUCKET, IMAGE_URL_TTL_SECONDS } from "../lib/storage";
+import { settleContribution } from "../lib/points";
 import { createAdminClient } from "../lib/supabase";
 
 /*
@@ -332,7 +333,10 @@ export function supabaseReviewStore(db: SupabaseClient): ReviewStore {
         .select(COLUMNS)
         .maybeSingle();
       if (error) throw error;
-      return (data as ReviewRow | null) ?? null;
+      const row = (data as ReviewRow | null) ?? null;
+      if (row && decision.status !== "pending")
+        await settleContribution(db, row.id, decision.status);
+      return row;
     },
   };
 }

@@ -260,7 +260,7 @@ export default function Home() {
 
       <HomeSheet
         presented={focused && settled && !leaving && launched}
-        rank={collection.data ? rankFor(collection.data.trees_verified) : null}
+        rank={collection.data ? rankFor(collection.data.points) : null}
         point={found ?? roughPoint}
         recents={recents}
         onLeave={leave}

@@ -37,6 +37,8 @@ export type WalkTree = {
   answer: VerificationAnswer;
   /** Why it turned out to be rare, if it did; missing in older walks. */
   rarity?: Rarity | null;
+  /** What it earned, when the server said (shared/points.ts). */
+  points?: number;
 };
 
 export type WalkSession = {
@@ -210,7 +212,13 @@ export function walkPoints(
     return Math.max(0, now - pointsBefore);
   const worth = new Map<string, number>();
   trees.forEach((tree, i) =>
-    worth.set(tree.treeId ?? `tree:${i}`, pointsFor(tree.rarity ?? null)),
+    worth.set(
+      tree.treeId ?? `tree:${i}`,
+      Math.max(
+        worth.get(tree.treeId ?? `tree:${i}`) ?? 0,
+        tree.points ?? pointsFor(tree.rarity ?? null),
+      ),
+    ),
   );
   return [...worth.values()].reduce((sum, points) => sum + points, 0);
 }

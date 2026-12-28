@@ -133,6 +133,53 @@ const he = {
     freeWalkActive: "סיבוב חופשי בצל",
     closeFreeWalk: "סגירת הסיבוב החופשי",
   },
+  points: {
+    /** After a check, one line each: what the points are for. */
+    parts: {
+      check: "אימות עץ",
+      recheck: "אימות חוזר",
+      first: "גילוי ראשון",
+      species: "מין חדש בגינה",
+      remote: "עץ מרוחק",
+      daily: "האימות הראשון היום",
+      new_tree: "עץ חדש במפה",
+      no_tree: "אין כאן עץ",
+      no_shade: "אין כאן צל",
+      walk: "סיום הליכה",
+    },
+    rare: "עץ נדיר",
+    box: "קופסת הפתעה",
+    boxStory: "קופסת הפתעה: סיפור שהשאירו על העץ",
+    now: "+{count} נקודות",
+    later: "ועוד {count} כשמישהו נוסף יאשר",
+    /** Saved, but no points, and why. */
+    blocked: {
+      again: "על כל עץ מקבלים נקודות פעם ב־30 יום. האימות נשמר, תודה!",
+      too_far: "נקודות מקבלים רק ליד העץ, עד 30 מטר ממנו. האימות נשמר, תודה!",
+      no_location: "נקודות מקבלים רק כשהמיקום פעיל ליד העץ. האימות נשמר, תודה!",
+    },
+    toNext: {
+      one: "עוד אימות אחד בערך לשלב הבא: {rank}",
+      other: "עוד {count} אימותים בערך לשלב הבא: {rank}",
+    },
+    finishing: "כולל {count} על סיום ההליכה",
+    how: {
+      title: "איך צוברים נקודות?",
+      intro: "כל פעולה שמשפרת את המפה שווה נקודות, והן מגדלות את העץ בגינה.",
+      surprise:
+        "יש עצים ששווים יותר: גילוי ראשון, מין חדש, עץ מרוחק או עץ נדיר. כמה בדיוק? זה מתגלה רק אחרי האימות.",
+      acts: "על מה מקבלים",
+      check: "אימות עץ ליד העץ, עם צילום",
+      newTree: "עץ חדש שלא במפה",
+      noTree: "עץ שבמפה אבל לא קיים",
+      noShade: "אין צל במקום שמסומן",
+      walk: "סיום הליכה",
+      confirmed: "{now}, ועוד {later} באישור",
+      stages: "שלבי הצמיחה",
+      note: "דיווח על עץ פגוע חשוב לעירייה, אבל לא מזכה בנקודות. על אותו עץ מקבלים נקודות פעם ב־30 יום, ודיווח שהתברר כשגוי מאבד אותן.",
+      close: "הבנתי",
+    },
+  },
   progress: {
     avatarLabel: "אני: {rank}, {points}. תפריט והגינה שלי",
     /** On the profile ring: the points so far. */
@@ -1090,6 +1137,56 @@ const ar: Strings = {
     freeWalkActive: "جولة حرة في الظل",
     closeFreeWalk: "إغلاق الجولة الحرة",
   },
+  points: {
+    /** After a check, one line each: what the points are for. */
+    parts: {
+      check: "التحقق من شجرة",
+      recheck: "تحقق متكرر",
+      first: "اكتشاف أول",
+      species: "نوع جديد في الحديقة",
+      remote: "شجرة بعيدة",
+      daily: "أول تحقق اليوم",
+      new_tree: "شجرة جديدة على الخريطة",
+      no_tree: "لا توجد شجرة هنا",
+      no_shade: "لا يوجد ظل هنا",
+      walk: "إنهاء النزهة",
+    },
+    rare: "شجرة نادرة",
+    box: "صندوق المفاجآت",
+    boxStory: "صندوق المفاجآت: قصة تُركت عند الشجرة",
+    now: "+{count} نقطة",
+    later: "و{count} أخرى عندما يؤكد شخص آخر",
+    /** Saved, but no points, and why. */
+    blocked: {
+      again: "تُمنح النقاط عن كل شجرة مرة كل 30 يومًا. حُفظ التحقق، شكرًا!",
+      too_far:
+        "تُمنح النقاط بجانب الشجرة فقط، حتى 30 مترًا منها. حُفظ التحقق، شكرًا!",
+      no_location:
+        "تُمنح النقاط فقط عند تفعيل الموقع بجانب الشجرة. حُفظ التحقق، شكرًا!",
+    },
+    toNext: {
+      one: "حوالي تحقق واحد للمرحلة التالية: {rank}",
+      other: "حوالي {count} تحققات للمرحلة التالية: {rank}",
+    },
+    finishing: "منها {count} لإنهاء النزهة",
+    how: {
+      title: "كيف تُجمع النقاط؟",
+      intro:
+        "كل عمل يحسّن الخريطة يساوي نقاطًا، والنقاط تنمّي الشجرة في الحديقة.",
+      surprise:
+        "بعض الأشجار تساوي أكثر: اكتشاف أول، نوع جديد، شجرة بعيدة أو نادرة. كم بالضبط؟ يُكشف ذلك بعد التحقق فقط.",
+      acts: "على ماذا تُمنح النقاط",
+      check: "التحقق من شجرة بجانبها، مع صورة",
+      newTree: "شجرة جديدة ليست على الخريطة",
+      noTree: "شجرة على الخريطة لكنها غير موجودة",
+      noShade: "لا ظل في مكان محدد كمظلل",
+      walk: "إنهاء النزهة",
+      confirmed: "{now}، و{later} أخرى عند التأكيد",
+      stages: "مراحل النمو",
+      note: "البلاغ عن شجرة متضررة مهم للبلدية، لكنه لا يمنح نقاطًا. تُمنح النقاط عن الشجرة نفسها مرة كل 30 يومًا، والبلاغ الذي يتبيّن أنه خاطئ يفقدها.",
+      close: "فهمت",
+    },
+  },
   progress: {
     avatarLabel: "أنا: {rank}، {points}. القائمة وحديقتي",
     points: { one: "نقطة واحدة", other: "{count} نقطة" },
@@ -2025,6 +2122,57 @@ const en: Strings = {
     },
     freeWalkActive: "Free walk in the shade",
     closeFreeWalk: "Close the free walk",
+  },
+  points: {
+    /** After a check, one line each: what the points are for. */
+    parts: {
+      check: "Tree checked",
+      recheck: "Checked again",
+      first: "First to find it",
+      species: "New kind in your garden",
+      remote: "Remote tree",
+      daily: "First check today",
+      new_tree: "New tree on the map",
+      no_tree: "No tree here",
+      no_shade: "No shade here",
+      walk: "Walk finished",
+    },
+    rare: "Rare tree",
+    box: "Surprise box",
+    boxStory: "Surprise box: a story left on this tree",
+    now: "+{count} points",
+    later: "{count} more when someone else confirms",
+    /** Saved, but no points, and why. */
+    blocked: {
+      again:
+        "Each tree gives points once in 30 days. Your check is saved, thank you!",
+      too_far:
+        "Points are given only by the tree, up to 30 metres away. Your check is saved, thank you!",
+      no_location:
+        "Points are given only with location on, by the tree. Your check is saved, thank you!",
+    },
+    toNext: {
+      one: "About one more check to the next stage: {rank}",
+      other: "About {count} more checks to the next stage: {rank}",
+    },
+    finishing: "{count} of them for finishing the walk",
+    how: {
+      title: "How do points work?",
+      intro:
+        "Everything that improves the map earns points, and points grow the tree in your garden.",
+      surprise:
+        "Some trees are worth more: a first find, a new kind, a remote tree or a rare one. How much? You find out only after checking.",
+      acts: "What earns points",
+      check: "Checking a tree, next to it, with a photo",
+      newTree: "A new tree the map does not have",
+      noTree: "A tree on the map that is not there",
+      noShade: "No shade where the map shows it",
+      walk: "Finishing a walk",
+      confirmed: "{now}, and {later} once confirmed",
+      stages: "Stages of growth",
+      note: "Reporting a damaged tree matters to the city but earns no points. The same tree gives points once in 30 days, and a report found to be wrong loses them.",
+      close: "Got it",
+    },
   },
   progress: {
     avatarLabel: "Me: {rank}, {points}. Menu and my garden",
