@@ -67,7 +67,6 @@ const optionalText = (max: number, message: string) =>
  * walks) together.
  */
 export const PHOTO_LICENCE = "CC-BY-4.0";
-export const PHOTO_LICENCE_URL = "https://creativecommons.org/licenses/by/4.0/";
 export const PHOTO_CREDIT = "GreenPath contributors";
 
 /** What the browser sends: POST /api/contributions. */

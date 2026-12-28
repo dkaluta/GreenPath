@@ -114,7 +114,7 @@ export const uploads = new Hono<AppEnv>()
       }
 
       const db = createAdminClient(c.env);
-      const [checks, reports, angles, events] = await Promise.all([
+      const [checks, reports, angles] = await Promise.all([
         db
           .from("tree_verifications")
           .select("id")
@@ -130,21 +130,15 @@ export const uploads = new Hono<AppEnv>()
           .select("id")
           .eq("photo_path", path)
           .limit(1),
-        db.from("events").select("id").eq("image_path", path).limit(1),
       ]);
-      if (checks.error || reports.error || angles.error || events.error) {
+      if (checks.error || reports.error || angles.error) {
         console.error(
           "upload delete lookup failed:",
-          checks.error ?? reports.error ?? angles.error ?? events.error,
+          checks.error ?? reports.error ?? angles.error,
         );
         return fail(c, 500, "database_error", "Could not delete the photo.");
       }
-      if (
-        checks.data.length ||
-        reports.data.length ||
-        angles.data.length ||
-        events.data.length
-      ) {
+      if (checks.data.length || reports.data.length || angles.data.length) {
         return fail(
           c,
           409,

@@ -4,7 +4,6 @@ import {
   type RouteRequest,
   type WalkTarget,
 } from "@shared/schemas/route";
-import { routeAccessNotes } from "@client/features/access/words";
 import { useQuery } from "@tanstack/react-query";
 import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -139,20 +138,7 @@ export default function RouteScreen() {
   const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
   const markers = useMemo<MapMarker[]>(() => {
     const end = selected?.geometry.coordinates.at(-1);
-    // Step-free: each note about the pavement by the way, at its tree.
-    const trees = new Map<string, MapMarker>();
-    for (const note of selected ? routeAccessNotes(selected) : [])
-      trees.set(note.tree_id, {
-        id: `access:${note.tree_id}`,
-        position: [note.lng, note.lat],
-        kind: "access",
-      });
-    return [
-      ...trees.values(),
-      ...(end
-        ? [{ id: "end", position: end, kind: "destination" as const }]
-        : []),
-    ];
+    return end ? [{ id: "end", position: end, kind: "destination" }] : [];
   }, [selected]);
   const fit = useMemo<LngLat[]>(
     () => routes.flatMap((route) => route.geometry.coordinates),

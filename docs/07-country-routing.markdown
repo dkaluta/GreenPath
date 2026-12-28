@@ -211,9 +211,9 @@ by 100) instead of making the 32-bit arrays.
 
 **Deployed 22 December 2026** as `greenpath-router:2026-12-22b`: the graph of 22
 December (with stairs and benches, as in `greenpath-router:2026-12-22`) and the
-server that takes the Worker's confirmed access phrases (`access`) on step-free
-routes. To roll back, pin `greenpath-router:2026-12-22` in `wrangler.jsonc`
-again.
+server that took access phrases on step-free routes, which the Worker no longer
+sends (December 2026). To roll back, pin `greenpath-router:2026-12-22` in
+`wrangler.jsonc` again.
 
 Before it, `greenpath-router:2026-12-14`: the build of 14 December, which keeps
 every connected network of 200 nodes or more (so east Jerusalem neighbourhoods
@@ -340,9 +340,6 @@ working:
 - **Coverage**: a new `GET /api/coverage` returns the simplified outline (a few
   KB) and the build date. `isInSupportedArea` checks the outline once it has
   loaded, and the city boxes until then.
-- **Cities**: `GET /api/cities` stays as the list of featured cities, with
-  statistics, for the summary screens. The bundled flag keeps meaning "the
-  Worker can route here without the service".
 - **Trees on the map**: `GET /api/trees?bbox=` reads from the service's packed
   trees outside the bundled cities, same response.
 - **Starting point without location**: stays the first city's centre.

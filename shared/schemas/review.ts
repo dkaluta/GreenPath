@@ -10,7 +10,7 @@ import {
  * A reviewer sees each report with its photo, where it was taken, what the
  * person said, what the national dataset says and what image recognition
  * made of it, and approves or rejects it. That changes only the report's
- * status (which the collection and the leaderboard read), never the trees.
+ * status (which the collection reads), never the trees.
  */
 
 export const REJECT_REASONS = [

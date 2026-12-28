@@ -11,7 +11,7 @@ import styles from "./HomePage.module.css";
 
 /*
  * The floating controls the phone and desktop home layouts share. The ones
- * every map screen shares (the rail, the app menu, the round map buttons)
+ * every map screen shares (the app menu, the round map buttons)
  * are in client/features/map/chrome.tsx.
  */
 

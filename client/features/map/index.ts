@@ -3,7 +3,7 @@
  *
  * A screen that opens over the map (a panel on desktop, a bottom sheet or
  * page on phones, in the home screen's frame) is a <MapScreen>; see
- * MapScreen.tsx. The rail, app menu and floating buttons are in chrome.tsx.
+ * MapScreen.tsx. The app menu and floating buttons are in chrome.tsx.
  *
  *     import { MapView, useUserLocation } from "@/features/map";
  *
@@ -38,15 +38,7 @@
  * plain data: no colours, no MapLibre types.
  */
 
-export { BottomSheet, type BottomSheetProps } from "./BottomSheet";
-export {
-  AppMenu,
-  BackChevron,
-  MapButton,
-  MapControls,
-  Rail,
-  RailButton,
-} from "./chrome";
+export { AppMenu, BackChevron, MapButton, MapControls } from "./chrome";
 export { useBack, useLocate } from "./hooks";
 export { MapScreen, type MapScreenProps } from "./MapScreen";
 export { DEFAULT_CENTER, DEFAULT_ZOOM, type MapInsets } from "./defaults";
@@ -60,4 +52,3 @@ export type { LngLat, MapLine, MapMarker } from "./overlays";
 export { clusterTrees, verifyTreeFrom, type VerifyTree } from "./treesToVerify";
 export type { VerifyLayer } from "./verifyLayer";
 export { useUserLocation, type UserLocation } from "./useUserLocation";
-export { OPEN_RECENTS } from "./openRecents";

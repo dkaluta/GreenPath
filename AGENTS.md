@@ -14,8 +14,8 @@ Workers, and Supabase for the database and login.
 - `client/` - the React app, which runs in the browser.
   - `components/` - the shared UI components
   - `features/<name>/` - the hooks and forms for one kind of data
-  - `pages/<section>/` - the screens, one folder per URL section (`/events/*` is
-    in `pages/events/`), routed in `App.tsx`. Pages use `export default`.
+  - `pages/<section>/` - the screens, one folder per URL section (`/garden/*` is
+    in `pages/collection/`), routed in `App.tsx`. Pages use `export default`.
   - `pages/Layout.tsx` - `MapLayout` for the GreenPath screens (full screen, map
     first), and the header and footer around the starter kit's own pages
   - `features/map/MapScreen.tsx` - the frame every screen over the map uses: the
@@ -28,7 +28,7 @@ Workers, and Supabase for the database and login.
 - `mobile/` - the phone app, in React Native with Expo. An npm workspace; it
   imports `shared/` and the words in `client/lib/i18n/` by path. See
   [mobile/README.md](mobile/README.md).
-- `supabase/` - database migrations and seed data.
+- `supabase/` - database migrations.
 - `docs/` - the guides, numbered in reading order.
 
 Markdown files use the `.markdown` extension. Only files whose name a tool

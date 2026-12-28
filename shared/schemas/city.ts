@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 /*
- * The cities with shade data, as GET /api/cities lists them and as the route
- * and tree responses name them. The cities themselves are configured in
+ * The cities with shade data, as the route and tree responses name
+ * them. The cities themselves are configured in
  * shared/cities.ts; see docs/06-shade-routing.markdown.
  */
 
@@ -39,13 +39,6 @@ export const citySchema = cityRefSchema.extend({
   built: z.string(),
 });
 
-export const citiesResponseSchema = z.object({
-  cities: z.array(citySchema),
-  /** The credit line for the data, which the licences require. */
-  sources: z.string(),
-});
-
 export type CityName = z.infer<typeof cityNameSchema>;
 export type CityRef = z.infer<typeof cityRefSchema>;
 export type City = z.infer<typeof citySchema>;
-export type CitiesResponse = z.infer<typeof citiesResponseSchema>;

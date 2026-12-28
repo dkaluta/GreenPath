@@ -16,11 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/theme/type";
-import { fill, LANG, t } from "@/lib/i18n";
-import {
-  accessNoteLine,
-  routeAccessNotes,
-} from "@client/features/access/words";
+import { fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { turnSymbol } from "@/navigation/symbols";
 import { m3, shape } from "@/android/m3";
@@ -388,13 +384,6 @@ function Details({
         </Text>
         {/* The amber stretches on the map, and the longest of them. */}
         <Text style={styles.muted}>{words.formatSunny(route)}</Text>
-        {/* Step-free: what people said about the pavement by the way,
-            each marked on the map at its tree. */}
-        {routeAccessNotes(route).map((note) => (
-          <Text key={`${note.tree_id}:${note.phrase}`} style={styles.access}>
-            {accessNoteLine(t, note, LANG)}
-          </Text>
-        ))}
       </View>
       <View style={styles.steps}>
         <View style={styles.step}>
@@ -521,7 +510,6 @@ const styles = StyleSheet.create({
   },
   body: { color: m3.onSurface, fontSize: 16, textAlign: "center" },
   muted: { color: m3.onSurfaceVariant, fontSize: 14, textAlign: "left" },
-  access: { color: m3.onSurface, fontSize: 14, textAlign: "left" },
   tonal: {
     backgroundColor: m3.surfaceHigh,
     borderRadius: shape.full,

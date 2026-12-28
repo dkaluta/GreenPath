@@ -12,7 +12,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
  * useless for data access - on purpose. To read data, call the server:
  *
  *     import { api } from "./api";
- *     const events = await api("/api/events");
+ *     const notes = await api("/api/notes");
  *
  * See "About Row Level Security" in docs/02-supabase-setup.markdown for why.
  */

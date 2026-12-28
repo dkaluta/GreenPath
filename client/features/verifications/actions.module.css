@@ -66,12 +66,6 @@
 }
 
 /* Two buttons side by side, sharing the width. */
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-}
-
 /* A round icon button, like the close button on the report sheet. */
 .round {
   display: grid;
@@ -102,9 +96,4 @@
   background-color: var(--color-danger-subtle);
   color: var(--color-danger);
   font-size: var(--text-sm);
-}
-
-/* Arrows that point a way are mirrored in right-to-left languages. */
-.flipInRtl:dir(rtl) {
-  transform: scaleX(-1);
 }

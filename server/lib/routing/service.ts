@@ -1,4 +1,3 @@
-import type { AccessPoint } from "@shared/schemas/access";
 import type { CityRef } from "@shared/schemas/city";
 import {
   MAX_WALK_KM,
@@ -6,7 +5,6 @@ import {
   type Route,
   type RouteRequest,
 } from "@shared/schemas/route";
-import { accessMarks } from "./access";
 import type { Graph } from "./graph";
 import {
   freeWalk,
@@ -19,10 +17,7 @@ import {
  * What the routing service (services/router/) answers, shared with the
  * Worker that calls it, so both sides agree on one shape.
  *
- *   POST /route   a RouteRequest (shared/schemas/route.ts), as the app sends it,
- *                 and for step-free routes `access`: the access phrases near
- *                 the walk (AccessPoint[], shared/schemas/access.ts), which
- *                 only the Worker can read
+ *   POST /route   a RouteRequest (shared/schemas/route.ts), as the app sends it
  *     200  { area, built, town, routes, checkable? }
  *     422  { error: { code: "outside_pilot_area", message } }
  *     404  { error: { code: "no_route", message } }
@@ -82,7 +77,6 @@ export function answerRoute(
   request: RouteRequest,
   trees?: RouteTrees,
   town: CityRef | null = null,
-  access: readonly AccessPoint[] = [],
 ): ServiceAnswer {
   if (
     request.kind === "destination" &&
@@ -97,8 +91,6 @@ export function answerRoute(
   const { shade, hour } = graph.shadeAt(
     request.at ? new Date(request.at) : new Date(),
   );
-  const marks =
-    request.hills === "gentle" ? accessMarks(graph, access) : undefined;
   try {
     const routes =
       request.kind === "destination"
@@ -109,7 +101,6 @@ export function answerRoute(
             countTrees,
             request.hills,
             shade,
-            marks,
           )
         : freeWalk(
             graph,
@@ -118,7 +109,6 @@ export function answerRoute(
             countTrees,
             request.hills,
             shade,
-            marks,
           );
     const body: ServiceRoutes = {
       area: graph.area,

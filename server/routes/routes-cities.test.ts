@@ -1,5 +1,4 @@
 import { CITIES } from "@shared/cities";
-import { citiesResponseSchema } from "@shared/schemas/city";
 import { routesResponseSchema } from "@shared/schemas/route";
 import { treesResponseSchema } from "@shared/schemas/tree";
 import { Hono } from "hono";
@@ -11,7 +10,6 @@ import {
   citiesInBox,
   SUPPORTED_CITIES,
 } from "../lib/routing/cities";
-import { cities } from "./cities";
 import { routes } from "./routes";
 import { trees } from "./trees";
 
@@ -22,8 +20,7 @@ import { trees } from "./trees";
 
 const app = new Hono<AppEnv>()
   .route("/api/routes", routes)
-  .route("/api/trees", trees)
-  .route("/api/cities", cities);
+  .route("/api/trees", trees);
 
 function post(body: unknown) {
   return app.request("/api/routes", {
@@ -112,25 +109,6 @@ describe("citiesInBox", () => {
     expect(
       citiesInBox([35.068, 32.92, 35.072, 32.923]).map((c) => c.id),
     ).toEqual(["akko"]);
-  });
-});
-
-describe("GET /api/cities", () => {
-  it("lists every bundled city, named in Hebrew, Arabic and English", async () => {
-    const response = await app.request("/api/cities");
-    expect(response.status).toBe(200);
-    const body = citiesResponseSchema.parse(await response.json());
-    expect(body.cities.map((city) => city.id)).toEqual(
-      SUPPORTED_CITIES.map((city) => city.id),
-    );
-    for (const city of body.cities) {
-      expect(city.name.he).not.toBe("");
-      expect(city.name.ar).not.toBe("");
-      expect(city.trees).toBeGreaterThan(1000);
-    }
-    expect(body.sources).toContain("OpenStreetMap");
-    expect(body.sources).toContain("ODbL");
-    expect(body.sources).toContain("CHMv2");
   });
 });
 

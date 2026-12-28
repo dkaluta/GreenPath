@@ -28,20 +28,6 @@ function Icon({ size = 20, children, ...props }: IconProps) {
   );
 }
 
-export const SearchIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <circle cx="11" cy="11" r="6.5" />
-    <path d="M20 20l-4.2-4.2" />
-  </Icon>
-);
-
-export const ProfileIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <circle cx="12" cy="8" r="4" />
-    <path d="M4.5 20.5c1.2-4 4-6 7.5-6s6.3 2 7.5 6" />
-  </Icon>
-);
-
 export const LocateIcon = (props: IconProps) => (
   <Icon {...props}>
     <circle cx="12" cy="12" r="4" />
@@ -58,33 +44,6 @@ export const PlusIcon = (props: IconProps) => (
 export const MinusIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M5 12h14" />
-  </Icon>
-);
-
-export const LayersIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M12 3l9 5-9 5-9-5 9-5z" />
-    <path d="M3 13l9 5 9-5" />
-  </Icon>
-);
-
-export const MenuIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M4 7h16M4 12h16M4 17h16" />
-  </Icon>
-);
-
-export const MapIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z" />
-    <path d="M9 4v13M15 6.5v13" />
-  </Icon>
-);
-
-export const LeafIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15" />
-    <path d="M5 19l8-8" />
   </Icon>
 );
 

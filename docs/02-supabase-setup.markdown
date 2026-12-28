@@ -74,8 +74,8 @@ Your **project ref** is the part before `.supabase.co` in your URL - in
 ones it has. Run it again whenever you add a migration, or after pulling someone
 else's.
 
-You should now see `events` and `profiles` tables under **Table Editor**, and an
-`event-images` bucket under **Storage**.
+You should now see `tree_verifications` and `profiles` tables under **Table
+Editor**, and an `event-images` bucket under **Storage**.
 
 ## Check it worked
 
@@ -124,7 +124,7 @@ Attack Protection) once the site is public.
 
 ## About Row Level Security
 
-Open the `events` table in the dashboard and you will see **RLS enabled** with
+Open the `profiles` table in the dashboard and you will see **RLS enabled** with
 no policies. That means: nobody reading the database directly can see anything.
 
 That is deliberate, and it is the main safety net in this project. The
@@ -135,12 +135,6 @@ your own server, which holds the secret key.
 **Do not add policies.** Decide who can see what in `server/routes/`, where you
 can read the code, test it, and explain it. See
 [Adding a feature](05-adding-a-feature.markdown) for how.
-
-## Optional: sample data
-
-`supabase/seed.sql` adds a few example events, attached to the first user in
-your project. Create an account first, then paste it into the dashboard's **SQL
-Editor** and press Run. Entirely optional.
 
 ## Next
 

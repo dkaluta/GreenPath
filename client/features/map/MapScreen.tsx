@@ -85,9 +85,8 @@ export type MapScreenProps = {
 /**
  * A screen that opens over the map, in the same frame as the home screen.
  *
- * Desktop (as Google Maps shows directions and place details): the rail on
- * the start side, the map behind, and the screen in a floating panel next to
- * the rail, with the location and zoom buttons in the bottom end corner.
+ * Desktop (as Google Maps shows directions and place details): the map
+ * behind and the screen in a floating panel on the start side, with the location and zoom buttons in the bottom end corner.
  * Phone (as Apple Maps): the map fills the screen, round back and menu
  * buttons float on top, and the screen is a bottom sheet, or a full page
  * for the screens the wireframes draw that way.

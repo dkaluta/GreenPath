@@ -31,10 +31,3 @@ export function useReduceTransparency() {
     "reduceTransparencyChanged",
   );
 }
-
-export function useReduceMotion() {
-  return useSetting(
-    AccessibilityInfo.isReduceMotionEnabled,
-    "reduceMotionChanged",
-  );
-}

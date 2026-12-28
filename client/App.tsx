@@ -11,7 +11,7 @@ import {
 } from "react-router";
 import { DemoBadge } from "./features/demo/DemoBadge";
 import { LaunchIntro } from "./features/launch/LaunchIntro";
-import { Spinner, ToastProvider, TooltipProvider } from "./components";
+import { Spinner, ToastProvider } from "./components";
 import { AuthProvider, RequireAuth } from "./lib/auth";
 import { DIRECTION } from "./lib/config";
 import { isComputer, readDeviceSignals } from "./lib/device";
@@ -36,6 +36,7 @@ const ContributePage = lazy(() => import("./pages/contribute/ContributePage"));
 const SummaryPage = lazy(() => import("./pages/summary/SummaryPage"));
 const CollectionPage = lazy(() => import("./pages/collection/CollectionPage"));
 const SpeciesPage = lazy(() => import("./pages/collection/SpeciesPage"));
+const NotesPage = lazy(() => import("./pages/collection/NotesPage"));
 const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
 const SignInPage = lazy(() => import("./pages/signin/SignInPage"));
 const AuthCallbackPage = lazy(() => import("./pages/auth/AuthCallbackPage"));
@@ -100,110 +101,103 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <DirectionProvider direction={DIRECTION}>
-        <TooltipProvider>
-          <ToastProvider>
-            <DemoBadge />
-            {/* The yellow opening with the logo, once per page load. */}
-            <LaunchIntro />
-            <BrowserRouter>
-              <AuthProvider>
-                {/* Shows a spinner while a page downloads. Pages inside
+        <ToastProvider>
+          <DemoBadge />
+          {/* The yellow opening with the logo, once per page load. */}
+          <LaunchIntro />
+          <BrowserRouter>
+            <AuthProvider>
+              {/* Shows a spinner while a page downloads. Pages inside
                 <Layout> or <MapLayout> get their own. */}
-                <Suspense
-                  fallback={
-                    <main>
-                      <Spinner />
-                    </main>
-                  }
-                >
-                  <Routes>
-                    <Route
-                      path="/auth/callback"
-                      element={<AuthCallbackPage />}
-                    />
-                    {/* The phone app's emailed link (shared/app.ts). On a
+              <Suspense
+                fallback={
+                  <main>
+                    <Spinner />
+                  </main>
+                }
+              >
+                <Routes>
+                  <Route path="/auth/callback" element={<AuthCallbackPage />} />
+                  {/* The phone app's emailed link (shared/app.ts). On a
                     phone with the app it opens the app; anywhere else it
                     finishes signing in here, as /auth/callback does. */}
-                    <Route path="/auth/app" element={<AuthCallbackPage />} />
+                  <Route path="/auth/app" element={<AuthCallbackPage />} />
 
-                    {/* The GreenPath screens: the map fills the screen, and
+                  {/* The GreenPath screens: the map fills the screen, and
                     each screen is a panel (desktop) or sheet (phone) over
                     it. See client/features/map/MapScreen.tsx. On a computer, a
                     QR code instead. */}
-                    <Route element={<PhoneOnly />}>
-                      <Route element={<MapLayout />}>
-                        <Route path="/" element={<HomePage />} />
-                        <Route path="/signin" element={<SignInPage />} />
-                        <Route path="/settings" element={<SettingsPage />} />
-                        <Route path="/walk" element={<HomePage />} />
-                        <Route path="/route" element={<RouteChoicePage />} />
-                        <Route path="/summary" element={<SummaryPage />} />
+                  <Route element={<PhoneOnly />}>
+                    <Route element={<MapLayout />}>
+                      <Route path="/" element={<HomePage />} />
+                      <Route path="/signin" element={<SignInPage />} />
+                      <Route path="/notes" element={<NotesPage />} />
+                      <Route path="/settings" element={<SettingsPage />} />
+                      <Route path="/walk" element={<HomePage />} />
+                      <Route path="/route" element={<RouteChoicePage />} />
+                      <Route path="/summary" element={<SummaryPage />} />
 
-                        {/* Turn-by-turn, on phones and computers alike: it
+                      {/* Turn-by-turn, on phones and computers alike: it
                       follows the person's location wherever it comes from. */}
-                        <Route path="/navigate" element={<NavigatePage />} />
+                      <Route path="/navigate" element={<NavigatePage />} />
 
-                        {/* Reporting and checking trees: phones only, for the
+                      {/* Reporting and checking trees: phones only, for the
                       camera and a precise location. See client/lib/device.ts. */}
-                        <Route element={<RequireMobile />}>
-                          <Route
-                            path="/navigate/report"
-                            element={<ReportPage />}
-                          />
-                          <Route path="/navigate/stop" element={<StopPage />} />
-                          <Route
-                            path="/navigate/capture"
-                            element={<CapturePage />}
-                          />
-                          <Route
-                            path="/navigate/checking"
-                            element={<CheckingPage />}
-                          />
-                          <Route
-                            path="/navigate/match"
-                            element={<MatchPage />}
-                          />
-                          <Route
-                            path="/navigate/thanks"
-                            element={<ThanksPage />}
-                          />
-                          <Route
-                            path="/navigate/level"
-                            element={<LevelUpPage />}
-                          />
-                          {/* Report a tree: the live camera, geotagged. */}
-                          <Route
-                            path="/contribute"
-                            element={<ContributePage />}
-                          />
-                        </Route>
-
-                        {/* The garden's old address, for links and bookmarks
-                      made before it moved. */}
+                      <Route element={<RequireMobile />}>
                         <Route
-                          path="/collection/:species?"
-                          element={<OldGardenAddress />}
+                          path="/navigate/report"
+                          element={<ReportPage />}
                         />
-
-                        {/* Open signed out too: the garden to grow, and a
-                      way in (CollectionPage). */}
-                        <Route path="/garden" element={<CollectionPage />} />
-                        <Route element={<RequireAuth />}>
-                          <Route
-                            path="/garden/:species"
-                            element={<SpeciesPage />}
-                          />
-                        </Route>
-
-                        <Route path="*" element={<NotFoundPage />} />
+                        <Route path="/navigate/stop" element={<StopPage />} />
+                        <Route
+                          path="/navigate/capture"
+                          element={<CapturePage />}
+                        />
+                        <Route
+                          path="/navigate/checking"
+                          element={<CheckingPage />}
+                        />
+                        <Route path="/navigate/match" element={<MatchPage />} />
+                        <Route
+                          path="/navigate/thanks"
+                          element={<ThanksPage />}
+                        />
+                        <Route
+                          path="/navigate/level"
+                          element={<LevelUpPage />}
+                        />
+                        {/* Report a tree: the live camera, geotagged. */}
+                        <Route
+                          path="/contribute"
+                          element={<ContributePage />}
+                        />
                       </Route>
+
+                      {/* The garden's old address, for links and bookmarks
+                      made before it moved. */}
+                      <Route
+                        path="/collection/:species?"
+                        element={<OldGardenAddress />}
+                      />
+
+                      {/* Open signed out too: the garden to grow, and a
+                      way in (CollectionPage). */}
+                      <Route path="/garden" element={<CollectionPage />} />
+                      <Route element={<RequireAuth />}>
+                        <Route
+                          path="/garden/:species"
+                          element={<SpeciesPage />}
+                        />
+                      </Route>
+
+                      <Route path="*" element={<NotFoundPage />} />
                     </Route>
-                  </Routes>
-                </Suspense>
-              </AuthProvider>
-            </BrowserRouter>
-          </ToastProvider>
-        </TooltipProvider>
+                  </Route>
+                </Routes>
+              </Suspense>
+            </AuthProvider>
+          </BrowserRouter>
+        </ToastProvider>
       </DirectionProvider>
     </QueryClientProvider>
   );

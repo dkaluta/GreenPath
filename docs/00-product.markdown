@@ -252,25 +252,25 @@ as Hebrew.
 - A check goes camera, match, thanks, then back to the walk. The route is kept
   on the device meanwhile (`client/features/routes/keptRoute.ts`), so the walk
   goes on where it was. The thanks card gives the points (10 a tree, 20 a rare
-  one, `shared/points.ts`), says only now that a tree is rare, and offers a set
-  phrase about it. The first tree, and each one that reaches a stage, opens the
-  level-up screen; its turning trees are the outlines of the Figma's GIF frames
-  (`client/features/collection/growth/`), still under reduced motion.
+  one, `shared/points.ts`), says only now that a tree is rare, and has a box for
+  a private note on it (docs/08, Tree notes). The first tree, and each one that
+  reaches a stage, opens the level-up screen; its turning trees are the outlines
+  of the Figma's GIF frames (`client/features/collection/growth/`), still under
+  reduced motion.
 - In the garden, a kind still to find can be tapped: it turns yellow and says
   how to know it and where to look (`client/features/collection/kindGuide.ts`).
 - The summary says "you arrived" only when the walk reached its destination. The
   Figma's rating of the shade is not built: it has nowhere to be stored yet.
-- The rail, the app menu and the round map buttons are in
-  `client/features/map/chrome.tsx`. The app menu (the rail's menu button on
-  desktop, the profile button on phones) holds the pseudonymous username, the
-  collection, the settings and signing in or out.
+- The app menu and the round map buttons are in
+  `client/features/map/chrome.tsx`. The app menu (the profile button) holds the
+  pseudonymous username, the collection, the settings and signing in or out.
 - The web has only the screens of the Figma's newest full flow (שפה גרפית,
   "פלואו מלא", 1520:1055): the table above, sign-in and settings. The
   leaderboard, tree reviews, the tree stories page and the starter kit's own
   pages (events, demos, the component gallery, `/design`) are gone from it. The
   phone apps have the same set: their tree stories screen (and its marks on the
-  map) and the access notes said from it are gone too. The server's routes for
-  them stay for now.
+  map) and the access notes said from it are gone too, and so are the server's
+  routes for them.
 - The garden opens signed out too: every kind still to find drawn dashed, and a
   way in to start growing it (`CollectionPage`).
 - No sign-in wall: the first thing that needs an account makes a temporary one,

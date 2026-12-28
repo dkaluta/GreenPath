@@ -25,9 +25,9 @@ The web also has only the full flow's screens now: home, free walk, routes, the
 walk (with its report and verify sheets), the camera, match, summary and the
 garden, with sign-in and settings. The leaderboard, tree reviews, the tree
 stories page (פתקים על עצים) and the starter kit's own pages are gone from it;
-the set phrases came back on the card after a check, with the screens of 27.12.
-The phone apps now have the same set: their tree stories screen went too, and,
-as on the web, their map draws the tree crowns without shadows.
+the card after a check takes a private note instead (docs/08, Tree notes). The
+phone apps now have the same set: their tree stories screen went too, and, as on
+the web, their map draws the tree crowns without shadows.
 
 ## Temporary accounts
 

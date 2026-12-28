@@ -1,9 +1,10 @@
 # 5. Adding a feature
 
-The app comes with one worked example: **events**. It is a complete resource
-that belongs to a user: a table, an API to create, read, update and delete it,
-and the screens for it. Read it before you build anything of your own. Every
-file this page mentions has an `events` version.
+The smallest complete example is **notes on trees**: a resource that belongs to
+a user, with a table, an API to read, write and delete it, and the screens for
+it. Read it before you build anything of your own: `tree_notes` in
+`supabase/migrations/`, `shared/schemas/note.ts`, `server/routes/notes.ts`,
+`client/features/notes/hooks.ts` and `client/pages/collection/NotesPage.tsx`.
 
 ## The five places
 
@@ -77,7 +78,7 @@ The hooks in `client/features/<name>/hooks.ts` call your API with `api()` from
 to change.
 
 TanStack Query keeps a copy of what it fetched, and keeps showing it. After a
-change, that copy is out of date until you tell it so. Work out how the `events`
+change, that copy is out of date until you tell it so. Work out how the notes
 hooks do this, and what the screen would show if they didn't.
 
 ## 5. The screens

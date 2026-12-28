@@ -81,7 +81,7 @@ export function cityRef(city: CityConfig): CityRef {
   return { id: city.id, name: city.name };
 }
 
-/** What GET /api/cities lists. */
+/** Every supported city, with its box, centre and data sizes. */
 export function listCities(): City[] {
   return SUPPORTED_CITIES.map((city) => {
     const entry = entries[city.id]!;

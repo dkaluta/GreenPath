@@ -20,6 +20,7 @@ import { RankIcon } from "../../features/collection/RankIcon";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import { useBack } from "../../features/map";
 
+import { useNotes } from "../../features/notes/hooks";
 import actions from "../../features/verifications/actions.module.css";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { useAuth } from "../../lib/auth";
@@ -88,6 +89,7 @@ function SignedOutGarden() {
 function SignedInGarden() {
   const { isTemporary } = useAuth();
   const collection = useCollection();
+  const notes = useNotes().data?.notes.length ?? 0;
   const [kind, setKind] = useState<TreeKind | null>(null);
   const trees = useMemo(
     () => (collection.data ? foundTrees(collection.data) : []),
@@ -217,6 +219,13 @@ function SignedInGarden() {
             aria-label={challengeWords.title}
           />
         </div>
+
+        {notes ? (
+          <Link to="/notes" className={styles.card}>
+            <span className={styles.cardTitle}>{t.notes.mine}</span>
+            <span>{formatNumber(notes)}</span>
+          </Link>
+        ) : null}
       </aside>
     </Frame>
   );

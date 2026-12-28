@@ -17,10 +17,6 @@ import {
   type PlacesResponse,
 } from "@shared/schemas/places";
 import {
-  citiesResponseSchema,
-  type CitiesResponse,
-} from "@shared/schemas/city";
-import {
   routesResponseSchema,
   type RouteRequest,
   type RoutesResponse,
@@ -81,11 +77,6 @@ const request = createClient({
   baseUrl: API_URL,
   getToken: () => tokenSource(),
 });
-
-/** GET /api/cities: the cities with shade data. */
-export async function getCities(signal?: AbortSignal): Promise<CitiesResponse> {
-  return citiesResponseSchema.parse(await request("/api/cities", { signal }));
-}
 
 /** POST /api/routes: two to four shaded routes, shadiest first. */
 /** Where shaded routes can be found: the cities, or the whole country. */

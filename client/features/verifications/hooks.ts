@@ -12,7 +12,7 @@ export type UploadedPhoto = {
   geotag?: { lat: number; lng: number; accuracy_m: number } | null;
 };
 
-/** Uploads one photo through POST /api/uploads, the same flow events use. */
+/** Uploads one photo through POST /api/uploads. */
 export function useUploadPhoto() {
   return useMutation({
     mutationFn: (file: File) => {
