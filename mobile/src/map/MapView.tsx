@@ -39,6 +39,7 @@ import {
 } from "@client/features/map/overlays";
 import {
   CLUSTER_ZOOM_TO,
+  crownFilter,
   SELECT_GROW_MS,
   tapVerify,
   verifyItemsAt,
@@ -46,8 +47,11 @@ import {
   type VerifyTree,
 } from "@client/features/map/treesToVerify";
 import {
+  CROWN_LAYERS,
   OVERLAY,
+  rareFilter,
   TREE_TAP_LAYERS,
+  TREES,
   glyphsUrl,
   treeTilesUrl,
 } from "@client/features/map/style";
@@ -60,15 +64,15 @@ import TreeCrownC from "@client/public/map/tree-crown-c.png";
 import TreeCrownD from "@client/public/map/tree-crown-d.png";
 import { API_URL } from "@/lib/api";
 import { LANG, t } from "@/lib/i18n";
-import { stampFor } from "@client/features/map/markerIcons";
 import { SymbolView } from "expo-symbols";
 import { TreeBadge } from "@/components/Brand";
 import { colors, radii } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { MARKER_IMAGES } from "./markerImages";
-import { OsmCredit } from "./OsmCredit";
+import { MapCredit } from "./MapCredit";
 import { SelectedTree, UserLabel } from "./SelectedTree";
 import { MAP_COLORS, splitStyle } from "./style";
+import { useVerifiedRareTrees } from "./useVerifiedRareTrees";
 
 /** The map's grain without the overlay blend (Android): 0.33 overlaid is about 0.06 plain. */
 const PLAIN_GRAIN = { blend: false, opacity: 0.06 } as const;
@@ -89,9 +93,9 @@ const MARKER_COLORS = markerColors(MAP_COLORS);
  *   start    where to open when there is nothing to fit yet (a route's
  *            start); else where the person last was, else Givatayim
  *   showsUser  the system location dot (needs location permission)
- *   credit   the small "© OpenStreetMap" in the bottom start corner, above
- *            `padding.bottom` (OsmCredit); false where the screen places
- *            it itself
+ *   credit   the map's (i) in the bottom start corner, above
+ *            `padding.bottom` (MapCredit); false where the screen places
+ *            it itself (with the handle's showCredits)
  *
  * The map lies flat and cannot be tilted, as the Figma draws it, and, as
  * on the web, draws the tree crowns without their shadows.
@@ -134,6 +138,8 @@ export type MapHandle = {
   fitTo: (points: LngLat[]) => void;
   /** Shows exactly this area, at once: another screen's map, taken over. */
   showBounds: (bounds: [number, number, number, number]) => void;
+  /** Opens MapLibre's credits dialog, for an (i) the screen places itself. */
+  showCredits: () => void;
 };
 
 export type MapViewProps = {
@@ -252,6 +258,14 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
       }),
     [verifyItems, verify?.cluster, verify?.next, selected?.id],
   );
+  // A tree shown as its own badge has no crown under it. A filter that
+  // lets every crown through, not none, so clearing it takes effect.
+  const crowns = useMemo(
+    () => crownFilter(verifyItems) ?? ["literal", true],
+    [verifyItems],
+  );
+  // The rare trees they have verified, the only ones shown as rare.
+  const rareTrees = useVerifiedRareTrees();
   // Our own dot (`user`) is followed by moving the camera to it: the
   // system's tracking would bring back the system's dot.
   const userKey = user ? `${user[0]},${user[1]}` : null;
@@ -318,6 +332,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   };
 
   useImperativeHandle(ref, () => ({
+    showCredits: () => void map.current?.showAttribution(),
     flyTo: (center, zoom = 16) =>
       camera.current?.flyTo({ center, zoom, duration: 800 }),
     fitTo,
@@ -351,7 +366,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         style={StyleSheet.absoluteFill}
         mapStyle={base as never}
         logo={false}
-        // The credits are in MapControls, as Apple Maps keeps its own.
+        // Our own (i) opens its credits (MapCredit); the rest are in
+        // MapControls, as Apple Maps keeps its own.
         attribution={false}
         compass
         compassPosition={{ top: inset.top, right: safe.right + 12 }}
@@ -417,9 +433,23 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           }
         />
         <Images images={TREE_IMAGES} />
-        {overlay.own.map(({ layer, beforeId }) => (
-          <Layer key={layer.id} {...({ ...layer, beforeId } as LayerProps)} />
-        ))}
+        {overlay.own.map(({ layer, beforeId }) => {
+          const filter = CROWN_LAYERS.includes(layer.id)
+            ? crowns
+            : layer.id === TREES.rare
+              ? rareFilter(rareTrees)
+              : null;
+          return (
+            <Layer
+              key={layer.id}
+              {...({
+                ...layer,
+                ...(filter ? { filter } : {}),
+                beforeId,
+              } as LayerProps)}
+            />
+          );
+        })}
         <GeoJSONSource
           id={OVERLAY.linesSource}
           data={linesToGeoJSON(lines)}
@@ -486,7 +516,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             id="selected-tree"
             lngLat={selected.position}
           >
-            <SelectedTree stamp={selected.stamp} />
+            <SelectedTree />
           </ViewAnnotation>
         ) : null}
         {user && userLabel ? (
@@ -519,6 +549,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           >
             <TreeCard
               tree={tapped}
+              rareTrees={rareTrees}
               onClose={() => setTapped(null)}
               onWalk={walkTo(tapped.position)}
               onVerify={(id) => {
@@ -547,7 +578,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         {...(Platform.OS === "android" ? PLAIN_GRAIN : {})}
       />
       {credit ? (
-        <OsmCredit
+        <MapCredit
+          onPress={() => void map.current?.showAttribution()}
           style={{
             position: "absolute",
             bottom: (padding?.bottom ?? 0) + 6,
@@ -672,8 +704,11 @@ function TreeCard({
   onClose,
   onWalk,
   onVerify,
+  rareTrees,
 }: {
   tree: MapTree;
+  /** The rare trees they have verified: only these say they are rare. */
+  rareTrees: readonly string[];
   onClose: () => void;
   onWalk?: (name: string) => void;
   /** Starts "report a tree" with it chosen; only demo trees offer it. */
@@ -683,15 +718,14 @@ function TreeCard({
     tree,
     t.map.tree,
     LANG,
+    rareTrees,
   );
   const id = tree.demo ? tree.id : null;
   return (
     <MapCard
       title={title}
-      // The tree's own drawing, as the map stamps it.
-      badge={
-        <TreeBadge stamp={stampFor({ latin: tree.la, hebrew: tree.he })} />
-      }
+      // The map's one tree drawing (markerIcons.ts).
+      badge={<TreeBadge />}
       onClose={onClose}
       onWalk={onWalk}
       link={url ? { label: t.map.tree.page, url } : null}

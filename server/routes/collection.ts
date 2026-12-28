@@ -1,4 +1,5 @@
 import { rarityFrom, type Rarity } from "@shared/rarity";
+import { pointsFor } from "@shared/points";
 import { type Collection, photoPathSchema } from "@shared/schemas/verification";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -23,6 +24,7 @@ import { createAdminClient } from "../lib/supabase";
  */
 
 type VerificationRow = {
+  tree_id?: string | null;
   species: string | null;
   street: string | null;
   answer: string;
@@ -33,6 +35,7 @@ type VerificationRow = {
 };
 
 type ContributionRow = {
+  tree_id?: string | null;
   kind: "confirm" | "update" | "new";
   dataset_species: string | null;
   ai_species: string | null;
@@ -79,6 +82,7 @@ export function buildCollection(
       const species =
         row.kind === "confirm" ? row.dataset_species : row.ai_species;
       return {
+        tree_id: row.tree_id,
         species,
         street: null,
         answer: species ? "same" : "reported",
@@ -122,6 +126,16 @@ export function buildCollection(
       .map((street) => street.trim().toLocaleLowerCase()),
   );
 
+  // Each tree once, however many times it was checked, at its best.
+  const worth = new Map<string, number>();
+  verifications.forEach((row, i) => {
+    const key = row.tree_id ?? `row:${i}`;
+    worth.set(
+      key,
+      Math.max(worth.get(key) ?? 0, pointsFor(rarityFrom(row.rarity))),
+    );
+  });
+
   return {
     species: [...bySpecies.entries()]
       .map(([species, entry]) => ({
@@ -138,6 +152,16 @@ export function buildCollection(
     trees_verified: verifications.filter((row) => row.answer !== "no_tree")
       .length,
     trees_discovered: contributions.filter((row) => row.kind === "new").length,
+    points: [...worth.values()].reduce((sum, n) => sum + n, 0),
+    rare_trees: [
+      ...new Set(
+        verifications.flatMap((row) =>
+          row.tree_id && row.answer !== "no_tree" && rarityFrom(row.rarity)
+            ? [row.tree_id]
+            : [],
+        ),
+      ),
+    ],
   };
 }
 
@@ -151,7 +175,9 @@ export const collection = new Hono<AppEnv>()
     const [verifications, reports, contributions] = await Promise.all([
       supabase
         .from("tree_verifications")
-        .select("species, street, answer, tree_photo_path, created_at, rarity")
+        .select(
+          "tree_id, species, street, answer, tree_photo_path, created_at, rarity",
+        )
         .eq("user_id", userId)
         .limit(ROW_LIMIT)
         .returns<VerificationRow[]>(),
@@ -165,7 +191,7 @@ export const collection = new Hono<AppEnv>()
       supabase
         .from("tree_contributions")
         .select(
-          "kind, dataset_species, ai_species, photo_path, created_at, rarity",
+          "kind, tree_id, dataset_species, ai_species, photo_path, created_at, rarity",
         )
         .eq("user_id", userId)
         .neq("status", "rejected")

@@ -1,5 +1,4 @@
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
-import { SymbolView } from "expo-symbols";
 import type { ComponentProps, ReactNode } from "react";
 import {
   Image,
@@ -12,7 +11,7 @@ import {
 } from "react-native";
 import { Text } from "@/theme/type";
 import { markerColors } from "@client/features/map/colors";
-import { iconNames, type Stamp } from "@client/features/map/markerIcons";
+import { iconNames } from "@client/features/map/markerIcons";
 import { MARKER_IMAGES } from "@/map/markerImages";
 import { MAP_COLORS } from "@/map/style";
 import { useReduceTransparency } from "@/theme/accessibility";
@@ -95,13 +94,10 @@ export function MapChip({
 const BADGE = { small: 28, medium: 36, large: 56 } as const;
 
 export function TreeBadge({
-  stamp,
   size = "small",
   selected = false,
   accessibilityLabel,
 }: {
-  /** The tree's drawing (stampFor); a tree symbol without one. */
-  stamp?: Stamp;
   size?: keyof typeof BADGE;
   /** The chosen tree: yellow, with the route's darker edge. */
   selected?: boolean;
@@ -109,13 +105,10 @@ export function TreeBadge({
 }) {
   // Scales as text does, up to twice its size at the largest settings.
   const { fontScale } = useWindowDimensions();
-  const source = stamp
-    ? MARKER_IMAGES[
-        selected
-          ? iconNames.next(stamp)
-          : iconNames.badge(stamp, markerColors(MAP_COLORS))
-      ]
-    : undefined;
+  const source =
+    MARKER_IMAGES[
+      selected ? iconNames.next : iconNames.badge(markerColors(MAP_COLORS))
+    ];
   const side = Math.round(BADGE[size] * Math.min(2, Math.max(1, fontScale)));
   return (
     <View
@@ -132,24 +125,14 @@ export function TreeBadge({
           height: side,
           borderRadius: side / 2,
           backgroundColor: selected ? colors.sun : colors.badge,
-          // The drawings carry their own edge.
-          borderColor: selected && !source ? colors.sunEdge : "transparent",
         },
       ]}
     >
-      {source ? (
-        <Image
-          source={source}
-          style={{ width: side, height: side }}
-          resizeMode="contain"
-        />
-      ) : (
-        <SymbolView
-          name="tree.fill"
-          size={side * 0.55}
-          tintColor={selected ? colors.onSun : colors.badgeStamp}
-        />
-      )}
+      <Image
+        source={source}
+        style={{ width: side, height: side }}
+        resizeMode="contain"
+      />
     </View>
   );
 }
@@ -168,6 +151,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    borderWidth: 2,
   },
 });

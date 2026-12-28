@@ -307,6 +307,8 @@ describe("GET /api/collection", () => {
       ],
       streets_helped: 2,
       trees_discovered: 0,
+      points: 10,
+      rare_trees: [],
       trees_verified: 1,
     });
     for (const call of calls) {
@@ -401,6 +403,24 @@ describe("buildCollection", () => {
       first_collected_at: "2026-11-01T00:00:00.000Z",
       photo_path: "b",
     });
+  });
+
+  it("lists the rare trees verified, for the map to show", () => {
+    const built = buildCollection(
+      [
+        row({ tree_id: "rare", rarity: "city" }),
+        row({ tree_id: "plain", rarity: null }),
+        row({ tree_id: "gone", rarity: "heritage", answer: "no_tree" }),
+      ],
+      [],
+    );
+    expect(built.rare_trees).toEqual(["rare"]);
+    // Ten, twice that for a rare one, and each tree once.
+    expect(built.points).toBe(50);
+    expect(
+      buildCollection([row({ tree_id: "a" }), row({ tree_id: "a" })], [])
+        .points,
+    ).toBe(10);
   });
 
   it("keeps each found tree's rarity, from checks and reports", () => {

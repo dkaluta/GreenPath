@@ -51,13 +51,13 @@
 }
 
 .badge {
-  /* 38px down, its far edge 35px in from the end side: it hangs out past
-     the ring's lower start corner, toward the middle of the screen. */
+  /* 38px down, hanging 30px out past the ring's start side, as the Figma's
+     51px tag does. Longer points grow over the ring, not over the search. */
   position: absolute;
   inset-block-start: 2.375rem;
-  inset-inline-end: 2.1875rem;
+  inset-inline-start: -1.875rem;
   padding: 0.1875rem 0.5rem;
-  border-radius: 0.875rem;
+  border-radius: 0.4375rem;
   background-color: var(--color-text);
   color: var(--color-sun);
   font-size: 0.875rem;
@@ -65,26 +65,31 @@
   white-space: nowrap;
 }
 
-/* The garden page's ring (full flow, 3298): 50px, a light grey track, the
-   brown arc, and a yellow disc inside with the tree. */
-.garden {
-  inline-size: 3.125rem;
-  block-size: 3.125rem;
-}
-
+/* The garden page's ring (1841:4743): the track and the disc in it yellow. */
 .garden .track {
-  stroke: #e2ddd8;
+  stroke: var(--pane-sun);
 }
 
 .garden .blob {
-  inline-size: 2.8125rem;
-  block-size: 2.8125rem;
   fill: var(--pane-sun);
 }
 
-.garden .tree {
-  inline-size: 1.625rem;
-  block-size: 1.625rem;
+/* The stage's name, 15px past the ring's start side; a longer one grows that
+   way, never off the page's edge. */
+.garden .badgePlace {
+  position: absolute;
+  inset-block-start: 2.375rem;
+  inset-inline-end: 0;
+  display: flex;
+  justify-content: flex-start;
+  inline-size: max-content;
+  min-inline-size: 4.4375rem;
+}
+
+.garden .badge {
+  position: static;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.875rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -37,7 +37,7 @@ import { useTakeView } from "@/map/handoff";
 import { lastPoint } from "@/map/lastView";
 import { useLocation } from "@/map/location";
 import { MapView, type MapHandle } from "@/map/MapView";
-import { OsmCredit } from "@/map/OsmCredit";
+import { MapCredit } from "@/map/MapCredit";
 import { colors, palette } from "@/theme/colors";
 import { useTreesToVerify } from "@/map/useTreesToVerify";
 import {
@@ -174,7 +174,7 @@ export default function Home() {
       <MapView
         ref={map}
         showsUser={location.status === "found"}
-        // Placed above the free walk pill instead, clear of the sheet.
+        // The (i) is above the free walk pill instead, clear of the sheet.
         credit={false}
         padding={{ bottom: sheetHeight }}
         onWalkTo={(point, name) =>
@@ -217,8 +217,9 @@ export default function Home() {
             />
           </BrandGlass>
         </Pressable>
-        {/* The map's one credit, above the pill (OsmCredit). */}
-        <OsmCredit
+        {/* The map's (i), above the pill (MapCredit). */}
+        <MapCredit
+          onPress={() => map.current?.showCredits()}
           style={{
             position: "absolute",
             bottom: 14 + 44 + 8,

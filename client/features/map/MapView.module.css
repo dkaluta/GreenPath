@@ -5,6 +5,69 @@
 }
 
 /*
+ * MapLibre's (i) and its credit, in the map's own look: the labels' brown
+ * on their light halo, the app's font, a brown "i". Above the panels at the
+ * bottom (MapView's --credit-bottom).
+ */
+.map :global(.maplibregl-ctrl-bottom-left),
+.map :global(.maplibregl-ctrl-bottom-right) {
+  bottom: var(--credit-bottom, 0px);
+}
+
+.map :global(.maplibregl-ctrl-attrib) {
+  margin: var(--space-2);
+  background-color: color-mix(in srgb, var(--map-label-halo) 80%, transparent);
+  color: var(--map-label);
+  font-family: var(--font-body);
+  font-size: 0.6875rem; /* 11px */
+  line-height: 1rem;
+}
+
+.map :global(.maplibregl-ctrl-attrib a) {
+  color: inherit;
+}
+
+/* Names and the usual English line: left to right in every language. */
+.map :global(.maplibregl-ctrl-attrib-inner) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Folded, a 24px circle round the "i". */
+.map :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
+  box-sizing: border-box;
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
+  padding-block: 0;
+  border-radius: 0.75rem;
+}
+
+.map :global(.maplibregl-ctrl-attrib.maplibregl-compact-show) {
+  padding-block: 0.25rem;
+}
+
+.map :global(.maplibregl-ctrl-attrib-button) {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  background-color: transparent;
+  background-image: none;
+}
+
+.map :global(.maplibregl-ctrl-attrib-button)::before {
+  content: "";
+  position: absolute;
+  inset: 0.3125rem;
+  background-color: var(--map-label);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='3.6' r='1.25'/%3E%3Cpath d='M7 6.2v5' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.map :global(.maplibregl-ctrl-attrib-button:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+}
+
+/*
  * The paper's grain, Ready for dev's "Noise & Texture" (Figma 1058:783 and
  * its copies on every map screen): black grain at 33% in overlay blend, over
  * the drawn map. On the canvas's own container, so the markers and popups

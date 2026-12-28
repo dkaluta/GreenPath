@@ -1,8 +1,9 @@
 import type { VerificationAnswer } from "@shared/schemas/verification";
 import type { Walk } from "@shared/schemas/walk";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Spinner } from "../../components";
+import { useCollection } from "../../features/collection/hooks";
 import { kindFor } from "../../features/collection/kinds";
 import { speciesName } from "../../features/collection/species";
 import { TreeArt } from "../../features/collection/TreeArt";
@@ -23,25 +24,29 @@ import {
   shadeReport,
   summarizeWalk,
   toWalkInput,
+  walkPoints,
 } from "../../features/walks/session";
 import { shadeReportLines } from "../../features/walks/shadeWords";
+import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { useAuth } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./SummaryPage.module.css";
+
+/** The phone's clock and the database's may differ by this much. */
+const CLOCK_SLACK_MS = 2 * 60 * 1000;
 
 type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
   trees: { species: string | null; answer: VerificationAnswer }[];
 };
 
 /**
- * The walk that just ended, as Figma 4337 (full flow) has it: a page with
- * the walk's shade in a yellow circle, the title, a card for the trees
- * checked and one for the species added to the garden, then "my garden"
- * and back to the map. A walk can end anywhere, not only at its
- * destination, so the title says the walk is over, not the Figma's "you
- * arrived". The Figma's shade rating and the street's mapping share are
- * left out: nothing records the one or knows the other yet.
+ * The walk that just ended (Figma 1762:28994): its shade in a yellow circle,
+ * the title, the points its trees earned, what was checked on it and the
+ * first kind it added to the garden, then "my garden" and back to the map.
+ * A walk can end anywhere, so the title says "you arrived" only when it did
+ * reach its destination. Left out, as nothing records or knows them yet: the
+ * Figma's rating of the shade, and how much of the street is mapped.
  *
  * Its shade is the walk actually taken, measured along the route on the
  * way (features/walks/walkShade.ts), with the planned route's share under
@@ -59,11 +64,17 @@ export default function SummaryPage() {
   const finish = useFinishWalk();
   const walks = useWalks(Boolean(user) && !local);
   const sent = useRef(false);
+  const collection = useCollection({ enabled: Boolean(user) });
+  const arrived = Boolean(
+    (useLocation().state as { arrived?: boolean } | null)?.arrived,
+  );
 
   function save() {
     if (!local) return;
     finish.mutate(toWalkInput(local), { onSuccess: () => clearWalk() });
   }
+
+  useEffect(() => clearKeptRoute(), []);
 
   // A walk to save and nobody signed in: a temporary account keeps it
   // (client/lib/auth.tsx). Saving it later keeps the walk too.
@@ -128,10 +139,23 @@ export default function SummaryPage() {
         ...shadeReport(local),
       })
     : [];
-  // The first tree they said yes to: its species is now in the garden.
-  const added = trees.find(
-    (tree) => tree.answer === "same" && tree.species,
-  )?.species;
+  // Not until the garden has its latest trees, or the number would jump.
+  const points =
+    local && !collection.isFetching
+      ? walkPoints(local, collection.data?.points)
+      : 0;
+  // The kinds first found on this walk, once the garden has loaded with them.
+  const firsts = local
+    ? (collection.data?.species ?? []).filter(
+        (entry) =>
+          Date.parse(entry.first_collected_at) >=
+            Date.parse(local.startedAt) - CLOCK_SLACK_MS &&
+          trees.some(
+            (tree) => tree.answer === "same" && tree.species === entry.species,
+          ),
+      )
+    : [];
+  const added = firsts[0]?.species;
   // Up to three of the walk's trees, drawn by kind, as the Figma's group.
   const drawn = trees
     .slice(0, 3)
@@ -150,14 +174,14 @@ export default function SummaryPage() {
         <p className={styles.share}>
           {shown.shade_share === null ? "–" : formatPercent(shown.shade_share)}
         </p>
-        <p className={styles.walked}>{t.summary.shade}</p>
+        <p className={styles.inShade}>{t.summary.shade}</p>
         <span className={styles.check} aria-hidden="true">
           <CheckIcon size={34} strokeWidth={2.6} />
         </span>
       </div>
 
       <h1 id="walk-done" className={styles.title}>
-        {t.summary.title}
+        {arrived ? t.summary.arrived : t.summary.title}
       </h1>
       {shadeLines.length ? (
         <div className={styles.shadeReport}>
@@ -165,6 +189,12 @@ export default function SummaryPage() {
             <p key={line}>{line}</p>
           ))}
         </div>
+      ) : null}
+
+      {points > 0 ? (
+        <p className={styles.points}>
+          {fill(t.summary.points, { count: formatNumber(points) })}
+        </p>
       ) : null}
 
       <div className={styles.cards}>
@@ -178,6 +208,13 @@ export default function SummaryPage() {
             {trees.length
               ? plural(t.summary.verified, trees.length)
               : t.summary.noTrees}
+            {firsts.length ? (
+              <>
+                {LANG === "ar" ? "،" : ","}
+                <br />
+                {plural(t.summary.firsts, firsts.length)}
+              </>
+            ) : null}
           </p>
         </section>
         {added ? (
@@ -185,10 +222,10 @@ export default function SummaryPage() {
             <span className={styles.art}>
               <TreeArt
                 kind={kindFor({ latin: added, hebrew: speciesName(added) })}
-                height={72}
+                height={70}
               />
             </span>
-            <p className={styles.tileNote}>{t.summary.addedToGarden}</p>
+            <p className={styles.newTree}>{t.summary.newTree}</p>
             <p className={styles.tileText}>{speciesName(added)}</p>
           </section>
         ) : null}
@@ -217,6 +254,7 @@ export default function SummaryPage() {
         </Link>
         <Link to="/" className={styles.quiet}>
           {t.actions.backToMap}
+          <span aria-hidden="true"> &gt;</span>
         </Link>
       </div>
     </main>

@@ -19,7 +19,7 @@
   inline-size: 100%;
   min-block-size: 3.125rem; /* 50px */
   /* 54px at the end: room for the swap button. */
-  padding-block: 0.9375rem;
+  padding-block: 0.3125rem;
   padding-inline: 1.625rem 3.375rem;
   border: 0;
   border-radius: 0.875rem; /* 14px */
@@ -67,11 +67,14 @@
   white-space: nowrap;
 }
 
+/* A long name takes a second line; only a third is cut. */
 .place {
+  display: -webkit-box;
   min-inline-size: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 /* In the fields' end corner, across the 8px between them. */

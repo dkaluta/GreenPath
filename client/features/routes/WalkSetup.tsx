@@ -14,9 +14,9 @@ import styles from "./WalkSetup.module.css";
 const UNITS: WalkUnit[] = ["minutes", "meters"];
 
 /**
- * Free walk setup, as the full flow draws it (Figma 1363:4178): a sky pane
- * with "אורך ההליכה" and the time or distance switch, the length between
- * two brown buttons, the step-free switch, where the walk starts, and the
+ * Free walk setup, as the design draws it (Figma Ready for
+ * dev, 1841:4204): a sky pane with "אורך ההליכה" and the time or distance
+ * switch, the length between more and less, the step-free switch, where the walk starts, and the
  * brown button. Floating over the map on phones (the home screen at
  * /walk), and the panel's pane on desktop.
  */
@@ -69,23 +69,8 @@ export function WalkSetup() {
         </fieldset>
       </div>
 
-      {/* Less at the start side, more at the end. The chevrons are "<"
-          and ">", which the browser mirrors in right-to-left text: less
-          points back and more points on, in every language. */}
+      {/* More at the start side, less at the end, as the Figma has them. */}
       <div className={styles.counter}>
-        <button
-          type="button"
-          className={styles.step}
-          aria-label={t.walk.decrease}
-          disabled={value <= limits.min}
-          onClick={() => change(-limits.step)}
-        >
-          <span aria-hidden="true">{"<"}</span>
-        </button>
-        <output className={styles.value} aria-live="polite">
-          <span className={styles.number}>{shown.number}</span>
-          <span className={styles.unit}>{shown.unit}</span>
-        </output>
         <button
           type="button"
           className={styles.step}
@@ -93,7 +78,22 @@ export function WalkSetup() {
           disabled={value >= limits.max}
           onClick={() => change(limits.step)}
         >
-          <span aria-hidden="true">{">"}</span>
+          <span aria-hidden="true">+</span>
+        </button>
+        <output className={styles.value} aria-live="polite">
+          <span className={styles.number}>{shown.number}</span>
+          <span className={styles.unit}>
+            {unit === "minutes" ? t.walk.minutesUnit : shown.unit}
+          </span>
+        </output>
+        <button
+          type="button"
+          className={styles.step}
+          aria-label={t.walk.decrease}
+          disabled={value <= limits.min}
+          onClick={() => change(-limits.step)}
+        >
+          <span aria-hidden="true">−</span>
         </button>
       </div>
 

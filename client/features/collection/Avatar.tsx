@@ -1,25 +1,25 @@
 import { cx } from "../../lib/cx";
-import { LANG } from "../../lib/config";
 import styles from "./Avatar.module.css";
 import type { Rank } from "./progress";
 import { RANK_ART } from "./rankArt";
 
-const percent = new Intl.NumberFormat(LANG, { style: "percent" });
-
 /**
  * "Me", as Figma's Ready for dev home (1058:955) draws it: the rank's
  * stage of growth (RankIcon, "צמיחת העץ" 1289:442) in brown on a light blob, in a light ring that a
- * brown arc fills clockwise from the top towards the next rank, with how far
- * along on a brown badge ("60%") hanging off its lower corner. The rank's
- * name and icon are on the collection page.
+ * brown arc fills clockwise from the top towards the next rank, with a brown
+ * tag hanging off its lower corner (`tag`): the points on the map (1841:3736),
+ * the stage's name in the garden (1841:4743).
  */
 export function Avatar({
   rank,
+  tag,
   look = "home",
   className,
 }: {
   rank: Rank;
-  /** "garden": the garden page's 50px ring (full flow, 3298), yellow inside, no badge. */
+  /** The words on the brown tag; without them, no tag. */
+  tag?: string;
+  /** "garden": the garden page's ring (1841:4743), yellow inside. */
   look?: "home" | "garden";
   className?: string;
 }) {
@@ -54,9 +54,9 @@ export function Avatar({
           WebkitMaskImage: `url("${RANK_ART[rank.key]}")`,
         }}
       />
-      {look === "home" ? (
-        <span className={styles.badge} aria-hidden="true">
-          {percent.format(rank.progress)}
+      {tag ? (
+        <span className={styles.badgePlace} aria-hidden="true">
+          <span className={styles.badge}>{tag}</span>
         </span>
       ) : null}
     </span>

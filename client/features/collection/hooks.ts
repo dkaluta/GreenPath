@@ -1,6 +1,7 @@
 import type { Collection } from "@shared/schemas/verification";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 
 export const collectionKeys = { all: ["collection"] as const };
 
@@ -11,6 +12,18 @@ export function useCollection({ enabled = true }: { enabled?: boolean } = {}) {
     queryFn: () => api<Collection>("/api/collection"),
     enabled,
   });
+}
+
+const NONE: string[] = [];
+
+/**
+ * The rare trees the person has verified, by id: the only ones the map may
+ * show as rare. None while logged out or not loaded.
+ */
+export function useVerifiedRareTrees(): string[] {
+  const { user } = useAuth();
+  const { data } = useCollection({ enabled: Boolean(user) });
+  return data?.rare_trees ?? NONE;
 }
 
 /**

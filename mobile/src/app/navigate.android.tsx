@@ -1,5 +1,4 @@
 import { rerouteRequest } from "@client/features/routes/navigation";
-import { stampFor } from "@client/features/map/markerIcons";
 import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
 import { size } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
@@ -219,15 +218,7 @@ function Navigation({
               </View>
               {/* The tree, as the map marks the next one, in a sunny shape. */}
               <ExpressiveShape shape="Sunny" size={64} color={m3.sun}>
-                <TreeBadge
-                  size="medium"
-                  selected
-                  stamp={stampFor({
-                    latin: prompt.tree.tree.species_en,
-                    genus: prompt.tree.tree.genus,
-                    hebrew: prompt.tree.tree.species_he,
-                  })}
-                />
+                <TreeBadge size="medium" selected />
               </ExpressiveShape>
             </View>
             <View style={styles.promptActions}>

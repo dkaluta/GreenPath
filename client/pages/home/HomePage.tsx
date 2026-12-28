@@ -24,6 +24,8 @@ import { usePlaceSearch } from "../../features/places/usePlaceSearch";
 import { useServerPlaces } from "../../features/places/useServerPlaces";
 import { useOrigin } from "../../features/routes/hooks";
 import { WalkSetup } from "../../features/routes/WalkSetup";
+import { ScanIcon } from "../../features/contributions/ScanIcon";
+import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
@@ -46,9 +48,9 @@ const GREETING_TOP = 145;
  * Home: the map, full screen. Wireframe 644:27938 (28.11).
  *
  * Phone: floating on top, the search and "me" (the rank avatar, which opens
- * the menu with the guide first), then a free walk pill and the month's
- * challenge. The free walk setup opens at /walk as the full flow draws it
- * (Figma 1363:4178): a sky pane over the map, "חזרה" where the search was,
+ * the menu with the guide first), then a free walk pill; my location and
+ * photographing a tree over the greeting (Figma 1841:3736). The free walk setup opens at /walk as the full flow draws it
+ * (Figma 1841:4204): a sky pane over the map, "חזרה" where the search was,
  * and the location button above the pane. The shaded-street key is at the bottom.
  * Desktop: the Figma's solid panes over the full-bleed map, as Google
  * Maps lays it out: a brown rail on the start side, a column beside it with
@@ -74,6 +76,8 @@ export default function HomePage() {
     // Once: a reload or going back should not open them again.
     void navigate(location.pathname, { replace: true, state: null });
   }, [openRecents, navigate, location.pathname]);
+  // The home map: no walk is going on, so there is none to come back to.
+  useEffect(() => clearKeptRoute(), []);
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
   /** Phone only: searching, with the recents or results dropped down under
@@ -195,7 +199,7 @@ export default function HomePage() {
           ? { start: PANEL_INSET, top: 64 }
           : // The greeting's top edge (HomePage.module.css, .greeting: 31px
             // up, 110px tall), so the "© OpenStreetMap" sits just above it.
-            { top: 140, bottom: walkOpen ? 460 : GREETING_TOP }
+            { top: 140, bottom: walkOpen ? 470 : GREETING_TOP }
       }
     />
   );
@@ -284,13 +288,7 @@ export default function HomePage() {
       aria-label={t.contribute.button}
       title={t.contribute.button}
     >
-      {/* The Figma's flag (1520:4332). */}
-      <svg width={19} height={28} viewBox="0 0 19 28" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M18.3349 0C18.7845 0 19.0271 0.527413 18.7345 0.868824L13.0893 7.45538C12.915 7.65877 12.9212 7.96065 13.1038 8.15664L18.6546 14.1149C18.9682 14.4515 18.7295 15 18.2695 15H2.35249C2.06181 15 1.82617 15.2356 1.82617 15.5263V26.9737C1.82617 27.2644 1.59053 27.5 1.29986 27.5H0.526316C0.23564 27.5 0 27.2644 0 26.9737V0.526316C0 0.23564 0.23564 0 0.526316 0L18.3349 0Z"
-        />
-      </svg>
+      <ScanIcon />
     </Link>
   );
 
@@ -340,14 +338,17 @@ export default function HomePage() {
 
       {walkOpen ? (
         <div className={styles.walkBottom}>
-          {locateButton}
+          <div className={styles.walkButtons}>
+            {locateButton}
+            {reportLink}
+          </div>
           <WalkSetup />
         </div>
       ) : searching ? null : (
         <>
           <div className={styles.mapButtons}>
-            {reportLink}
             {locateButton}
+            {reportLink}
           </div>
           <Greeting />
         </>

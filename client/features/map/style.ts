@@ -1,5 +1,6 @@
 import type {
   ExpressionSpecification,
+  FilterSpecification,
   LayerSpecification,
   StyleSpecification,
 } from "maplibre-gl";
@@ -49,10 +50,14 @@ export const LABEL_FONTS = {
 const FONT_REGULAR = LABEL_FONTS.regular;
 const FONT_BOLD = LABEL_FONTS.bold;
 
+/**
+ * The map's own credit, behind MapLibre's (i) on the map: the words
+ * OpenMapTiles and OpenStreetMap ask for. OpenFreeMap, which serves the
+ * tiles, and the tree data are in the settings' map credits.
+ */
 export const ATTRIBUTION =
-  '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> ' +
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> ' +
-  'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>';
 
 /** The street trees: vector tiles from our own server (server/routes/tiles.ts). */
 export const TREES = {
@@ -60,7 +65,7 @@ export const TREES = {
   density: "trees-density",
   shadow: "trees-shadow",
   canopy: "trees-canopy",
-  /** A sparkle on the rare trees (shared/rarity.ts). */
+  /** A sparkle on the rare trees the person has verified (rareFilter). */
   rare: "trees-rare",
   /** Demo mode's made-up trees (shared/demo.ts), drawn as the real ones. */
   demoSource: "demo-trees",
@@ -69,9 +74,6 @@ export const TREES = {
 
 /** The marker on the parks (parkMarkerLayer). */
 export const PARK_MARKER = "park-marker";
-
-export const TREES_ATTRIBUTION =
-  '<a href="https://app.digital-forest.org.il" target="_blank" rel="noreferrer">יער עירוני דיגיטלי</a>';
 
 /** The tree tiles' URL template on the server at `origin`. */
 export function treeTilesUrl(origin: string) {
@@ -92,6 +94,30 @@ export const BUILDINGS = {
 } as const;
 
 export { OVERLAY } from "./overlayStyle";
+
+/**
+ * What draws a street tree's crown: a tree shown as its own badge leaves
+ * them (treesToVerify.ts, crownFilter).
+ */
+export const CROWN_LAYERS: readonly string[] = [
+  TREES.shadow,
+  TREES.canopy,
+  TREES.demoCanopy,
+];
+
+/**
+ * The rare trees that get a sparkle: the ones in `verified`, by id. A tree
+ * nobody has told them about stays a surprise until they verify it. Only
+ * the marks still given (shared/rarity.ts): tiles built before the giants
+ * were dropped still say "giant".
+ */
+export function rareFilter(verified: readonly string[]): FilterSpecification {
+  return [
+    "all",
+    ["in", ["get", "rare"], ["literal", [...RARITIES]]],
+    ["in", ["get", "id"], ["literal", [...verified]]],
+  ];
+}
 
 /** The layers a tap on a tree can land on, real or demo. */
 export const TREE_TAP_LAYERS: readonly string[] = [
@@ -261,7 +287,6 @@ export function buildMapStyle({
               tiles: [treeTiles],
               minzoom: 13,
               maxzoom: 15,
-              attribution: TREES_ATTRIBUTION,
             },
             [TREES.demoSource]: demoTrees
               ? { type: "geojson" as const, data: demoTreesGeoJSON() }
@@ -726,9 +751,8 @@ function treeLayers(
       source: TREES.source,
       "source-layer": "trees",
       minzoom: 15,
-      // The marks still given (shared/rarity.ts): tiles built before the
-      // giants were dropped still say "giant", which gets no sparkle.
-      filter: ["in", ["get", "rare"], ["literal", [...RARITIES]]],
+      // None until the screen says which are verified (MapView).
+      filter: rareFilter([]),
       layout: {
         "icon-image": iconNames.sparkle,
         "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.6, 19, 1.1],

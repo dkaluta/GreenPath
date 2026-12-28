@@ -3,34 +3,26 @@ import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Spinner, useToast } from "../../components";
 import { currentPosition, useCreateReport } from "../../features/reports/hooks";
-import actions from "../../features/verifications/actions.module.css";
 import { BottomSheet } from "../../features/verifications/BottomSheet";
 import type { StopTree } from "../../features/verifications/flow";
-import {
-  CameraIcon,
-  CloseIcon,
-  TreeAddIcon,
-  TreeDamagedIcon,
-  TreeMissingIcon,
-} from "../../features/verifications/icons";
+import { ScanIcon } from "../../features/contributions/ScanIcon";
+import { afterCheck } from "../../features/routes/keptRoute";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { ApiRequestError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { t } from "../../lib/i18n";
 import styles from "./ReportPage.module.css";
 
-const KINDS: { kind: ReportKind; Icon: typeof TreeAddIcon }[] = [
-  { kind: "missing_from_map", Icon: TreeAddIcon },
-  { kind: "no_shade", Icon: TreeMissingIcon },
-  { kind: "damaged", Icon: TreeDamagedIcon },
-];
+const KINDS: ReportKind[] = ["missing_from_map", "no_shade", "damaged"];
 
 /**
- * Wireframe 644:28230, "מה רואים כאן?": a bottom sheet with three kinds of
- * report: a tree missing from the map, no shade where the map says there
- * is (in place of "עץ חסר" since 28.11), and a damaged tree. The report is placed where the phone is. Navigation can pass the
- * nearest tree (`navigate("/navigate/report", { state: { tree } })`) so a
- * "damaged" report points at it.
+ * Figma 1762:28579, "עדכון חדש": a brown card with three kinds of report, a
+ * tree missing from the map, no shade where the map says there is, and a
+ * damaged tree; "המשך" sends the chosen one. The scan button by the title
+ * photographs a tree instead. The report is placed where the phone is.
+ * Navigation can pass the nearest tree
+ * (`navigate("/navigate/report", { state: { tree } })`) so a "damaged"
+ * report points at it.
  */
 export default function ReportPage() {
   const navigate = useNavigate();
@@ -38,20 +30,21 @@ export default function ReportPage() {
   const { user, loading } = useAuth();
   const toast = useToast();
   const createReport = useCreateReport();
-  const [pending, setPending] = useState<ReportKind | null>(null);
+  const [kind, setKind] = useState<ReportKind>(KINDS[0]);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const tree = (location.state as { tree?: StopTree } | null)?.tree ?? null;
-  const close = useCallback(() => navigate("/navigate"), [navigate]);
+  const close = useCallback(() => navigate(afterCheck()), [navigate]);
 
-  async function send(kind: ReportKind) {
+  async function send() {
     setError(null);
-    setPending(kind);
+    setPending(true);
     const point = await currentPosition();
     const treeId = kind === "damaged" ? (tree?.id ?? null) : null;
 
     if (!point && !treeId) {
-      setPending(null);
+      setPending(false);
       setError(t.report.noLocation);
       return;
     }
@@ -66,7 +59,7 @@ export default function ReportPage() {
           close();
         },
         onError: (err) => {
-          setPending(null);
+          setPending(false);
           setError(
             err instanceof ApiRequestError && err.status === 401
               ? t.verify.signInTitle
@@ -81,14 +74,20 @@ export default function ReportPage() {
     <BottomSheet
       title={t.report.title}
       onClose={close}
-      action={
+      icon={
+        // Photograph a tree here: the camera, then the tree is matched to
+        // the map (ContributePage), and back to the walk.
         <button
           type="button"
-          className={styles.close}
-          aria-label={t.report.close}
-          onClick={close}
+          className={styles.scan}
+          aria-label={t.report.photo.title}
+          title={t.report.photo.title}
+          disabled={pending}
+          onClick={() =>
+            navigate("/contribute", { state: { back: afterCheck() } })
+          }
         >
-          <CloseIcon size={20} />
+          <ScanIcon />
         </button>
       }
     >
@@ -97,59 +96,50 @@ export default function ReportPage() {
           <SignInPrompt />
         </div>
       ) : (
-        <ul className={styles.kinds}>
-          {/* Photograph a tree here: the camera, then the tree is matched
-              to the map (ContributePage), and back to the walk. */}
-          <li>
-            <button
-              type="button"
-              className={styles.kind}
-              disabled={pending !== null}
-              onClick={() =>
-                navigate("/contribute", { state: { back: "/navigate" } })
-              }
-            >
-              <span className={styles.text}>
-                <span className={styles.kindTitle}>{t.report.photo.title}</span>
-                <span className={styles.hint}>{t.report.photo.hint}</span>
-              </span>
-              <span className={styles.icon}>
-                <CameraIcon />
-              </span>
+        <form
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send();
+          }}
+        >
+          <fieldset className={styles.kinds} disabled={pending}>
+            <legend className={styles.visuallyHidden}>{t.report.title}</legend>
+            {KINDS.map((option) => (
+              <label key={option} className={styles.kind}>
+                <input
+                  type="radio"
+                  name="report-kind"
+                  value={option}
+                  checked={kind === option}
+                  onChange={() => setKind(option)}
+                />
+                <span className={styles.kindTitle}>
+                  {t.report.kinds[option].title}
+                </span>
+                <span className={styles.hint}>
+                  {t.report.kinds[option].hint}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <div className={styles.actions}>
+            <button type="submit" className={styles.send} disabled={pending}>
+              {pending ? <Spinner size="sm" /> : t.report.send}
             </button>
-          </li>
-          {KINDS.map(({ kind, Icon }) => {
-            const words = t.report.kinds[kind];
-            return (
-              <li key={kind}>
-                <button
-                  type="button"
-                  className={styles.kind}
-                  disabled={pending !== null}
-                  aria-busy={pending === kind}
-                  onClick={() => void send(kind)}
-                >
-                  <span className={styles.text}>
-                    <span className={styles.kindTitle}>{words.title}</span>
-                    {words.hint ? (
-                      <span className={styles.hint}>{words.hint}</span>
-                    ) : null}
-                  </span>
-                  <span className={styles.icon}>
-                    {pending === kind ? <Spinner size="sm" /> : <Icon />}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+            <button type="button" className={styles.cancel} onClick={close}>
+              {t.report.close}
+              <span aria-hidden="true"> &gt;</span>
+            </button>
+          </div>
+        </form>
       )}
 
       <p role="status" className={styles.status}>
         {pending && !createReport.isPending ? t.report.locating : null}
       </p>
       {error ? (
-        <p role="alert" className={actions.error}>
+        <p role="alert" className={styles.error}>
           {error}
         </p>
       ) : null}

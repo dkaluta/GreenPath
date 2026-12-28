@@ -33,6 +33,11 @@ import {
   type NavigationState,
 } from "../../features/routes/navigation";
 import {
+  keepRoute,
+  readKeptRoute,
+  type KeptRoute,
+} from "../../features/routes/keptRoute";
+import {
   measureLine,
   ON_ROUTE,
   progressAlong,
@@ -67,12 +72,16 @@ import {
  * The person's location is snapped to the route (features/routes/
  * progress.ts) to know how far along they are and which step comes next.
  * Off the route for a while, they can ask for a new one from where they
- * are. Opened from a link there is no route in the state (a reload keeps
- * it), so the screen sends them back to the map.
+ * are. Opened from a link there is no route, so the screen sends them back
+ * to the map.
  */
 export default function NavigatePage() {
   const location = useLocation();
-  const state = readNavigationState(location.state);
+  // Back from a check, a report or the camera there is no route in the
+  // state: the walk goes on along the one kept (features/routes/keptRoute).
+  const [kept] = useState(readKeptRoute);
+  const passed = readNavigationState(location.state);
+  const state = passed ?? kept;
 
   if (!state) {
     return (
@@ -86,7 +95,21 @@ export default function NavigatePage() {
   }
   // A new route (after leaving the old one) replaces the history entry, so
   // its key starts the tracking afresh.
-  return <Navigation key={location.key} state={state} />;
+  return (
+    <Navigation key={location.key} state={state} from={resumed(passed, kept)} />
+  );
+}
+
+/**
+ * How far along the route to pick the walk up from: where it was left, when
+ * this is the walk that was left; else its start.
+ */
+function resumed(passed: NavigationState | null, kept: KeptRoute | null) {
+  return !passed ||
+    JSON.stringify(passed.route.geometry) ===
+      JSON.stringify(kept?.route.geometry)
+    ? (kept?.along ?? 0)
+    : 0;
 }
 
 /** A tree this close ahead, in metres, is being passed: not the next one. */
@@ -107,7 +130,14 @@ const LOCK_SCREEN_ALERTS = 10;
 /** Vibrate once this close to a turn. */
 const BUZZ_M = 20;
 
-function Navigation({ state }: { state: NavigationState }) {
+function Navigation({
+  state,
+  from,
+}: {
+  state: NavigationState;
+  /** Metres along the route already walked, back from a check. */
+  from: number;
+}) {
   const { route } = state;
   const navigate = useNavigate();
   const steps = useMemo(() => directions(route), [route]);
@@ -128,7 +158,7 @@ function Navigation({ state }: { state: NavigationState }) {
   }>({ position: null, accuracy: null, snap: null, off: ON_ROUTE });
   if (here.position !== tracked.position) {
     const snap = here.position
-      ? snapToLine(line, here.position, tracked.snap?.along ?? 0)
+      ? snapToLine(line, here.position, tracked.snap?.along ?? from)
       : null;
     setTracked({
       position: here.position,
@@ -160,7 +190,14 @@ function Navigation({ state }: { state: NavigationState }) {
     });
   }, [tracked, route, line]);
 
-  const progress = progressAlong(line, steps, snap?.along ?? 0);
+  // Kept for the way back from a check (features/routes/keptRoute.ts).
+  const reached = snap?.along ?? from;
+  useEffect(
+    () => keepRoute({ ...state, along: Math.round(reached) }),
+    [state, reached],
+  );
+
+  const progress = progressAlong(line, steps, reached);
   const step = steps[progress.current];
   const next = progress.next === null ? null : steps[progress.next];
   const ahead = useMemo(
@@ -192,7 +229,7 @@ function Navigation({ state }: { state: NavigationState }) {
   // The trees to verify on the way, the next one ahead large and yellow.
   const toVerify = useTreesAlong(route.geometry.coordinates);
   const { onRoute } = toVerify;
-  const along = snap?.along ?? 0;
+  const along = reached;
   const nextTree = useMemo(
     () =>
       onRoute
@@ -207,7 +244,8 @@ function Navigation({ state }: { state: NavigationState }) {
   // Walking up to the next tree opens its panel, once a tree: "Not now"
   // is not asked again. Worked out while rendering, as the fixes come.
   const [prompted, setPrompted] = useState<ReadonlySet<string>>(
-    () => new Set(),
+    // Nor is a tree already checked on this walk.
+    () => new Set(readWalk()?.trees.flatMap((tree) => tree.treeId ?? [])),
   );
   // The tree just walked up to, for the alert below.
   const [alert, setAlert] = useState<{ id: string; metres: number } | null>(
@@ -485,7 +523,11 @@ function Navigation({ state }: { state: NavigationState }) {
 
             <nav className={styles.actions} aria-label={t.stub.next}>
               {progress.arrived ? (
-                <Link to="/summary" className={actions.primary}>
+                <Link
+                  to="/summary"
+                  state={{ arrived: state.route.kind !== "loop" }}
+                  className={actions.primary}
+                >
                   {t.actions.finish}
                 </Link>
               ) : (

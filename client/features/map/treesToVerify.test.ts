@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FALLBACK_MARKER_COLORS } from "./colors";
-import { iconNames, stampFor } from "./markerIcons";
+import { iconNames } from "./markerIcons";
 import {
   CLUSTER_MAX_ZOOM,
   clusterTrees,
@@ -18,24 +18,19 @@ import {
 } from "./treesToVerify";
 
 /** A tree `east` metres east and `north` metres north of a corner in Givatayim. */
-function tree(
-  id: string,
-  east: number,
-  north: number,
-  stamp: VerifyTree["stamp"] = "ficus",
-): VerifyTree {
+function tree(id: string, east: number, north: number): VerifyTree {
   const lat = 32.07 + north / 111_320;
   const lng = 34.81 + east / (111_320 * Math.cos((32.07 * Math.PI) / 180));
-  return { id, position: [lng, lat], stamp };
+  return { id, position: [lng, lat] };
 }
 
 // Two groups of trees a street apart, and one on its own.
 const trees = [
   tree("a1", 0, 0),
   tree("a2", 5, 3),
-  tree("a3", -4, 6, "olive"),
-  tree("b1", 120, 0, "pine"),
-  tree("b2", 124, 4, "pine"),
+  tree("a3", -4, 6),
+  tree("b1", 120, 0),
+  tree("b2", 124, 4),
   tree("c1", 400, 300),
 ];
 
@@ -53,18 +48,6 @@ describe("clusterTrees", () => {
       i.type === "cluster" ? i.cluster.ids : [i.tree.id],
     );
     expect(ids.sort()).toEqual(trees.map((t) => t.id).sort());
-  });
-
-  it("gives a pill the stamp most of its trees have", () => {
-    const items = clusterTrees(trees, 15);
-    const pines = items.find(
-      (i) => i.type === "cluster" && i.cluster.ids.includes("b1"),
-    );
-    const ficuses = items.find(
-      (i) => i.type === "cluster" && i.cluster.ids.includes("a1"),
-    );
-    expect(pines?.type === "cluster" && pines.cluster.stamp).toBe("pine");
-    expect(ficuses?.type === "cluster" && ficuses.cluster.stamp).toBe("ficus");
   });
 
   it("puts a pill in the middle of its trees, with their bounds", () => {
@@ -161,15 +144,15 @@ describe("crownFilter", () => {
 describe("verifyToGeoJSON", () => {
   const colors = FALLBACK_MARKER_COLORS;
 
-  it("draws pills with their count and trees with their stamp", () => {
+  it("draws pills with their count and trees with the one default tree", () => {
     const geo = verifyToGeoJSON(clusterTrees(trees, 15), colors);
     const pill = geo.features.find((f) => f.properties.kind === "cluster");
     expect(pill?.properties.count).toMatch(/^[23]$/);
-    expect(pill?.properties.icon).toMatch(/^gp-pill-(ficus|pine)-1-/);
+    expect(pill?.properties.icon).toMatch(/^gp-pill-1-/);
     const single = geo.features.find((f) => f.properties.id === "c1");
     expect(single?.properties).toMatchObject({
       kind: "tree",
-      icon: iconNames.badge("ficus", colors),
+      icon: iconNames.badge(colors),
     });
   });
 
@@ -181,7 +164,7 @@ describe("verifyToGeoJSON", () => {
     const next = geo.features.find((f) => f.properties.id === "b1");
     expect(next?.properties).toMatchObject({
       kind: "next",
-      icon: iconNames.next("pine"),
+      icon: iconNames.next,
     });
     const other = geo.features.find((f) => f.properties.id === "a1");
     expect(other?.properties.kind).toBe("route");
@@ -206,26 +189,16 @@ describe("verifyTreeFrom", () => {
     ).toBeNull();
     expect(
       verifyTreeFrom({ ...base, species_he: "ברוש מצוי", species_en: null }),
-    ).toEqual({ id: "8G4P", position: [34.81, 32.07], stamp: "cypress" });
+    ).toEqual({ id: "8G4P", position: [34.81, 32.07] });
   });
 
-  it("on a walk, asks about every tree, unknown ones with the ficus stamp", () => {
+  it("on a walk, asks about every tree, of unknown kind too", () => {
     expect(
       verifyTreeFrom(
         { ...base, species_he: null, species_en: null },
         { anySpecies: true },
       ),
-    ).toEqual({ id: "8G4P", position: [34.81, 32.07], stamp: "ficus" });
-  });
-});
-
-describe("stampFor", () => {
-  it("goes by genus, then the Latin name, then the Hebrew", () => {
-    expect(stampFor({ genus: "Pinus" })).toBe("pine");
-    expect(stampFor({ latin: "Olea europaea" })).toBe("olive");
-    expect(stampFor({ hebrew: "שיטה כחלחלה" })).toBe("acacia");
-    expect(stampFor({ latin: "Ficus microcarpa" })).toBe("ficus");
-    expect(stampFor({ latin: "Platanus orientalis" })).toBe("ficus");
+    ).toEqual({ id: "8G4P", position: [34.81, 32.07] });
   });
 });
 
@@ -262,11 +235,10 @@ describe("tilesAlongLine", () => {
 });
 
 describe("verifyItemsAt", () => {
-  const a = { id: "a", position: [34.78, 32.07], stamp: "ficus" } as VerifyTree;
+  const a = { id: "a", position: [34.78, 32.07] } as VerifyTree;
   const b = {
     id: "b",
     position: [34.7801, 32.0701],
-    stamp: "olive",
   } as VerifyTree;
   it("shows nothing on the home map until VERIFY_MIN_ZOOM", () => {
     expect(verifyItemsAt({ trees: [a, b], cluster: true }, 14)).toEqual([]);

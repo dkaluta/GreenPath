@@ -27,6 +27,8 @@ const ReportPage = lazy(() => import("./pages/navigate/ReportPage"));
 const StopPage = lazy(() => import("./pages/navigate/StopPage"));
 const CapturePage = lazy(() => import("./pages/navigate/CapturePage"));
 const MatchPage = lazy(() => import("./pages/navigate/MatchPage"));
+const ThanksPage = lazy(() => import("./pages/navigate/ThanksPage"));
+const LevelUpPage = lazy(() => import("./pages/navigate/LevelUpPage"));
 const CheckingPage = lazy(() => import("./pages/navigate/CheckingPage"));
 const ContributePage = lazy(() => import("./pages/contribute/ContributePage"));
 const SummaryPage = lazy(() => import("./pages/summary/SummaryPage"));
@@ -153,6 +155,14 @@ export function App() {
                           element={<CheckingPage />}
                         />
                         <Route path="/navigate/match" element={<MatchPage />} />
+                        <Route
+                          path="/navigate/thanks"
+                          element={<ThanksPage />}
+                        />
+                        <Route
+                          path="/navigate/level"
+                          element={<LevelUpPage />}
+                        />
                         {/* Report a tree: the live camera, geotagged. */}
                         <Route
                           path="/contribute"

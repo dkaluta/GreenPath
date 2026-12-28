@@ -50,8 +50,6 @@ export type SheetState =
       selected: Route | undefined;
       onChoose: (route: Route) => void;
       shadeHour: number | null;
-      /** The short route against the chosen one, for comparison only. */
-      comparison?: string | null;
     };
 
 export type Ends = {
@@ -64,7 +62,6 @@ export function RouteSheet({
   ends,
   presented,
   state,
-  free,
   onClose,
   onDismiss,
   onGo,
@@ -77,7 +74,6 @@ export function RouteSheet({
   ends: Ends;
   presented: boolean;
   state: SheetState;
-  free: boolean;
   onClose: () => void;
   onDismiss?: () => void;
   onGo: () => void;
@@ -195,8 +191,6 @@ export function RouteSheet({
             options={state.options}
             selected={state.selected}
             shadeHour={state.shadeHour}
-            comparison={state.comparison ?? null}
-            free={free}
             onChoose={state.onChoose}
             onGo={onGo}
             onOpen={() => {
@@ -283,8 +277,6 @@ function RouteList({
   options,
   selected,
   shadeHour,
-  comparison,
-  free,
   onChoose,
   onGo,
   onOpen,
@@ -292,8 +284,6 @@ function RouteList({
   options: DescribedRoute[];
   selected: Route | undefined;
   shadeHour: number | null;
-  comparison: string | null;
-  free: boolean;
   onChoose: (route: Route) => void;
   onGo: () => void;
   onOpen: () => void;
@@ -340,17 +330,15 @@ function RouteList({
             >
               {t.route.names[o.name]}
             </Text>
-            <SymbolView name="leaf.fill" size={16} tintColor={m3.onSurface} />
-            <Text style={styles.rowValue}>{shade}</Text>
             <SymbolView name="clock.fill" size={16} tintColor={m3.onSurface} />
             <Text style={styles.rowValue}>{time}</Text>
+            <SymbolView name="leaf.fill" size={16} tintColor={m3.onSurface} />
+            <Text style={styles.rowValue}>
+              {words.formatTimeInShade(o.route)}
+            </Text>
           </Pressable>
         );
       })}
-      {/* The short route, thin and grey on the map, in one line. */}
-      {comparison ? (
-        <Text style={[styles.muted, styles.comparison]}>{comparison}</Text>
-      ) : null}
       <Pressable
         onPress={onGo}
         accessibilityRole="button"
@@ -358,7 +346,7 @@ function RouteList({
         style={styles.go}
       >
         <SymbolView name="figure.walk" size={22} tintColor={m3.onAction} />
-        <Text style={styles.goText}>{free ? t.route.goLoop : t.route.go}</Text>
+        <Text style={styles.goText}>{t.route.go}</Text>
       </Pressable>
     </View>
   );
@@ -534,7 +522,6 @@ const styles = StyleSheet.create({
   body: { color: m3.onSurface, fontSize: 16, textAlign: "center" },
   muted: { color: m3.onSurfaceVariant, fontSize: 14, textAlign: "left" },
   access: { color: m3.onSurface, fontSize: 14, textAlign: "left" },
-  comparison: { marginTop: 10, paddingHorizontal: 4 },
   tonal: {
     backgroundColor: m3.surfaceHigh,
     borderRadius: shape.full,

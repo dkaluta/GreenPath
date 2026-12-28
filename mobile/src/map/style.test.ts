@@ -20,6 +20,7 @@ describe("splitStyle", () => {
       OVERLAY.linesCasing,
       OVERLAY.lines,
       OVERLAY.walkedDots,
+      OVERLAY.sunDashes,
       OVERLAY.routeDashes,
     ]);
     expect(overlay.markers.length).toBeGreaterThan(0);

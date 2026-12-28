@@ -90,13 +90,12 @@
 
 /* Figma "כותרת": TheBasics Medium. */
 .panelTitle {
-  overflow: hidden;
+  min-inline-size: 0;
   color: inherit;
   font-size: 1.625rem;
   font-weight: 500;
   line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /*
@@ -383,7 +382,7 @@
 .floatBanner {
   flex: 1;
   min-inline-size: 0;
-  max-inline-size: 20.5rem; /* 328px */
+  max-inline-size: 22.3125rem; /* 357px */
 }
 
 .floatTop .back {
@@ -410,7 +409,7 @@
   flex-direction: column;
   gap: 0.625rem; /* 10px, as between the cards */
   inline-size: 100%;
-  max-inline-size: calc(20.875rem + 2 * var(--space-4)); /* 334px cards */
+  max-inline-size: calc(22.3125rem + 2 * var(--space-4)); /* 357px cards */
   margin-inline: auto;
   padding-inline: var(--space-4);
   /* The Figma's cards end 49px above the bottom of the phone. */

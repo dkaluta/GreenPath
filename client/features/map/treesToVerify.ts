@@ -4,10 +4,7 @@ import {
   iconNames,
   pillDigits,
   pillText,
-  stampFor,
-  STAMPS,
   type MarkerColors,
-  type Stamp,
 } from "./markerIcons";
 import type { LngLat } from "./overlays";
 
@@ -17,7 +14,7 @@ import type { LngLat } from "./overlays";
  *
  *   far out    trees close together merge into a pill with a count;
  *              tapping a pill zooms in on it
- *   close up   each tree on its own, with its species' stamp
+ *   close up   each tree on its own, with the default tree
  *   tapped     the tree grows into a yellow disc, then its card opens
  *   on a walk  the trees sit on the route, the next one large and yellow
  *
@@ -30,7 +27,6 @@ export type VerifyTree = {
   /** Its מזעץ (the יע"ד id). */
   id: string;
   position: LngLat;
-  stamp: Stamp;
 };
 
 /** Trees close enough together, at this zoom, to show as one pill. */
@@ -40,8 +36,6 @@ export type TreeCluster = {
   /** The middle of its trees. */
   position: LngLat;
   count: number;
-  /** The stamp most of its trees have. */
-  stamp: Stamp;
   ids: string[];
   /** [west, south, east, north], to zoom in on. */
   bounds: [number, number, number, number];
@@ -89,15 +83,7 @@ export function verifyTreeFrom(
   if (!anySpecies && !(tree.species_he ?? tree.species_en ?? tree.genus)) {
     return null;
   }
-  return {
-    id: tree.id,
-    position: [tree.lng, tree.lat],
-    stamp: stampFor({
-      latin: tree.species_en,
-      genus: tree.genus,
-      hebrew: tree.species_he,
-    }),
-  };
+  return { id: tree.id, position: [tree.lng, tree.lat] };
 }
 
 /**
@@ -187,25 +173,18 @@ function clusterOf(trees: VerifyTree[]): TreeCluster {
   let [east, north] = trees[0].position;
   let lng = 0;
   let lat = 0;
-  const stamps = new Map<Stamp, number>();
-  for (const { position, stamp } of trees) {
+  for (const { position } of trees) {
     west = Math.min(west, position[0]);
     east = Math.max(east, position[0]);
     south = Math.min(south, position[1]);
     north = Math.max(north, position[1]);
     lng += position[0];
     lat += position[1];
-    stamps.set(stamp, (stamps.get(stamp) ?? 0) + 1);
   }
-  // The most common stamp; a tie goes to the one listed first in STAMPS.
-  const stamp = STAMPS.reduce((best, s) =>
-    (stamps.get(s) ?? 0) > (stamps.get(best) ?? 0) ? s : best,
-  );
   return {
     id: `cluster:${trees[0].id}`,
     position: [lng / trees.length, lat / trees.length],
     count: trees.length,
-    stamp,
     ids: trees.map((tree) => tree.id),
     bounds: [west, south, east, north],
   };
@@ -305,11 +284,11 @@ export type VerifyFeatureProps = {
 };
 
 /**
- * The flat crowns' filter (TREES.canopy and TREES.demoCanopy), leaving out
- * the trees the map shows as their own badge: the badge stands in for the
- * tree, as the Figma's home draws them (שפה גרפית, 1520:913). Its shadow,
- * the real shade, stays. Trees in a pill keep their crowns. Null when no
- * tree stands on its own.
+ * The filter of the crowns and their shadows (CROWN_LAYERS in style.ts),
+ * leaving out the trees the map shows as their own badge: the badge takes
+ * the place of the tree's crown, among the other crowns, rather than
+ * sitting on it (Figma 1841:3584). Trees in a pill keep their crowns. Null
+ * when no tree stands on its own.
  */
 export function crownFilter(
   items: readonly VerifyItem[],
@@ -346,11 +325,7 @@ export function verifyToGeoJSON(
         properties: {
           id: cluster.id,
           kind: "cluster",
-          icon: iconNames.pill(
-            cluster.stamp,
-            pillDigits(cluster.count),
-            colors,
-          ),
+          icon: iconNames.pill(pillDigits(cluster.count), colors),
           count: pillText(cluster.count),
           order: 1,
         },
@@ -366,9 +341,7 @@ export function verifyToGeoJSON(
       properties: {
         id: tree.id,
         kind: isNext ? "next" : onRoute ? "route" : "tree",
-        icon: isNext
-          ? iconNames.next(tree.stamp)
-          : iconNames.badge(tree.stamp, colors),
+        icon: isNext ? iconNames.next : iconNames.badge(colors),
         order: isNext ? 2 : 0,
       },
     });

@@ -54,6 +54,8 @@ export const verificationSchema = z.object({
   species: z.string().nullable(),
   street: z.string().nullable(),
   answer: verificationAnswerSchema,
+  /** Whether it turned out to be a rare tree (shared/rarity.ts), and why. */
+  rarity: z.enum(RARITIES).nullable(),
   tree_photo_path: z.string().nullable(),
   leaves_photo_path: z.string().nullable(),
   created_at: z.string(),
@@ -88,6 +90,10 @@ export const collectionSchema = z.object({
   trees_verified: z.number(),
   /** New trees this person photographed that the dataset did not have. */
   trees_discovered: z.number(),
+  /** What their trees are worth together (shared/points.ts). */
+  points: z.number().default(0),
+  /** The rare trees among them, by id: only these show as rare on the map. */
+  rare_trees: z.array(z.string()).default([]),
 });
 
 export type VerificationAnswer = z.infer<typeof verificationAnswerSchema>;

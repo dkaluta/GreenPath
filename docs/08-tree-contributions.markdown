@@ -280,12 +280,14 @@ fixed word list, for example "{thing} ahead" with "shade", "Try {activity}
 here", or "This tree {quality} {season}" (`STORY_TEMPLATES` and `STORY_WORDS` in
 `shared/schemas/story.ts`). Only the keys are stored, and every template and
 word has its own Hebrew, Arabic and English text (`stories.templates` and
-`stories.words` in `client/lib/i18n/strings.ts`, removed with the screens), so a
-note shows in the reader's language.
+`stories.words` in `client/lib/i18n/strings.ts`), so a note shows in the
+reader's language.
 
-- **Where:** nowhere now. The web and both phone apps dropped the tree stories
-  screens, the card's link to them and their marks on the map (December 2026,
-  docs/12-design-review.markdown); the server's API and tables below stay.
+- **Where:** on the web, the thanks card after a check (`ThanksPage`): one
+  phrase to leave, and the most helpful one someone else left, to mark helpful.
+  The tree stories page, its marks on the map and the phone apps' screens are
+  gone (December 2026, docs/12-design-review.markdown), so reporting a note and
+  deleting one's own have no button now; the API below still does both.
 - **Who:** nobody. A note is shown with the day and no sign of who wrote it: no
   username, no name. Only its writer is told it is theirs ("your note"), so they
   can delete it. No user id or username leaves the server with a note.

@@ -153,9 +153,12 @@
   display: flex;
 }
 
-/* The Figma's avatar here has no percentage badge. */
-.me > span > span:last-of-type {
-  display: none;
+/* 1841:4714: all sky, the drawing in brown. */
+.me > span {
+  --color-bg: var(--pane-sky);
+  --color-text: var(--pane-brown);
+
+  color: var(--pane-brown);
 }
 
 .visuallyHidden {

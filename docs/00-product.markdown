@@ -46,18 +46,20 @@ guidance while driving.
 The order comes from the information-architecture slide. Each screen has a route
 in `client/App.tsx` and a page in `client/pages/`.
 
-| #   | Screen       | Hebrew       | Route               | Figma node |
-| --- | ------------ | ------------ | ------------------- | ---------- |
-| 1   | Home (map)   | בית          | `/`                 | `100:36`   |
-| 2   | Free walk    | הליכה חופשית | `/walk`             | `100:74`   |
-| 3   | Choose route | בחירת מסלול  | `/route`            | `100:112`  |
-| 4   | Navigation   | ניווט        | `/navigate`         | `100:141`  |
-| 4a  | Report       | דיווח        | `/navigate/report`  | `100:181`  |
-| 5   | Stop here    | עצרו כאן     | `/navigate/stop`    | `100:223`  |
-| 6   | Photograph   | צילום        | `/navigate/capture` | `100:255`  |
-| 7   | Match        | התאמה        | `/navigate/match`   | `100:275`  |
-| 8   | Summary      | סיכום        | `/summary`          | `100:297`  |
-| 9   | Collection   | אוסף ופרופיל | `/garden`           | `100:321`  |
+| #   | Screen       | Hebrew       | Route               | Figma node   |
+| --- | ------------ | ------------ | ------------------- | ------------ |
+| 1   | Home (map)   | בית          | `/`                 | `100:36`     |
+| 2   | Free walk    | הליכה חופשית | `/walk`             | `100:74`     |
+| 3   | Choose route | בחירת מסלול  | `/route`            | `100:112`    |
+| 4   | Navigation   | ניווט        | `/navigate`         | `100:141`    |
+| 4a  | Report       | דיווח        | `/navigate/report`  | `100:181`    |
+| 5   | Stop here    | עצרו כאן     | `/navigate/stop`    | `100:223`    |
+| 6   | Photograph   | צילום        | `/navigate/capture` | `100:255`    |
+| 7   | Match        | התאמה        | `/navigate/match`   | `100:275`    |
+| 7a  | Thanks       | תודה         | `/navigate/thanks`  | `1860:2421`  |
+| 7b  | Level up     | עליית שלב    | `/navigate/level`   | `1762:30416` |
+| 8   | Summary      | סיכום        | `/summary`          | `100:297`    |
+| 9   | Collection   | אוסף ופרופיל | `/garden`           | `100:321`    |
 
 ```
 בית ─► ליעד ─────────────► בחירת מסלול ─► ניווט ─► סיכום ─► אוסף ופרופיל
@@ -181,18 +183,20 @@ as Hebrew.
   the trees. The phones' map capsule keeps only a settings menu (the form of
   address in Hebrew and Arabic, and the map's credits), my location, and on a
   walk the voice.
-- **Credits in the settings.** The map has no (i) button: the credits are a row
-  in the settings, "OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather", each
-  name a link (`client/features/map/credits.ts`). On the web the weather is
-  Apple's own attribution mark (WeatherKit's, in the app's language, which draws
-  Apple's logo); the phones' menus can show only words. The iPhone, whose fonts
-  draw the logo, writes the mark's own words (" מזג אוויר", " الطقس", "
-  Weather"); Android writes WeatherKit's name for it, "Apple Weather", in
-  English in every language. On the phones the settings are the capsule's menu.
-  Only a small "© OpenStreetMap" stays on the map itself, as OpenStreetMap's
-  licence asks: a light pill in the labels' brown, linking to its copyright
-  page, in the bottom start corner on phones and the end corner on desktop,
-  above the sheets.
+- **Credits in the settings, and the map's (i).** The settings have a row of map
+  credits, "OpenStreetMap / OpenFreeMap / MapLibre / יע״ד / Apple Weather", each
+  name a link (`client/features/map/credits.ts`); MapLibre's opens its licence,
+  which the apps carry. The weather is Apple's own attribution mark on the web
+  and in the iPhone's credits sheet (WeatherKit's, in the app's language; a
+  native menu shows no images, so the iPhone's menu opens the sheet, where יע״ד
+  is spelt out too); Android's menu writes "Apple Weather", in English in every
+  language. Under them: the weather data from Apple has been modified, as
+  Apple's terms ask. On the map itself, MapLibre's (i) in the app's look (a
+  brown "i" on a light circle) holds "© OpenMapTiles © OpenStreetMap
+  contributors", as their licences ask: open at first on the web, folded once
+  the map moves; on the phones it opens MapLibre's own credits dialog. In the
+  bottom start corner on phones (above the greeting on the web) and the end
+  corner on desktop.
 - **Every screen lives in that frame.** The home screen builds it itself; every
   other screen is a `<MapScreen>` (`client/features/map/MapScreen.tsx`), which
   puts it over the map:
@@ -208,13 +212,14 @@ as Hebrew.
     page (summary, match, collection, sign-in) are a full page with the same
     back and menu buttons on top. The report and stop sheets rise over the map
     too, and the camera stays a full-screen dark viewfinder.
-  - Route choice draws the routes on the map: the chosen one yellow, the others
-    green; tapping one chooses it. Over the chosen one's yellow, each sunny
-    stretch (a run of pieces less than half shaded, 20 m or longer) is amber, so
-    a high share of shade cannot hide one long stretch in the sun; a key under
-    the cards gives the longest one. Navigation draws what is left of the walk
-    the same way (`routeLines` and `walkLines` in
-    `client/features/routes/lines.ts`).
+  - Route choice draws the routes on the map (Figma Ready for dev, 1841:3875):
+    the chosen one yellow, the others brown; tapping one chooses it. Each is
+    dashed where it is in the sun (a run of pieces less than half shaded, 20 m
+    or longer), so a high share of shade cannot hide one long stretch in the
+    sun; a key under the button gives the chosen one's longest. A card says how
+    long the walk is and how many of its minutes are in the shade. Navigation
+    draws what is left of the walk in yellow, its sunny stretches amber
+    (`routeLines` and `walkLines` in `client/features/routes/lines.ts`).
   - The summary's shade is the walk actually taken, not the plan: each location
     fix on the walk, snapped to the route, adds the metres since the last and,
     along the route, their shade (`client/features/walks/walkShade.ts`). Under
@@ -222,23 +227,31 @@ as Hebrew.
     (no shade data there), how much of it the figure covers. The web keeps it in
     the walk on the device and sends the walked share to `POST /api/walks`; the
     iPhone's walk card shows the same.
-  - The short route (המסלול הקצר) is for comparison only, not a choice: no card,
-    but a thin grey line under the others (`--map-reference`) and one line under
-    the cards against the chosen route, such as "המסלול הקצר לשם השוואה: 4 דק׳
-    מהר יותר, 17% פחות צל" (the shade in percentage points). The shady routes
-    stay the ones to pick. When it is the only route found, it stays a choice
-    (`client/features/routes/reference.ts`).
+  - The short route (המסלול הקצר) is a card like the others, last. For a while
+    in December 2026 it was only compared with, not offered; the screens of
+    27.12 brought its card back.
+- A check goes camera, match, thanks, then back to the walk. The route is kept
+  on the device meanwhile (`client/features/routes/keptRoute.ts`), so the walk
+  goes on where it was. The thanks card gives the points (10 a tree, 20 a rare
+  one, `shared/points.ts`), says only now that a tree is rare, and offers a set
+  phrase about it. The first tree, and each one that reaches a stage, opens the
+  level-up screen; its turning trees are the outlines of the Figma's GIF frames
+  (`client/features/collection/growth/`), still under reduced motion.
+- In the garden, a kind still to find can be tapped: it turns yellow and says
+  how to know it and where to look (`client/features/collection/kindGuide.ts`).
+- The summary says "you arrived" only when the walk reached its destination. The
+  Figma's rating of the shade is not built: it has nowhere to be stored yet.
 - The rail, the app menu and the round map buttons are in
   `client/features/map/chrome.tsx`. The app menu (the rail's menu button on
   desktop, the profile button on phones) holds the pseudonymous username, the
   collection, the settings and signing in or out.
 - The web has only the screens of the Figma's newest full flow (שפה גרפית,
   "פלואו מלא", 1520:1055): the table above, sign-in and settings. The
-  leaderboard, tree reviews, tree stories and the starter kit's own pages
-  (events, demos, the component gallery, `/design`) are gone from it. The phone
-  apps have the same set: their tree stories screen (and its marks on the map)
-  and the access notes said from it are gone too. The server's routes for them
-  stay for now.
+  leaderboard, tree reviews, the tree stories page and the starter kit's own
+  pages (events, demos, the component gallery, `/design`) are gone from it. The
+  phone apps have the same set: their tree stories screen (and its marks on the
+  map) and the access notes said from it are gone too. The server's routes for
+  them stay for now.
 - The garden opens signed out too: every kind still to find drawn dashed, and a
   way in to start growing it (`CollectionPage`).
 - No sign-in wall: the first thing that needs an account makes a temporary one,

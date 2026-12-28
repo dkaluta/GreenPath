@@ -1,5 +1,7 @@
 import type { CreateWalkInput } from "@shared/schemas/walk";
 import type { VerificationAnswer } from "@shared/schemas/verification";
+import { pointsFor } from "@shared/points";
+import type { Rarity } from "@shared/rarity";
 import type { Point } from "@shared/schemas/report";
 import type { Route } from "@shared/schemas/route";
 import type { Line } from "../routes/progress";
@@ -33,6 +35,8 @@ export type WalkTree = {
   treeId: string | null;
   species: string | null;
   answer: VerificationAnswer;
+  /** Why it turned out to be rare, if it did; missing in older walks. */
+  rarity?: Rarity | null;
 };
 
 export type WalkSession = {
@@ -51,6 +55,11 @@ export type WalkSession = {
   /** The planned route's share of shade, from route choice; null if none. */
   plannedShade?: number | null;
   trees: WalkTree[];
+  /**
+   * The person's points before the walk's first tree, if they were known
+   * then: a tree checked on an earlier walk earns nothing again.
+   */
+  pointsBefore?: number;
 };
 
 export function readWalk(): WalkSession | null {
@@ -112,8 +121,9 @@ export function startWalk(plannedShade: number | null): WalkSession {
 }
 
 /** Notes a checked tree, for the summary. */
-export function recordTree(tree: WalkTree) {
+export function recordTree(tree: WalkTree, pointsBefore?: number) {
   const walk = ensureWalk();
+  if (walk.trees.length === 0) walk.pointsBefore = pointsBefore;
   walk.trees.push(tree);
   writeWalk(walk);
 }
@@ -186,6 +196,23 @@ export function summarizeWalk(walk: WalkSession) {
         ? Math.min(1, walk.shadedM / walk.shadeKnownM)
         : null,
   };
+}
+
+/**
+ * What the walk earned: how much the person's points grew, once `now` is
+ * known, else what its trees are worth, each tree once.
+ */
+export function walkPoints(
+  { trees, pointsBefore }: Pick<WalkSession, "trees" | "pointsBefore">,
+  now?: number,
+) {
+  if (pointsBefore !== undefined && now !== undefined)
+    return Math.max(0, now - pointsBefore);
+  const worth = new Map<string, number>();
+  trees.forEach((tree, i) =>
+    worth.set(tree.treeId ?? `tree:${i}`, pointsFor(tree.rarity ?? null)),
+  );
+  return [...worth.values()].reduce((sum, points) => sum + points, 0);
 }
 
 /** The body for POST /api/walks, ending the walk now. */

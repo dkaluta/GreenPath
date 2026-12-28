@@ -92,12 +92,19 @@ Apple asks apps that show WeatherKit data to show the Apple Weather mark and a
 link to its data sources (https://weatherkit.apple.com/legal-attribution.html).
 The greeting shows no forecast, only words chosen by it. The settings' map
 credits show the mark: on the web the image from WeatherKit's attribution
-(https://weatherkit.apple.com/attribution/<lang>, in the app's language), and on
-the phones words, since their native menus show no images: on the iPhone, whose
-fonts draw Apple's logo, the mark's own (" מזג אוויר", " الطقس", " Weather"),
-and on Android "Apple Weather", in English in every language, as WeatherKit's
-attribution names the service (`serviceName`)
-(`client/features/map/credits.ts`).
+(https://weatherkit.apple.com/attribution/<lang>, in the app's language); on the
+iPhone WeatherKit's own (`WeatherService.attribution`, its
+`combinedMarkLightURL` and `legalPageURL`, from `modules/weather`), in a sheet
+the settings menu opens (`mobile/src/app/credits.tsx`), since a native menu
+shows no images; and on Android, whose menu shows words only, "Apple Weather",
+in English in every language, as WeatherKit's attribution names the service
+(`serviceName`) (`client/features/map/credits.ts`).
+
+What the app shows is worked out from the weather (the greeting's words, the
+shadows' strength), so it is a "value-added service" in Apple's terms: the
+weather is credited to Weather, along with a notice that the data from Apple has
+been modified. The notice sits under the credits in every settings screen
+(`map.weatherModified`: "נתוני מזג האוויר של Apple עובדו ושונו.").
 
 ## Shadows on the map
 

@@ -1,5 +1,4 @@
 import { rerouteRequest } from "@client/features/routes/navigation";
-import { stampFor } from "@client/features/map/markerIcons";
 import * as Haptics from "expo-haptics";
 import { router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -220,15 +219,7 @@ function Navigation({
               it matters, and checking it in yellow; "not now" is the ×. */}
           <View style={styles.row}>
             {/* The tree to photograph, as the map marks the next one. */}
-            <TreeBadge
-              size="medium"
-              selected
-              stamp={stampFor({
-                latin: prompt.tree.tree.species_en,
-                genus: prompt.tree.tree.genus,
-                hebrew: prompt.tree.tree.species_he,
-              })}
-            />
+            <TreeBadge size="medium" selected />
             <View style={styles.numbers}>
               <Text style={styles.promptTitle}>{t.verify.stop.title}</Text>
               <Text style={styles.detail}>{promptDetail}</Text>

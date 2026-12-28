@@ -1,6 +1,6 @@
 /*
- * The free walk setup (Figma full flow, 1363:4178): a sky pane, 329px wide
- * on a 393px phone, 26px corners, 10px in to its fields. Light in either
+ * The free walk setup (Figma Ready for dev, 1841:4204): a sky pane, 357px
+ * wide on a 393px phone, 26px corners, 16px in to its fields. Light in either
  * theme, as all the Figma's panes are. Logical properties only, so it
  * mirrors for English.
  */
@@ -8,7 +8,7 @@
 .pane {
   display: flex;
   flex-direction: column;
-  padding: 1.5625rem 0.625rem 1.6875rem; /* 25px over the title, 27px under the button */
+  padding: 1.8125rem 1rem 1.625rem; /* 29px over the title, 26px under the button */
   border-radius: 1.6209rem;
   background-color: var(--pane-sky);
   color: var(--pane-ink);
@@ -21,7 +21,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-inline-start: 1.0625rem; /* 17px */
 }
 
 .title {
@@ -33,25 +32,34 @@
   line-height: 1.9375rem;
 }
 
-/* Two 62x42 segments, 2px apart, in a 126px light box. */
+/* Two 42px segments in a dashed brown box, the chosen one yellow. */
 .units {
+  position: relative;
   display: flex;
   flex: none;
-  gap: 0.125rem;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 0.675rem;
-  background-color: var(--pane-segment);
+  border-radius: 0.6938rem;
+}
+
+.units::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px dashed var(--pane-ink);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 .unitChoice {
   position: relative;
   display: grid;
   place-items: center;
-  inline-size: 3.875rem;
+  min-inline-size: 4.0625rem;
   block-size: 2.625rem;
-  border-radius: 0.675rem;
+  padding-inline: 1.0625rem;
+  border-radius: 0.5625rem;
   color: var(--pane-ink);
   font-size: 1rem;
   line-height: 1.4;
@@ -65,7 +73,7 @@
 }
 
 .unitChoice:has(input:checked) {
-  background-color: var(--pane-segment-on);
+  background-color: var(--pane-sun);
   font-weight: 500;
 }
 
@@ -74,28 +82,30 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Less, the length, more: two brown 75x66 buttons, 30px under the title. */
+/* More, the length, less: two outlined 57x44 buttons, 35px under the
+   switch, the number between them with its unit under it. */
 .counter {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-block-start: 1.875rem;
+  margin-block-start: 2.1875rem;
+  padding-inline: 2.6875rem 2.5rem;
 }
 
 .step {
   display: grid;
   place-items: center;
-  inline-size: 4.6875rem;
-  block-size: 4.125rem;
+  inline-size: 3.5625rem;
+  block-size: 2.75rem;
   padding: 0;
-  border: 0;
-  border-radius: 0.875rem;
-  background-color: var(--pane-brown);
-  color: var(--pane-sun);
+  border: 1.5px solid var(--pane-brown);
+  border-radius: 0.6875rem;
+  background: none;
+  color: var(--pane-brown);
   font: inherit;
-  font-size: 2.125rem;
+  font-size: 1.75rem;
   font-weight: 500;
-  line-height: 1.9375rem;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -109,43 +119,35 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The Figma sets the length 22px down the buttons' row and its words
-   18px under that, 4px apart, the pair 6.5px off the middle toward the
-   end. */
 .value {
   display: flex;
-  align-items: flex-start;
-  gap: 0.25rem;
-  align-self: flex-start;
-  margin-block-start: 1.375rem;
-  margin-inline-start: 0.8125rem;
+  flex-direction: column;
+  align-items: center;
+  margin-block-start: 0.5625rem;
 }
 
 .number {
-  font-size: 3.125rem;
+  font-size: 2.125rem;
   font-weight: 500;
   line-height: 1.9375rem;
   font-variant-numeric: tabular-nums;
 }
 
 .unit {
-  margin-block-start: 1.125rem;
+  margin-block-start: 0.125rem;
   font-size: 0.875rem;
   line-height: normal;
 }
 
-/* Step-free: a 69px card with a 1.5px brown line, the switch at the end. */
+/* Step-free: two lines of words, the switch at the end. */
 .access {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   min-block-size: 4.3125rem;
-  margin-block-start: 1.875rem;
-  padding-block: 0.65625rem;
-  padding-inline: 1.0625rem 0.8125rem;
-  border: 1.5px solid var(--pane-brown);
-  border-radius: 1rem;
+  margin-block-start: 1.0625rem;
+  border-radius: 0.5rem;
   cursor: pointer;
 }
 
@@ -166,16 +168,17 @@
   font-weight: 500;
 }
 
-/* The Figma's 49x26 switch: off is the pale track with the knob at the
-   start; on is brown with the knob at the end. */
+/* The Figma's 49x24 switch, with a dashed edge and a square knob: on is
+   yellow with the knob at the start side, off has the knob at the end. */
 .toggle {
   position: relative;
   flex: none;
   inline-size: 3.0625rem;
-  block-size: 1.625rem;
-  margin: 0.5rem 0 0;
-  border-radius: 0.5625rem;
-  background-color: var(--pane-segment-on);
+  block-size: 1.5rem;
+  margin: 0;
+  border: 1px dashed var(--pane-ink);
+  border-radius: 0.5rem;
+  background-color: transparent;
   appearance: none;
   cursor: pointer;
   transition: background-color 160ms var(--ease-out);
@@ -184,31 +187,31 @@
 .toggle::after {
   content: "";
   position: absolute;
-  inset-block-start: 0.1875rem;
-  inset-inline-start: 0.125rem;
+  inset-block-start: calc(50% - 0.625rem);
+  inset-inline-start: calc(100% - 1.375rem);
   inline-size: 1.25rem;
   block-size: 1.25rem;
-  border-radius: 50%;
-  background-color: #ffffff;
+  border-radius: 0.3125rem;
+  background-color: var(--pane-brown);
   transition: inset-inline-start 160ms var(--ease-out);
 }
 
 .toggle:checked {
-  background-color: var(--pane-brown);
+  background-color: var(--pane-sun);
 }
 
 .toggle:checked::after {
-  inset-inline-start: calc(100% - 1.375rem);
+  inset-inline-start: 0.125rem;
 }
 
 .toggle:focus-visible {
   outline: none;
 }
 
-/* Where the walk starts: a 66px field with the same line, 11px down. The
+/* Where the walk starts: a 66px field with a 1.5px line, 16px down. The
    search that opens in its place keeps its own light card. */
 .startWrap {
-  margin-block-start: 0.6875rem;
+  margin-block-start: 1rem;
 }
 
 .start {
@@ -250,15 +253,19 @@
 
 .startAction {
   flex: none;
-  margin-block-start: 0.9375rem;
-  font-size: 0.875rem;
+  margin-block-start: 0.875rem;
+  font-size: 1rem;
+}
+
+.startAction::after {
+  content: " >"; /* mirrored by right-to-left text: it points onward */
 }
 
 .find {
   display: grid;
   place-items: center;
   block-size: 3rem;
-  margin-block-start: 1.4375rem; /* 23px */
+  margin-block-start: 1.625rem;
   padding: 0.625rem;
   border: 0;
   border-radius: 0.675rem;

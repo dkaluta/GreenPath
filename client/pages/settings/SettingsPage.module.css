@@ -123,6 +123,14 @@
   line-height: 1.5rem;
 }
 
+.creditNotice {
+  margin: 0;
+  margin-block-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
 .credits a {
   color: inherit;
   text-underline-offset: 0.2em;

@@ -16,10 +16,11 @@ import { Button, Spinner, useToast } from "../../components";
 import { directions } from "../../features/routes/directions";
 import {
   formatClimb,
-  formatComparison,
   formatGentle,
   formatDistance,
   formatDuration,
+  formatNewTrees,
+  formatTimeInShade,
   formatShade,
   formatStep,
   formatSunny,
@@ -34,10 +35,12 @@ import { startWalk } from "../../features/walks/session";
 import { primeWalkAlerts } from "../../features/walks/alert";
 import {
   MapScreen,
+  useBack,
   type LngLat,
   type MapHandle,
   type MapMarker,
 } from "../../features/map";
+import { BackChevron } from "../../features/map/chrome";
 import { StartPicker, type Start } from "../../features/places/StartPicker";
 import { HillsChoice } from "../../features/routes/HillsChoice";
 import { RouteEnds } from "../../features/routes/RouteEnds";
@@ -46,8 +49,8 @@ import { useHills } from "../../features/routes/hills";
 import { useCoverage, useOrigin, useRoutes } from "../../features/routes/hooks";
 import { OUTSIDE_CODES, outsideText } from "../../features/routes/outside";
 import type { NavigationState } from "../../features/routes/navigation";
+import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { routeLines } from "../../features/routes/lines";
-import { splitRoutes } from "../../features/routes/reference";
 import { useTreesAlong } from "../../features/routes/treesAlong";
 import { shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
@@ -84,15 +87,13 @@ const EXAMPLE = "/route?from=32.0647,34.8074&to=32.0776,34.8142";
  * elsewhere. To a destination, the start and destination show as two rows,
  * as in Apple Maps: either can be changed, and they can be swapped.
  *
- * The routes are drawn on the map: the chosen one yellow with its sunny
- * stretches amber on top, the others green; tapping one chooses it. The
- * short route is no card but a thin grey line and one sentence under the
- * cards, for comparison only (features/routes/reference.ts). On phones the
- * screen is the Figma's route suggestions (1058:525): the start and
- * destination float across the top of the map and the route cards at the
- * bottom, with "יוצאים" peeking under them and the rest (sharing, the climbs
- * switch, the credits) scrolling up from below. On desktop it is all in
- * the floating panel.
+ * The routes are drawn on the map (Figma Ready for dev, 1841:3875): the
+ * chosen one yellow, the others brown, each dashed where it is in the sun;
+ * tapping one chooses it. On phones the start and destination (on a free
+ * walk, its length) float across the top of the map and the route cards at
+ * the bottom with "המשך" under them; the rest (the longest sunny stretch,
+ * sharing, the climbs switch, the credits) scrolls up from below. On desktop
+ * it is all in the floating panel.
  *
  * "יוצאים" (turn-by-turn) shows only on a phone walking from where it is
  * (features/routes/share.ts). Otherwise the screen offers sharing a link
@@ -229,15 +230,8 @@ export default function RouteChoicePage() {
       });
     }
   };
-  // The short route is there to compare with, not to choose (reference.ts).
-  const { choices, reference } = useMemo(() => splitRoutes(routes), [routes]);
-  const selected = choices.find((r) => r.id === chosenId) ?? choices[0];
-  // Named among all the routes, so the others keep their names and lines
-  // ("4 min more than the fastest"); the short one gets no card.
-  const described = useMemo(
-    () => describeRoutes(routes).filter((option) => option.route !== reference),
-    [routes, reference],
-  );
+  const selected = routes.find((r) => r.id === chosenId) ?? routes[0];
+  const described = useMemo(() => describeRoutes(routes), [routes]);
   const chosen = described.find((option) => option.route === selected);
 
   // "Let's go" whenever there are routes, on a computer too and from a start
@@ -330,10 +324,7 @@ export default function RouteChoicePage() {
     };
   }, [print]);
 
-  const lines = useMemo(
-    () => routeLines(choices, selected, reference),
-    [choices, selected, reference],
-  );
+  const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
   const markers = useMemo(() => markersFor(selected), [selected]);
   // The trees to check along the chosen route, the first one large and
   // yellow, as Ready for dev's routes (1058:525). Not tappable here.
@@ -375,15 +366,16 @@ export default function RouteChoicePage() {
       onDestination={(next) => changeEnds({ to: next, toHere: false })}
       onSwap={swap}
     />
-  ) : wanted ? (
-    <StartPicker value={start} onChange={changeStart} here={here} />
+  ) : walk ? (
+    <WalkTitle walk={walk} accessible={hills === "gentle"} />
   ) : undefined;
 
   return (
     <MapScreen
       title={title}
       mapRef={mapRef}
-      back={walk ? "/walk" : "/"}
+      // A free walk's title is its own way back, to the length.
+      back={walk ? false : "/"}
       phone="float"
       desktop="float"
       lines={lines}
@@ -437,6 +429,11 @@ export default function RouteChoicePage() {
               </Button>
             </>
           )}
+          {/* A free walk's start is set with its length; when nothing was
+              found from it, it can be changed right here. */}
+          {walk ? (
+            <StartPicker value={start} onChange={changeStart} here={here} />
+          ) : null}
           <HillsChoice />
         </div>
       ) : (
@@ -464,7 +461,32 @@ export default function RouteChoicePage() {
               />
             ))}
           </fieldset>
-          {/* The key to the amber on the chosen route: its sunny stretches,
+          {/* The cards and "המשך" show whole above the bottom edge; the
+              rest scrolls up from under it. */}
+          <div className={styles.actions} data-peek-end>
+            {canGo ? (
+              <button
+                type="button"
+                className={styles.go}
+                onClick={() => {
+                  // Sound and notifications need a tap: this one.
+                  primeWalkAlerts();
+                  // A new walk, measured from here on, against this plan.
+                  startWalk(selected?.shade ?? null);
+                  clearKeptRoute();
+                  navigate("/navigate", {
+                    state: {
+                      route: selected,
+                      request: request ?? undefined,
+                    } satisfies NavigationState,
+                  });
+                }}
+              >
+                {t.route.go}
+              </button>
+            ) : null}
+          </div>
+          {/* The key to the dashes on the chosen route: its sunny stretches,
               and how long the longest is. */}
           {selected ? (
             <p className={styles.sunnyKey}>
@@ -487,37 +509,6 @@ export default function RouteChoicePage() {
               ))}
             </ul>
           ) : null}
-          {/* The short route, thin and grey on the map, in one sentence. */}
-          {selected && reference ? (
-            <p className={styles.reference}>
-              <span className={styles.referenceSwatch} aria-hidden />
-              {formatComparison(selected, reference)}
-            </p>
-          ) : null}
-          {/* The cards and "יוצאים" show whole above the bottom edge; the
-              rest scrolls up from under it. */}
-          <div className={styles.actions} data-peek-end>
-            {canGo ? (
-              <button
-                type="button"
-                className={styles.go}
-                onClick={() => {
-                  // Sound and notifications need a tap: this one.
-                  primeWalkAlerts();
-                  // A new walk, measured from here on, against this plan.
-                  startWalk(selected?.shade ?? null);
-                  navigate("/navigate", {
-                    state: {
-                      route: selected,
-                      request: request ?? undefined,
-                    } satisfies NavigationState,
-                  });
-                }}
-              >
-                {walk ? t.route.goLoop : t.route.go}
-              </button>
-            ) : null}
-          </div>
           {/* The Figma shows only the routes; sharing, printing, the
               climbs and the credits wait behind one quiet line. */}
           {/* Step-free where the graph has no stairs or benches yet: say
@@ -579,9 +570,10 @@ export default function RouteChoicePage() {
 }
 
 /**
- * A route as the Figma's cards draw it (1058:603): its name at the start,
- * its share of shade and its time at the end, the chosen one yellow. The
- * longer detail and the climb are read out, and shown on desktop only.
+ * A route as Ready for dev's cards draw it (1841:3875, 1841:4350): its name,
+ * with any tag beside it, and under it its time and the minutes of it in the
+ * shade; the chosen one yellow. The share of shade, the longer detail and
+ * the climb are read out.
  */
 function RouteOption({
   option,
@@ -595,6 +587,7 @@ function RouteOption({
   onChoose: () => void;
 }) {
   const { route } = option;
+  const newTrees = formatNewTrees(option);
   return (
     <label className={styles.option} data-route={option.name}>
       <input
@@ -609,6 +602,7 @@ function RouteOption({
         {option.lowShade ? (
           <span className={styles.tag}>{t.route.lowShade}</span>
         ) : null}
+        {newTrees ? <span className={styles.tag}>{newTrees}</span> : null}
       </span>
       <span className={styles.optionDetail}>
         {fill(t.route.details.joined, {
@@ -624,21 +618,17 @@ function RouteOption({
             {accessSummary(t, route, LANG)}
           </>
         ) : null}
-        {shadeHour === null ? null : (
-          <>
-            {" · "}
-            {formatShade(route.shade, shadeHour)}
-          </>
-        )}
+        {" · "}
+        {formatShade(route.shade, shadeHour)}
       </span>
       <span className={styles.metrics}>
         <span className={styles.metric}>
-          <ShadeIcon />
-          {formatShade(route.shade)}
-        </span>
-        <span className={styles.metric}>
           <ClockIcon />
           {formatDuration(route.duration_s)}
+        </span>
+        <span className={styles.metric}>
+          <ShadeIcon />
+          {formatTimeInShade(route)}
         </span>
       </span>
     </label>
@@ -719,6 +709,31 @@ function PrintSheet({
       </section>
       <p className={styles.credits}>{t.route.credits}</p>
     </article>
+  );
+}
+
+/**
+ * "30 דק׳ הליכה חופשית" across the top of the map, a way back to the
+ * length, with "מסלול נגיש" under it on a step-free walk (1841:4350).
+ */
+function WalkTitle({
+  walk,
+  accessible,
+}: {
+  walk: WalkTarget;
+  accessible: boolean;
+}) {
+  const back = useBack("/walk");
+  return (
+    <div className={styles.walkTitle} data-own-panes>
+      <button type="button" className={styles.walkTitleButton} onClick={back}>
+        <BackChevron />
+        <span>{fill(t.route.freeTitle, { length: walkLength(walk) })}</span>
+      </button>
+      {accessible ? (
+        <span className={styles.accessible}>{t.route.accessible}</span>
+      ) : null}
+    </div>
   );
 }
 

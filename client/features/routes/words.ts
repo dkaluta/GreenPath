@@ -3,7 +3,6 @@ import type { Lang } from "../../lib/i18n/languages";
 import type { Strings } from "../../lib/i18n/strings";
 import type { Step } from "./directions";
 import { longestSunny } from "./lines";
-import { compareWithReference } from "./reference";
 import { walkMoment, type MomentInput } from "./moments";
 
 /*
@@ -109,6 +108,25 @@ export function routeWords(lang: Lang, t: Strings) {
     });
   }
 
+  /** "14 דק׳ בצל": the route's time spent in the shade, on its card. */
+  function formatTimeInShade(route: Route) {
+    return fill(t.route.timeInShade, {
+      time: minutes.format(Math.round((route.duration_s * route.shade) / 60)),
+    });
+  }
+
+  /**
+   * "+ 2 עצים חדשים לגינה שלך!", on מסלול הגילוי: trees on the way nobody
+   * has checked, each of which joins the garden. Null without any.
+   */
+  function formatNewTrees(option: DescribedRoute) {
+    const count = option.route.treesToVerify ?? 0;
+    if (option.name !== "discovery" || count === 0) return null;
+    return fill(count === 1 ? t.route.newTrees.one : t.route.newTrees.other, {
+      count: plain.format(count),
+    });
+  }
+
   /** "עלייה 24 מ׳ · ירידה 10 מ׳", or "כמעט בלי עליות". */
   function formatClimb(ascentM: number, descentM: number) {
     if (ascentM < FLAT_M && descentM < FLAT_M) return t.hills.flat;
@@ -129,28 +147,6 @@ export function routeWords(lang: Lang, t: Strings) {
     return longest > 0
       ? fill(t.route.sunny.longest, { distance: formatDistance(longest) })
       : t.route.sunny.none;
-  }
-
-  /**
-   * The short route against the chosen one, in one sentence: "המסלול הקצר
-   * לשם השוואה: 4 דק׳ מהר יותר, 17% פחות צל". Under a minute, or under a
-   * percentage point of shade, counts as the same.
-   */
-  function formatComparison(chosen: Route, reference: Route) {
-    const words = t.route.reference;
-    const { fasterS, lessShade } = compareWithReference(chosen, reference);
-    const time =
-      fasterS >= 60
-        ? fill(words.faster, { time: formatDuration(fasterS) })
-        : words.sameTime;
-    const points = Math.round(Math.abs(lessShade) * 100) / 100;
-    const shade =
-      points < 0.01
-        ? words.sameShade
-        : fill(lessShade > 0 ? words.lessShade : words.moreShade, {
-            percent: percent.format(points),
-          });
-    return fill(words.line, { name: t.route.names.fastest, time, shade });
   }
 
   /**
@@ -321,7 +317,8 @@ export function routeWords(lang: Lang, t: Strings) {
     formatShade,
     formatClimb,
     formatSunny,
-    formatComparison,
+    formatTimeInShade,
+    formatNewTrees,
     formatGentle,
     formatTrees,
     formatWalkValue,

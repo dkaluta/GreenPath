@@ -23,10 +23,11 @@ what was done with each item, and the two lists it asks for.
 
 The web also has only the full flow's screens now: home, free walk, routes, the
 walk (with its report and verify sheets), the camera, match, summary and the
-garden, with sign-in and settings. The leaderboard, tree reviews, tree stories
-(פתקים על עצים) and the starter kit's own pages are gone from it. The phone apps
-now have the same set: their tree stories screen went too, and, as on the web,
-their map draws the tree crowns without shadows.
+garden, with sign-in and settings. The leaderboard, tree reviews, the tree
+stories page (פתקים על עצים) and the starter kit's own pages are gone from it;
+the set phrases came back on the card after a check, with the screens of 27.12.
+The phone apps now have the same set: their tree stories screen went too, and,
+as on the web, their map draws the tree crowns without shadows.
 
 ## Temporary accounts
 
@@ -64,16 +65,18 @@ ones it does not:
 - **Covered:** notifications with the phone in a pocket (a sound for a turn and
   one for a tree), transparent sign-in (temporary accounts, a passkey only when
   saving), press feedback in place of the blue square.
+- **Done with the screens of 27.12, on the web:** the summary against its
+  design, but for its shade rating, and the level-up screens with their turning
+  trees.
 - **Already done before:** the tree-to-verify mark that does not cover the tree
   (on navigation).
 - **Not covered here:** the design font in new texts on route choice; the
   free-walk setup by time or distance; fixing the three loops' shapes; checking
-  the summary against its design; level-up's final copy and its flat 2.5D
-  animation; navigating to the nearest missing tree from the garden; badges;
-  "report or camera" (a decision, then a name and an icon in place of the flag);
-  little shade and a planting request; variable scoring and a question mark on
-  trees; the map texture; Arabic; the workshop data, the street-walk video and
-  the class presentation (not code).
+  navigating to the nearest missing tree from the garden; badges; "report or
+  camera" (a decision, then a name and an icon in place of the flag); little
+  shade and a planting request; variable scoring and a question mark on trees;
+  the map texture; Arabic; the workshop data, the street-walk video and the
+  class presentation (not code).
 
 ## Geofencing on the mobile web
 
@@ -140,8 +143,9 @@ the app is closed) is for the phone apps.
 - **החשבון הזמני:** "חשבון זמני בתור" בתפריט, "שמירת החשבון", המסך עם האימייל,
   וההערה בגינה על 30 הימים.
 - **צליל לפנייה:** שני צלצולים קצרים, שונים מהצליל של עץ לאימות.
-- **המסלול הקצר להשוואה:** הקו האפור הדק, והשורה מתחת לכרטיסים ("המסלול הקצר לשם
-  השוואה...").
+- **סוג שעוד לא נמצא בגינה:** הטקסטים של "איך מזהים" ו"איפה לחפש" לתשעת הסוגים.
+- **מסך ההתאמה בלי תמונות לדוגמה:** עד שיהיו תמונות, הצילום של המשתמש ממלא את
+  המסך, וסימני הזיהוי של המין מופיעים במקום התוויות.
 - **קטעי השמש במסלול:** הקטעים הכתומים על הקו הצהוב, והמקרא מתחת לכרטיסים.
 - **רגעים קטנים בדרך:** "עוד 100 מ׳ לעץ הבא", "כמעט שם", קילומטר, חצי הדרך.
 - **אתגרים לאזורים ממופים:** "מבט שני" ו"גיוון" בהגדרת ההליכה החופשית.
@@ -153,16 +157,21 @@ the app is closed) is for the phone apps.
 - **ההכוונה הקולית** באפליקציות לטלפון.
 - **צל הוא צל:** כשמתרחקים, הצל של העצים צבע אחד אחיד ("מפה ירוק צל") בכל מקום
   שיש בו צל, בלי שהוא מתכהה היכן שעצים רבים חופפים.
-- **הקרדיטים בהגדרות:** כפתור ה-(i) ירד מהמפה. בהגדרות יש שורה "קרדיט למפה":
-  OpenStreetMap / OpenFreeMap / יע״ד / Apple Weather, כל שם קישור (באתר הסימן של
-  אפל עצמה, " מזג אוויר" בעברית; באייפון " מזג אוויר" במילים, ובאנדרואיד "Apple
-  Weather" באנגלית, השם ש-WeatherKit נותן בכל שפה, כי תפריט לא מציג תמונה). על
-  המפה נשאר רק "© OpenStreetMap" קטן בפינה התחתונה, כפי שהרישיון של
-  OpenStreetMap מבקש.
+- **הקרדיטים בהגדרות, וה-(i) במפה:** בהגדרות יש שורה "קרדיט למפה": OpenStreetMap
+  / OpenFreeMap / MapLibre / יע״ד / Apple Weather, כל שם קישור (MapLibre פותח את
+  הרישיון שלה). באתר ובגיליון הקרדיטים של האייפון הסימן של אפל עצמה; באנדרואיד
+  "Apple Weather" באנגלית. מתחתם: נתוני מזג האוויר של Apple עובדו ושונו, כפי
+  שהתנאים של אפל מבקשים. על המפה חזר כפתור ה-(i) של MapLibre, בעיצוב של
+  האפליקציה, עם "© OpenMapTiles © OpenStreetMap contributors".
 - **סימון הפארקים:** תג בהיר עם אייקון הספסל על כל פארק עם שם, מזום 15, באתר
   ובאפליקציות. אייקון הספסל מסמן עכשיו פארק, עד שהמעצבות יאשרו.
 
 ## Questions for the designers
+
+- **The summary's rating** ("המסלול באמת היה מוצל?"): is it worth storing, and
+  what would the answers be used for?
+- **"92%" on the match screen, and "ממופה 80%" on the summary:** nothing in the
+  app knows these numbers. Both are left out.
 
 - **"לשים ספסלים בפארקים":** benches are gone as a feature; the bench icon now
   marks a park instead (a light badge with our bench glyph on each named park,
