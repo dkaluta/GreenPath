@@ -1,0 +1,147 @@
+/*
+ * "עלית שלב!" (Figma 1762:30416 to 1762:30531), measured on its 393 x 852
+ * phone: sky, a 230px ring, the words centred under it, the two ways on at
+ * the bottom. On a short phone it scrolls.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  block-size: 100dvh;
+  max-inline-size: none;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + clamp(1rem, 14dvh - 4.5rem, 4.75rem))
+    max(1.125rem, (100% - 22.3125rem) / 2) max(1.75rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background-color: var(--pane-sky);
+  color: var(--pane-ink);
+  text-align: center;
+}
+
+.page > * {
+  flex-shrink: 0;
+}
+
+.page p {
+  margin: 0;
+}
+
+.ring {
+  position: relative;
+  /* 230px; smaller on a short phone, so the ways on stay in sight. */
+  inline-size: min(14.375rem, 27dvh);
+  block-size: min(14.375rem, 27dvh);
+}
+
+.track {
+  display: block;
+  /* From the top, clockwise. */
+  transform: rotate(-90deg);
+}
+
+.track circle {
+  fill: #f2f59a; /* the Figma's disc, a little lighter than the yellow */
+  stroke: var(--pane-light);
+  stroke-width: 11.5;
+}
+
+.track .arc {
+  fill: none;
+  stroke: var(--pane-brown);
+}
+
+.tree {
+  position: absolute;
+  inset: 5%;
+  inline-size: 90%;
+  block-size: 90%;
+  color: var(--pane-brown);
+}
+
+.page .stage {
+  margin-block-start: 1.375rem;
+  padding: 0.3125rem 0.875rem;
+  border-radius: 0.5rem;
+  background-color: var(--pane-brown);
+  color: var(--pane-sun);
+  font-size: 1.125rem;
+  line-height: 1.375rem;
+}
+
+.title {
+  margin: 1.5rem 0 0;
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 2.375rem;
+}
+
+.now {
+  font-size: 1.125rem;
+  line-height: 1.375rem;
+}
+
+.now strong,
+.medium {
+  font-weight: 500;
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  inline-size: 100%;
+  min-block-size: 5.0625rem;
+  margin-block: 1.375rem 1.5rem;
+  padding: 0.875rem 1rem;
+  border: 1.5px solid currentColor;
+  border-radius: 0.875rem;
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+}
+
+.medium {
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+}
+
+.why {
+  max-inline-size: 16.5rem;
+  font-size: 0.875rem;
+  line-height: 1.0625rem;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  inline-size: 100%;
+  margin-block-start: auto;
+  padding-block-start: 1.5rem;
+}
+
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 3.375rem;
+  border-radius: 0.675rem;
+  background-color: var(--pane-brown);
+  color: var(--pane-sun);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.quiet {
+  padding: 0.375rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.primary:focus-visible,
+.quiet:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: 2px;
+}

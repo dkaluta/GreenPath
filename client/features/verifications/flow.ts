@@ -35,8 +35,8 @@ export type StopTree = {
 export type ReferenceView = "whole" | "leaf" | "trunk" | "fruit";
 export const REFERENCE_VIEWS: ReferenceView[] = [
   "whole",
-  "leaf",
   "trunk",
+  "leaf",
   "fruit",
 ];
 
