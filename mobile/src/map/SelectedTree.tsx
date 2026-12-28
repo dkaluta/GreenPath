@@ -6,7 +6,6 @@ import {
   BADGE_PX,
   iconNames,
   SELECTED_PX,
-  type Stamp,
 } from "@client/features/map/markerIcons";
 import { SELECT_GROW_MS } from "@client/features/map/treesToVerify";
 import { MAP_COLORS } from "./style";
@@ -19,11 +18,11 @@ import { MARKER_IMAGES } from "./markerImages";
  */
 
 /** A tapped tree to verify, growing into its yellow disc. */
-export function SelectedTree({ stamp }: { stamp: Stamp }) {
+export function SelectedTree() {
   return (
     <GrowingBadge
-      from={iconNames.badge(stamp, markerColors(MAP_COLORS))}
-      to={iconNames.next(stamp)}
+      from={iconNames.badge(markerColors(MAP_COLORS))}
+      to={iconNames.next}
     />
   );
 }

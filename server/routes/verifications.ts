@@ -1,3 +1,4 @@
+import { rarityFrom } from "@shared/rarity";
 import { createVerificationSchema } from "@shared/schemas/verification";
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
@@ -13,7 +14,7 @@ import { createAdminClient } from "../lib/supabase";
  */
 
 const COLUMNS =
-  "id, tree_id, lat, lng, species, street, answer, tree_photo_path, leaves_photo_path, created_at";
+  "id, tree_id, lat, lng, species, street, answer, rarity, tree_photo_path, leaves_photo_path, created_at";
 
 export const verifications = new Hono<AppEnv>()
 
@@ -62,5 +63,5 @@ export const verifications = new Hono<AppEnv>()
       console.error("create verification failed:", error);
       return fail(c, 500, "database_error", "Could not save your answer.");
     }
-    return c.json(data, 201);
+    return c.json({ ...data, rarity: rarityFrom(data.rarity) }, 201);
   });

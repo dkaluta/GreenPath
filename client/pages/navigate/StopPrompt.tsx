@@ -1,7 +1,5 @@
 import { useEffect, useId, useRef } from "react";
 import { useNavigate } from "react-router";
-import { useCollection } from "../../features/collection/hooks";
-import { speciesName } from "../../features/collection/species";
 import { startFlow, type StopTree } from "../../features/verifications/flow";
 import { ensureWalk } from "../../features/walks/session";
 import { useAuth } from "../../lib/auth";
@@ -11,7 +9,8 @@ import styles from "./StopPrompt.module.css";
 /**
  * Figma 1058:685, "עץ לאימות": the brown panel across the bottom of the
  * map that asks to verify a tree on the way, with a dashed tree drawn at its
- * edge. NavigatePage opens it over the live navigation; StopPage shows it
+ * edge. It says nothing of the tree's kind or whether it is rare: that is
+ * for the check to find out. NavigatePage opens it over the live navigation; StopPage shows it
  * over a map of its own (opened from the home map, or after signing in).
  *
  * "Verify" starts the check of `tree` (features/verifications/flow.ts) and
@@ -57,14 +56,6 @@ export function StopPrompt({
     navigate("/navigate/capture");
   }
 
-  const collection = useCollection({ enabled: Boolean(user) });
-  const isNew =
-    Boolean(tree.species) &&
-    collection.isSuccess &&
-    !collection.data.species.some(
-      (s) => speciesName(s.species) === speciesName(tree.species),
-    );
-
   return (
     <section
       ref={panel}
@@ -78,10 +69,7 @@ export function StopPrompt({
         <h2 id={titleId} className={styles.title}>
           {t.verify.stop.title}
         </h2>
-        <p className={styles.body}>
-          {t.verify.stop.body}
-          {isNew ? ` ${t.verify.stop.newSpecies}` : null}
-        </p>
+        <p className={styles.body}>{t.verify.stop.body}</p>
       </div>
       <div className={styles.actions}>
         <button

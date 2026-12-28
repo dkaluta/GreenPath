@@ -77,9 +77,12 @@ first of these that fits (the thresholds are `RARITY_RULES` there):
   it gets no sparkle and no badge.
 
 The December 2026 CSV gives 1,258 rare trees: 815 heritage, 378 species and 65
-city. The server reads a checked tree's mark from the tiles
-(`server/lib/tiles/rarity.ts`) when it saves the check, so a new build of the
-tiles does not change what someone already found.
+city. Nobody is told of one before they verify it: the map's sparkle and the
+"rare" line on a tree's card show only for the trees in `rare_trees` of
+`GET /api/collection`, and `POST /api/verifications` answers with the mark. The
+server reads a checked tree's mark from the tiles (`server/lib/tiles/rarity.ts`)
+when it saves the check, so a new build of the tiles does not change what
+someone already found.
 
 The map overzooms the zoom 15 tiles, so there is no need for 16 and up. The
 December 2026 build: 2,945,496 trees (542,248 surveyed), 5,157 tiles, **40.3

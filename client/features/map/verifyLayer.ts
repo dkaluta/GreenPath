@@ -4,7 +4,7 @@ import type { MapColors } from "./colors";
 import { markerColors } from "./colors";
 import { badgeIcon, nextIcon } from "./markerIcons";
 import { OVERLAY } from "./overlayStyle";
-import { TREES } from "./style";
+import { CROWN_LAYERS } from "./style";
 import {
   crownFilter,
   SELECT_GROW_MS,
@@ -89,7 +89,7 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     items = verify ? verifyItemsAt(verify, key, selected?.tree.id) : [];
     // A tree shown as its own badge loses its crown (crownFilter).
     const filter = crownFilter(items);
-    for (const layer of [TREES.canopy, TREES.demoCanopy])
+    for (const layer of CROWN_LAYERS)
       if (map.getLayer(layer)) map.setFilter(layer, filter);
     map.getSource<GeoJSONSource>(OVERLAY.verifySource)?.setData(
       verifyToGeoJSON(items, markerColors(colors), {
@@ -107,8 +107,8 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     element.className = styles.selectedTree;
     // Our own SVG strings (markerIcons.ts), not anything from the data.
     element.innerHTML =
-      `<span class="${styles.selectedFrom}">${badgeIcon(tree.stamp, colors).svg}</span>` +
-      `<span class="${styles.selectedTo}">${nextIcon(tree.stamp, colors).svg}</span>`;
+      `<span class="${styles.selectedFrom}">${badgeIcon(colors).svg}</span>` +
+      `<span class="${styles.selectedTo}">${nextIcon(colors).svg}</span>`;
     element.style.setProperty("--grow-ms", `${SELECT_GROW_MS}ms`);
     const marker = new maplibregl.Marker({ element })
       .setLngLat(tree.position)

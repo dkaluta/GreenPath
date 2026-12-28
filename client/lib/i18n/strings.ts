@@ -290,7 +290,6 @@ const he = {
     stop: {
       title: "עץ לאימות",
       body: "העץ במפה, אבל עוד לא אומת. אימות מעדכן את הצל במסלולים.",
-      newSpecies: "והסוג הזה עוד לא בגינה שלך(ם).",
       photograph: "לאמת את העץ",
       later: "לא עכשיו",
     },
@@ -1140,7 +1139,6 @@ const ar: Strings = {
     stop: {
       title: "شجرة للتحقق",
       body: "الشجرة على الخريطة، لكن لم يُتحقق منها بعد. التحقق يحدّث الظل في المسارات.",
-      newSpecies: "وهذا النوع ليس في حديقتك(م) بعد.",
       photograph: "التحقق من الشجرة",
       later: "ليس الآن",
     },
@@ -1981,7 +1979,6 @@ const en: Strings = {
     stop: {
       title: "A tree to check",
       body: "This tree is on the map but nobody has checked it yet. Checking it updates the shade on the routes.",
-      newSpecies: "And this kind is not in your garden yet.",
       photograph: "Check the tree",
       later: "Not now",
     },

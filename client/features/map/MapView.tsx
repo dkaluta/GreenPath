@@ -28,15 +28,18 @@ import {
   type MapMarker,
 } from "./overlays";
 import { lastView, rememberView } from "./startView";
+import { useVerifiedRareTrees } from "../collection/hooks";
 import { DEFAULT_CENTER, DEFAULT_ZOOM, type MapInsets } from "./defaults";
 import { liveShadowTime } from "./shadows";
 import { dayPhase, tintMapColors, type DayPhase } from "./timeOfDay";
 import {
   buildMapStyle,
   OVERLAY,
+  rareFilter,
   TREE_ICON_PIXEL_RATIO,
   TREE_TAP_LAYERS,
   TREE_ICONS,
+  TREES,
   treeIconUrl,
   glyphsUrl,
   treeTilesUrl,
@@ -174,6 +177,8 @@ export function MapView({
   const labelRef = useRef<ReturnType<typeof attachUserLabel> | null>(null);
   // The map's colours follow the time of day (timeOfDay.ts).
   const phase = useDayPhase();
+  // The rare trees they have verified, the only ones shown as rare.
+  const rare = useVerifiedRareTrees();
 
   // The latest props, for event handlers and for redrawing after a style
   // change. Refs, so the map is not rebuilt whenever a parent re-renders.
@@ -184,6 +189,7 @@ export function MapView({
     userLabel,
     verify,
     phase,
+    rare,
     insets,
     onMarkerClick,
     onLineClick,
@@ -199,6 +205,7 @@ export function MapView({
       userLabel,
       verify,
       phase,
+      rare,
       insets,
       onMarkerClick,
       onLineClick,
@@ -269,6 +276,7 @@ export function MapView({
 
     const redraw = () => {
       syncOverlays(map, latest.current);
+      showRare(map, latest.current.rare);
       verifyLayer.update();
       placeUserLabel(latest.current.userLocation, latest.current.userLabel);
       // The badges, pills and pin; symbols waiting for them show once in.
@@ -368,7 +376,7 @@ export function MapView({
         : null;
       popup
         .setLngLat(tree.position)
-        .setDOMContent(treeCard(tree, walk, verify))
+        .setDOMContent(treeCard(tree, walk, verify, latest.current.rare))
         .addTo(map);
       keepCardInView();
     };
@@ -475,6 +483,9 @@ export function MapView({
   useEffect(() => {
     verifyRef.current?.update();
   }, [verify]);
+  useEffect(() => {
+    if (mapRef.current) showRare(mapRef.current, rare);
+  }, [rare]);
   useEffect(() => {
     labelRef.current?.(userLocation, userLabel);
   }, [userLocation, userLabel]);
@@ -644,16 +655,23 @@ function cardBuilder() {
   return { card, add, link, walkButton };
 }
 
+/** Sparkles on the rare trees the person has verified (style.ts). */
+function showRare(map: maplibregl.Map, verified: readonly string[]) {
+  if (map.getLayer(TREES.rare)) map.setFilter(TREES.rare, rareFilter(verified));
+}
+
 /** What a tapped tree's popup shows. */
 function treeCard(
   tree: MapTree,
   walk: ((name: string) => void) | null,
   onVerify?: (tree: MapTree) => void,
+  verified: readonly string[] = [],
 ) {
   const { title, latin, rare, facts, url } = describeTree(
     tree,
     t.map.tree,
     LANG,
+    verified,
   );
   const { card, add, link, walkButton } = cardBuilder();
   add("p", styles.treeTitle, title);

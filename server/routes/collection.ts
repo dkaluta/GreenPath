@@ -23,6 +23,7 @@ import { createAdminClient } from "../lib/supabase";
  */
 
 type VerificationRow = {
+  tree_id?: string | null;
   species: string | null;
   street: string | null;
   answer: string;
@@ -33,6 +34,7 @@ type VerificationRow = {
 };
 
 type ContributionRow = {
+  tree_id?: string | null;
   kind: "confirm" | "update" | "new";
   dataset_species: string | null;
   ai_species: string | null;
@@ -79,6 +81,7 @@ export function buildCollection(
       const species =
         row.kind === "confirm" ? row.dataset_species : row.ai_species;
       return {
+        tree_id: row.tree_id,
         species,
         street: null,
         answer: species ? "same" : "reported",
@@ -138,6 +141,15 @@ export function buildCollection(
     trees_verified: verifications.filter((row) => row.answer !== "no_tree")
       .length,
     trees_discovered: contributions.filter((row) => row.kind === "new").length,
+    rare_trees: [
+      ...new Set(
+        verifications.flatMap((row) =>
+          row.tree_id && row.answer !== "no_tree" && rarityFrom(row.rarity)
+            ? [row.tree_id]
+            : [],
+        ),
+      ),
+    ],
   };
 }
 
@@ -151,7 +163,9 @@ export const collection = new Hono<AppEnv>()
     const [verifications, reports, contributions] = await Promise.all([
       supabase
         .from("tree_verifications")
-        .select("species, street, answer, tree_photo_path, created_at, rarity")
+        .select(
+          "tree_id, species, street, answer, tree_photo_path, created_at, rarity",
+        )
         .eq("user_id", userId)
         .limit(ROW_LIMIT)
         .returns<VerificationRow[]>(),
@@ -165,7 +179,7 @@ export const collection = new Hono<AppEnv>()
       supabase
         .from("tree_contributions")
         .select(
-          "kind, dataset_species, ai_species, photo_path, created_at, rarity",
+          "kind, tree_id, dataset_species, ai_species, photo_path, created_at, rarity",
         )
         .eq("user_id", userId)
         .neq("status", "rejected")

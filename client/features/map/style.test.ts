@@ -226,12 +226,16 @@ describe("street trees", () => {
   it("say why a rare tree is rare, and ignore marks they do not know", () => {
     const at: [number, number] = [34.81, 32.07];
     const heritage = treeFromFeature(
-      { source: "survey", rare: "heritage" },
+      { id: "8G4P", source: "survey", rare: "heritage" },
       at,
     )!;
     expect(heritage.rare).toBe("heritage");
-    expect(describeTree(heritage, STRINGS.he.map.tree, "he").rare).toBe(
-      STRINGS.he.map.tree.rare.heritage,
+    // Only once they have verified it.
+    const words = STRINGS.he.map.tree;
+    expect(describeTree(heritage, words, "he").rare).toBeNull();
+    expect(describeTree(heritage, words, "he", ["other"]).rare).toBeNull();
+    expect(describeTree(heritage, words, "he", ["8G4P"]).rare).toBe(
+      words.rare.heritage,
     );
     expect(treeFromFeature({ source: "survey", rare: "shiny" }, at)!.rare).toBe(
       null,
@@ -242,7 +246,7 @@ describe("street trees", () => {
     );
   });
 
-  it("draw a sparkle over the rare trees only", () => {
+  it("draw a sparkle over the verified rare trees only", () => {
     const style = buildMapStyle({
       colors,
       lang: "he",
@@ -255,9 +259,10 @@ describe("street trees", () => {
       "source-layer": "trees",
       // Not "giant", which older tiles still carry.
       filter: [
-        "in",
-        ["get", "rare"],
-        ["literal", ["heritage", "species", "city"]],
+        "all",
+        ["in", ["get", "rare"], ["literal", ["heritage", "species", "city"]]],
+        // None until the map knows which are verified (rareFilter).
+        ["in", ["get", "id"], ["literal", []]],
       ],
       layout: { "icon-image": "gp-sparkle" },
     });

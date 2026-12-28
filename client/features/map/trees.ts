@@ -56,13 +56,15 @@ const fill = (template: string, n: number) =>
   template.replace("{n}", String(n));
 
 /**
- * The tree's name, its Latin name if that is different, why it is rare if
- * it is, and a line of facts.
+ * The tree's name, its Latin name if that is different, a line of facts,
+ * and why it is rare, if it is and the person has `verified` it: until
+ * then the card must not give it away.
  */
 export function describeTree(
   tree: MapTree,
   words: Strings["map"]["tree"],
   lang: Lang,
+  verified: readonly string[] = [],
 ): {
   title: string;
   latin: string | null;
@@ -82,6 +84,9 @@ export function describeTree(
     .join(" · ");
   // A demo tree has no page in the national database.
   const url = tree.id && !tree.demo ? treePageUrl(tree.id) : null;
-  const rare = tree.rare ? words.rare[tree.rare] : null;
+  const rare =
+    tree.rare && tree.id && verified.includes(tree.id)
+      ? words.rare[tree.rare]
+      : null;
   return { title, latin, rare, facts, url };
 }
