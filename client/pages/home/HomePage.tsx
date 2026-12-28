@@ -22,6 +22,7 @@ import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
+import { useBlockSize } from "../../lib/useBlockSize";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import {
   FreeWalkPill,
@@ -60,6 +61,9 @@ export default function HomePage() {
 
   const location = useLocation();
   const walkOpen = location.pathname === "/walk";
+  // The map keeps clear of the walk pane, however tall it is.
+  const walkPane = useRef<HTMLDivElement>(null);
+  const walkHeight = useBlockSize(walkPane, 380, walkOpen);
   // The home map: no walk is going on, so there is none to come back to.
   useEffect(() => clearKeptRoute(), []);
   const [query, setQuery] = useState("");
@@ -176,7 +180,7 @@ export default function HomePage() {
           ? { start: PANEL_INSET, top: 64 }
           : // The greeting's top edge (HomePage.module.css, .greeting: 31px
             // up, 110px tall), so the "© OpenStreetMap" sits just above it.
-            { top: 140, bottom: walkOpen ? 470 : GREETING_TOP }
+            { top: 140, bottom: walkOpen ? walkHeight + 21 : GREETING_TOP }
       }
     />
   );
@@ -319,7 +323,9 @@ export default function HomePage() {
             {locateButton}
             {reportLink}
           </div>
-          <WalkSetup />
+          <div ref={walkPane} className={styles.walkPane}>
+            <WalkSetup />
+          </div>
         </div>
       ) : searching ? null : (
         <>

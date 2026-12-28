@@ -134,9 +134,11 @@
 
 /* On a short screen the pane scrolls, not this column: a scrolling column
    would clip the locate button's edge and shadow. */
-.walkBottom > :last-child {
+.walkBottom > .walkPane {
   min-block-size: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.6209rem; /* the pane's own */
 }
 
 /* The pair runs down the end side, over the map: it takes no room of its
@@ -221,6 +223,33 @@
   margin: 0;
   font-size: 1.125rem;
   line-height: 1.25rem;
+}
+
+/* A phone with the browser's bars on it: everything nearer the
+   edge. */
+@media (width < 56rem) and (height < 44rem) {
+  .phoneTop {
+    inset-block-start: calc(env(safe-area-inset-top) + 1rem);
+  }
+
+  .walkBottom {
+    inset-block-end: max(0.9375rem, env(safe-area-inset-bottom));
+    gap: 0.625rem;
+  }
+}
+
+/* Shorter still: the walk pane's two buttons side by side, clear of the
+   profile, with the map's credit over them. */
+@media (width < 56rem) and (height < 34rem) {
+  .walkButtons {
+    flex-direction: row;
+  }
+}
+
+@media (width < 30rem) and (height < 34rem) {
+  .phone:has(.walkBottom) :global(.maplibregl-ctrl-attrib) {
+    margin-block-end: 3.5rem;
+  }
 }
 
 /* === DESKTOP ============================================================ */

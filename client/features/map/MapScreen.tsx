@@ -9,6 +9,7 @@ import {
   type Ref,
 } from "react";
 import { t } from "../../lib/i18n";
+import { useBlockSize } from "../../lib/useBlockSize";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import { BottomSheet } from "./BottomSheet";
 import { BackChevron, MapButton, MapControls } from "./chrome";
@@ -125,6 +126,10 @@ export function MapScreen({
   const { position, locate } = useLocate(mapRef);
   useOpenNearby(mapRef);
   const [expanded, setExpanded] = useState(startExpanded);
+  // How much of the map the floating cards cover (phone="float").
+  const [peek, setPeek] = useState(300);
+  const floatTop = useRef<HTMLDivElement>(null);
+  const topSize = useBlockSize(floatTop, 129, isDesktop);
   useImperativeHandle(
     outerMapRef,
     () => ({
@@ -144,7 +149,7 @@ export function MapScreen({
   useEffect(() => {
     const points = latestFit.current;
     if (points && points.length > 0) mapRef.current?.fitTo([...points]);
-  }, [fitKey, isDesktop]);
+  }, [fitKey, isDesktop, peek]);
 
   const [followLng, followLat] = follow ?? [];
   useEffect(() => {
@@ -192,10 +197,10 @@ export function MapScreen({
         isDesktop
           ? { start: PANEL_INSET, top: 16, bottom: 16 }
           : {
-              top: phone === "float" ? 150 : banner ? 160 : 80,
+              top: phone === "float" ? 21 + topSize : banner ? 160 : 80,
               bottom:
                 phone === "float"
-                  ? 300
+                  ? Math.min(peek, window.innerHeight - 260)
                   : Math.round(window.innerHeight * (expanded ? 0.6 : 0.45)),
             }
       }
@@ -275,12 +280,12 @@ export function MapScreen({
         {/* The Figma draws no way back here; the app's round back button
             stands at the start of the fields. */}
         {banner || backButton ? (
-          <div className={styles.floatTop}>
+          <div ref={floatTop} className={styles.floatTop}>
             {backButton}
             {banner ? <div className={styles.floatBanner}>{banner}</div> : null}
           </div>
         ) : null}
-        <FloatBottom>{children}</FloatBottom>
+        <FloatBottom onPeek={setPeek}>{children}</FloatBottom>
       </main>
     );
   }
@@ -315,7 +320,14 @@ export function MapScreen({
  * is marked); the rest scrolls up from below. A spacer above the content
  * lets the map through, so only the content itself takes touches.
  */
-function FloatBottom({ children }: { children: ReactNode }) {
+function FloatBottom({
+  children,
+  onPeek,
+}: {
+  children: ReactNode;
+  /** Told how tall the part in sight is, in pixels. */
+  onPeek: (height: number) => void;
+}) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [spacer, setSpacer] = useState(0);
@@ -332,13 +344,14 @@ function FloatBottom({ children }: { children: ReactNode }) {
           parseFloat(getComputedStyle(inner).paddingBlockEnd)
         : inner.scrollHeight;
       setSpacer(Math.max(0, outer.clientHeight - peek));
+      onPeek(Math.round(peek));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(outer);
     observer.observe(inner);
     return () => observer.disconnect();
-  }, []);
+  }, [onPeek]);
   return (
     <div ref={scroller} className={styles.floatBottom}>
       <div aria-hidden="true" style={{ blockSize: spacer, flex: "none" }} />

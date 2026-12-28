@@ -1,5 +1,10 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import {
+  useRef,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { cx, type PlainClassName } from "../../lib/cx";
 import styles from "./Dialog.module.css";
 
@@ -41,12 +46,24 @@ export function Dialog({
   className,
   ...props
 }: DialogProps) {
+  const popup = useRef<HTMLDivElement>(null);
   return (
     <BaseDialog.Root {...props}>
       {trigger ? <BaseDialog.Trigger render={trigger} /> : null}
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className={styles.backdrop} />
-        <BaseDialog.Popup className={cx(styles.popup, styles[size], className)}>
+        <BaseDialog.Popup
+          ref={popup}
+          className={cx(styles.popup, styles[size], className)}
+          // Taller than the screen: start at its top, not scrolled down to
+          // the first button.
+          initialFocus={() => {
+            const element = popup.current;
+            return element && element.scrollHeight > element.clientHeight
+              ? element
+              : true;
+          }}
+        >
           <BaseDialog.Title className={styles.title}>{title}</BaseDialog.Title>
           {description ? (
             <BaseDialog.Description className={styles.description}>

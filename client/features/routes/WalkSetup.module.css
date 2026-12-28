@@ -262,6 +262,10 @@
 }
 
 .find {
+  /* Stays at the pane's foot when the pane has to scroll. */
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
   display: grid;
   place-items: center;
   block-size: 3rem;
@@ -304,4 +308,41 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* A phone with the browser's bars on it: the whole pane fits, button too. */
+@media (width < 56rem) and (height < 44rem) {
+  .pane {
+    padding-block: 1.125rem 1rem;
+  }
+
+  .counter {
+    margin-block-start: 1rem;
+  }
+
+  .value {
+    margin-block-start: 0.1875rem;
+  }
+
+  .access {
+    min-block-size: 3.25rem;
+    margin-block-start: 0.5rem;
+  }
+
+  .startWrap {
+    margin-block-start: 0.5rem;
+  }
+
+  .start {
+    min-block-size: 3.5rem;
+    padding-block: 0.3125rem;
+  }
+
+  .startAction {
+    margin-block-start: 0.625rem;
+  }
+
+  .find {
+    margin-block-start: 0.75rem;
+  }
 }

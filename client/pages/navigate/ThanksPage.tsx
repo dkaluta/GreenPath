@@ -15,6 +15,7 @@ import { afterCheck } from "../../features/routes/keptRoute";
 import { fill, formatNumber } from "../../features/walks/format";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
+import { useBlockSize } from "../../lib/useBlockSize";
 import type { LevelUpState } from "./LevelUpPage";
 import styles from "./ThanksPage.module.css";
 
@@ -65,6 +66,17 @@ function Thanks({
 
   useEffect(() => card.current?.focus({ preventScroll: true }), []);
 
+  // The card grows with its score and the note: the map keeps the tree and
+  // its credit above it.
+  const covered = useBlockSize(card, 456) + 12;
+
+  // The keyboard makes the card shorter: what they write stays in view.
+  useEffect(() => {
+    const field = document.activeElement;
+    if (field instanceof HTMLTextAreaElement)
+      field.scrollIntoView({ block: "nearest" });
+  }, [covered]);
+
   const next = useCallback(() => {
     const points = award?.total ?? (before ? before.points + plain : 0);
     const had = award ? award.total - award.points : (before?.points ?? 0);
@@ -83,52 +95,55 @@ function Thanks({
 
   return (
     <main className={styles.screen}>
-      <CheckMap tree={tree} bottom={456} />
+      <CheckMap tree={tree} bottom={covered} />
       <section
         ref={card}
         className={cx(styles.card, rarity && styles.rare)}
         aria-labelledby="thanks-title"
         tabIndex={-1}
       >
-        <span className={styles.tree} aria-hidden="true">
-          <TreeArt kind={kindFor({ latin: tree.species })} height={79} />
-        </span>
-        <h1 id="thanks-title" className={styles.title}>
-          {rarity ? t.notes.rare : t.notes.thanks}
-        </h1>
-        {tree.species ? null : (
-          <p className={styles.unnamed}>{t.notes.unnamed}</p>
-        )}
-        {award ? (
-          <Score award={award} />
-        ) : (
-          <p className={styles.points}>
-            {fill(t.notes.points, { count: formatNumber(plain) })}
-          </p>
-        )}
-
-        {notes.data ? (
-          <div className={styles.memory}>
-            <label className={styles.prompt} htmlFor="thanks-note">
-              {t.notes.prompt}
-            </label>
-            <textarea
-              id="thanks-note"
-              className={styles.box}
-              dir={text ? "auto" : undefined}
-              rows={3}
-              maxLength={NOTE_MAX_LENGTH}
-              placeholder={t.notes.placeholder}
-              aria-describedby="thanks-private"
-              value={text}
-              disabled={save.isPending}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <p id="thanks-private" className={styles.private}>
-              {t.notes.private}
+        {/* On a short screen this scrolls and the buttons stay in sight. */}
+        <div className={styles.scroll}>
+          <span className={styles.tree} aria-hidden="true">
+            <TreeArt kind={kindFor({ latin: tree.species })} height={79} />
+          </span>
+          <h1 id="thanks-title" className={styles.title}>
+            {rarity ? t.notes.rare : t.notes.thanks}
+          </h1>
+          {tree.species ? null : (
+            <p className={styles.unnamed}>{t.notes.unnamed}</p>
+          )}
+          {award ? (
+            <Score award={award} />
+          ) : (
+            <p className={styles.points}>
+              {fill(t.notes.points, { count: formatNumber(plain) })}
             </p>
-          </div>
-        ) : null}
+          )}
+
+          {notes.data ? (
+            <div className={styles.memory}>
+              <label className={styles.prompt} htmlFor="thanks-note">
+                {t.notes.prompt}
+              </label>
+              <textarea
+                id="thanks-note"
+                className={styles.box}
+                dir={text ? "auto" : undefined}
+                rows={3}
+                maxLength={NOTE_MAX_LENGTH}
+                placeholder={t.notes.placeholder}
+                aria-describedby="thanks-private"
+                value={text}
+                disabled={save.isPending}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+              <p id="thanks-private" className={styles.private}>
+                {t.notes.private}
+              </p>
+            </div>
+          ) : null}
+        </div>
 
         {save.isError ? (
           <p role="alert" className={styles.error}>
