@@ -90,6 +90,8 @@ export const collectionSchema = z.object({
   trees_verified: z.number(),
   /** New trees this person photographed that the dataset did not have. */
   trees_discovered: z.number(),
+  /** What their trees are worth together (shared/points.ts). */
+  points: z.number().default(0),
   /** The rare trees among them, by id: only these show as rare on the map. */
   rare_trees: z.array(z.string()).default([]),
 });

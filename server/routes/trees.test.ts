@@ -307,6 +307,7 @@ describe("GET /api/collection", () => {
       ],
       streets_helped: 2,
       trees_discovered: 0,
+      points: 10,
       rare_trees: [],
       trees_verified: 1,
     });
@@ -414,6 +415,12 @@ describe("buildCollection", () => {
       [],
     );
     expect(built.rare_trees).toEqual(["rare"]);
+    // Ten, twice that for a rare one, and each tree once.
+    expect(built.points).toBe(50);
+    expect(
+      buildCollection([row({ tree_id: "a" }), row({ tree_id: "a" })], [])
+        .points,
+    ).toBe(10);
   });
 
   it("keeps each found tree's rarity, from checks and reports", () => {

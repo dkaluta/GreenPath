@@ -43,6 +43,7 @@ describe("challengeFor", () => {
     streets_helped: 0,
     trees_verified: 0,
     trees_discovered: 0,
+    points: 0,
     rare_trees: [],
   });
 

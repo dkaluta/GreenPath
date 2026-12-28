@@ -13,12 +13,11 @@
   overflow: hidden;
 }
 
-/* The full flow's top bar (1391:887): 32px in at the start, 33px at the
-   end. */
+/* Ready for dev's top bar (1841:3736): 18px in from the sides. */
 .phoneTop {
   position: absolute;
   inset-block-start: calc(env(safe-area-inset-top) + var(--space-6));
-  inset-inline: 2rem 2.0625rem;
+  inset-inline: 1.125rem;
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -34,12 +33,13 @@
 .searchRow {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: 2.1875rem;
   inline-size: 100%;
 }
 
 .searchRow .search {
   flex: 1;
+  min-inline-size: 0;
 }
 
 /* While searching, "ביטול" stands where the avatar was. */
@@ -119,16 +119,16 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The free walk pane, 32px in from the sides and 20px over the bottom
-   edge, with the location button 10px above it at the end side. */
+/* The free walk pane (1841:4204), 18px in from the sides and 21px over the
+   bottom edge, with the map's two buttons 16px above it at the end side. */
 .walkBottom {
   position: absolute;
-  inset-inline: 2rem;
-  inset-block-end: max(1.25rem, env(safe-area-inset-bottom));
+  inset-inline: 1.125rem;
+  inset-block-end: max(1.3125rem, env(safe-area-inset-bottom));
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 1rem;
   max-block-size: calc(100dvh - env(safe-area-inset-top) - 6rem);
 }
 
@@ -139,31 +139,36 @@
   overflow-y: auto;
 }
 
-.walkBottom .locate {
-  align-self: flex-end;
+/* The pair runs down the end side, over the map: it takes no room of its
+   own from the pane on a short screen. */
+.walkButtons {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  align-self: flex-end;
+  gap: 0.625rem;
 }
 
-/* Over the greeting, at the end side (שפה גרפית, 1520:913): report a tree
-   (the flag) on top, my location under it, 12px apart. */
+/* Over the greeting, at the end side (1841:3736): my location on top,
+   photographing a tree under it, 10px apart. */
 .mapButtons {
   position: absolute;
-  inset-block-end: calc(8.1875rem + 1.625rem);
-  inset-inline-end: 1.4375rem;
+  inset-block-end: calc(max(1.9375rem, env(safe-area-inset-bottom)) + 8.5625rem);
+  inset-inline-end: 1.0625rem;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
-/* A brown 55px circle, the yellow icon in it. */
+/* A brown 48px circle, the yellow icon in it. */
 .locate,
 .report {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 3.4375rem;
-  block-size: 3.4375rem;
+  inline-size: 3rem;
+  block-size: 3rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -179,12 +184,12 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The greeting (full flow, 1391:887): a brown card floating 10px in from
-   the sides and 31px above the bottom edge, 110px tall, 26px corners, the
+/* The greeting (1841:3736): a brown card floating 18px in from the
+   sides and 31px above the bottom edge, 110px tall, 26px corners, the
    words 22px in. */
 .greeting {
   position: absolute;
-  inset-inline: 0.625rem;
+  inset-inline: 1.125rem;
   inset-block-end: max(1.9375rem, env(safe-area-inset-bottom));
   z-index: 1;
   display: flex;

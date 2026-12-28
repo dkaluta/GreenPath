@@ -107,7 +107,7 @@ const he = {
     results: "תוצאות החיפוש",
     searching: "מחפשים…",
     noResults: "לא מצאנו מקום כזה בערים שבהן יש לנו נתוני צל.",
-    freeWalkPill: "הליכה חופשית",
+    freeWalkPill: "יוצאים לסיבוב",
     /* Each language's own hellos, not translations of one another: one is
        picked each visit from "any" and the hour's own list
        (lib/i18n/greetings.ts). */
@@ -134,7 +134,9 @@ const he = {
     closeFreeWalk: "סגירת הסיבוב החופשי",
   },
   progress: {
-    avatarLabel: "אני: דרגה {level}, {rank}. תפריט והגינה שלי",
+    avatarLabel: "אני: {rank}, {points}. תפריט והגינה שלי",
+    /** On the profile ring: the points so far. */
+    points: { one: "נקודה אחת", other: "{count} נק׳" },
     rankLine: "דרגה {level} · {rank}",
     toNext: "עוד {count} אימותים לדרגה הבאה: {rank}",
     top: "[הגעת|הגעת|הגעתם] לדרגה הגבוהה ביותר",
@@ -651,6 +653,8 @@ const he = {
     },
     unitGroup: "איך למדוד",
     stepsUnit: "צעדים",
+    /** Under the number of minutes, in full. */
+    minutesUnit: "דקות",
     decrease: "פחות",
     increase: "יותר",
     findRoute: "מצא/י/ו מסלול",
@@ -958,7 +962,7 @@ const ar: Strings = {
     results: "نتائج البحث",
     searching: "نبحث…",
     noResults: "لم نجد مكانًا كهذا في المدن التي لدينا بيانات ظل لها.",
-    freeWalkPill: "مشي حر",
+    freeWalkPill: "نخرج في جولة",
     greetings: {
       any: ["مرحبًا!", "أهلًا وسهلًا!", "يا هلا!", "السلام عليكم!", "أهلين!"],
       morning: ["صباح الخير!", "صباح النور!", "صباح الفل!"],
@@ -981,7 +985,8 @@ const ar: Strings = {
     closeFreeWalk: "إغلاق الجولة الحرة",
   },
   progress: {
-    avatarLabel: "أنا: المستوى {level}، {rank}. القائمة وحديقتي",
+    avatarLabel: "أنا: {rank}، {points}. القائمة وحديقتي",
+    points: { one: "نقطة واحدة", other: "{count} نقطة" },
     rankLine: "المستوى {level} · {rank}",
     toNext: "{count} تحققات أخرى للمستوى التالي: {rank}",
     top: "وصلت(م) إلى أعلى مستوى",
@@ -1500,7 +1505,8 @@ const ar: Strings = {
       steps: "الخطوات",
     },
     unitGroup: "كيف نقيس",
-    stepsUnit: "خطوة",
+    stepsUnit: "خطوات",
+    minutesUnit: "دقيقة",
     decrease: "أقل",
     increase: "أكثر",
     findRoute: "ابحث/ي/وا عن مسار",
@@ -1792,7 +1798,7 @@ const en: Strings = {
     results: "Search results",
     searching: "Searching…",
     noResults: "Nothing by that name in the cities we have shade data for.",
-    freeWalkPill: "Free walk",
+    freeWalkPill: "Go for a loop",
     greetings: {
       any: ["Hello!", "Hi there!", "Hey!", "Good to see you!", "Howdy!"],
       morning: ["Good morning!", "Morning!", "Rise and shine!"],
@@ -1815,7 +1821,8 @@ const en: Strings = {
     closeFreeWalk: "Close the free walk",
   },
   progress: {
-    avatarLabel: "Me: level {level}, {rank}. Menu and my garden",
+    avatarLabel: "Me: {rank}, {points}. Menu and my garden",
+    points: { one: "1 point", other: "{count} pts" },
     rankLine: "Level {level} · {rank}",
     toNext: "{count} more checks to the next level: {rank}",
     top: "You reached the highest level",
@@ -2342,6 +2349,7 @@ const en: Strings = {
     },
     unitGroup: "How to measure",
     stepsUnit: "steps",
+    minutesUnit: "minutes",
     decrease: "Less",
     increase: "More",
     findRoute: "Find a route",

@@ -29,6 +29,7 @@ const collection: Collection = {
   streets_helped: 2,
   trees_verified: 3,
   trees_discovered: 0,
+  points: 0,
   rare_trees: [],
 };
 

@@ -1,4 +1,5 @@
 import { rarityFrom, type Rarity } from "@shared/rarity";
+import { pointsFor } from "@shared/points";
 import { type Collection, photoPathSchema } from "@shared/schemas/verification";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -125,6 +126,16 @@ export function buildCollection(
       .map((street) => street.trim().toLocaleLowerCase()),
   );
 
+  // Each tree once, however many times it was checked, at its best.
+  const worth = new Map<string, number>();
+  verifications.forEach((row, i) => {
+    const key = row.tree_id ?? `row:${i}`;
+    worth.set(
+      key,
+      Math.max(worth.get(key) ?? 0, pointsFor(rarityFrom(row.rarity))),
+    );
+  });
+
   return {
     species: [...bySpecies.entries()]
       .map(([species, entry]) => ({
@@ -141,6 +152,7 @@ export function buildCollection(
     trees_verified: verifications.filter((row) => row.answer !== "no_tree")
       .length,
     trees_discovered: contributions.filter((row) => row.kind === "new").length,
+    points: [...worth.values()].reduce((sum, n) => sum + n, 0),
     rare_trees: [
       ...new Set(
         verifications.flatMap((row) =>
