@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
+import { VerifiedTreesDownload } from "../../features/export/VerifiedTreesDownload";
 import { BackChevron, MapScreen } from "../../features/map";
 import { mapCredits } from "../../features/map/credits";
 import { PasskeyList } from "../../features/passkeys";
@@ -22,7 +23,8 @@ import styles from "./SettingsPage.module.css";
  * language, how to address the person (in Hebrew and Arabic), the
  * passkeys (each with its provider's icon, to add, rename or remove), the
  * map's credits (not on the map itself), and the source code (the AGPL
- * licence asks for a link).
+ * licence asks for a link). The Hasadna's team also gets the verified
+ * trees to download here.
  * Open to everyone: the language needs no account. There is one look, the
  * Figma's light one, so no theme to choose.
  *
@@ -108,6 +110,7 @@ export default function SettingsPage() {
             }
           />
         ) : null}
+        {user && !loading ? <VerifiedTreesDownload /> : null}
         <div className={styles.card}>
           <p className={styles.label}>{t.map.attribution}</p>
           <p className={styles.credits}>
@@ -116,13 +119,7 @@ export default function SettingsPage() {
                 {i > 0 ? " / " : null}
                 <a href={credit.url} target="_blank" rel="noreferrer">
                   {credit.logo ? (
-                    <img
-                      className={styles.creditMark}
-                      src={credit.logo.src}
-                      srcSet={credit.logo.srcSet}
-                      height={credit.logo.height}
-                      alt={credit.name}
-                    />
+                    <CreditMark name={credit.name} logo={credit.logo} />
                   ) : (
                     credit.name
                   )}
@@ -146,6 +143,28 @@ export default function SettingsPage() {
         </a>
       </div>
     </MapScreen>
+  );
+}
+
+/** A credit's own mark, or its name in words if the picture does not load. */
+function CreditMark({
+  name,
+  logo,
+}: {
+  name: string;
+  logo: NonNullable<ReturnType<typeof mapCredits>[number]["logo"]>;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return name;
+  return (
+    <img
+      className={styles.creditMark}
+      src={logo.src}
+      srcSet={logo.srcSet}
+      height={logo.height}
+      alt={name}
+      onError={() => setFailed(true)}
+    />
   );
 }
 

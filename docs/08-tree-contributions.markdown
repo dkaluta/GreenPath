@@ -93,8 +93,45 @@ from platform.claude.com, `sk-ant-...`) in `.env` for local runs and as a Worker
 `ai_status = 'skipped'`, exactly as before, and nothing calls the API. Never put
 the key in a `VITE_` variable or in code.
 
-Cost: one request with one photo per report, and one more request, with all the
-tree's photos, per angle added.
+Cost: one request with one photo per check on a walk, one per report, and one
+more request, with all the tree's photos, per angle added.
+
+### Identifying a tree to check
+
+The photo taken to check a tree on a walk is looked at too, before the match
+screen: `POST /api/identify` (`server/routes/identify.ts`) says which tree of
+the data it is and which species it could be.
+
+- **Which tree** (`server/lib/matchTree.ts`): the photo's geotag, taken at the
+  shutter. It stays the tree the app asked about, unless the phone was clearly
+  by another one, or the data and the photo both point to a neighbour. A fix
+  vaguer than 20 m moves nothing. A photo picked from the gallery has no geotag.
+- **Which species**: the same recognizer as reports, told the date, what usually
+  flowers or fruits in Israel then (`server/lib/treeSeason.ts`, from general
+  knowledge: **the Hasadna should go over that calendar**), and the species
+  recorded nearby. Reports are now told the season too.
+- **What the person is asked**: up to three species, one after the other, each
+  over stock photos of it: "is this the tree?". Recognition's guesses, likeliest
+  first, with how sure it is, and the species the data has, which goes first
+  unless recognition is at least 70% sure
+  (`client/features/verifications/identify.ts`). The person decides.
+- **None of them**: it is still a tree. The answer is saved as `different` with
+  the species the data had, or none, and the tree waits for a name, as does one
+  they were not sure of.
+- **Sending people to it**: `GET /api/trees/unidentified?bbox=`
+  (`server/lib/unidentified.ts`) lists the trees waiting for a name. The walk
+  goes past them before their neighbours, home's map shows them, and their card
+  asks which tree it is. Nobody is sent back to their own. A tree stops waiting
+  once more people name one species than say anything else, or a reviewer
+  approves a report with one.
+- **It never blocks a check.** The screen waits up to about 10 seconds; on any
+  failure it asks about what the data says.
+
+The geotag and the answer are kept in `public.tree_photos`
+(`20261228123000_tree_photos.sql`): where a person stood, so only the server
+reads it, it is in no export, and it is deleted with the photo and the account.
+Until that migration is applied, or without the Claude key, `status` is `off`
+and the app works as before. At most 100 photos a person a day are looked at.
 
 ### Re-running
 
@@ -116,25 +153,24 @@ answers 503 while `ANTHROPIC_API_KEY` is not set.
 
 ## Reviewing
 
-Reviewers decide reports at `/review` (`client/pages/review/ReviewPage.tsx`,
-server `server/routes/review.ts`). The queue is oldest first; each report shows
-its photo, a map with the pin and where the photo was taken, what the person
-said, the national database's species and what recognition guessed (a hint,
-never a decision). Approve, or reject with a reason from a fixed list
-(`review_reason`) and an optional note. Reviewers never decide their own
-reports, a report is decided once, and only one report of the same tree can be
-approved. Points follow: approved is 3, rejected drops out of the leaderboard.
+Reviewers decide reports at `/api/review` (`server/routes/review.ts`); the web
+has no screen for it now, so they call it by hand. The queue is oldest first;
+each report shows its photo, a map with the pin and where the photo was taken,
+what the person said, the national database's species and what recognition
+guessed (a hint, never a decision). Approve, or reject with a reason from a
+fixed list (`review_reason`) and an optional note. Reviewers never decide their
+own reports, a report is decided once, and only one report of the same tree can
+be approved. Points follow: see [Points](#points).
 
 ### Who reviews
 
 `public.reviewers` lists them
 (`supabase/migrations/20261214120000_reviewers.sql`). Anyone logged in can ask
-to join from the line under the collection page's cards. The request waits in
-`reviewer_requests` until one of the Hasadna's team, a reviewer with
-`can_grant`, approves or declines it in the review screen's "Requests to join"
-tab; approving adds the person as a reviewer. A declined person may ask again.
-Granters see only the username, the message and how many reports the person made
-and got approved.
+to join (`POST /api/review/requests`; no screen offers it now). The request
+waits in `reviewer_requests` until one of the Hasadna's team, a reviewer with
+`can_grant`, approves or declines it; approving adds the person as a reviewer. A
+declined person may ask again. Granters see only the username, the message and
+how many reports the person made and got approved.
 
 The first granter is added by hand in the SQL editor, with the `id` that
 `GET /api/me` returns:
@@ -201,6 +237,55 @@ which are ODbL, so the export is ODbL too. Photos are CC BY 4.0, credited to
 "GreenPath contributors", never to a username: one name on every photo of a
 person would tie their walks together.
 
+### Verified trees
+
+The Hasadna's team (people in `public.reviewers` with `can_grant`) gets every
+verified tree as one GeoJSON file, signed in as themselves, with no server key:
+Settings → "העצים המאומתים", which only they see. It is
+`GET /api/export/verified-trees` (`server/routes/export.ts`,
+`server/lib/verifiedTrees.ts`), refused with a 403 to anyone else. Their
+programs get what is new in it with a key instead: [The API](#the-api).
+
+One point per tree, from two sources: the checks people made on walks and the
+reports a reviewer approved. A tree is in the file when a reviewer approved a
+report of it, when more people photographed a tree there than answered "no tree
+here", or, for a new tree, when a second person reported it too. Each person
+counts once a tree, by their latest answer. A tree nobody could name, or that
+people disagree on, is in it with an empty `species`; one that is gone is not.
+
+Each point has `meta-tree-id` (the מזעץ, a Google Plus Code, which also says
+where the point goes), `species`, `finding` (`new`: the national data lacks the
+tree; `identified`: it had no species for it, or another one; `confirmed`),
+`dataset-species` (what the national data calls it: empty if nothing, null for a
+new tree or one not in our copy), `verified-by` (`reviewer` or `walkers`),
+`new-tree`, `condition`, how many people gave each answer (`people-same`,
+`people-different`, `people-not-sure`, `people-no-tree`), `first-checked` and
+`last-checked` (days in Israel) and `meta-source`. `species` is what the person
+was asked about on the match screen and said yes to, which may be image
+recognition's name rather than the dataset's. What never goes out is the same as
+above, and the licence is ODbL too.
+
+### The API
+
+`GET /api/hasadna/trees` (`server/routes/hasadna.ts`) serves the Hasadna's
+programs what GreenPath found that the national data lacks, as GeoJSON: new
+trees, each with the מזעץ made from its place, and trees whose species people
+told. The points are the ones above.
+
+```bash
+curl "https://your-address/api/hasadna/trees?since=2026-12-01" \
+  -H "Authorization: Bearer $HASADNA_API_KEY"
+```
+
+- `finding`: `new` or `identified` for one kind, `all` to have the trees that
+  were only confirmed too.
+- `since`: only trees last checked on that day or later (Israel's days).
+
+The key is the Worker secret `HASADNA_API_KEY`: a long random string
+(`openssl rand -hex 32`) made for them alone. It opens only this address;
+changing it ends the old one. Without it the address answers 503. A new tree
+only one person reported is not served until a reviewer approves it.
+
 ### Photo consent
 
 Beside the send button, the report screen (web and phone) says that sending
@@ -229,130 +314,34 @@ once rejected (`server/routes/collection.ts`): a confirmed tree under the
 dataset's species, an updated or new one under the species recognition found.
 New trees also count as `trees_discovered`.
 
-## Leaderboard
+## Points
 
-`/leaderboard` (from the collection page and the app menu) ranks people by the
-trees they checked and reported **this week** (from Sunday at midnight, Israel
-time), **this month** and **ever**. People appear only by their generated
-username, shown `dir="ltr"`; the API returns no ids, and the caller's own row is
-marked instead.
+See [13. Points](13-points.markdown).
 
-**Points.** Per person, per tree, counted once at its best:
+## Tree notes
 
-| What                                | Points |
-| ----------------------------------- | ------ |
-| a tree check (`tree_verifications`) | 1      |
-| a report waiting for review         | 1      |
-| a report a reviewer approved        | 3      |
-| a report a reviewer rejected        | 0      |
+A person can write a note on a tree they checked: free text, up to 1,000
+characters, that nobody else is ever shown. So there is nothing to moderate or
+report, and no note is in any export.
 
-Why this rule: a pending report earns no more than a check, so a burst of
-made-up reports gains little before review, and rejection takes it away again;
-real reports are worth waiting for. A tree is its יע"ד id (a check and a report
-of the same tree are one tree), so checking or reporting the same tree again
-adds nothing. Reports already need a fresh camera photo with a precise geotag
-and cannot repeat while pending (above).
+- **Writing:** on the thanks card after a check (`ThanksPage`), in the dashed
+  box; a note they wrote on the same tree before is there to change.
+- **Reading, changing, deleting:** `/notes`, from the garden once there is a
+  note (`client/pages/collection/NotesPage.tsx`). Web only for now.
+- **Who:** the writer alone. Every query in `server/routes/notes.ts` is held to
+  the caller's own id, and the text is never logged. It is not end-to-end
+  encrypted: whoever runs the database can read it there.
+- **API** (signed in): `GET /api/notes`, `PUT /api/notes/:tree`,
+  `DELETE /api/notes/:tree`.
+- **Table:** `tree_notes` (`supabase/migrations/20261228130000_tree_notes.sql`),
+  one note a person a tree, row level security on with no policies, deleted with
+  the account.
 
-**National or local.** The board is national. A city gets its own board once at
-least `LOCAL_BOARD_MIN_CONTRIBUTORS` (20, in `shared/schemas/leaderboard.ts`)
-different people checked or reported a tree there in that period; until then the
-screen shows the national board and how many people the city still needs. The
-person's city is where most of their points ever were. A check or report belongs
-to the city whose boundary (`server/data/cities.json`) its lat/lng is in, stored
-in the `city` column when it is saved (`cityIdAt` in
-`server/lib/routing/cities.ts`). Rows saved before the leaderboard, and rows
-outside every city, count nationally only.
-
-**API.**
-`GET /api/leaderboard?period=week|month|all&scope=auto|national|<city id>`
-(login required) returns the top 50 and the caller's own row, with `local`
-saying how close their city is to its own board. `server/routes/leaderboard.ts`
-makes one or two calls to the SQL functions `leaderboard_city` and `leaderboard`
-in `supabase/migrations/20261201130000_leaderboard.sql`, which do all the
-counting; only the service role may call them. The response may be cached
-privately for a minute.
-
-## Tree stories
-
-A short note about a tree, built from set phrases: there is no free text
-anywhere in the feature. A note is one template with each blank filled from a
-fixed word list, for example "{thing} ahead" with "shade", "Try {activity}
-here", or "This tree {quality} {season}" (`STORY_TEMPLATES` and `STORY_WORDS` in
-`shared/schemas/story.ts`). Only the keys are stored, and every template and
-word has its own Hebrew, Arabic and English text (`stories.templates` and
-`stories.words` in `client/lib/i18n/strings.ts`), so a note shows in the
-reader's language.
-
-- **Where:** on the web, the thanks card after a check (`ThanksPage`): one
-  phrase to leave, and the most helpful one someone else left, to mark helpful.
-  The tree stories page, its marks on the map and the phone apps' screens are
-  gone (December 2026, docs/12-design-review.markdown), so reporting a note and
-  deleting one's own have no button now; the API below still does both.
-- **Who:** nobody. A note is shown with the day and no sign of who wrote it: no
-  username, no name. Only its writer is told it is theirs ("your note"), so they
-  can delete it. No user id or username leaves the server with a note.
-- **Writing:** only standing by the tree: a location read just now (at most 2
-  minutes old), precise to 35 m, within 30 m of the tree as the tree data has
-  it. One note per person per tree, five active notes per tree, ten a day.
-- **Helpful:** anyone else can mark a note helpful. The most helpful come first.
-  A note nobody marked helpful in 60 days fades: it is dimmed, goes last, and
-  frees its place on a full tree. Each mark is a leaderboard point for the
-  writer, up to three a note; a note does not count as a tree
-  (`supabase/migrations/20261218140000_story_points.sql`).
-- **Reporting:** a note can be reported as not true, no longer so, or something
-  else. Whoever reported it no longer sees it; three reports set `hidden_at` and
-  hide it from everyone. Nothing unhides it from the app: look in
-  `tree_story_reports` and clear `hidden_at` in the SQL editor, or delete the
-  note.
-- **API** (`server/routes/stories.ts`, all signed in): `GET /api/stories?tree=`,
-  `GET /api/stories/trees?bbox=`, `POST /api/stories`,
-  `POST|DELETE /api/stories/:id/helpful`, `POST /api/stories/:id/report`,
-  `DELETE /api/stories/:id`.
-- **Tables:** `tree_stories`, `tree_story_helpful` and `tree_story_reports`
-  (`supabase/migrations/20261218130000_tree_stories.sql`), row level security on
-  with no policies, as every table here.
-
-## Access phrases
-
-What the pavement by a tree is like for a stroller, a walker or a wheelchair,
-from a small fixed set: "roots lift the pavement", "low branches", "sidewalk
-narrowed" and "bench in the shade here" (`ACCESS_PHRASES` in
-`shared/schemas/access.ts`, words in `accessPhrases` in
-`client/lib/i18n/strings.ts`). A sibling of tree stories, under the same rules:
-no free text, only the key is stored, and each phrase shows in the reader's
-language.
-
-- **Where:** they were said on a section of the tree stories page, which the web
-  and the phones no longer have; the ones already said still show on step-free
-  routes (below).
-- **Who:** nobody. A phrase is shown with how many people said it, never who.
-  Only the person who said one is told it is theirs, so they can take it back.
-- **Saying one:** only standing by the tree, from a fresh, precise location, as
-  for a note (the same check, `treeHere` in `server/routes/stories.ts`). One
-  phrase per person per tree (`unique (tree_id, user_id)`), twenty a day.
-  Choosing a phrase someone else said there confirms it ("Yes, it's here").
-  Saying one's own again keeps it fresh ("Still so"). It counts from people who
-  said it in the last 180 days (`ACCESS_FADE_DAYS`): a narrowed sidewalk is
-  often building work, and roots get fixed.
-- **On step-free routes** (`hills=gentle`): every phrase whose tree is within 20
-  m of the way is a warning on the stretch next to the tree (`access_notes` on
-  the route, with `segment`, the piece of the line it is on). The route screen
-  counts them on the route's card, lists them under the cards, and puts a dark-
-  ringed sun dot on the map at each tree (`kind: "access"` markers). On the
-  walk, the small line under the time left says "In 50 m: Low branches" from 80
-  m before the stretch (`accessAhead` in `client/features/access/words.ts`), on
-  the web and the phone.
-- **Route choice:** only once `ACCESS_CONFIRMED_BY` (3) people have said the
-  same phrase at the tree. Then the street piece nearest the tree, within 20 m,
-  costs 6 times its length for a barrier (as a steep stretch does), or 85% for a
-  shaded bench (as a bench does). See
-  [Stairs and benches](06-shade-routing.markdown#stairs-and-benches).
-- **API** (`server/routes/access.ts`, all signed in): `GET /api/access?tree=`,
-  `POST /api/access` (say or confirm one), `DELETE /api/access?tree=` (take
-  one's own back).
-- **Table:** `tree_access_notes`
-  (`supabase/migrations/20261222135757_tree_access_notes.sql`), row level
-  security on with no policies, as every table here. No leaderboard points.
+These took the place of the set phrases people left for each other (tree
+stories), which went in December 2026 with the phrases about the pavement
+(access phrases), the leaderboard and their API. Their tables and SQL functions
+are still in the database, unused: `tree_stories`, `tree_story_helpful`,
+`tree_story_reports`, `tree_access_notes`, `leaderboard`, `leaderboard_city`.
 
 ## Demo mode
 
@@ -379,6 +368,6 @@ chair tree.
 
 ## Setup
 
-Apply `supabase/migrations/20261201120000_tree_contributions.sql`, then
-`20261201130000_leaderboard.sql` for the leaderboard. The storage bucket and
-upload route already exist. For recognition, add `ANTHROPIC_API_KEY` (above).
+Apply `supabase/migrations/20261201120000_tree_contributions.sql`. The storage
+bucket and upload route already exist. For recognition, add `ANTHROPIC_API_KEY`
+(above).

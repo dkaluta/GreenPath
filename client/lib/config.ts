@@ -87,9 +87,6 @@ export const SUPABASE_ENABLED = Boolean(
   SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY,
 );
 
-/** Shown in the header bar and anywhere else the app names itself. */
-export const APP_NAME = "GreenPath"; // What people see is t.appName, per language
-
 /**
  * The app's source code. The app is AGPL-3.0-or-later (it ships Ivrita), so
  * people who use it over the network must be offered the source: the app

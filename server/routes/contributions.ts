@@ -392,7 +392,7 @@ export const contributions = new Hono<AppEnv>()
         rarity,
         lat: input.location.lat,
         lng: input.location.lng,
-        // Which city's leaderboard it counts on (none outside them all).
+        // The city it is in (none outside them all).
         city: cityIdAt(input.location),
         photo_path: input.photo_path,
         photo_lat: input.photo_location.lat,

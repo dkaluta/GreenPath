@@ -27,6 +27,8 @@ export type VerifyTree = {
   /** Its מזעץ (the יע"ד id). */
   id: string;
   position: LngLat;
+  /** Photographed already, but nobody could tell its species. */
+  needsSpecies?: boolean;
 };
 
 /** Trees close enough together, at this zoom, to show as one pill. */
@@ -441,6 +443,28 @@ export function viewBounds(
   const halfLng = (width / 2) * degPerPx;
   const halfLat = (height / 2) * degPerPx * Math.cos((lat * Math.PI) / 180);
   return [lng - halfLng, lat - halfLat, lng + halfLng, lat + halfLat];
+}
+
+/**
+ * The boxes to ask GET /api/trees/unidentified for, covering these tiles:
+ * four tiles a side, the most it takes, so a view needs only a few.
+ */
+export function boxesOfTiles(
+  tiles: readonly [number, number, number, number][],
+): [number, number, number, number][] {
+  const step = VERIFY_TILE_DEG * 4;
+  const boxes = new Map<string, [number, number, number, number]>();
+  for (const [west, south, east, north] of tiles) {
+    const x = Math.floor((west + east) / 2 / step);
+    const y = Math.floor((south + north) / 2 / step);
+    boxes.set(`${x},${y}`, [
+      round(x * step),
+      round(y * step),
+      round((x + 1) * step),
+      round((y + 1) * step),
+    ]);
+  }
+  return [...boxes.values()];
 }
 
 const round = (n: number) => Number(n.toFixed(5));

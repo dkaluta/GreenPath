@@ -98,7 +98,8 @@ iPhone WeatherKit's own (`WeatherService.attribution`, its
 the settings menu opens (`mobile/src/app/credits.tsx`), since a native menu
 shows no images; and on Android, whose menu shows words only, "Apple Weather",
 in English in every language, as WeatherKit's attribution names the service
-(`serviceName`) (`client/features/map/credits.ts`).
+(`serviceName`) (`client/features/map/credits.ts`). Where the mark's image does
+not load, the same words stand in its place, with the same link.
 
 What the app shows is worked out from the weather (the greeting's words, the
 shadows' strength), so it is a "value-added service" in Apple's terms: the

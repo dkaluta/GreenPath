@@ -1,0 +1,70 @@
+/* The opening's yellow (LaunchIntro.module.css), so it fades into this. */
+.screen {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3rem, 9vw, 9rem);
+  inline-size: 100%;
+  max-inline-size: none;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  padding: 3rem;
+  background-color: var(--color-sun);
+  color: var(--color-text);
+}
+
+.words {
+  max-inline-size: 26rem;
+}
+
+.words p,
+.title {
+  margin: 0;
+}
+
+.words .logo {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  margin-block-end: 3rem;
+  font-family: var(--font-titles);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.0625rem;
+}
+
+/* One word a line, as the logo sets it. */
+.logo span {
+  inline-size: min-content;
+}
+
+.title {
+  font-family: var(--font-titles);
+  font-size: clamp(2.5rem, 4.5vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.words .body {
+  margin-block-start: 1.25rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.words .address {
+  inline-size: fit-content;
+  margin-block-start: 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* The yellow around it is the quiet edge a code needs. */
+.code {
+  flex: none;
+  inline-size: clamp(16rem, 27vw, 25rem);
+  block-size: auto;
+  aspect-ratio: 1;
+}

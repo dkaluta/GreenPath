@@ -167,7 +167,7 @@
   font-size: 0.875rem;
 }
 
-/* The list's rows, for the rank, the challenge and the leaderboard. */
+/* The list's rows, for the rank, the challenge and the notes. */
 .card {
   display: flex;
   align-items: center;
@@ -278,7 +278,7 @@ a.card:focus-visible {
 
 /* === Laptop: two columns ================================================
  * The garden and its list on the start side, wide enough for the drawing
- * to stretch out; the rank, the challenge, the leaderboard and the review
+ * to stretch out; the rank, the challenge, the notes and the review
  * link in a narrower column at the end, which stays in view while the
  * list scrolls. The header and the count run across both. */
 

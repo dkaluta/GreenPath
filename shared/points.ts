@@ -8,9 +8,6 @@ import type { Rarity } from "./rarity";
  * apply, and stores what it gave in point_events.
  *
  * Nobody is told what a tree is worth before they check it.
- *
- * The leaderboard's SQL (20261201130000_leaderboard.sql) counts in its own
- * small units, so points and leaderboard places are two separate things.
  */
 export const POINTS = {
   /** Checking a tree on the map. */
@@ -99,17 +96,10 @@ export function sumParts(parts: AwardPart[], rare: boolean, box = 0): number {
   return sum * (rare ? 2 : 1) + box;
 }
 
-/**
- * The surprise box: usually none, else points, or a story somebody left on
- * the tree when there is one.
- */
-export function openBox(
-  hasStory: boolean,
-  random: () => number = Math.random,
-): number | "story" | null {
+/** The points in the surprise box, or null for the usual: no box. */
+export function openBox(random: () => number = Math.random): number | null {
   if (random() >= BOX_CHANCE) return null;
-  const choices = hasStory ? [...BOX_POINTS, "story" as const] : BOX_POINTS;
-  return choices[Math.floor(random() * choices.length)] ?? null;
+  return BOX_POINTS[Math.floor(random() * BOX_POINTS.length)] ?? null;
 }
 
 /**

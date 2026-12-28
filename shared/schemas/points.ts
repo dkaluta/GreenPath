@@ -40,8 +40,8 @@ export const awardSchema = z.object({
   parts: z.array(awardPartSchema),
   /** A rare tree: the parts count twice. */
   rare: z.boolean(),
-  /** The surprise box: points, a story on the tree, or none. */
-  box: z.union([z.number(), z.literal("story")]).nullable(),
+  /** The surprise box: points, or none. */
+  box: z.number().nullable(),
   /** Still to come, once somebody else confirms it. */
   later: z.number(),
   blocked: z.enum(AWARD_BLOCKS).nullable(),

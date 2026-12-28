@@ -50,7 +50,7 @@ export const verifications = new Hono<AppEnv>()
         tree_id: input.tree_id ?? null,
         lat: input.location?.lat ?? null,
         lng: input.location?.lng ?? null,
-        // Which city's leaderboard it counts on (none outside them all).
+        // The city it is in (none outside them all).
         city: input.location ? cityIdAt(input.location) : null,
         species: input.species ?? null,
         street: input.street ?? null,

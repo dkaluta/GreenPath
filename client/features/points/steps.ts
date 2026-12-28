@@ -2,8 +2,8 @@ import type { Award, AwardPartKey } from "@shared/schemas/points";
 
 /** One line of the score, and the points so far once it shows. */
 export type Step = {
-  key: AwardPartKey | "rare" | "box" | "story";
-  /** What it adds; null for the rare tree's "×2" and for a story. */
+  key: AwardPartKey | "rare" | "box";
+  /** What it adds; null for the rare tree's "×2". */
   adds: number | null;
   sum: number;
 };
@@ -25,8 +25,6 @@ export function awardSteps(award: Award): Step[] {
   if (typeof award.box === "number") {
     sum += award.box;
     steps.push({ key: "box", adds: award.box, sum });
-  } else if (award.box === "story") {
-    steps.push({ key: "story", adds: null, sum });
   }
   return steps;
 }

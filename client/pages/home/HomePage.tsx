@@ -4,12 +4,11 @@ import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import {
   MapControls,
   MapView,
-  OPEN_RECENTS,
   useLocate,
   type LngLat,
   type MapHandle,
 } from "../../features/map";
-import { viewBounds } from "../../features/map/treesToVerify";
+import { viewBounds, type VerifyTree } from "../../features/map/treesToVerify";
 import { useTreesInView } from "../../features/map/useTreesInView";
 import { stopTreeFrom } from "../../features/map/useTreesToVerify";
 import { useOpenNearby } from "../../features/map/startView";
@@ -48,7 +47,7 @@ const GREETING_TOP = 145;
  * (Figma 1841:4204): a sky pane over the map, "חזרה" where the search was,
  * and the location button above the pane. The shaded-street key is at the bottom.
  * Desktop: the Figma's solid panes over the full-bleed map, as Google
- * Maps lays it out: a brown rail on the start side, a column beside it with
+ * Maps lays it out: a column of panes on the start side with
  * the search, the free walk and the brown greeting, and the map controls
  * in the bottom end corner. Both mirror between right-to-left and left-to-right
  * through logical CSS properties alone. The other screens open in the same
@@ -65,15 +64,6 @@ export default function HomePage() {
   // The map keeps clear of the walk pane, however tall it is.
   const walkPane = useRef<HTMLDivElement>(null);
   const walkHeight = useBlockSize(walkPane, 380, walkOpen);
-  // The rail's recents button on another screen comes here to open them.
-  const openRecents =
-    (location.state as Record<string, unknown> | null)?.[OPEN_RECENTS] === true;
-  useEffect(() => {
-    if (!openRecents) return;
-    searchRef.current?.focus();
-    // Once: a reload or going back should not open them again.
-    void navigate(location.pathname, { replace: true, state: null });
-  }, [openRecents, navigate, location.pathname]);
   // The home map: no walk is going on, so there is none to come back to.
   useEffect(() => clearKeptRoute(), []);
   const [query, setQuery] = useState("");
@@ -98,15 +88,19 @@ export default function HomePage() {
     () => ({
       trees,
       cluster: true,
-      onSelect: (tree: { id: string; position: LngLat }) => {
+      onSelect: (tree: VerifyTree) => {
         const record = byId.get(tree.id);
         if (!record) return;
         navigate("/navigate/stop", {
           state: {
-            tree: stopTreeFrom(record, {
-              side: "ahead",
-              metres: position ? metresBetween(position, tree.position) : 0,
-            }),
+            tree: stopTreeFrom(
+              record,
+              {
+                side: "ahead",
+                metres: position ? metresBetween(position, tree.position) : 0,
+              },
+              tree.needsSpecies,
+            ),
           },
         });
       },

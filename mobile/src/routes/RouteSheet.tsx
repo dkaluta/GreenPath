@@ -44,11 +44,7 @@ import {
 import { font } from "@/theme/type";
 import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
-import { fill, LANG, t } from "@/lib/i18n";
-import {
-  accessNoteLine,
-  routeAccessNotes,
-} from "@client/features/access/words";
+import { fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { turnSymbol } from "@/navigation/symbols";
 import {
@@ -594,13 +590,6 @@ function Details({
             </HStack>
             {/* The amber stretches on the map, and the longest of them. */}
             <Text modifiers={[secondary]}>{words.formatSunny(route)}</Text>
-            {/* Step-free: what people said about the pavement by the way,
-                each marked on the map at its tree. */}
-            {routeAccessNotes(route).map((note) => (
-              <Text key={`${note.tree_id}:${note.phrase}`}>
-                {accessNoteLine(t, note, LANG) ?? ""}
-              </Text>
-            ))}
           </VStack>
         </Section>
         <Section>

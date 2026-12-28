@@ -50,13 +50,12 @@ describe("openBox", () => {
   };
 
   it("is closed four times in five", () => {
-    expect(openBox(true, rolls(0.2))).toBeNull();
-    expect(openBox(true, rolls(0.99))).toBeNull();
+    expect(openBox(rolls(0.2))).toBeNull();
+    expect(openBox(rolls(0.99))).toBeNull();
   });
 
-  it("holds points, or a story when the tree has one", () => {
-    expect(openBox(false, rolls(0.1, 0))).toBe(BOX_POINTS[0]);
-    expect(openBox(false, rolls(0.1, 0.99))).toBe(BOX_POINTS[2]);
-    expect(openBox(true, rolls(0.1, 0.99))).toBe("story");
+  it("holds points", () => {
+    expect(openBox(rolls(0.1, 0))).toBe(BOX_POINTS[0]);
+    expect(openBox(rolls(0.1, 0.99))).toBe(BOX_POINTS[2]);
   });
 });

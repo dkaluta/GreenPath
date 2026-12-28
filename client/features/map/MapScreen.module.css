@@ -6,8 +6,8 @@
 */
 
 /* === DESKTOP: the map full-bleed, the Figma's panes over it ============ */
-/* The Figma's "Ready for dev" panes, solid, on a wide screen: the rail
-   floats at the start side, and next to it a column of panes, the title on
+/* The Figma's "Ready for dev" panes, solid, on a wide screen: a
+   column of panes at the start side, the title on
    brown, the banner (the start and destination, the next turn), then the
    screen itself. The pane colours are in client/styles/tokens.css. */
 
@@ -177,7 +177,7 @@
 }
 
 /*
-  A light page (sign in, the garden, the leaderboard): one light pane with
+  A light page (sign in, the garden): one light pane with
   its title on it in brown, back chevron first, as the Figma's garden
   (1058:984), instead of a brown title pane over a light one. One shadow
   round the whole pane: each part's own would show where they meet.

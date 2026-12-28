@@ -55,11 +55,6 @@ import { useTreesAlong } from "../../features/routes/treesAlong";
 import { shareUrl } from "../../features/routes/share";
 import { readStart } from "../../features/routes/startParams";
 import styles from "../../features/routes/screen.module.css";
-import {
-  accessNoteLine,
-  accessSummary,
-  routeAccessNotes,
-} from "../../features/access/words";
 import { TreeMorph } from "../../features/routes/TreeMorph";
 import { ApiRequestError } from "../../lib/api";
 import { LANG } from "../../lib/config";
@@ -494,21 +489,6 @@ export default function RouteChoicePage() {
               {formatSunny(selected)}
             </p>
           ) : null}
-          {/* Step-free: what people said about the pavement by the way,
-              each on the map at its tree. */}
-          {selected && routeAccessNotes(selected).length > 0 ? (
-            <ul className={styles.accessNotes}>
-              {routeAccessNotes(selected).map((note) => (
-                <li
-                  key={`${note.tree_id}:${note.phrase}`}
-                  className={styles.accessNote}
-                >
-                  <span className={styles.accessSwatch} aria-hidden />
-                  {accessNoteLine(t, note, LANG)}
-                </li>
-              ))}
-            </ul>
-          ) : null}
           {/* The Figma shows only the routes; sharing, printing, the
               climbs and the credits wait behind one quiet line. */}
           {/* Step-free where the graph has no stairs or benches yet: say
@@ -612,12 +592,6 @@ function RouteOption({
         })}
         {" · "}
         {formatSunny(route)}
-        {accessSummary(t, route, LANG) ? (
-          <>
-            {" · "}
-            {accessSummary(t, route, LANG)}
-          </>
-        ) : null}
         {" · "}
         {formatShade(route.shade, shadeHour)}
       </span>
@@ -756,20 +730,7 @@ const ROUTE_TREE_SPACING_M = 200;
 
 function markersFor(route: Route | undefined): MapMarker[] {
   const end = route?.geometry.coordinates.at(-1);
-  // Each note about the pavement once, at its tree.
-  const trees = new Map<string, MapMarker>();
-  for (const note of route ? routeAccessNotes(route) : [])
-    trees.set(note.tree_id, {
-      id: `access:${note.tree_id}`,
-      position: [note.lng, note.lat],
-      kind: "access",
-    });
-  return [
-    ...trees.values(),
-    ...(end
-      ? [{ id: "end", position: end, kind: "destination" as const }]
-      : []),
-  ];
+  return end ? [{ id: "end", position: end, kind: "destination" }] : [];
 }
 
 /**

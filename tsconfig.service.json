@@ -21,9 +21,8 @@
     }
   },
   "include": ["services", "server/lib/routing", "server/lib/places", "shared"],
-  // Worker-only: read tree_verifications and tree_access_notes from Supabase.
+  // Worker-only: reads tree_verifications from Supabase.
   "exclude": [
-    "server/lib/routing/access-notes.ts",
     "server/lib/routing/verify.ts",
     "server/lib/routing/verify.test.ts"
   ]

@@ -69,7 +69,7 @@ the device toolbar in your browser's developer tools and pick a phone.
 | `client/`   | In the browser        | React screens, components, styles and translations |
 | `server/`   | On Cloudflare Workers | The Hono API. The only thing that talks to the DB  |
 | `shared/`   | Both                  | Zod schemas both sides agree on                    |
-| `supabase/` | Supabase              | Database migrations and seed data                  |
+| `supabase/` | Supabase              | Database migrations                                |
 | `docs/`     | -                     | The guides, numbered in reading order              |
 
 The browser never reads the database directly. It asks the server, at a URL

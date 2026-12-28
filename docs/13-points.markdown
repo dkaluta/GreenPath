@@ -25,7 +25,9 @@ through its stages. The rules are Morane's points system ("שיטת הנקודו
 | A damaged tree (goes to the city), a photo's angle | 0      |                       |
 
 A check is worth (base + bonuses), twice for a rare tree, plus the box. The box
-may hold a story somebody left on the tree instead of points.
+holds only points: notes on trees are private
+([8. Tree notes](08-tree-contributions.markdown#tree-notes)), so there is no
+story of somebody else's to find in it.
 
 Remote means nobody checked the tree for a year, or, for a tree nobody ever
 checked, that nobody checked anything within 500 m of it for a year.
@@ -69,4 +71,3 @@ garden counts 10 points a tree, 20 for a rare one, as before.
   scores photos yet.
 - A new tree does not double as rare: nobody knows its mark until it is in the
   national data.
-- The leaderboard keeps its own counting ([8.](08-tree-contributions.markdown)).

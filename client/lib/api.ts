@@ -31,7 +31,7 @@ export class ApiRequestError extends Error {
  * Calls our server.
  *
  *     const me = await api<{ id: string; username: string }>("/api/me");
- *     await api("/api/events", { method: "POST", body: { title: "Hi" } });
+ *     await api("/api/walks", { method: "POST", body: walk });
  *
  * It attaches the logged-in user's token automatically, sends and receives
  * JSON, and throws an ApiRequestError if the server says no.
@@ -42,7 +42,7 @@ export class ApiRequestError extends Error {
 export async function api<T = unknown>(
   path: string,
   options: {
-    method?: "GET" | "POST" | "PATCH" | "DELETE";
+    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     /** A plain object - it gets turned into JSON for you. */
     body?: unknown;
     /** Use this instead of `body` when sending a file. */

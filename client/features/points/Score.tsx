@@ -13,7 +13,6 @@ const STEP_MS = 550;
 function label({ key }: Step) {
   if (key === "rare") return t.points.rare;
   if (key === "box") return t.points.box;
-  if (key === "story") return t.points.boxStory;
   return t.points.parts[key];
 }
 

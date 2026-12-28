@@ -4,17 +4,16 @@ import type { AppEnv } from "./env";
 import { fail } from "./lib/errors";
 import { requireAuth } from "./middleware/auth";
 import { appleAppSite } from "./routes/appleAppSite";
-import { cities } from "./routes/cities";
 import { collection } from "./routes/collection";
 import { contributions } from "./routes/contributions";
 import { coverage } from "./routes/coverage";
-import { events } from "./routes/events";
+import { exportRoutes } from "./routes/export";
 import { fonts } from "./routes/fonts";
+import { identify } from "./routes/identify";
+import { hasadna } from "./routes/hasadna";
 import { health } from "./routes/health";
-import { leaderboard } from "./routes/leaderboard";
 import { challenges } from "./routes/challenges";
-import { access } from "./routes/access";
-import { stories } from "./routes/stories";
+import { notes } from "./routes/notes";
 import { maintenance } from "./routes/maintenance";
 import { me } from "./routes/me";
 import { passkeys } from "./routes/passkeys";
@@ -54,7 +53,6 @@ app.route("/.well-known/apple-app-site-association", appleAppSite);
 app.route("/api/routes", routes);
 app.route("/api/trees", trees);
 app.route("/api/tiles", tiles);
-app.route("/api/cities", cities);
 app.route("/api/coverage", coverage);
 app.route("/api/places", places);
 app.route("/api/where", where);
@@ -70,6 +68,8 @@ app.route("/api/preview", preview);
 app.route("/api/photos", photos);
 // Jobs for whoever runs the app: they check the server's key themselves.
 app.route("/api/maintenance", maintenance);
+// What we found that the national data lacks, for the Hasadna's own key.
+app.route("/api/hasadna", hasadna);
 
 // ---------------------------------------------------------------------------
 // Everything registered BELOW this line requires a logged-in user.
@@ -79,19 +79,19 @@ app.use("/api/*", requireAuth);
 
 app.route("/api/me", me);
 app.route("/api/passkeys", passkeys);
-app.route("/api/events", events);
 app.route("/api/uploads", uploads);
 app.route("/api/reports", reports);
+app.route("/api/identify", identify);
 app.route("/api/verifications", verifications);
 app.route("/api/walks", walks);
 app.route("/api/collection", collection);
 app.route("/api/contributions", contributions);
-app.route("/api/leaderboard", leaderboard);
 app.route("/api/challenges", challenges);
-app.route("/api/stories", stories);
-app.route("/api/access", access);
+app.route("/api/notes", notes);
 // Tree reports, for reviewers only (the route checks).
 app.route("/api/review", review);
+// The verified trees as a file, for the Hasadna's team only (the route checks).
+app.route("/api/export", exportRoutes);
 
 // Any /api/* URL we did not define above. Without this, an unknown API URL
 // would fall through and return the HTML page, which is very confusing to debug.

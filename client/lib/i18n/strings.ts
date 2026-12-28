@@ -12,7 +12,6 @@ import type { Lang } from "./languages";
 
 const he = {
   appName: "המסלול הירוק",
-  partners: "בשיתוף הסדנא לידע ציבורי ויער עירוני דיגיטלי",
   language: "שפה",
   address: {
     label: "לשון פנייה",
@@ -23,12 +22,20 @@ const he = {
   nav: {
     map: "מפה",
     collection: "הגינה שלי",
-    leaderboard: "המובילים",
     signIn: "כניסה",
     signOut: "יציאה",
     source: "קוד המקור",
     settings: "הגדרות",
     back: "חזרה",
+  },
+  /** The Hasadna's team's download, in the settings. */
+  exportTrees: {
+    title: "העצים המאומתים",
+    body: "כל העצים שאומתו, בקובץ GeoJSON. רק צוות הסדנא רואה את זה.",
+    download: "הורדת GeoJSON",
+    preparing: "מכינים את הקובץ",
+    done: "עצים בקובץ: {count}",
+    failed: "ההורדה נכשלה. נסה/י/ו שוב.",
   },
   settings: {
     account: "חשבון",
@@ -36,22 +43,22 @@ const he = {
   },
   stub: {
     next: "המשך",
-    figma: "הסקיצה ב-Figma",
   },
   actions: {
-    toDestination: "ליעד",
     freeWalk: "הליכה חופשית",
-    myCollection: "הגינה שלי",
     findRoute: "מצא/י/ו מסלול",
-    setOff: "יוצאים לדרך",
-    stopHere: "עצור/י/ו כאן",
     report: "דיווח",
     finish: "סיום",
-    backToNavigation: "חזרה לניווט",
     photograph: "צלם/י/ו את העץ",
     skip: "דלג/י/ו",
     continue: "המשך",
     backToMap: "חזרה למפה",
+  },
+  /** A computer, in place of the app: a QR code for the phone. */
+  desktop: {
+    title: "המסלול הירוק מחכה בטלפון",
+    body: "סרוק/י/ו את הקוד במצלמת הטלפון, או פתח/י/ו בו את הכתובת.",
+    code: "קוד QR לפתיחת האתר בטלפון",
   },
   mobileOnly: {
     title: "זה עובד בטלפון",
@@ -149,7 +156,6 @@ const he = {
     },
     rare: "עץ נדיר",
     box: "קופסת הפתעה",
-    boxStory: "קופסת הפתעה: סיפור שהשאירו על העץ",
     now: "+{count} נקודות",
     later: "ועוד {count} כשמישהו נוסף יאשר",
     /** Saved, but no points, and why. */
@@ -345,6 +351,11 @@ const he = {
       body: "העץ במפה, אבל עוד לא אומת. אימות מעדכן את הצל במסלולים.",
       photograph: "לאמת את העץ",
       later: "לא עכשיו",
+      /** A tree already photographed, whose species nobody could tell. */
+      whichTitle: "איזה עץ זה?",
+      whichBody:
+        "כבר צילמו את העץ הזה, ועוד לא יודעים מה המין שלו. צילום נוסף יעזור לזהות אותו.",
+      identify: "לזהות את העץ",
     },
     signInTitle: "כדי לעזור למפה צריך להיכנס",
     signInBody: "הדיווחים והאימותים נשמרים בשם המשתמש הבדוי שלך(ם).",
@@ -355,7 +366,6 @@ const he = {
       ahead: "לפניך(ם), {distance}",
     },
     opposite: "מול בית מספר {number}",
-    oppositeOnStreet: "מול בית מספר {number}, {street}",
     reference: "{species}, ככה הוא נראה בדרך כלל",
     capture: {
       wholeTitle: "צלם/י/ו את כל העץ",
@@ -381,11 +391,17 @@ const he = {
       question: "זה {species}?",
       /** The match card (full flow, 1372:854). */
       guideLabel: "תווית מגדיר",
+      /** Image recognition's own word for how sure it is. */
+      identified: "זיהוי לפי הצילום · {percent}",
       marks: "סימני זיהוי",
       compare: "[השווה|השווי|השוו] לדוגמה",
       yesSpecies: "כן, זה {species}",
       yesTree: "כן, זה העץ",
       noOther: "לא, הזיהוי שגוי",
+      /** Up to three species are asked about, one after the other. */
+      option: "אפשרות {number} מתוך {total}",
+      noNext: "לא, להציע אחר",
+      none: "אף אחד מהם",
       questionUnknown: "זה העץ שעל המפה?",
       example: "דוגמה · {view}",
       views: { whole: "כל העץ", trunk: "גזע", leaf: "עלים", fruit: "פרי" },
@@ -396,93 +412,36 @@ const he = {
       yes: "כן",
       no: "לא",
       notSure: "[לא בטוח|לא בטוחה|לא בטוחים]",
-      savedSame: "תודה! {species} נוסף לגינה שלך(ם)",
-      savedTree: "תודה! העץ אומת",
       saved: "תודה על הבדיקה",
       failed: "התשובה לא נשמרה. נסה/י/ו שוב.",
       noPhoto: "עוד אין צילום של העץ.",
       retake: "לצלם שוב",
     },
   },
-  /** The card after a check (1860:2421, 1860:2575), and the set phrases a
-   * note about a tree is made of (shared/schemas/story.ts). */
-  stories: {
+  /** The card after a check (1860:2421, 1860:2575), and the person's
+   * own notes on trees, which nobody else sees (shared/schemas/note.ts). */
+  notes: {
     thanks: "תודה על האימות!",
     rare: "[מצאת|מצאת|מצאתם] עץ נדיר!",
+    /** After "none of these", or "not sure". */
+    unnamed: "נרשם כעץ בלי מין. נבקש מאחרים לעבור לידו ולזהות אותו.",
     points: "+{count} נקודות",
     prompt: "רגע ששווה לזכור במפגש עם העץ?",
-    change: "משפט אחר",
+    placeholder: "אפשר לכתוב כאן",
+    private: "רק [אתה רואה|את רואה|אתם רואים] את הפתקים שלך(ם).",
     save: "שמירה",
     close: "סגירה",
-    left: "מישהו השאיר כאן:",
-    saved: "הפתק נוסף לעץ",
-    blank: "…",
-    choose: "[בחר|בחרי|בחרו] משפט",
-    locating: "מחפשים את המיקום שלך(ם)",
-    sending: "מוסיפים",
-    helpful: "מועיל",
-    templates: {
-      ahead: "{thing} בהמשך הדרך",
-      try: "[נסה|נסי|נסו] {activity} כאן",
-      season: "העץ הזה {quality} {season}",
-      goodFor: "מקום טוב {who}",
-      careful: "זהירות: {hazard}",
-    },
-    words: {
-      thing: {
-        shade: "צל",
-        bench: "ספסל",
-        water: "ברזיית מים",
-        flowers: "פרחים",
-        fruit: "עצי פרי",
-        birds: "ציפורים",
-      },
-      activity: {
-        sitting: "לשבת",
-        reading: "לקרוא",
-        resting: "לנוח",
-        lookingUp: "להסתכל למעלה",
-        picnic: "לעשות פיקניק",
-        birdsong: "להקשיב לציפורים",
-      },
-      quality: {
-        smells: "מריח נפלא",
-        blooms: "פורח",
-        deepShade: "נותן צל עמוק",
-        fruit: "מלא פירות",
-        colour: "מחליף צבע",
-        birds: "מלא ציפורים",
-      },
-      season: {
-        spring: "באביב",
-        summer: "בקיץ",
-        autumn: "בסתיו",
-        winter: "בחורף",
-      },
-      who: {
-        children: "לילדים",
-        dogs: "לכלבים",
-        older: "להולכים מבוגרים",
-        strollers: "לעגלות תינוק",
-        friends: "למפגש עם חברים",
-      },
-      hazard: {
-        roots: "שורשים על המדרכה",
-        fallingFruit: "פירות נופלים",
-        lowBranches: "ענפים נמוכים",
-        slippery: "עלים חלקלקים",
-        thorns: "קוצים",
-      },
-    },
-    errors: {
-      too_far: "צריך לעמוד ליד העץ כדי להשאיר עליו פתק.",
-      stale_location: "המיקום ישן מדי. [נסה|נסי|נסו] שוב.",
-      already_told: "[השארת|השארת|השארתם] כבר פתק על העץ הזה.",
-      tree_full: "על העץ הזה כבר יש מספיק פתקים.",
-      too_many_stories: "מספיק פתקים להיום. אפשר להמשיך מחר.",
-      location: "לא הצלחנו למצוא מיקום מדויק. [נסה|נסי|נסו] שוב בחוץ.",
-      failed: "משהו השתבש. [נסה|נסי|נסו] שוב.",
-    },
+    saved: "הפתק נשמר בגינה שלך(ם)",
+    failed: "הפתק לא נשמר. [נסה|נסי|נסו] שוב.",
+    mine: "הפתקים שלי",
+    aTree: "עץ",
+    empty: "עוד אין פתקים. אחרי שמאמתים עץ, אפשר לכתוב עליו פתק.",
+    loadFailed: "לא הצלחנו לטעון את הפתקים. [נסה|נסי|נסו] שוב.",
+    edit: "עריכה",
+    delete: "מחיקה",
+    deleteTitle: "למחוק את הפתק?",
+    deleteBody: "אי אפשר לשחזר אותו.",
+    deleteFailed: "הפתק לא נמחק. [נסה|נסי|נסו] שוב.",
   },
   /** "You moved up a stage" (1762:30416 to 1762:30531). */
   levelUp: {
@@ -491,8 +450,9 @@ const he = {
     first: "{rank} ראשון במפת הצל",
     now: "העץ שלך(ם) הוא עכשיו {rank}",
     checked: {
-      one: "עד כה [אימתת|אימתת|אימתתם] עץ אחד",
-      other: "עד כה [אימתת|אימתת|אימתתם] {count} עצים",
+      one: "עד כה [אימתת|אימתת|אימתתם] עץ אחד [וצברת|וצברת|וצברתם] {points} נקודות",
+      other:
+        "עד כה [אימתת|אימתת|אימתתם] {count} עצים [וצברת|וצברת|וצברתם] {points} נקודות",
     },
     toNext: {
       one: "עוד אימות אחד לשלב הבא",
@@ -537,7 +497,6 @@ const he = {
   collection: {
     title: "הגינה שלי",
     back: "חזרה",
-    speciesCount: { one: "סוג אחד", other: "{count} סוגים" },
     streetsCount: {
       one: "[עזרת|עזרת|עזרתם] לאמת עצים ברחוב אחד",
       other: "[עזרת|עזרת|עזרתם] לאמת עצים ב־{count} רחובות",
@@ -545,7 +504,6 @@ const he = {
     empty:
       "עוד לא [אספת|אספת|אספתם] עצים. אמת/י/ו עץ בהליכה הבאה, והוא יופיע כאן.",
     signIn: "כדי לגדל את הגינה צריך להיכנס",
-    notYet: "עוד לא",
     garden: {
       count: {
         one: "יש לך(ם) עד כה עץ אחד",
@@ -581,7 +539,6 @@ const he = {
     failed: "לא הצלחנו לטעון את האוסף.",
     retry: "נסה/י/ו שוב",
     found: "{count} מתוך {total} סוגים בעיר",
-    foundLabel: "כמה סוגים [מצאת|מצאת|מצאתם]",
     about: "על העץ",
     facts: "נתונים מגניבים",
     yourChecks: "האימותים שלך(ם)",
@@ -753,9 +710,6 @@ const he = {
         almost: "כמעט שם, עוד {distance}",
         behind: "{distance} כבר מאחוריך(ם)",
         halfway: "חצי דרך מאחוריך(ם)",
-        /** A note about the pavement on a step-free walk (Route.access_notes). */
-        accessAhead: "בעוד {distance}: {phrase}",
-        accessHere: "כאן: {phrase}",
         checked: {
           one: "עץ אחד נבדק בהליכה הזו",
           other: "{count} עצים נבדקו בהליכה הזו",
@@ -840,18 +794,6 @@ const he = {
         body: "[מצא ובדוק|מצאי ובדקי|מצאו ובדקו] עצים מ־{goal} סוגים שונים כאן החודש",
       },
     },
-  },
-  /**
-   * Tree stories: a short note about a tree, built from set phrases, never
-   * free text (shared/schemas/story.ts). Each template and word has its own
-   * words in every language, so a note shows in the reader's language.
-   * From a tapped tree's card, on the web and the phone.
-   */
-  accessPhrases: {
-    roots: "שורשים מרימים את המדרכה",
-    lowBranches: "ענפים נמוכים",
-    narrowed: "המדרכה צרה כאן",
-    shadedBench: "ספסל בצל כאן",
   },
   places: {
     change: "שינוי",
@@ -1007,13 +949,6 @@ const he = {
       steep: "{length} תלולים",
       noSteep: "בלי קטעים תלולים",
     },
-    /** Access phrases by the way (Route.access_notes), on step-free routes. */
-    access: {
-      one: "הערה אחת על המדרכה בדרך",
-      other: "{count} הערות על המדרכה בדרך",
-      people: "{count} אמרו",
-      unconfirmed: "עוד לא אושר",
-    },
   },
 };
 
@@ -1021,7 +956,6 @@ export type Strings = typeof he;
 
 const ar: Strings = {
   appName: "المسار الأخضر",
-  partners: "بالتعاون مع ورشة المعرفة العامة والغابة الحضرية الرقمية",
   language: "اللغة",
   address: {
     label: "صيغة المخاطبة",
@@ -1032,12 +966,19 @@ const ar: Strings = {
   nav: {
     map: "الخريطة",
     collection: "حديقتي",
-    leaderboard: "المتصدرون",
     signIn: "تسجيل الدخول",
     signOut: "تسجيل الخروج",
     source: "الشيفرة المصدرية",
     settings: "الإعدادات",
     back: "رجوع",
+  },
+  exportTrees: {
+    title: "الأشجار التي تم التحقق منها",
+    body: "كل الأشجار التي تم التحقق منها، في ملف GeoJSON. يظهر هذا لفريق هسدنا فقط.",
+    download: "تنزيل GeoJSON",
+    preparing: "نجهّز الملف",
+    done: "عدد الأشجار في الملف: {count}",
+    failed: "فشل التنزيل. حاول/ي/وا مرة أخرى.",
   },
   settings: {
     account: "الحساب",
@@ -1045,22 +986,22 @@ const ar: Strings = {
   },
   stub: {
     next: "التالي",
-    figma: "المخطط في Figma",
   },
   actions: {
-    toDestination: "إلى وجهة",
     freeWalk: "نزهة حرة",
-    myCollection: "حديقتي",
     findRoute: "ابحث/ي/وا عن مسار",
-    setOff: "انطلق/ي/وا",
-    stopHere: "توقف/ي/وا هنا",
     report: "إبلاغ",
     finish: "إنهاء",
-    backToNavigation: "العودة إلى الملاحة",
     photograph: "صوّر/ي/وا الشجرة",
     skip: "[تخطَّ|تخطّي|تخطّوا]",
     continue: "متابعة",
     backToMap: "العودة إلى الخريطة",
+  },
+  /** A computer, in place of the app: a QR code for the phone. */
+  desktop: {
+    title: "المسار الأخضر بانتظارك على الهاتف",
+    body: "امسح/ي/وا الرمز بكاميرا الهاتف، أو افتح/ي/وا العنوان فيه.",
+    code: "رمز QR لفتح الموقع على الهاتف",
   },
   mobileOnly: {
     title: "هذا يعمل على الهاتف",
@@ -1153,7 +1094,6 @@ const ar: Strings = {
     },
     rare: "شجرة نادرة",
     box: "صندوق المفاجآت",
-    boxStory: "صندوق المفاجآت: قصة تُركت عند الشجرة",
     now: "+{count} نقطة",
     later: "و{count} أخرى عندما يؤكد شخص آخر",
     /** Saved, but no points, and why. */
@@ -1353,6 +1293,11 @@ const ar: Strings = {
       body: "الشجرة على الخريطة، لكن لم يُتحقق منها بعد. التحقق يحدّث الظل في المسارات.",
       photograph: "التحقق من الشجرة",
       later: "ليس الآن",
+      /** A tree already photographed, whose species nobody could tell. */
+      whichTitle: "ما هذه الشجرة؟",
+      whichBody:
+        "صُوّرت هذه الشجرة من قبل، ولم يُعرف نوعها بعد. صورة أخرى تساعد على التعرّف عليها.",
+      identify: "التعرّف على الشجرة",
     },
     signInTitle: "سجّل/ي/وا الدخول لتساعد/ي/وا الخريطة",
     signInBody: "تُحفظ البلاغات والتحققات باسم المستخدم المستعار الخاص بك(م).",
@@ -1363,7 +1308,6 @@ const ar: Strings = {
       ahead: "أمامك(م)، {distance}",
     },
     opposite: "مقابل المبنى رقم {number}",
-    oppositeOnStreet: "مقابل المبنى رقم {number}، {street}",
     reference: "{species}، هكذا تبدو عادةً",
     capture: {
       wholeTitle: "صوّر/ي/وا الشجرة كلها",
@@ -1389,11 +1333,16 @@ const ar: Strings = {
     match: {
       question: "هل هذه {species}؟",
       guideLabel: "بطاقة الدليل",
+      identified: "التعرّف من الصورة · {percent}",
       marks: "علامات التعرّف",
       compare: "قارن/ي/وا بالمثال",
       yesSpecies: "نعم، هذه {species}",
       yesTree: "نعم، هذه الشجرة",
       noOther: "لا، التعرّف خاطئ",
+      /** Up to three species are asked about, one after the other. */
+      option: "الاقتراح {number} من {total}",
+      noNext: "لا، اقتراح آخر",
+      none: "لا شيء منها",
       questionUnknown: "هل هذه الشجرة التي على الخريطة؟",
       example: "مثال · {view}",
       views: {
@@ -1409,91 +1358,34 @@ const ar: Strings = {
       yes: "نعم",
       no: "لا",
       notSure: "[غير متأكد|غير متأكدة|غير متأكدين]",
-      savedSame: "شكرًا! أُضيفت {species} إلى حديقتك(م)",
-      savedTree: "شكرًا! تم التحقق من الشجرة",
       saved: "شكرًا على التحقق",
       failed: "لم تُحفظ الإجابة. حاول/ي/وا مرة أخرى.",
       noPhoto: "لا توجد صورة للشجرة بعد.",
       retake: "التصوير من جديد",
     },
   },
-  stories: {
+  notes: {
     thanks: "شكرًا على التحقق!",
     rare: "[وجدتَ|وجدتِ|وجدتم] شجرة نادرة!",
+    /** After "none of these", or "not sure". */
+    unnamed: "سُجّلت كشجرة بلا نوع. سنطلب من آخرين المرور بها والتعرّف عليها.",
     points: "+{count} نقاط",
     prompt: "لحظة تستحق التذكّر مع هذه الشجرة؟",
-    change: "جملة أخرى",
+    placeholder: "اكتب/ي/وا هنا",
+    private: "أنت(م) فقط من يرى ملاحظاتك(م).",
     save: "حفظ",
     close: "إغلاق",
-    left: "ترك أحدهم هنا:",
-    saved: "أُضيفت الملاحظة إلى الشجرة",
-    blank: "…",
-    choose: "[اختر|اختاري|اختاروا] جملة",
-    locating: "نبحث عن موقعك(م)",
-    sending: "نضيف",
-    helpful: "مفيدة",
-    templates: {
-      ahead: "{thing} في الطريق أمامك(م)",
-      try: "[جرب|جربي|جربوا] {activity} هنا",
-      season: "هذه الشجرة {quality} {season}",
-      goodFor: "مكان جيد {who}",
-      careful: "[انتبه|انتبهي|انتبهوا]: {hazard}",
-    },
-    words: {
-      thing: {
-        shade: "ظل",
-        bench: "مقعد",
-        water: "ماء للشرب",
-        flowers: "زهور",
-        fruit: "أشجار مثمرة",
-        birds: "عصافير",
-      },
-      activity: {
-        sitting: "الجلوس",
-        reading: "القراءة",
-        resting: "الاستراحة",
-        lookingUp: "النظر إلى الأعلى",
-        picnic: "نزهة صغيرة",
-        birdsong: "الاستماع إلى العصافير",
-      },
-      quality: {
-        smells: "رائحتها رائعة",
-        blooms: "تزهر",
-        deepShade: "تعطي ظلًا كثيفًا",
-        fruit: "مليئة بالثمار",
-        colour: "يتغير لونها",
-        birds: "مليئة بالعصافير",
-      },
-      season: {
-        spring: "في الربيع",
-        summer: "في الصيف",
-        autumn: "في الخريف",
-        winter: "في الشتاء",
-      },
-      who: {
-        children: "للأطفال",
-        dogs: "للكلاب",
-        older: "لكبار السن",
-        strollers: "لعربات الأطفال",
-        friends: "للقاء الأصدقاء",
-      },
-      hazard: {
-        roots: "جذور على الرصيف",
-        fallingFruit: "ثمار تتساقط",
-        lowBranches: "أغصان منخفضة",
-        slippery: "أوراق زلقة",
-        thorns: "أشواك",
-      },
-    },
-    errors: {
-      too_far: "يجب الوقوف بجانب الشجرة لترك ملاحظة عليها.",
-      stale_location: "الموقع قديم جدًا. حاول/ي/وا مرة أخرى.",
-      already_told: "[تركت|تركتِ|تركتم] ملاحظة على هذه الشجرة من قبل.",
-      tree_full: "على هذه الشجرة ما يكفي من الملاحظات.",
-      too_many_stories: "يكفي ملاحظات لهذا اليوم. يمكن المتابعة غدًا.",
-      location: "لم نجد موقعًا دقيقًا. حاول/ي/وا مرة أخرى في الخارج.",
-      failed: "حدث خطأ ما. حاول/ي/وا مرة أخرى.",
-    },
+    saved: "حُفظت الملاحظة في حديقتك(م)",
+    failed: "لم تُحفظ الملاحظة. حاول/ي/وا مرة أخرى.",
+    mine: "ملاحظاتي",
+    aTree: "شجرة",
+    empty: "لا توجد ملاحظات بعد. بعد التحقق من شجرة يمكن كتابة ملاحظة عنها.",
+    loadFailed: "لم نتمكن من تحميل الملاحظات. حاول/ي/وا مرة أخرى.",
+    edit: "تعديل",
+    delete: "حذف",
+    deleteTitle: "حذف الملاحظة؟",
+    deleteBody: "لا يمكن استعادتها.",
+    deleteFailed: "لم تُحذف الملاحظة. حاول/ي/وا مرة أخرى.",
   },
   levelUp: {
     stage: "المرحلة {level} من {total}",
@@ -1501,8 +1393,8 @@ const ar: Strings = {
     first: "أول {rank} في خريطة الظل",
     now: "شجرتك(م) الآن: {rank}",
     checked: {
-      one: "تحقّقت(م) حتى الآن من شجرة واحدة",
-      other: "الأشجار التي تحقّقت(م) منها حتى الآن: {count}",
+      one: "تحقّقت(م) حتى الآن من شجرة واحدة، والنقاط: {points}",
+      other: "الأشجار التي تحقّقت(م) منها حتى الآن: {count}، والنقاط: {points}",
     },
     toNext: {
       one: "تحقق واحد حتى المرحلة التالية",
@@ -1546,7 +1438,6 @@ const ar: Strings = {
   collection: {
     title: "حديقتي",
     back: "رجوع",
-    speciesCount: { one: "نوع واحد", other: "الأنواع: {count}" },
     streetsCount: {
       one: "ساعدت(م) في التحقق من الأشجار في شارع واحد",
       other: "الشوارع التي ساعدت(م) فيها: {count}",
@@ -1554,7 +1445,6 @@ const ar: Strings = {
     empty:
       "لم تجمع/ي/وا أشجارًا بعد. تحقق/ي/وا من شجرة في نزهتك(م) القادمة وستظهر هنا.",
     signIn: "لكي تنمو حديقتك(م) يجب تسجيل الدخول",
-    notYet: "ليس بعد",
     garden: {
       count: {
         one: "لديك(م) حتى الآن شجرة واحدة",
@@ -1587,7 +1477,6 @@ const ar: Strings = {
     failed: "لم نتمكن من تحميل المجموعة.",
     retry: "حاول/ي/وا مرة أخرى",
     found: "{count} من {total} نوعًا في المدينة",
-    foundLabel: "كم نوعًا وجدت(م)",
     about: "عن الشجرة",
     facts: "معلومات مدهشة",
     yourChecks: "تحققاتك(م)",
@@ -1757,8 +1646,6 @@ const ar: Strings = {
         almost: "اقتربت(م)، باقٍ {distance}",
         behind: "قطعت(م) {distance}",
         halfway: "قطعت(م) نصف الطريق",
-        accessAhead: "بعد {distance}: {phrase}",
-        accessHere: "هنا: {phrase}",
         checked: {
           one: "تم فحص شجرة واحدة في هذا المشي",
           other: "تم فحص {count} أشجار في هذا المشي",
@@ -1838,12 +1725,6 @@ const ar: Strings = {
         body: "[جد|جدي|جدوا] و[افحص|افحصي|افحصوا] أشجارًا من {goal} أنواع مختلفة هنا هذا الشهر",
       },
     },
-  },
-  accessPhrases: {
-    roots: "الجذور ترفع الرصيف",
-    lowBranches: "أغصان منخفضة",
-    narrowed: "الرصيف ضيّق هنا",
-    shadedBench: "مقعد في الظل هنا",
   },
   places: {
     change: "تغيير",
@@ -1996,18 +1877,11 @@ const ar: Strings = {
       steep: "{length} شديدة الانحدار",
       noSteep: "بلا مقاطع شديدة الانحدار",
     },
-    access: {
-      one: "ملاحظة واحدة عن الرصيف على الطريق",
-      other: "ملاحظات عن الرصيف على الطريق: {count}",
-      people: "قالها {count}",
-      unconfirmed: "لم يُؤكَّد بعد",
-    },
   },
 };
 
 const en: Strings = {
   appName: "GreenPath",
-  partners: "With the Public Knowledge Workshop and the Digital Urban Forest",
   language: "Language",
   address: {
     label: "Address me as",
@@ -2018,12 +1892,19 @@ const en: Strings = {
   nav: {
     map: "Map",
     collection: "My garden",
-    leaderboard: "Leaderboard",
     signIn: "Sign in",
     signOut: "Sign out",
     source: "Source code",
     settings: "Settings",
     back: "Back",
+  },
+  exportTrees: {
+    title: "Verified trees",
+    body: "Every verified tree, as a GeoJSON file. Only the Hasadna's team sees this.",
+    download: "Download GeoJSON",
+    preparing: "Preparing the file",
+    done: "Trees in the file: {count}",
+    failed: "The download failed. Please try again.",
   },
   settings: {
     account: "Account",
@@ -2031,22 +1912,22 @@ const en: Strings = {
   },
   stub: {
     next: "Next",
-    figma: "Wireframe in Figma",
   },
   actions: {
-    toDestination: "To a destination",
     freeWalk: "Free walk",
-    myCollection: "My garden",
     findRoute: "Find a route",
-    setOff: "Set off",
-    stopHere: "Stop here",
     report: "Report",
     finish: "Finish",
-    backToNavigation: "Back to navigation",
     photograph: "Photograph the tree",
     skip: "Skip",
     continue: "Continue",
     backToMap: "Back to the map",
+  },
+  /** A computer, in place of the app: a QR code for the phone. */
+  desktop: {
+    title: "GreenPath is on your phone",
+    body: "Scan the code with your phone’s camera, or open the address there.",
+    code: "QR code to open the site on a phone",
   },
   mobileOnly: {
     title: "This works on your phone",
@@ -2139,7 +2020,6 @@ const en: Strings = {
     },
     rare: "Rare tree",
     box: "Surprise box",
-    boxStory: "Surprise box: a story left on this tree",
     now: "+{count} points",
     later: "{count} more when someone else confirms",
     /** Saved, but no points, and why. */
@@ -2346,6 +2226,11 @@ const en: Strings = {
       body: "This tree is on the map but nobody has checked it yet. Checking it updates the shade on the routes.",
       photograph: "Check the tree",
       later: "Not now",
+      /** A tree already photographed, whose species nobody could tell. */
+      whichTitle: "Which tree is this?",
+      whichBody:
+        "Someone photographed this tree, but nobody knows its species yet. Another photo will help identify it.",
+      identify: "Identify the tree",
     },
     signInTitle: "Sign in to help the map",
     signInBody:
@@ -2357,7 +2242,6 @@ const en: Strings = {
       ahead: "Ahead of you, {distance}",
     },
     opposite: "Opposite number {number}",
-    oppositeOnStreet: "Opposite number {number}, {street}",
     reference: "{species}, as it usually looks",
     capture: {
       wholeTitle: "Photograph the whole tree",
@@ -2383,11 +2267,16 @@ const en: Strings = {
     match: {
       question: "Is this a {species}?",
       guideLabel: "Field guide",
+      identified: "Identified from your photo · {percent}",
       marks: "How to tell",
       compare: "Compare with the examples",
       yesSpecies: "Yes, it’s a {species}",
       yesTree: "Yes, it’s this tree",
       noOther: "No, wrong tree",
+      /** Up to three species are asked about, one after the other. */
+      option: "Option {number} of {total}",
+      noNext: "No, try another",
+      none: "None of these",
       questionUnknown: "Is this the tree on the map?",
       example: "Example · {view}",
       views: {
@@ -2403,91 +2292,36 @@ const en: Strings = {
       yes: "Yes",
       no: "No",
       notSure: "Not sure",
-      savedSame: "Thank you! {species} is in your garden",
-      savedTree: "Thank you! The tree is verified",
       saved: "Thanks for checking",
       failed: "Your answer wasn't saved. Please try again.",
       noPhoto: "There's no photo of the tree yet.",
       retake: "Photograph again",
     },
   },
-  stories: {
+  notes: {
     thanks: "Thanks for checking!",
     rare: "You found a rare tree!",
+    /** After "none of these", or "not sure". */
+    unnamed:
+      "Saved as a tree with no species yet. Others will be asked to stop by and identify it.",
     points: "+{count} points",
     prompt: "A moment with this tree worth remembering?",
-    change: "Another phrase",
+    placeholder: "Write it here",
+    private: "Only you can see your notes.",
     save: "Save",
     close: "Close",
-    left: "Someone left here:",
-    saved: "Your note is on the tree",
-    blank: "…",
-    choose: "Choose a phrase",
-    locating: "Finding your location",
-    sending: "Adding",
-    helpful: "Helpful",
-    templates: {
-      ahead: "{thing} ahead",
-      try: "Try {activity} here",
-      season: "This tree {quality} {season}",
-      goodFor: "A good spot for {who}",
-      careful: "Careful: {hazard}",
-    },
-    words: {
-      thing: {
-        shade: "Shade",
-        bench: "A bench",
-        water: "Drinking water",
-        flowers: "Flowers",
-        fruit: "Fruit trees",
-        birds: "Birds",
-      },
-      activity: {
-        sitting: "sitting",
-        reading: "reading",
-        resting: "resting",
-        lookingUp: "looking up",
-        picnic: "a picnic",
-        birdsong: "listening to the birds",
-      },
-      quality: {
-        smells: "smells wonderful",
-        blooms: "blooms",
-        deepShade: "gives deep shade",
-        fruit: "is full of fruit",
-        colour: "changes colour",
-        birds: "is full of birds",
-      },
-      season: {
-        spring: "in spring",
-        summer: "in summer",
-        autumn: "in autumn",
-        winter: "in winter",
-      },
-      who: {
-        children: "children",
-        dogs: "dogs",
-        older: "older walkers",
-        strollers: "strollers",
-        friends: "meeting friends",
-      },
-      hazard: {
-        roots: "roots on the pavement",
-        fallingFruit: "falling fruit",
-        lowBranches: "low branches",
-        slippery: "slippery leaves",
-        thorns: "thorns",
-      },
-    },
-    errors: {
-      too_far: "Stand by the tree to leave a note on it.",
-      stale_location: "That location is too old. Try again.",
-      already_told: "You have already left a note on this tree.",
-      tree_full: "This tree already has enough notes.",
-      too_many_stories: "That's enough notes for today. Carry on tomorrow.",
-      location: "Could not get a precise location. Try again outdoors.",
-      failed: "Something went wrong. Try again.",
-    },
+    saved: "Note saved to your garden",
+    failed: "The note was not saved. Try again.",
+    mine: "My notes",
+    aTree: "Tree",
+    empty:
+      "No notes yet. After you check a tree, you can write a note about it.",
+    loadFailed: "Could not load your notes. Try again.",
+    edit: "Edit",
+    delete: "Delete",
+    deleteTitle: "Delete this note?",
+    deleteBody: "It cannot be brought back.",
+    deleteFailed: "The note was not deleted. Try again.",
   },
   levelUp: {
     stage: "Stage {level} of {total}",
@@ -2495,8 +2329,8 @@ const en: Strings = {
     first: "A first {rank} on the shade map",
     now: "Your tree is now a {rank}",
     checked: {
-      one: "You have checked 1 tree so far",
-      other: "You have checked {count} trees so far",
+      one: "You have checked 1 tree so far, for {points} points",
+      other: "You have checked {count} trees so far, for {points} points",
     },
     toNext: {
       one: "1 more check to the next stage",
@@ -2542,14 +2376,12 @@ const en: Strings = {
   collection: {
     title: "My garden",
     back: "Back",
-    speciesCount: { one: "1 type", other: "{count} types" },
     streetsCount: {
       one: "you helped check trees on 1 street",
       other: "you helped check trees on {count} streets",
     },
     empty: "No trees yet. Check a tree on your next walk and it shows up here.",
     signIn: "Sign in to grow your garden",
-    notYet: "Not yet",
     garden: {
       count: {
         one: "So far you have 1 tree",
@@ -2582,7 +2414,6 @@ const en: Strings = {
     failed: "We couldn't load your collection.",
     retry: "Try again",
     found: "{count} of {total} kinds in the city",
-    foundLabel: "How many kinds you found",
     about: "About the tree",
     facts: "Cool facts",
     yourChecks: "Your checks",
@@ -2751,8 +2582,6 @@ const en: Strings = {
         almost: "Almost there, {distance} to go",
         behind: "{distance} behind you",
         halfway: "Halfway there",
-        accessAhead: "In {distance}: {phrase}",
-        accessHere: "Here: {phrase}",
         checked: {
           one: "1 tree checked on this walk",
           other: "{count} trees checked on this walk",
@@ -2832,12 +2661,6 @@ const en: Strings = {
         body: "Find and check trees of {goal} different kinds here this month",
       },
     },
-  },
-  accessPhrases: {
-    roots: "Roots lift the pavement",
-    lowBranches: "Low branches",
-    narrowed: "Sidewalk narrowed",
-    shadedBench: "Bench in the shade here",
   },
   places: {
     change: "Change",
@@ -2990,12 +2813,6 @@ const en: Strings = {
       noBenches: "No benches on the way",
       steep: "{length} steep",
       noSteep: "No steep stretches",
-    },
-    access: {
-      one: "1 note about the pavement on the way",
-      other: "{count} notes about the pavement on the way",
-      people: "{count} said so",
-      unconfirmed: "Not confirmed yet",
     },
   },
 };

@@ -200,7 +200,6 @@ export function awardCheck(
       areaChecks,
       areaPhotos,
       today,
-      stories,
     ] = await Promise.all([
       checks()
         .eq("tree_id", treeId)
@@ -246,14 +245,6 @@ export function awardCheck(
         .gte("created_at", startOfIsraelDay(Date.now()).toISOString())
         .limit(1)
         .returns<{ id: string }[]>(),
-      db
-        .from("tree_stories")
-        .select("id")
-        .eq("tree_id", treeId)
-        .neq("user_id", userId)
-        .is("hidden_at", null)
-        .limit(1)
-        .returns<{ id: string }[]>(),
     ]);
 
     const last = [...rows(treeChecks), ...rows(treePhotos)]
@@ -270,8 +261,8 @@ export function awardCheck(
       remote: last ? last < yearAgo : nobodyNear,
       daily: !rows(today).length,
     });
-    const box = openBox(rows(stories).length > 0);
-    const points = sumParts(parts, rare, typeof box === "number" ? box : 0);
+    const box = openBox();
+    const points = sumParts(parts, rare, box ?? 0);
 
     await write(db, {
       user_id: userId,

@@ -26,14 +26,6 @@ describe("awardSteps", () => {
     ]);
   });
 
-  it("shows a story in the box without points", () => {
-    expect(awardSteps(award({ box: "story" })).at(-1)).toEqual({
-      key: "story",
-      adds: null,
-      sum: 25,
-    });
-  });
-
   it("has no lines when nothing was earned", () => {
     expect(awardSteps(award({ parts: [], blocked: "again" }))).toEqual([]);
   });

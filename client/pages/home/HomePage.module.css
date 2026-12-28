@@ -2,7 +2,7 @@
   The home screen. Logical properties only, so the whole layout mirrors
   between Hebrew/Arabic (start = right) and English (start = left).
   The 56rem breakpoint matches DESKTOP_QUERY in client/lib/useMediaQuery.ts.
-  The rail and the map buttons are in client/features/map/chrome.module.css.
+  The map buttons are in client/features/map/chrome.module.css.
 */
 
 /* === PHONE ============================================================== */
@@ -255,7 +255,7 @@
 /* === DESKTOP ============================================================ */
 /* The Figma's panes, solid, over the full-bleed map (tokens.css, PANES):
    the search light, the free walk sky, the results on a light pane and the
-   greeting brown, in a column beside the brown rail. */
+   greeting brown, in a column on the start side. */
 
 .desktop {
   position: relative;
@@ -532,10 +532,6 @@
   background-color: var(--color-text);
   color: var(--color-bg);
   font-weight: 600;
-}
-
-.pillQuiet {
-  font-size: var(--text-xs);
 }
 
 /* "›" in every language, as the Figma draws it and the phone's

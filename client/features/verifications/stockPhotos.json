@@ -1,0 +1,406 @@
+{
+  "Ficus microcarpa": {
+    "whole": {
+      "file": "ficus-microcarpa-whole.webp",
+      "author": "George O'Can",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/18212247"
+    },
+    "trunk": {
+      "file": "ficus-microcarpa-trunk.webp",
+      "author": "andrew2285",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/345124385"
+    },
+    "leaf": {
+      "file": "ficus-microcarpa-leaf.webp",
+      "author": "Cheng-Te Hsu",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/17308726"
+    },
+    "fruit": {
+      "file": "ficus-microcarpa-fruit.webp",
+      "author": "Dinesh Valke",
+      "licence": "CC BY-SA 4.0",
+      "source": "https://www.inaturalist.org/observations/81163934"
+    }
+  },
+  "Prunus dulcis": {
+    "whole": {
+      "file": "prunus-dulcis-whole.webp",
+      "author": "Dr. Nasser Halaweh",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/21142970"
+    },
+    "trunk": {
+      "file": "prunus-dulcis-trunk.webp",
+      "author": "ARBA Tres Cantos",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/50521758"
+    },
+    "leaf": {
+      "file": "prunus-dulcis-leaf.webp",
+      "author": "Nico Hernandez",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/79799292"
+    },
+    "fruit": {
+      "file": "prunus-dulcis-fruit.webp",
+      "author": "agujaceratops",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/153353809"
+    }
+  },
+  "Olea europaea": {
+    "whole": {
+      "file": "olea-europaea-whole.webp",
+      "author": "zebedeugalinha",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/334723268"
+    },
+    "trunk": {
+      "file": "olea-europaea-trunk.webp",
+      "author": "viridian",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/230803947"
+    },
+    "leaf": {
+      "file": "olea-europaea-leaf.webp",
+      "author": "Anne Parsons",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/3655561"
+    },
+    "fruit": {
+      "file": "olea-europaea-fruit.webp",
+      "author": "Gianni Del Bufalo bygdb",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/246191652"
+    }
+  },
+  "Ceratonia siliqua": {
+    "whole": {
+      "file": "ceratonia-siliqua-whole.webp",
+      "author": "Tony Rebelo",
+      "licence": "CC BY-SA 4.0",
+      "source": "https://www.inaturalist.org/observations/197552640"
+    },
+    "trunk": {
+      "file": "ceratonia-siliqua-trunk.webp",
+      "author": "zebedeugalinha",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/339174178"
+    },
+    "leaf": {
+      "file": "ceratonia-siliqua-leaf.webp",
+      "author": "Peter Chen 2.0",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/154206528"
+    },
+    "fruit": {
+      "file": "ceratonia-siliqua-fruit.webp",
+      "author": "Martin Genner",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/131425217"
+    }
+  },
+  "Phoenix dactylifera": {
+    "whole": {
+      "file": "phoenix-dactylifera-whole.webp",
+      "author": "Karen Eichholz",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/110855845"
+    },
+    "trunk": {
+      "file": "phoenix-dactylifera-trunk.webp",
+      "author": "Daniel Heras González",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/68686970"
+    },
+    "leaf": {
+      "file": "phoenix-dactylifera-leaf.webp",
+      "author": "Daniel Heras González",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/68686970"
+    },
+    "fruit": {
+      "file": "phoenix-dactylifera-fruit.webp",
+      "author": "Luis G Restrepo",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/279370547"
+    }
+  },
+  "Platanus orientalis": {
+    "whole": {
+      "file": "platanus-orientalis-whole.webp",
+      "author": "Thor-Rune Hansen",
+      "licence": "CC BY-SA 4.0",
+      "source": "https://www.inaturalist.org/observations/93901099"
+    },
+    "trunk": {
+      "file": "platanus-orientalis-trunk.webp",
+      "author": "pavlaki1968",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/90675121"
+    },
+    "leaf": {
+      "file": "platanus-orientalis-leaf.webp",
+      "author": "pavlaki1968",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/90675121"
+    },
+    "fruit": {
+      "file": "platanus-orientalis-fruit.webp",
+      "author": "Eleftherios Katsillis",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/74500524"
+    }
+  },
+  "Jacaranda mimosifolia": {
+    "whole": {
+      "file": "jacaranda-mimosifolia-whole.webp",
+      "author": "katunchik",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/36159417"
+    },
+    "trunk": {
+      "file": "jacaranda-mimosifolia-trunk.webp",
+      "author": "Antonio W. Salas",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/59156003"
+    },
+    "leaf": {
+      "file": "jacaranda-mimosifolia-leaf.webp",
+      "author": "Alejandro Rodríguez Zapata",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/326453737"
+    },
+    "fruit": {
+      "file": "jacaranda-mimosifolia-fruit.webp",
+      "author": "Klaus Wehrlin",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/356430595"
+    }
+  },
+  "Tipuana tipu": {
+    "whole": {
+      "file": "tipuana-tipu-whole.webp",
+      "author": "Shaun Swanepoel",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/163517135"
+    },
+    "trunk": {
+      "file": "tipuana-tipu-trunk.webp",
+      "author": "Eduardo Chacón Madrigal",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/194579015"
+    },
+    "leaf": {
+      "file": "tipuana-tipu-leaf.webp",
+      "author": "Carol Fontes",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/259467751"
+    },
+    "fruit": {
+      "file": "tipuana-tipu-fruit.webp",
+      "author": "Allan Harris",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/148931788"
+    }
+  },
+  "Melia azedarach": {
+    "whole": {
+      "file": "melia-azedarach-whole.webp",
+      "author": "zebedeugalinha",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/406563647"
+    },
+    "trunk": {
+      "file": "melia-azedarach-trunk.webp",
+      "author": "zebedeugalinha",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/406584481"
+    },
+    "leaf": {
+      "file": "melia-azedarach-leaf.webp",
+      "author": "Thomas Mesaglio",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/336414150"
+    },
+    "fruit": {
+      "file": "melia-azedarach-fruit.webp",
+      "author": "Adriana Nelly Correa Sandoval",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/36689088"
+    }
+  },
+  "Brachychiton populneus": {
+    "whole": {
+      "file": "brachychiton-populneus-whole.webp",
+      "author": "Steve Taylor",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/228200861"
+    },
+    "trunk": {
+      "file": "brachychiton-populneus-trunk.webp",
+      "author": "Andrew Conboy",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/150672717"
+    },
+    "leaf": {
+      "file": "brachychiton-populneus-leaf.webp",
+      "author": "Tony van Kampen",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/156817571"
+    },
+    "fruit": {
+      "file": "brachychiton-populneus-fruit.webp",
+      "author": "Daniel Macías Gómez",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/53156510"
+    }
+  },
+  "Washingtonia robusta": {
+    "whole": {
+      "file": "washingtonia-robusta-whole.webp",
+      "author": "zebedeugalinha",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/267076385"
+    },
+    "leaf": {
+      "file": "washingtonia-robusta-leaf.webp",
+      "author": "zebedeugalinha",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/330051033"
+    },
+    "fruit": {
+      "file": "washingtonia-robusta-fruit.webp",
+      "author": "Michelle W. （鍾偉瑋）",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/379005132"
+    }
+  },
+  "Delonix regia": {
+    "whole": {
+      "file": "delonix-regia-whole.webp",
+      "author": "Saban-Sequén, E.A.",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/52342386"
+    },
+    "trunk": {
+      "file": "delonix-regia-trunk.webp",
+      "author": "Haneesh K M",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/164842850"
+    },
+    "leaf": {
+      "file": "delonix-regia-leaf.webp",
+      "author": "Curupira and Boitatá",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/104139095"
+    },
+    "fruit": {
+      "file": "delonix-regia-fruit.webp",
+      "author": "Irene",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/148482423"
+    }
+  },
+  "Pinus halepensis": {
+    "whole": {
+      "file": "pinus-halepensis-whole.webp",
+      "author": "Falk Viczian Solarboot-Projekte gGmbH",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/73787779"
+    },
+    "trunk": {
+      "file": "pinus-halepensis-trunk.webp",
+      "author": "dbmhartley",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/60332338"
+    },
+    "leaf": {
+      "file": "pinus-halepensis-leaf.webp",
+      "author": "Mark",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/182180777"
+    },
+    "fruit": {
+      "file": "pinus-halepensis-fruit.webp",
+      "author": "Mark",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/182180777"
+    }
+  },
+  "Cupressus sempervirens": {
+    "whole": {
+      "file": "cupressus-sempervirens-whole.webp",
+      "author": "Erin Lalime",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/335400693"
+    },
+    "trunk": {
+      "file": "cupressus-sempervirens-trunk.webp",
+      "author": "Manuel Schwarz",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/69053937"
+    },
+    "leaf": {
+      "file": "cupressus-sempervirens-leaf.webp",
+      "author": "Евгений Егорейченков",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/75214020"
+    },
+    "fruit": {
+      "file": "cupressus-sempervirens-fruit.webp",
+      "author": "Grzegorz Grzejszczak",
+      "licence": "CC BY-SA 4.0",
+      "source": "https://www.inaturalist.org/observations/138419758"
+    }
+  },
+  "Eucalyptus camaldulensis": {
+    "whole": {
+      "file": "eucalyptus-camaldulensis-whole.webp",
+      "author": "Tony Rebelo",
+      "licence": "CC BY-SA 4.0",
+      "source": "https://www.inaturalist.org/observations/11003332"
+    },
+    "trunk": {
+      "file": "eucalyptus-camaldulensis-trunk.webp",
+      "author": "Carlos Domínguez-Rodríguez",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/77156399"
+    },
+    "leaf": {
+      "file": "eucalyptus-camaldulensis-leaf.webp",
+      "author": "Dave Richardson",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/69008059"
+    },
+    "fruit": {
+      "file": "eucalyptus-camaldulensis-fruit.webp",
+      "author": "ronavery",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/117425710"
+    }
+  },
+  "Morus alba": {
+    "trunk": {
+      "file": "morus-alba-trunk.webp",
+      "author": "Oliver Stringham",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/128390162"
+    },
+    "leaf": {
+      "file": "morus-alba-leaf.webp",
+      "author": "andrew2285",
+      "licence": "CC0",
+      "source": "https://www.inaturalist.org/observations/294866151"
+    },
+    "fruit": {
+      "file": "morus-alba-fruit.webp",
+      "author": "Barbara Banfield",
+      "licence": "CC BY 4.0",
+      "source": "https://www.inaturalist.org/observations/220279444"
+    }
+  }
+}

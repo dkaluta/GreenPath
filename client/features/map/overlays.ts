@@ -48,11 +48,9 @@ export type MapMarker = {
   position: LngLat;
   /**
    * "tree" is green, "task" (a tree to check) is sun yellow, "destination"
-   * is the dark pin, "start" the small ringed dot where a walk began,
-   * "access" a sun dot ringed dark on a step-free route, where someone said
-   * something about the pavement (Route.access_notes).
+   * is the dark pin, "start" the small ringed dot where a walk began.
    */
-  kind?: "tree" | "task" | "destination" | "start" | "access";
+  kind?: "tree" | "task" | "destination" | "start";
   /** Text under the marker, already in the current language. */
   label?: string;
   color?: string;

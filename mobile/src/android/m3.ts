@@ -1,5 +1,3 @@
-import type { MaterialColors } from "@expo/ui/jetpack-compose";
-
 /*
  * The Android app's colours: the Figma page "Android · M3 Expressive"
  * (0o5WXuCJZgpvKmoM8FypEF, 1066:8), the "Ready for dev" palette as
@@ -57,33 +55,6 @@ export const m3 = {
   danger: "#b3261e",
   scrim: "rgba(0, 0, 0, 0.32)",
 } as const;
-
-/** The same, as Compose's colour roles, for @expo/ui's Host. */
-export const composeColors: Partial<MaterialColors> = {
-  primary: "#584537",
-  onPrimary: "#ffffff",
-  primaryContainer: "#f4decd",
-  onPrimaryContainer: "#3e2021",
-  secondary: "#52607a",
-  onSecondary: "#ffffff",
-  secondaryContainer: "#d9e7ff",
-  onSecondaryContainer: "#24324a",
-  tertiary: "#5e6400",
-  onTertiary: "#ffffff",
-  tertiaryContainer: "#f1f58d",
-  onTertiaryContainer: "#584537",
-  surface: "#fff8f4",
-  onSurface: "#584537",
-  surfaceContainerLow: "#fbf2ec",
-  surfaceContainer: "#f5ece5",
-  surfaceContainerHigh: "#efe6df",
-  surfaceContainerHighest: "#e9e0d9",
-  onSurfaceVariant: "#6f5e52",
-  outline: "#8f7e72",
-  outlineVariant: "#d7c6ba",
-  inverseSurface: "#3a2e26",
-  inverseOnSurface: "#f5f5f5",
-};
 
 /** Corner radii from the Figma's shape scale, in dp. */
 export const shape = {

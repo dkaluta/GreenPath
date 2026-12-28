@@ -1,26 +1,17 @@
 import type { ComponentProps, ReactElement, ReactNode, RefObject } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Menu } from "../../components";
 import { useAuth } from "../../lib/auth";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
-import {
-  LeafIcon,
-  LocateIcon,
-  MapIcon,
-  MenuIcon,
-  MinusIcon,
-  PlusIcon,
-} from "./icons";
+import { LocateIcon, MinusIcon, PlusIcon } from "./icons";
 import type { MapHandle } from "./MapView";
-import { ClockIcon } from "./icons";
-import { OPEN_RECENTS } from "./openRecents";
 import styles from "./chrome.module.css";
 
 /*
  * The frame every map screen shares, so the home screen and the screens
  * that open over the map (walk setup, route choice, summary, collection...)
- * look like one app: the desktop rail, the app menu, the round floating map
+ * look like one app: the app menu, the round floating map
  * buttons and the zoom and location controls. MapScreen.tsx puts them
  * together for the screens that are a panel or sheet over the map.
  */
@@ -107,74 +98,7 @@ export function MapControls({
 }
 
 /**
- * The narrow desktop rail on the start side: the app menu, the map, the
- * collection and the recents. The recents button is on every screen: home
- * passes `onRecents` to show them in place; elsewhere it goes home and
- * opens them there. `children` adds buttons of the screen's own.
- */
-export function Rail({
-  children,
-  onRecents,
-}: {
-  children?: ReactNode;
-  onRecents?: () => void;
-}) {
-  const navigate = useNavigate();
-  return (
-    <nav className={styles.rail} aria-label={t.home.menu}>
-      <AppMenu
-        trigger={
-          <button
-            type="button"
-            className={styles.railButton}
-            aria-label={t.home.menu}
-          >
-            <MenuIcon />
-          </button>
-        }
-      />
-      <NavLink to="/" end className={styles.railButton}>
-        <MapIcon />
-        <span>{t.nav.map}</span>
-      </NavLink>
-      <NavLink to="/garden" className={styles.railButton}>
-        <LeafIcon />
-        <span>{t.nav.collection}</span>
-      </NavLink>
-      <RailButton
-        icon={<ClockIcon />}
-        label={t.home.recents}
-        onClick={
-          onRecents ??
-          (() => navigate("/", { state: { [OPEN_RECENTS]: true } }))
-        }
-      />
-      {children}
-    </nav>
-  );
-}
-
-/** A rail button for a screen's own action. */
-export function RailButton({
-  icon,
-  label,
-  onClick,
-}: {
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" className={styles.railButton} onClick={onClick}>
-      {icon}
-      <span>{label}</span>
-    </button>
-  );
-}
-
-/**
- * The menu behind the desktop rail's menu button and the phone's profile
- * button, kept to the main things: who is signed in (by pseudonymous
+ * The menu behind the profile button, kept to the main things: who is signed in (by pseudonymous
  * username, never the email), the collection, finishing
  * the account's setup if it needs it, the settings (language,
  * address, passkeys, source code: pages/settings), and signing in or out.

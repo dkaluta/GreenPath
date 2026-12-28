@@ -5,9 +5,14 @@ import type {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 
-export type UploadedPhoto = { path: string; url: string | null };
+export type UploadedPhoto = {
+  path: string;
+  url: string | null;
+  /** Where the phone was when it was taken, if it shared that. */
+  geotag?: { lat: number; lng: number; accuracy_m: number } | null;
+};
 
-/** Uploads one photo through POST /api/uploads, the same flow events use. */
+/** Uploads one photo through POST /api/uploads. */
 export function useUploadPhoto() {
   return useMutation({
     mutationFn: (file: File) => {
@@ -36,6 +41,8 @@ export function useCreateVerification() {
       api<Verification>("/api/verifications", { method: "POST", body: input }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["collection"] });
+      // The trees still waiting for a name.
+      void queryClient.invalidateQueries({ queryKey: ["unidentified"] });
     },
   });
 }

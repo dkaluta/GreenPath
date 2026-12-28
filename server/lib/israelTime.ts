@@ -1,6 +1,6 @@
 /*
  * Days as people in Israel count them, whatever the server's clock is set
- * to: for the leaderboard's periods and the first check of the day.
+ * to: for the first check of the day.
  */
 
 const TIME_ZONE = "Asia/Jerusalem";

@@ -11,7 +11,8 @@ import styles from "./StopPrompt.module.css";
  * Figma 1762:29809, "עץ לאימות": the brown card at the bottom of the map
  * that asks to verify a tree on the way, with the default tree every tree to
  * check is drawn as. It says nothing of the tree's kind or whether it is rare: that is
- * for the check to find out. NavigatePage opens it over the live navigation; StopPage shows it
+ * for the check to find out. A tree photographed before whose species nobody
+ * could tell (server/lib/unidentified.ts) asks for that instead. NavigatePage opens it over the live navigation; StopPage shows it
  * over a map of its own (opened from the home map, or after signing in).
  *
  * "Verify" starts the check of `tree` (features/verifications/flow.ts) and
@@ -71,9 +72,11 @@ export function StopPrompt({
         </span>
         <div className={styles.words}>
           <h2 id={titleId} className={styles.title}>
-            {t.verify.stop.title}
+            {tree.needsSpecies ? t.verify.stop.whichTitle : t.verify.stop.title}
           </h2>
-          <p className={styles.body}>{t.verify.stop.body}</p>
+          <p className={styles.body}>
+            {tree.needsSpecies ? t.verify.stop.whichBody : t.verify.stop.body}
+          </p>
         </div>
       </div>
       <div className={styles.actions}>
@@ -82,7 +85,9 @@ export function StopPrompt({
           className={styles.verify}
           onClick={() => void verify()}
         >
-          {t.verify.stop.photograph}
+          {tree.needsSpecies
+            ? t.verify.stop.identify
+            : t.verify.stop.photograph}
         </button>
         <button type="button" className={styles.later} onClick={onLater}>
           {t.verify.stop.later}
