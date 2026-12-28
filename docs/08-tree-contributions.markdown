@@ -128,7 +128,7 @@ the data it is and which species it could be.
   failure it asks about what the data says.
 
 The geotag and the answer are kept in `public.tree_photos`
-(`20261228123000_tree_photos.sql`): where a person stood, so only the server
+(`20261228142845_tree_photos.sql`): where a person stood, so only the server
 reads it, it is in no export, and it is deleted with the photo and the account.
 Until that migration is applied, or without the Claude key, `status` is `off`
 and the app works as before. At most 100 photos a person a day are looked at.
@@ -333,7 +333,7 @@ report, and no note is in any export.
   encrypted: whoever runs the database can read it there.
 - **API** (signed in): `GET /api/notes`, `PUT /api/notes/:tree`,
   `DELETE /api/notes/:tree`.
-- **Table:** `tree_notes` (`supabase/migrations/20261228130000_tree_notes.sql`),
+- **Table:** `tree_notes` (`supabase/migrations/20261228142851_tree_notes.sql`),
   one note a person a tree, row level security on with no policies, deleted with
   the account.
 
