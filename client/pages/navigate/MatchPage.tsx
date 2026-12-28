@@ -66,12 +66,15 @@ export default function MatchPage() {
       },
       {
         onSuccess: (saved) => {
-          recordTree({
-            treeId: flow.tree.id,
-            species: flow.tree.species,
-            answer: value,
-            rarity: saved.rarity,
-          });
+          recordTree(
+            {
+              treeId: flow.tree.id,
+              species: flow.tree.species,
+              answer: value,
+              rarity: saved.rarity,
+            },
+            had?.points,
+          );
           clearFlow();
           const thanks: ThanksState = {
             tree: {

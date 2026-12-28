@@ -55,6 +55,11 @@ export type WalkSession = {
   /** The planned route's share of shade, from route choice; null if none. */
   plannedShade?: number | null;
   trees: WalkTree[];
+  /**
+   * The person's points before the walk's first tree, if they were known
+   * then: a tree checked on an earlier walk earns nothing again.
+   */
+  pointsBefore?: number;
 };
 
 export function readWalk(): WalkSession | null {
@@ -116,8 +121,9 @@ export function startWalk(plannedShade: number | null): WalkSession {
 }
 
 /** Notes a checked tree, for the summary. */
-export function recordTree(tree: WalkTree) {
+export function recordTree(tree: WalkTree, pointsBefore?: number) {
   const walk = ensureWalk();
+  if (walk.trees.length === 0) walk.pointsBefore = pointsBefore;
   walk.trees.push(tree);
   writeWalk(walk);
 }
@@ -192,8 +198,16 @@ export function summarizeWalk(walk: WalkSession) {
   };
 }
 
-/** What the walk's trees were worth, each tree once. */
-export function walkPoints(trees: WalkTree[]) {
+/**
+ * What the walk earned: how much the person's points grew, once `now` is
+ * known, else what its trees are worth, each tree once.
+ */
+export function walkPoints(
+  { trees, pointsBefore }: Pick<WalkSession, "trees" | "pointsBefore">,
+  now?: number,
+) {
+  if (pointsBefore !== undefined && now !== undefined)
+    return Math.max(0, now - pointsBefore);
   const worth = new Map<string, number>();
   trees.forEach((tree, i) =>
     worth.set(tree.treeId ?? `tree:${i}`, pointsFor(tree.rarity ?? null)),

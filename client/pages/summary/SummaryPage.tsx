@@ -139,7 +139,11 @@ export default function SummaryPage() {
         ...shadeReport(local),
       })
     : [];
-  const points = local ? walkPoints(local.trees) : 0;
+  // Not until the garden has its latest trees, or the number would jump.
+  const points =
+    local && !collection.isFetching
+      ? walkPoints(local, collection.data?.points)
+      : 0;
   // The kinds first found on this walk, once the garden has loaded with them.
   const firsts = local
     ? (collection.data?.species ?? []).filter(
