@@ -89,11 +89,6 @@ export type SheetState =
        * (RoutesResponse.shade_hour); null for trees only.
        */
       shadeHour: number | null;
-      /**
-       * The short route against the chosen one, shown for comparison only
-       * (client/features/routes/reference.ts); none without one.
-       */
-      comparison?: string | null;
     };
 
 export type Ends = {
@@ -108,7 +103,6 @@ export function RouteSheet({
   ends,
   presented,
   state,
-  free,
   onClose,
   onDismiss,
   onGo,
@@ -121,8 +115,6 @@ export function RouteSheet({
   ends: Ends;
   presented: boolean;
   state: SheetState;
-  /** A free walk: "יוצאים לסיבוב" instead of "יוצאים". */
-  free: boolean;
   /** The close button. Set `presented` false; `onDismiss` follows. */
   onClose: () => void;
   onDismiss?: () => void;
@@ -290,8 +282,6 @@ export function RouteSheet({
                         options={state.options}
                         selected={state.selected}
                         shadeHour={state.shadeHour}
-                        comparison={state.comparison ?? null}
-                        free={free}
                         onChoose={state.onChoose}
                         onGo={onGo}
                         onOpen={() => {
@@ -459,8 +449,6 @@ function RouteList({
   options,
   selected,
   shadeHour,
-  comparison,
-  free,
   onChoose,
   onGo,
   onOpen,
@@ -468,8 +456,6 @@ function RouteList({
   options: DescribedRoute[];
   selected: Route | undefined;
   shadeHour: number | null;
-  comparison: string | null;
-  free: boolean;
   onChoose: (route: Route) => void;
   onGo: () => void;
   onOpen: () => void;
@@ -510,29 +496,17 @@ function RouteList({
               {t.route.names[o.name]}
             </Text>
             <Spacer />
-            <Image systemName="leaf.fill" size={13} color={ink} />
-            <Text modifiers={[font({ size: 15 }), foregroundStyle(ink)]}>
-              {words.formatShade(o.route.shade, shadeHour)}
-            </Text>
             <Image systemName="clock.fill" size={13} color={ink} />
             <Text modifiers={[font({ size: 15 }), foregroundStyle(ink)]}>
               {words.formatDuration(o.route.duration_s)}
             </Text>
+            <Image systemName="leaf.fill" size={13} color={ink} />
+            <Text modifiers={[font({ size: 15 }), foregroundStyle(ink)]}>
+              {words.formatTimeInShade(o.route)}
+            </Text>
           </HStack>
         );
       })}
-      {/* The short route, thin and grey on the map, in one line. */}
-      {comparison ? (
-        <Text
-          modifiers={[
-            font({ size: 14 }),
-            foregroundStyle(brand.tint),
-            padding({ horizontal: 4 }),
-          ]}
-        >
-          {comparison}
-        </Text>
-      ) : null}
       <Button
         onPress={onGo}
         modifiers={[
@@ -540,7 +514,7 @@ function RouteList({
           controlSize("large"),
           // The route's yellow, behind the brown, as the route is drawn.
           tint(brand.sun),
-          accessibilityLabel(free ? t.route.goLoop : t.route.go),
+          accessibilityLabel(t.route.go),
         ]}
       >
         <HStack
@@ -554,7 +528,7 @@ function RouteList({
               foregroundStyle(brand.onSun),
             ]}
           >
-            {free ? t.route.goLoop : t.route.go}
+            {t.route.go}
           </Text>
         </HStack>
       </Button>

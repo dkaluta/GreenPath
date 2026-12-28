@@ -98,14 +98,20 @@ describe("routeLines", () => {
     expect(lines.map((l) => [l.id, l.kind])).toEqual([
       ["o:0", "option"],
       ["r:0", "chosen"],
-      ["r:1", "exposed"],
+      ["r:1", "chosen-sun"],
     ]);
   });
 
-  it("marks no stretch on the routes that are not chosen", () => {
+  it("dashes the other routes only where they leave the chosen one", () => {
     const sunny = northRoute(run(10, 0), "o");
-    const lines = routeLines([MOSTLY_SHADED, sunny], MOSTLY_SHADED);
-    expect(lines.filter((l) => l.id.startsWith("o:"))).toHaveLength(1);
+    const alone = routeLines([sunny], undefined);
+    expect(alone.map((l) => l.kind)).toEqual(["option", "option-sun"]);
+    const covered = {
+      ...sunny,
+      id: "c",
+    };
+    const lines = routeLines([covered, sunny], covered);
+    expect(lines.filter((l) => l.kind === "option-sun")).toEqual([]);
   });
 
   it("ids every line apart, so a tap finds its route", () => {

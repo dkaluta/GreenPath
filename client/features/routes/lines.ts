@@ -7,31 +7,37 @@ import {
   type Line,
   type Snap,
 } from "./progress";
-import { referenceLine } from "./reference";
 
 /**
- * The routes as map lines, as Ready for dev draws them (1058:525): the
- * others green underneath, the chosen one yellow on top, and over it each
- * of its sunny stretches (sunnyStretches), so a route that is shaded on
- * the whole cannot hide one long walk in the sun. The short route, when
- * given, lies thin and grey under them all, to compare with
- * (reference.ts). Ids are "<route id>:<n>".
+ * The routes as map lines, as Ready for dev draws them (1841:3875): the
+ * others brown underneath, the chosen one yellow on top, and each dashed
+ * where it is in the sun (sunnyStretches), so a route that is shaded on
+ * the whole cannot hide one long walk in the sun. Where another route
+ * runs along the chosen one, only the chosen one's dashes show. Ids are
+ * "<route id>:<n>".
  */
 export function routeLines(
   routes: Route[],
   selected: Route | undefined,
-  reference: Route | null = null,
 ): MapLine[] {
-  const lines: MapLine[] = reference ? [referenceLine(reference)] : [];
-  routes
-    .filter((route) => route !== selected && route !== reference)
-    .forEach((route) =>
-      lines.push({
-        id: `${route.id}:0`,
-        coordinates: route.geometry.coordinates,
-        kind: "option",
-      }),
+  const lines: MapLine[] = [];
+  const taken = new Set(
+    selected ? pairs(selected.geometry.coordinates).map(pairKey) : [],
+  );
+  for (const route of routes) {
+    if (route === selected) continue;
+    const { coordinates } = route.geometry;
+    lines.push({ id: `${route.id}:0`, coordinates, kind: "option" });
+    lines.push(
+      ...sunnyStretches(route)
+        .flatMap((stretch) => apart(stretch.coordinates, taken))
+        .map((coordinates, i): MapLine => ({
+          id: `${route.id}:${i + 1}`,
+          coordinates,
+          kind: "option-sun",
+        })),
     );
+  }
   if (selected) {
     lines.push(
       {
@@ -39,10 +45,39 @@ export function routeLines(
         coordinates: selected.geometry.coordinates,
         kind: "chosen",
       },
-      ...exposedLines(selected),
+      ...exposedLines(selected).map((line): MapLine => ({
+        ...line,
+        kind: "chosen-sun",
+      })),
     );
   }
   return lines;
+}
+
+type Point = [number, number];
+
+function pairs(line: Point[]): [Point, Point][] {
+  return line.slice(1).map((point, i) => [line[i], point]);
+}
+
+/** The same for a piece walked either way. */
+function pairKey([a, b]: [Point, Point]) {
+  return [a.join(), b.join()].sort().join(" ");
+}
+
+/** The parts of a line that share no piece with `taken`. */
+function apart(line: Point[], taken: Set<string>): Point[][] {
+  const parts: Point[][] = [];
+  let part: Point[] = [];
+  for (const pair of pairs(line)) {
+    if (taken.has(pairKey(pair))) {
+      part = [];
+      continue;
+    }
+    if (part.length === 0) parts.push((part = [pair[0]]));
+    part.push(pair[1]);
+  }
+  return parts;
 }
 
 /**

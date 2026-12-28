@@ -26,6 +26,7 @@ export const OVERLAY = {
   /** The dots on what has been walked. */
   walkedDots: "gp-lines-walked",
   /** The dashed brown line down the middle of the route of a walk. */
+  sunDashes: "gp-lines-sun-dashes",
   routeDashes: "gp-lines-route-dashes",
   markersSource: "gp-markers",
   markers: "gp-markers",
@@ -82,37 +83,31 @@ const verifyFade: ExpressionSpecification = [
 const forRoute = (route: number, other: number): ExpressionSpecification => [
   "match",
   kind,
-  ["route", "chosen", "option", "exposed"],
+  ["route", "chosen", "option", "exposed", "chosen-sun", "option-sun"],
   route,
   other,
 ];
 
-/** A third of `width` for the short route drawn to compare with. */
-const thin = (width: ExpressionSpecification): ExpressionSpecification => [
-  "match",
-  kind,
-  "reference",
-  ["/", width, 3],
-  width,
-];
-
 /**
  * Route lines, drawn over the streets: the routes to choose, the chosen
- * one's sunny stretches amber over its yellow ("exposed"), the short route
- * thin and grey to compare with ("reference"), and on a walk, what is left
+ * one yellow and the others brown, the sunny stretches of each dashed brown
+ * ("chosen-sun" on the yellow, "option-sun" on sky), and on a walk, what is left
  * (yellow with a dark yellow edge and a dashed brown line down its middle,
  * as Ready for dev's navigation, Figma 1058:784) and what is walked (dark dots on a light
  * line).
  */
 export function lineLayers(colors: MapColors): LayerSpecification[] {
-  // The walked part, the routes to choose from, their sunny stretches and
-  // the short route to compare with have no edge.
+  // The walked part, the routes to choose from and their sunny stretches
+  // have no edge.
   const edged: ExpressionSpecification = [
     "!",
     [
       "in",
       kind,
-      ["literal", ["walked", "chosen", "option", "exposed", "reference"]],
+      [
+        "literal",
+        ["walked", "chosen", "option", "exposed", "chosen-sun", "option-sun"],
+      ],
     ],
   ];
   return [
@@ -158,25 +153,25 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
             colors.route,
             "walked",
             colors.walked,
-            // Ready for dev's routes (1058:525): the chosen one yellow, the
-            // others the green of the crowns (#76956E).
-            "chosen",
+            // Ready for dev's routes (1841:3875): the chosen one yellow, the
+            // others brown, sky where they are in the sun.
+            ["chosen", "chosen-sun"],
             colors.route,
             "option",
-            colors.tree,
+            colors.option,
+            "option-sun",
+            colors["option-sun"],
             // A sunny stretch: the map's sun amber, darker than the yellow
             // under it, so it reads in light and dark alike.
             "exposed",
             colors.sun,
-            "reference",
-            colors.reference,
             colors.shade,
           ],
         ],
         "line-width": byZoom(
-          [12, thin(forRoute(3, 3))],
-          [16.5, thin(forRoute(6.5, 8))],
-          [18, thin(forRoute(9, 12))],
+          [12, forRoute(3, 3)],
+          [16.5, forRoute(6.5, 8)],
+          [18, forRoute(9, 12)],
         ),
         "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
       },
@@ -192,6 +187,21 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
         "line-width": byZoom([12, 1.5], [16.5, 2], [18, 3]),
         // Zero-length dashes with round caps are dots, two widths apart.
         "line-dasharray": [0, 2],
+      },
+    },
+    {
+      // The routes to choose from, where they are in the sun: short brown
+      // dashes, about half the line's width.
+      id: OVERLAY.sunDashes,
+      type: "line",
+      source: OVERLAY.linesSource,
+      filter: ["in", kind, ["literal", ["chosen-sun", "option-sun"]]],
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: {
+        "line-color": colors.option,
+        "line-width": byZoom([12, 2], [16.5, 4], [18, 6]),
+        "line-dasharray": [1.2, 1],
+        "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
       },
     },
     {

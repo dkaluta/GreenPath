@@ -29,7 +29,8 @@ export const MAP_COLOR_TOKENS = [
   // The route, the trees to verify and the markers on top (overlays).
   "route",
   "route-casing",
-  "reference",
+  "option",
+  "option-sun",
   "walked",
   "walked-dots",
   "badge",
@@ -69,7 +70,8 @@ export const FALLBACK_MAP_COLORS: MapColors = {
   poi: "#3f6b47",
   route: "#f1f58d",
   "route-casing": "#cfd25e",
-  reference: "#7d7b74",
+  option: "#584533", // חום
+  "option-sun": "#d9e7ff", // תכלת
   walked: "#ffffff",
   "walked-dots": "#584537", // חום מתחת לטקסטורה
   badge: "#f5f5f5", // מפה לבן שבילים

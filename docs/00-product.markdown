@@ -210,13 +210,14 @@ as Hebrew.
     page (summary, match, collection, sign-in) are a full page with the same
     back and menu buttons on top. The report and stop sheets rise over the map
     too, and the camera stays a full-screen dark viewfinder.
-  - Route choice draws the routes on the map: the chosen one yellow, the others
-    green; tapping one chooses it. Over the chosen one's yellow, each sunny
-    stretch (a run of pieces less than half shaded, 20 m or longer) is amber, so
-    a high share of shade cannot hide one long stretch in the sun; a key under
-    the cards gives the longest one. Navigation draws what is left of the walk
-    the same way (`routeLines` and `walkLines` in
-    `client/features/routes/lines.ts`).
+  - Route choice draws the routes on the map (Figma Ready for dev, 1841:3875):
+    the chosen one yellow, the others brown; tapping one chooses it. Each is
+    dashed where it is in the sun (a run of pieces less than half shaded, 20 m
+    or longer), so a high share of shade cannot hide one long stretch in the
+    sun; a key under the button gives the chosen one's longest. A card says how
+    long the walk is and how many of its minutes are in the shade. Navigation
+    draws what is left of the walk in yellow, its sunny stretches amber
+    (`routeLines` and `walkLines` in `client/features/routes/lines.ts`).
   - The summary's shade is the walk actually taken, not the plan: each location
     fix on the walk, snapped to the route, adds the metres since the last and,
     along the route, their shade (`client/features/walks/walkShade.ts`). Under
@@ -224,12 +225,9 @@ as Hebrew.
     (no shade data there), how much of it the figure covers. The web keeps it in
     the walk on the device and sends the walked share to `POST /api/walks`; the
     iPhone's walk card shows the same.
-  - The short route (המסלול הקצר) is for comparison only, not a choice: no card,
-    but a thin grey line under the others (`--map-reference`) and one line under
-    the cards against the chosen route, such as "המסלול הקצר לשם השוואה: 4 דק׳
-    מהר יותר, 17% פחות צל" (the shade in percentage points). The shady routes
-    stay the ones to pick. When it is the only route found, it stays a choice
-    (`client/features/routes/reference.ts`).
+  - The short route (המסלול הקצר) is a card like the others, last. For a while
+    in December 2026 it was only compared with, not offered; the screens of
+    27.12 brought its card back.
 - The rail, the app menu and the round map buttons are in
   `client/features/map/chrome.tsx`. The app menu (the rail's menu button on
   desktop, the profile button on phones) holds the pseudonymous username, the
