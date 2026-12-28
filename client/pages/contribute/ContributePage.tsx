@@ -48,6 +48,7 @@ import {
 } from "../../features/verifications/hooks";
 import { TrashIcon } from "../../features/verifications/icons";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
+import { awardLine } from "../../features/points/words";
 import { VerifiedTree } from "../../features/verifications/VerifiedTree";
 import {
   fill,
@@ -473,7 +474,9 @@ export default function ContributePage() {
         ) : (
           <>
             <span className={styles.pending}>{t.contribute.done.status}</span>
-            <p className={styles.doneText}>{t.contribute.done.body}</p>
+            <p className={styles.doneText}>
+              {awardLine(create.data?.award, LANG, t) ?? t.contribute.done.body}
+            </p>
           </>
         )}
         <button

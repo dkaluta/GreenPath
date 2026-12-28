@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import { IMAGE_BUCKET, IMAGE_URL_TTL_SECONDS } from "../lib/storage";
+import { pointsTotal } from "../lib/points";
 import { createAdminClient } from "../lib/supabase";
 
 /*
@@ -172,7 +173,7 @@ export const collection = new Hono<AppEnv>()
     const supabase = createAdminClient(c.env);
     const userId = c.get("user").id;
 
-    const [verifications, reports, contributions] = await Promise.all([
+    const [verifications, reports, contributions, points] = await Promise.all([
       supabase
         .from("tree_verifications")
         .select(
@@ -197,6 +198,7 @@ export const collection = new Hono<AppEnv>()
         .neq("status", "rejected")
         .limit(ROW_LIMIT)
         .returns<ContributionRow[]>(),
+      pointsTotal(supabase, userId),
     ]);
 
     if (verifications.error || reports.error || contributions.error) {
@@ -225,6 +227,8 @@ export const collection = new Hono<AppEnv>()
 
     const result: Collection = {
       ...built,
+      // Without the points table, what the trees alone are worth.
+      points: points ?? built.points,
       species: built.species.map(({ photo_path, ...entry }) => ({
         ...entry,
         photo_path,
@@ -241,8 +245,8 @@ export const collection = new Hono<AppEnv>()
    * own photos after it was sent, and the check or report it was sent
    * with: neither means anything without the photo, and a report's photo
    * may be shared on (routes/photos.ts) only while the report is there.
-   * The person's points and garden follow, since both are counted from
-   * these rows.
+   * The person's garden follows, since it is counted from these rows, and
+   * so do its points (point_events, on delete cascade).
    */
   .delete(
     "/photos",

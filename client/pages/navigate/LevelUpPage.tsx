@@ -26,21 +26,24 @@ function withRank(line: string, rank: string) {
  * have checked and how many to the next stage. The first two stages and the
  * last three are laid out a little differently, as the Figma has them.
  *
- *   navigate("/navigate/level", { state: { trees: 15 } })
+ *   navigate("/navigate/level", { state: { trees: 15, points: 210 } })
  */
 export default function LevelUpPage() {
-  const state = useLocation().state as { trees?: number } | null;
+  const state = useLocation().state as {
+    trees?: number;
+    points?: number;
+  } | null;
   const back = afterCheck();
-  if (!state?.trees) return <Navigate to={back} replace />;
+  if (!state?.trees || !state.points) return <Navigate to={back} replace />;
 
-  const rank = rankFor(state.trees);
+  const rank = rankFor(state.points);
   const total = RANKS.length;
   const early = rank.level <= 2;
   // In the middle of a sentence, so in small letters.
   const name = t.progress.ranks[rank.key].toLocaleLowerCase(LANG);
   const checked = plural(t.levelUp.checked, state.trees);
   const toNext = rank.next
-    ? plural(t.levelUp.toNext, rank.next.remaining)
+    ? plural(t.levelUp.toNext, rank.next.checks)
     : t.progress.top;
   const r = 108.5;
   const length = 2 * Math.PI * r;

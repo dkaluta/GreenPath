@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { awardSchema } from "./points";
 import { pointSchema, treeIdSchema } from "./report";
 import { photoPathSchema } from "./verification";
 
@@ -129,6 +130,8 @@ export const contributionSchema = z.object({
   /** Set when someone reported the same new tree first. */
   duplicate_of: z.string().nullable(),
   created_at: z.string(),
+  /** What it earned; null when points could not be given. */
+  award: awardSchema.nullish(),
 });
 
 // --- More angles of a tree already reported ---------------------------------

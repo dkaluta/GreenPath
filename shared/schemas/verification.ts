@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { RARITIES } from "../rarity";
+import { awardSchema } from "./points";
 import { pointSchema, streetSchema, treeIdSchema } from "./report";
 
 /*
@@ -35,6 +36,12 @@ export const createVerificationSchema = z
     answer: verificationAnswerSchema,
     tree_photo_path: photoPathSchema.nullish(),
     leaves_photo_path: photoPathSchema.nullish(),
+    /**
+     * Where the phone was, and its error in metres. Used once, to give
+     * points only by the tree, and not stored.
+     */
+    phone_location: pointSchema.nullish(),
+    phone_accuracy_m: z.number().min(0).nullish(),
   })
   .refine((input) => input.tree_id || input.location, {
     message: "A verification needs a tree or a location",
@@ -59,6 +66,8 @@ export const verificationSchema = z.object({
   tree_photo_path: z.string().nullable(),
   leaves_photo_path: z.string().nullable(),
   created_at: z.string(),
+  /** What it earned; null when points could not be given. */
+  award: awardSchema.nullish(),
 });
 
 /** GET /api/collection */
@@ -90,7 +99,7 @@ export const collectionSchema = z.object({
   trees_verified: z.number(),
   /** New trees this person photographed that the dataset did not have. */
   trees_discovered: z.number(),
-  /** What their trees are worth together (shared/points.ts). */
+  /** Everything they earned so far (docs/13-points.markdown). */
   points: z.number().default(0),
   /** The rare trees among them, by id: only these show as rare on the map. */
   rare_trees: z.array(z.string()).default([]),

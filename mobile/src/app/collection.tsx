@@ -192,7 +192,7 @@ export default function CollectionScreen() {
               <TreeArt kind="broad" height={26} color={colors.onSun} />
             </View>
             <Text style={styles.levelText}>
-              {t.progress.ranks[rankFor(collection.data.trees_verified).key]}
+              {t.progress.ranks[rankFor(collection.data.points).key]}
             </Text>
           </View>
         ) : null}
