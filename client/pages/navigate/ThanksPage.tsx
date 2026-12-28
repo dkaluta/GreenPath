@@ -31,6 +31,7 @@ import { fill, formatNumber } from "../../features/walks/format";
 import { ApiRequestError } from "../../lib/api";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
+import { useBlockSize } from "../../lib/useBlockSize";
 import styles from "./ThanksPage.module.css";
 
 /** What MatchPage passes on once an answer is saved. */
@@ -83,15 +84,7 @@ function Thanks({
 
   // The card grows with its score and what others left on the tree: the map
   // keeps the tree and its credit above it.
-  const [covered, setCovered] = useState(456);
-  useEffect(() => {
-    if (!card.current) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setCovered(Math.round(entry.borderBoxSize[0].blockSize) + 12),
-    );
-    observer.observe(card.current);
-    return () => observer.disconnect();
-  }, []);
+  const covered = useBlockSize(card, 456) + 12;
 
   const plain = pointsFor(rarity);
   const next = useCallback(() => {
@@ -173,109 +166,115 @@ function Thanks({
         aria-labelledby="thanks-title"
         tabIndex={-1}
       >
-        <span className={styles.tree} aria-hidden="true">
-          <TreeArt
-            kind={kindFor({ latin: tree.species })}
-            height={award ? 56 : 79}
-          />
-        </span>
-        <h1 id="thanks-title" className={styles.title}>
-          {rarity ? t.stories.rare : t.stories.thanks}
-        </h1>
-        {award ? (
-          <Score award={award} />
-        ) : earned ? (
-          <p className={styles.points}>
-            {fill(t.stories.points, { count: formatNumber(plain) })}
-          </p>
-        ) : null}
-
-        {left ? (
-          <div className={styles.left}>
-            <p>
-              <span className={styles.leftLabel}>{t.stories.left}</span>{" "}
-              {storyText(t, left.template, left.words)}
+        {/* On a short screen this scrolls and the buttons stay in sight. */}
+        <div className={styles.scroll}>
+          <span className={styles.tree} aria-hidden="true">
+            <TreeArt
+              kind={kindFor({ latin: tree.species })}
+              height={award ? 56 : 79}
+            />
+          </span>
+          <h1 id="thanks-title" className={styles.title}>
+            {rarity ? t.stories.rare : t.stories.thanks}
+          </h1>
+          {award ? (
+            <Score award={award} />
+          ) : earned ? (
+            <p className={styles.points}>
+              {fill(t.stories.points, { count: formatNumber(plain) })}
             </p>
-            <button
-              type="button"
-              className={styles.pill}
-              aria-pressed={left.marked}
-              disabled={helpful.isPending}
-              onClick={() =>
-                helpful.mutate({ id: left.id, marked: !left.marked })
-              }
-            >
-              {t.stories.helpful}
-            </button>
-          </div>
-        ) : null}
+          ) : null}
 
-        {stories.data?.can_add ? (
-          <div className={styles.memory}>
-            <h2 className={styles.prompt}>{t.stories.prompt}</h2>
-            <div className={styles.box}>
-              {template ? (
-                <>
-                  <div className={styles.sentence}>
-                    <p aria-live="polite">{storyText(t, template, words)}</p>
-                    <button
-                      type="button"
-                      className={styles.change}
-                      disabled={busy}
-                      onClick={() => {
-                        setTemplate(null);
-                        setWords({});
-                        add.reset();
-                      }}
-                    >
-                      {t.stories.change}
-                    </button>
-                  </div>
-                  {choices.map((choice) => (
-                    <div
-                      key={choice.slot}
-                      className={styles.pills}
-                      role="group"
-                      aria-label={t.stories.choose}
-                    >
-                      {choice.words.map(({ word, text }) => (
-                        <button
-                          key={word}
-                          type="button"
-                          className={styles.pill}
-                          aria-pressed={words[choice.slot] === word}
-                          disabled={busy}
-                          onClick={() =>
-                            setWords((now) => ({ ...now, [choice.slot]: word }))
-                          }
-                        >
-                          {text}
-                        </button>
-                      ))}
-                    </div>
-                  ))}
-                </>
-              ) : (
-                <div
-                  className={styles.pills}
-                  role="group"
-                  aria-label={t.stories.choose}
-                >
-                  {STORY_TEMPLATE_KEYS.map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className={styles.pill}
-                      onClick={() => setTemplate(key)}
-                    >
-                      {storyText(t, key, {})}
-                    </button>
-                  ))}
-                </div>
-              )}
+          {left ? (
+            <div className={styles.left}>
+              <p>
+                <span className={styles.leftLabel}>{t.stories.left}</span>{" "}
+                {storyText(t, left.template, left.words)}
+              </p>
+              <button
+                type="button"
+                className={styles.pill}
+                aria-pressed={left.marked}
+                disabled={helpful.isPending}
+                onClick={() =>
+                  helpful.mutate({ id: left.id, marked: !left.marked })
+                }
+              >
+                {t.stories.helpful}
+              </button>
             </div>
-          </div>
-        ) : null}
+          ) : null}
+
+          {stories.data?.can_add ? (
+            <div className={styles.memory}>
+              <h2 className={styles.prompt}>{t.stories.prompt}</h2>
+              <div className={styles.box}>
+                {template ? (
+                  <>
+                    <div className={styles.sentence}>
+                      <p aria-live="polite">{storyText(t, template, words)}</p>
+                      <button
+                        type="button"
+                        className={styles.change}
+                        disabled={busy}
+                        onClick={() => {
+                          setTemplate(null);
+                          setWords({});
+                          add.reset();
+                        }}
+                      >
+                        {t.stories.change}
+                      </button>
+                    </div>
+                    {choices.map((choice) => (
+                      <div
+                        key={choice.slot}
+                        className={styles.pills}
+                        role="group"
+                        aria-label={t.stories.choose}
+                      >
+                        {choice.words.map(({ word, text }) => (
+                          <button
+                            key={word}
+                            type="button"
+                            className={styles.pill}
+                            aria-pressed={words[choice.slot] === word}
+                            disabled={busy}
+                            onClick={() =>
+                              setWords((now) => ({
+                                ...now,
+                                [choice.slot]: word,
+                              }))
+                            }
+                          >
+                            {text}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <div
+                    className={styles.pills}
+                    role="group"
+                    aria-label={t.stories.choose}
+                  >
+                    {STORY_TEMPLATE_KEYS.map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={styles.pill}
+                        onClick={() => setTemplate(key)}
+                      >
+                        {storyText(t, key, {})}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </div>
 
         <p role="status" className={styles.status}>
           {locating ? t.stories.locating : null}

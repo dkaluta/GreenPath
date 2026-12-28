@@ -534,8 +534,13 @@ export function MapView({
         if (!map || points.length === 0) return;
         const bounds = new maplibregl.LngLatBounds(points[0], points[0]);
         for (const point of points) bounds.extend(point);
+        const padding = toPadding(latest.current.insets);
+        // A smaller margin where the panels leave only a strip of map, or
+        // the points would shrink to a dot in it.
+        const free =
+          map.getContainer().clientHeight - padding.top - padding.bottom;
         map.fitBounds(bounds, {
-          padding: addMargin(toPadding(latest.current.insets), 48),
+          padding: addMargin(padding, Math.max(16, Math.min(48, free / 6))),
           maxZoom: 17,
         });
       },

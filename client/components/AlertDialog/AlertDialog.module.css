@@ -24,6 +24,10 @@
   inset: 0;
   margin: auto;
   block-size: fit-content;
+  max-block-size: calc(
+    100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--space-8)
+  );
+  overflow-y: auto;
 
   inline-size: calc(100vw - var(--space-8));
   max-inline-size: 26rem;
