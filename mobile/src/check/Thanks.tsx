@@ -7,7 +7,7 @@ import type { Award } from "@shared/schemas/points";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   AccessibilityInfo,
   Keyboard,
@@ -82,7 +82,7 @@ export function Thanks({
   const compact = height < 704;
   const colors = rarity ? RARE : PLAIN;
   const typing = useKeyboardShown();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // The keyboard makes the card shorter: the box, the last thing in it, is
   // brought back into view once the card has settled.
   useEffect(() => {

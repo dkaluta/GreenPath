@@ -13,6 +13,8 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { grownBy } from "@/check/grown";
+import { LevelUp, type Grown } from "@/check/LevelUp";
 import { Match, type MatchAnswer } from "@/check/Match";
 import { PaneButton, QuietButton } from "@/check/PaneButton";
 import { Thanks, type Checked } from "@/check/Thanks";
@@ -40,7 +42,8 @@ import { Text } from "@/theme/type";
  * /navigate/checking and /navigate/match in one screen over the map or the
  * walk, which goes on under it: the phone's camera, the photo darkened while
  * it is identified, "is it this tree?", and the thanks, the first place
- * that says whether the tree is rare and what it was worth.
+ * that says whether the tree is rare and what it was worth. When the check
+ * moved the person up a stage, the level-up screen last.
  *
  * Opened with the tree's id, from the home map, the walk's prompt, or the
  * Live Activity (greenpath://check?tree=…). Reporting a tree nobody asked
@@ -62,7 +65,8 @@ type Step =
   /** Sending the photo and asking what it shows; `tree` once it settled. */
   | { at: "checking"; shot: Shot; tree: StopTree | null; failed: boolean }
   | { at: "match"; shot: Shot; tree: StopTree; photo: UploadedPhoto }
-  | { at: "thanks"; checked: Checked };
+  | { at: "thanks"; checked: Checked; grown: Grown | null }
+  | { at: "level"; grown: Grown };
 
 export default function CheckScreen() {
   const { tree } = useLocalSearchParams<{ tree?: string }>();
@@ -217,6 +221,10 @@ function Check({ id }: { id: string }) {
           rarity: saved.rarity,
           award: saved.award ?? null,
         },
+        grown: grownBy(
+          { rarity: saved.rarity, award: saved.award ?? null },
+          had ? { trees: had.trees_verified, points: had.points } : null,
+        ),
       });
     } catch {
       setFailed(true);
@@ -280,7 +288,24 @@ function Check({ id }: { id: string }) {
         />
       );
     case "thanks":
-      return <Thanks checked={step.checked} onNext={close} />;
+      return (
+        <Thanks
+          checked={step.checked}
+          onNext={() => {
+            if (step.grown) setStep({ at: "level", grown: step.grown });
+            else close();
+          }}
+        />
+      );
+    case "level":
+      return (
+        <LevelUp
+          grown={step.grown}
+          onBack={close}
+          // Over the walk, if there is one: closing the garden is back on it.
+          onGarden={() => router.replace("/collection")}
+        />
+      );
   }
 }
 
