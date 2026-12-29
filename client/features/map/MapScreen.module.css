@@ -446,3 +446,16 @@
     animation: none;
   }
 }
+
+/* A phone with the browser's bars on it: the cards nearer the bottom, so
+   more of the map is left over them. */
+@media (width < 56rem) and (height < 44rem) {
+  .floatTop {
+    inset-block-start: calc(env(safe-area-inset-top) + 1rem);
+  }
+
+  .floatContent {
+    gap: 0.5rem;
+    padding-block-end: max(env(safe-area-inset-bottom), 1rem);
+  }
+}

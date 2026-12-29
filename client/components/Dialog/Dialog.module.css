@@ -27,7 +27,10 @@
   block-size: fit-content;
 
   inline-size: calc(100vw - var(--space-8));
-  max-block-size: calc(100vh - var(--space-8));
+  /* dvh: what the browser's bars leave, not the screen without them. */
+  max-block-size: calc(
+    100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--space-8)
+  );
   overflow-y: auto;
   padding: var(--space-6);
   border-radius: var(--radius-lg);

@@ -1,6 +1,8 @@
 .map {
   position: absolute;
   inset: 0;
+  /* Its own layer: the credit never shows over a panel on the map. */
+  isolation: isolate;
   background-color: var(--map-land);
 }
 

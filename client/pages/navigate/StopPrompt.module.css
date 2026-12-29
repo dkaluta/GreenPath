@@ -20,7 +20,7 @@
   justify-content: space-between;
   gap: 1.375rem;
   min-block-size: 12.5rem; /* 200px */
-  max-block-size: calc(100dvh - 2rem);
+  max-block-size: calc(100dvh - env(safe-area-inset-top, 0px) - 2rem);
   padding: 1.875rem 1.0625rem 1.375rem;
   overflow-y: auto;
   border-radius: 1.9375rem; /* 31px */

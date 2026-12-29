@@ -123,3 +123,18 @@
     transition: none;
   }
 }
+
+@media (width < 56rem) and (height < 44rem) {
+  .steps {
+    margin-block-start: 0.5rem;
+    line-height: 1.3125rem;
+  }
+
+  .sum {
+    padding-block: 0.3125rem;
+  }
+
+  .stage {
+    margin-block-start: 0.625rem;
+  }
+}
