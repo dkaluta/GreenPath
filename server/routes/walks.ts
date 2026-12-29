@@ -71,7 +71,7 @@ function treesOf(walk: WalkRow, trees: TreeRow[]): Walk["trees"] {
 /**
  * The shade ratings of these walks, by id. Read apart from the walks, so
  * that they still load and save while the column is not in the database
- * (20261229080000_walk_shade_rating.sql): then this is null.
+ * (20261229071204_walk_shade_rating.sql): then this is null.
  */
 async function ratingsOf(
   supabase: ReturnType<typeof createAdminClient>,
