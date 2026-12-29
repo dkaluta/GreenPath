@@ -55,6 +55,15 @@ export default function RootLayout() {
               name="navigate"
               options={{ headerShown: false, gestureEnabled: false }}
             />
+            {/* The walk is over: only its own buttons lead on. */}
+            <Stack.Screen
+              name="summary"
+              options={{
+                headerShown: false,
+                gestureEnabled: false,
+                animation: "fade",
+              }}
+            />
             {/* The camera fills the screen and stays dark. */}
             <Stack.Screen
               name="contribute"

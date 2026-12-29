@@ -236,10 +236,7 @@ export function HomeSheet({
                     color={brand.ink}
                   />
                   <Text
-                    modifiers={[
-                      foregroundStyle(brand.ink),
-                      font({ size: 18 }),
-                    ]}
+                    modifiers={[foregroundStyle(brand.ink), font({ size: 18 })]}
                   >
                     {t.home.searchPlaceholder}
                   </Text>

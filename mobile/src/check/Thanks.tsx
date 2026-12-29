@@ -59,6 +59,8 @@ const RARE: CardColors = {
 const AROUND = { lng: 0.0011, lat: 0.0007 };
 /** How long "the note was saved" shows before the card goes on. */
 const SAVED_MS = 900;
+/** The card is taken to have its size after this long without a change. */
+const SETTLED_MS = 250;
 /** The keyboard and the card over it take this long to settle. */
 const KEYBOARD_MS = 400;
 
@@ -90,8 +92,16 @@ export function Thanks({
     const timer = setTimeout(() => scroll.current?.scrollToEnd(), KEYBOARD_MS);
     return () => clearTimeout(timer);
   }, [typing]);
-  // How much of the map the card covers; the map waits to know.
+  // How much of the map the card covers. The map waits until the card has
+  // its size: the note's box comes a moment later, and the camera cannot
+  // move before the map is there.
   const [covered, setCovered] = useState<number | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  useEffect(() => {
+    if (covered === null || mapOpen) return;
+    const timer = setTimeout(() => setMapOpen(true), SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [covered, mapOpen]);
 
   const { id, lng, lat } = tree;
   const fit = useMemo<LngLat[]>(
@@ -161,7 +171,7 @@ export function Thanks({
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
-      {covered === null ? null : (
+      {covered === null || !mapOpen ? null : (
         <MapView
           fit={fit}
           verify={verify}

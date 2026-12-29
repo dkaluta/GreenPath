@@ -17,6 +17,7 @@ import { words } from "@/lib/words";
 import { MapView } from "@/map/MapView";
 import { takeHandOff, type WalkState } from "@/navigation/handoff";
 import { turnSymbol } from "@/navigation/symbols";
+import { openSummary } from "@/navigation/openSummary";
 import { useGuidance } from "@/navigation/useGuidance";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { m3, shape } from "@/android/m3";
@@ -98,7 +99,7 @@ function Navigation({
 
   const finish = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.dismissAll();
+    openSummary(progress.arrived);
   };
 
   return (
