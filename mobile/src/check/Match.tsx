@@ -28,7 +28,7 @@ import { BrandGlass } from "@/components/Brand";
 import { API_URL } from "@/lib/api";
 import { fill, LANG, t } from "@/lib/i18n";
 import { formatNumber, formatPercent } from "@/lib/numbers";
-import { palette, paneColors } from "@/theme/colors";
+import { paneColors } from "@/theme/colors";
 import { Text } from "@/theme/type";
 import { PaneButton, QuietButton } from "./PaneButton";
 
@@ -277,7 +277,7 @@ export function Match({
       <BrandGlass
         tone="light"
         isInteractive
-        tintColor={palette.sky}
+        tintColor={paneColors.sky}
         solidColor={paneColors.sky}
         style={[styles.back, { top: insets.top + 12 }]}
       >

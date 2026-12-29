@@ -15,6 +15,7 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Match, type MatchAnswer } from "@/check/Match";
 import { PaneButton, QuietButton } from "@/check/PaneButton";
+import { Thanks, type Checked } from "@/check/Thanks";
 import { boxOf, stopTree } from "@/check/tree";
 import { TreeBadge } from "@/components/Brand";
 import { TreeCamera, type Shot } from "@/contribute/TreeCamera";
@@ -38,7 +39,8 @@ import { Text } from "@/theme/type";
  * Checking a tree the app asked about, the web's /navigate/capture,
  * /navigate/checking and /navigate/match in one screen over the map or the
  * walk, which goes on under it: the phone's camera, the photo darkened while
- * it is identified, then "is it this tree?".
+ * it is identified, "is it this tree?", and the thanks, the first place
+ * that says whether the tree is rare and what it was worth.
  *
  * Opened with the tree's id, from the home map, the walk's prompt, or the
  * Live Activity (greenpath://check?tree=…). Reporting a tree nobody asked
@@ -59,7 +61,8 @@ type Step =
   | { at: "camera" }
   /** Sending the photo and asking what it shows; `tree` once it settled. */
   | { at: "checking"; shot: Shot; tree: StopTree | null; failed: boolean }
-  | { at: "match"; shot: Shot; tree: StopTree; photo: UploadedPhoto };
+  | { at: "match"; shot: Shot; tree: StopTree; photo: UploadedPhoto }
+  | { at: "thanks"; checked: Checked };
 
 export default function CheckScreen() {
   const { tree } = useLocalSearchParams<{ tree?: string }>();
@@ -202,7 +205,19 @@ function Check({ id }: { id: string }) {
       addReported(id);
       if (tree.id !== id) addReported(tree.id);
       void queryClient.invalidateQueries({ queryKey: ["collection"] });
-      close();
+      setStep({
+        at: "thanks",
+        checked: {
+          tree: {
+            id: tree.id,
+            species: yes ? species : "",
+            lat: tree.lat,
+            lng: tree.lng,
+          },
+          rarity: saved.rarity,
+          award: saved.award ?? null,
+        },
+      });
     } catch {
       setFailed(true);
       setChosen(null);
@@ -264,6 +279,8 @@ function Check({ id }: { id: string }) {
           onBack={close}
         />
       );
+    case "thanks":
+      return <Thanks checked={step.checked} onNext={close} />;
   }
 }
 
