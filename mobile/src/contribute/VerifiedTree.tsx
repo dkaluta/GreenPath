@@ -31,6 +31,7 @@ export function VerifiedTree({
   photo,
   kind,
   status,
+  logo = true,
   children,
 }: {
   /** The photo, a file:// uri. */
@@ -39,6 +40,8 @@ export function VerifiedTree({
   kind: TreeKind | null;
   /** Read out while saving. */
   status?: string;
+  /** The logo under the tree while saving; off while a check compares. */
+  logo?: boolean;
   /** Under the tree once saved: the words and the way back. */
   children?: ReactNode;
 }) {
@@ -96,7 +99,14 @@ export function VerifiedTree({
           </Animated.View>
         </View>
 
-        {saving ? (
+        {!saving ? (
+          <Animated.View
+            entering={FadeIn.delay(250).duration(300)}
+            style={styles.content}
+          >
+            {children}
+          </Animated.View>
+        ) : logo ? (
           <View
             style={[styles.logo, { bottom: insets.bottom + 28 }]}
             accessibilityElementsHidden
@@ -104,14 +114,7 @@ export function VerifiedTree({
             <Art name="splash-crown" height={22} color={YELLOW} />
             <Text style={styles.logoText}>{t.appName}</Text>
           </View>
-        ) : (
-          <Animated.View
-            entering={FadeIn.delay(250).duration(300)}
-            style={styles.content}
-          >
-            {children}
-          </Animated.View>
-        )}
+        ) : null}
       </View>
     </View>
   );

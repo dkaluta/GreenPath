@@ -139,6 +139,30 @@ words, colours and drawings inside them.
   that the app tints, so the same file serves light and dark, and makes the
   launch screen's two crowns.
 
+## Checking a tree
+
+A tree tapped on the map, or asked about on a walk, opens `src/app/check.tsx`:
+the camera, then the web's screens in `src/check/`.
+
+- **Match** (`Match.tsx`): the likely species with its stock photos, beside the
+  photo just taken.
+- **Thanks** (`Thanks.tsx`, `Score.tsx`): what the check earned, a line at a
+  time, and a private note. This is the first place that says whether the tree
+  is rare or what it was worth.
+- **Level-up** (`LevelUp.tsx`): only when the points reach a new stage. The
+  turning trees are GIFs in `assets/growth/`, made by
+  `node scripts/growing-tree.ts` from the web's outlines; Reduce Motion shows a
+  still one.
+
+A check on a walk goes back to the walk, which keeps guiding underneath. The end
+of a walk opens `src/app/summary.tsx`. The rules, the walk kept on the phone and
+the words are the web's (`client/features/verifications/`,
+`client/features/walks/session.ts`).
+
+What the web has and the phone does not: temporary accounts (a check asks the
+person to sign in first), "no tree here" from the camera, a species' marks when
+it has no stock photos, the summary's shade rating, and the notes in the garden.
+
 ## Reporting a tree
 
 The tree button above "my location" on the home map opens
@@ -153,10 +177,10 @@ uploads with progress while the person places the pin.
 While walking, the app asks about trees on the way
 (`src/navigation/treePrompts.ts` and `useTreePrompts.ts`): "עץ בדרך, מימינך, 30
 מ׳", in the walk screen and in the Live Activity, with two light taps of the
-phone. Tapping the activity opens `greenpath://contribute?tree=…`, which chooses
-that tree once the photo is taken. On מסלול הגילוי (the free walk's last loop)
-it asks at nearly every tree with a species in the data, one prompt every 20 s
-at most; on other routes one every five minutes at most. Never within 20 m of a
+phone. Tapping the activity opens `greenpath://check?tree=…`, the check of that
+tree (see Checking a tree below). On מסלול הגילוי (the free walk's last loop) it
+asks at nearly every tree with a species in the data, one prompt every 20 s at
+most; on other routes one every five minutes at most. Never within 20 m of a
 corner, where the person may be crossing.
 
 What it cannot do yet:

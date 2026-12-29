@@ -31,7 +31,6 @@ import {
   presentationDetents,
   presentationDragIndicator,
   shapes,
-  strokeBorder,
   tint,
   type PresentationDetent,
   preferredColorScheme,
@@ -201,11 +200,11 @@ export function HomeSheet({
               </VStack>
 
               {/* The search bar, which opens the search sheet, and the person.
-                  The level avatar's glass beside it (ProfileAvatar), in light
-                  and dark mode alike: a yellow magnifying glass and off-white
-                  "לאן?" at 85% (the Figma's 60% fades out without HDR), and
-                  an edge that keeps the field apart from the sheet on an SDR
-                  screen. */}
+                  The bar is the Figma's light pane (1058:968), as light
+                  glass: a brown magnifying glass and "לאן?", in full rather
+                  than the Figma's 60%, which fades out without HDR. No drawn
+                  edge: the light field stands out from the brown by itself,
+                  and a line over the glass's own rim looks off in HDR. */}
               <HStack spacing={SEARCH_GAP}>
                 <HStack
                   spacing={8}
@@ -217,19 +216,14 @@ export function HomeSheet({
                       maxHeight: SEARCH_ROW,
                       alignment: "leading",
                     }),
-                    environment({ key: "colorScheme", value: "dark" }),
-                    foregroundStyle(brand.text),
+                    environment({ key: "colorScheme", value: "light" }),
+                    foregroundStyle(brand.ink),
                     glassEffect({
                       glass: {
                         variant: "regular",
                         interactive: true,
-                        tint: brand.glass,
+                        tint: brand.pane,
                       },
-                      shape: "capsule",
-                    }),
-                    strokeBorder({
-                      content: brand.edge,
-                      style: { lineWidth: 1 },
                       shape: "capsule",
                     }),
                     onTapGesture(() => onLeave({ to: "search" })),
@@ -239,13 +233,10 @@ export function HomeSheet({
                   <Image
                     systemName="magnifyingglass"
                     size={18}
-                    color={brand.tint}
+                    color={brand.ink}
                   />
                   <Text
-                    modifiers={[
-                      foregroundStyle(brand.muted),
-                      font({ size: 18 }),
-                    ]}
+                    modifiers={[foregroundStyle(brand.ink), font({ size: 18 })]}
                   >
                     {t.home.searchPlaceholder}
                   </Text>

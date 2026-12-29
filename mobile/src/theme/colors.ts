@@ -166,6 +166,24 @@ export const skyPalette = {
 };
 export const SKY_SCHEME = "light" as const;
 
+/**
+ * The Figma's solid panes, as the web's --pane-* tokens: the screens of a
+ * check and the end of a walk (src/check/, app/summary.tsx), which are pages
+ * of their own rather than glass over the map.
+ */
+export const paneColors = {
+  light: "#f5f5f5",
+  brown: "#584533",
+  sun: "#f1f58d",
+  sky: "#d9e7ff",
+  ink: "#584537",
+  inkMuted: "#7a6a5c",
+  /** Under a picture until it has loaded. */
+  sage: "#d3e3d3",
+  /** The disc behind the growing tree, a little lighter than the yellow. */
+  disc: "#f2f59a",
+} as const;
+
 /** Corner radii, in points. Continuous corners, as the system draws them. */
 export const radii = {
   /** Cards inside a sheet: recents, the route's steps. */

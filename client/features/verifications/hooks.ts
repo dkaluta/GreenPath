@@ -4,13 +4,9 @@ import type {
 } from "@shared/schemas/verification";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
+import type { UploadedPhoto } from "./flow";
 
-export type UploadedPhoto = {
-  path: string;
-  url: string | null;
-  /** Where the phone was when it was taken, if it shared that. */
-  geotag?: { lat: number; lng: number; accuracy_m: number } | null;
-};
+export type { UploadedPhoto } from "./flow";
 
 /** Uploads one photo through POST /api/uploads. */
 export function useUploadPhoto() {

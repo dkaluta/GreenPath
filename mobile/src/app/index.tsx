@@ -79,7 +79,7 @@ export default function Home() {
       trees: verifyTrees,
       cluster: true,
       onSelect: (tree: { id: string }) =>
-        router.push({ pathname: "/contribute", params: { tree: tree.id } }),
+        router.push({ pathname: "/check", params: { tree: tree.id } }),
     }),
     [verifyTrees],
   );

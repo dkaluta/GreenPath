@@ -19,17 +19,8 @@ import * as Location from "expo-location";
 import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MutableRefObject,
-} from "react";
-import {
-  stepWalkShade,
-  type WalkShade,
-} from "@client/features/walks/walkShade";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { recordFix, routeChanged } from "@client/features/walks/session";
 import { getRoutes } from "@/lib/api";
 import { DIRECTION, fill, LANG, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
@@ -76,12 +67,6 @@ const TURN_WORDS: TurnWords = {
 export function useGuidance(
   state: WalkState,
   onNewRoute: (state: WalkState) => void,
-  /**
-   * The walk actually taken, for the card at the end: each fix adds the
-   * metres since the last and, along this route, their shade. Kept by the
-   * screen, so it lasts across new routes from here.
-   */
-  walkedRef?: MutableRefObject<WalkShade>,
 ) {
   useKeepAwake();
   const { route } = state;
@@ -118,9 +103,13 @@ export function useGuidance(
     });
   }
   const { snap, off } = tracked;
+  // The walk actually taken, for the summary: each fix adds the metres since
+  // the last and, along this route, their shade. A new route from here
+  // starts measuring along it afresh.
+  useEffect(() => routeChanged(), []);
   useEffect(() => {
-    if (!walkedRef || !snap || here.status !== "found") return;
-    walkedRef.current = stepWalkShade(walkedRef.current, route, line, {
+    if (!snap || here.status !== "found") return;
+    recordFix(route, line, {
       point: [here.point.lng, here.point.lat],
       accuracy: here.accuracy,
       snap,
@@ -291,10 +280,8 @@ export function useGuidance(
   const photograph = (treeId?: string) => {
     void Haptics.selectionAsync();
     trees.dismiss();
-    router.push({
-      pathname: "/contribute",
-      params: treeId ? { tree: treeId } : {},
-    });
+    if (treeId) router.push({ pathname: "/check", params: { tree: treeId } });
+    else router.push("/contribute");
   };
 
   useWalkActivity(
@@ -315,7 +302,7 @@ export function useGuidance(
           promptDetail,
           promptAction: prompt ? t.verify.stop.photograph : "",
           promptUrl: prompt
-            ? `greenpath://contribute?tree=${encodeURIComponent(prompt.tree.tree.id)}`
+            ? `greenpath://check?tree=${encodeURIComponent(prompt.tree.tree.id)}`
             : "",
         }
       : null,

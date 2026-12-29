@@ -1,5 +1,4 @@
 import { FIXTURE_TREE } from "./fixture";
-import type { UploadedPhoto } from "./hooks";
 
 /*
  * The tree being checked, carried from the stop screen through the camera
@@ -8,7 +7,18 @@ import type { UploadedPhoto } from "./hooks";
  * In sessionStorage rather than in memory, because phones often reload a
  * tab after the camera has been open, and the person should not have to
  * start again.
+ *
+ * The phone app takes its types and phoneFields() from here, so nothing in
+ * this file imports the web's API or settings.
  */
+
+/** A photo POST /api/uploads took. */
+export type UploadedPhoto = {
+  path: string;
+  url: string | null;
+  /** Where the phone was when it was taken, if it shared that. */
+  geotag?: { lat: number; lng: number; accuracy_m: number } | null;
+};
 
 /** A tree the app asks someone to check. */
 export type StopTree = {

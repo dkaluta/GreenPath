@@ -555,7 +555,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
               onVerify={(id) => {
                 setTapped(null);
                 router.push({
-                  pathname: "/contribute",
+                  pathname: "/check",
                   params: { tree: id },
                 });
               }}
