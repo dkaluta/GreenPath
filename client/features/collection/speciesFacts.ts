@@ -45,11 +45,11 @@ const FACTS: Record<string, SpeciesFacts> = {
     origin: "easternMediterranean",
   },
   "Jacaranda mimosifolia": {
-    bloom: [5, 6],
+    bloom: [4, 5],
     shade: "dappled",
     origin: "southAmerica",
   },
-  "Tipuana tipu": { bloom: [5, 6], shade: "dappled", origin: "southAmerica" },
+  "Tipuana tipu": { bloom: [5, 6], shade: null, origin: "southAmerica" },
   "Melia azedarach": { bloom: [4, 5], shade: "dappled", origin: "southAsia" },
   "Brachychiton populneus": {
     bloom: [],

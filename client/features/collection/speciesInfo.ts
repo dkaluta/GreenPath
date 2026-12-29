@@ -12,7 +12,10 @@ import { guideName } from "./speciesFacts";
 
 export type SpeciesInfo = {
   how: string;
-  /** Null when no source says when it blooms here. */
+  /**
+   * Null when no source says when it blooms here. Without months in
+   * speciesFacts.ts, a source gave only the season.
+   */
   bloom: string | null;
   origin: string;
 };
@@ -21,18 +24,17 @@ const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
   "Prunus dulcis": {
     he: {
       how: "עץ נמוך יחסית, שפורח בלבן או בוורוד עוד לפני שיוצאים העלים. בחורף הוא עומד בלי עלים.",
-      bloom: "השקדייה פורחת מינואר עד מרץ, והשיא בדרך כלל בפברואר.",
+      bloom: "השקדייה פורחת מינואר עד מרץ.",
       origin: "מקורו של השקד התרבותי באזור הקווקז.",
     },
     ar: {
       how: "شجرة منخفضة نسبيًا، تزهر بالأبيض أو الوردي قبل أن تخرج أوراقها. في الشتاء تقف بلا أوراق.",
-      bloom: "يزهر اللوز من يناير حتى مارس، والذروة عادةً في فبراير.",
+      bloom: "يزهر اللوز من يناير حتى مارس.",
       origin: "أصل اللوز المزروع من منطقة القوقاز.",
     },
     en: {
       how: "A fairly low tree that blossoms white or pink before its leaves come out. In winter it stands bare.",
-      bloom:
-        "The almond blossoms from January to March, usually at its best in February.",
+      bloom: "The almond blossoms from January to March.",
       origin: "The cultivated almond comes from the Caucasus.",
     },
   },
@@ -135,18 +137,20 @@ const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
   "Jacaranda mimosifolia": {
     he: {
       how: "עלים מנוצים ועדינים כמו של שרך, ופרחים בצורת פעמון בגוון סגול.",
-      bloom: "במאי וביוני היא מתכסה בפריחה סגולה, שנושרת וצובעת את המדרכה.",
+      bloom:
+        "באפריל ובמאי היא מתכסה בפריחה סגולה, שנושרת וצובעת את המדרכה. בספטמבר חלק מהעצים פורחים שוב, פחות.",
       origin: "מקורה בדרום אמריקה, בבוליביה ובצפון-מערב ארגנטינה.",
     },
     ar: {
       how: "أوراق ريشية ناعمة تشبه السرخس، وأزهار بنفسجية على شكل جرس.",
-      bloom: "في مايو ويونيو تكتسي بأزهار بنفسجية تتساقط وتلوّن الرصيف.",
+      bloom:
+        "في أبريل ومايو تكتسي بأزهار بنفسجية تتساقط وتلوّن الرصيف. وفي سبتمبر يزهر بعضها مرة أخرى، بشكل أقل.",
       origin: "أصلها من أمريكا الجنوبية، من بوليفيا وشمال غرب الأرجنتين.",
     },
     en: {
       how: "Fine, feathery leaves like a fern's, and purple, bell-shaped flowers.",
       bloom:
-        "In May and June it is covered in purple flowers, which fall and colour the pavement.",
+        "In April and May it is covered in purple flowers, which fall and colour the pavement. In September some trees bloom again, more lightly.",
       origin:
         "It comes from South America: Bolivia and north-western Argentina.",
     },
@@ -154,18 +158,18 @@ const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
   "Tipuana tipu": {
     he: {
       how: "עץ גדול עם כתר רחב, פרחים צהובים וזרעים עם כנף, שמסתובבים כשהם נופלים.",
-      bloom: "הטיפואנה פורחת בצהוב, בדרך כלל במאי וביוני.",
+      bloom: "הטיפואנה פורחת בצהוב בתחילת הקיץ, במאי וביוני.",
       origin: "מקורה בדרום אמריקה: בבוליביה, בדרום ברזיל ובצפון ארגנטינה.",
     },
     ar: {
       how: "شجرة كبيرة بتاج عريض وأزهار صفراء وبذور مجنّحة تدور حين تسقط.",
-      bloom: "تزهر التيبوانا بالأصفر، عادةً في مايو ويونيو.",
+      bloom: "تزهر التيبوانا بالأصفر في بداية الصيف، في مايو ويونيو.",
       origin:
         "أصلها من أمريكا الجنوبية: بوليفيا وجنوب البرازيل وشمال الأرجنتين.",
     },
     en: {
       how: "A big tree with a wide crown, yellow flowers, and winged seeds that spin as they fall.",
-      bloom: "The tipu tree blooms yellow, usually in May and June.",
+      bloom: "The tipu tree blooms yellow in early summer, in May and June.",
       origin:
         "It comes from South America: Bolivia, southern Brazil and northern Argentina.",
     },
@@ -173,35 +177,38 @@ const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
   "Melia azedarach": {
     he: {
       how: "אשכולות של פרחים בסגול בהיר עם ריח נעים, ובחורף פירות צהובים על ענפים בלי עלים. הפירות רעילים.",
-      bloom: "האיזדרכת פורחת באפריל ובמאי, מיד אחרי שיוצאים העלים.",
+      bloom: "האיזדרכת פורחת באפריל ובמאי.",
       origin: "היא גדלה בטבע מדרום אסיה ועד צפון אוסטרליה ומזרחה.",
     },
     ar: {
       how: "عناقيد أزهار بنفسجية فاتحة طيبة الرائحة، وفي الشتاء ثمار صفراء على أغصان بلا أوراق. الثمار سامة.",
-      bloom: "يزهر الزنزلخت في أبريل ومايو، بعد خروج الأوراق مباشرة.",
+      bloom: "يزهر الزنزلخت في أبريل ومايو.",
       origin: "ينمو برّيًا من جنوب آسيا حتى شمال أستراليا وشرقها.",
     },
     en: {
       how: "Bunches of pale purple, sweet-smelling flowers, and in winter yellow berries on bare branches. The berries are poisonous.",
-      bloom: "The chinaberry blooms in April and May, just after its leaves.",
+      bloom: "The chinaberry blooms in April and May.",
       origin:
         "It grows wild from southern Asia to northern and eastern Australia.",
     },
   },
   "Brachychiton populneus": {
     he: {
-      how: "הגזע מתעבה בבסיס כמו בקבוק, והתרמילים בצורת סירה קטנה.",
-      bloom: null,
+      how: "גזע אפור ועבה, שבעצים צעירים נראה כמו בקבוק. התרמילים בצורת סירה קטנה.",
+      bloom:
+        "הבקבוקון פורח בסוף האביב, בפרחים קטנים בגוון צהוב-ירקרק שקל לפספס.",
       origin: "מקורו במזרח אוסטרליה.",
     },
     ar: {
-      how: "يتضخّم الجذع عند القاعدة كالزجاجة، والقرون على شكل قارب صغير.",
-      bloom: null,
+      how: "جذع رمادي سميك، يشبه الزجاجة في الأشجار الصغيرة. القرون على شكل قارب صغير.",
+      bloom:
+        "يزهر البراكيكيتون في أواخر الربيع، بأزهار صغيرة صفراء مخضرّة يسهل ألا نلاحظها.",
       origin: "أصله من شرق أستراليا.",
     },
     en: {
-      how: "The trunk swells at the base like a bottle, and the pods are shaped like little boats.",
-      bloom: null,
+      how: "A thick grey trunk, bottle-shaped in young trees. The pods are shaped like little boats.",
+      bloom:
+        "The kurrajong blooms in late spring, with small yellowish-green flowers that are easy to miss.",
       origin: "It comes from eastern Australia.",
     },
   },
