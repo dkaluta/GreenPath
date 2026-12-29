@@ -28,7 +28,11 @@ tree" is little.
 Not opened, so still as quoted by a web search:
 
 - **[k]** Kew, Plants of the World Online: https://powo.science.kew.org refuses
-  automatic readers.
+  automatic readers. Four were read there in a browser on 29.12.2026 and match:
+  the almond (Transcaucasus), the carob (Mediterranean countries and Iran), the
+  date palm (Gulf States, Iran, Iraq, Oman, Pakistan, Saudi Arabia) and the
+  kurrajong (New South Wales, Queensland, Victoria). The other six are still as
+  quoted by a web search.
 - **[a]** American University of Beirut, landscape plant database:
   https://landscapeplants.aub.edu.lb. Its plant pages did not load. The almond,
   carob and kurrajong rest on it alone.
