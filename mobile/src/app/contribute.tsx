@@ -71,9 +71,9 @@ import { colors } from "@/theme/colors";
  * יער עירוני דיגיטלי, and add what you know. Saved as pending verification
  * (POST /api/contributions); see docs/08-tree-contributions.markdown.
  *
- * Opened from the tree button on the home map, from the walk's prompt, or
- * from the Live Activity (greenpath://contribute?tree=…), which names the
- * tree the walk asked about: it is chosen for the person when it is near.
+ * Opened from the tree button on the home map, or by check.tsx for a tree
+ * it cannot check (greenpath://check?tree=…): that tree is chosen for the
+ * person when it is near.
  *
  * Four steps, each can be cancelled: the phone's own camera (never the
  * library; geotagged with a precise fix from within 30 s of the photo), the

@@ -50,9 +50,23 @@ Android-only helpers are in `src/android/`:
 | SF Symbols (`expo-symbols`)                          | everywhere                               | Material Symbols through `src/android/symbols.tsx`                     |
 | Navigation layout                                    | `app/navigate.tsx`                       | `navigate.android.tsx` over `useGuidance`                              |
 | Live Activity (`expo-widgets`)                       | `navigation/WalkActivity.tsx`            | skipped (`Platform.OS` check); a foreground-service notification later |
+| Match, thanks, level-up, summary                     | `src/check/`, `app/summary.tsx`          | the same files; see "The check and the summary" below                  |
 | Photo normalising, Swift module                      | `modules/tree-photo`                     | `treePhoto.android.ts` rejects for now                                 |
 | Passkeys (Associated Domains)                        | `lib/passkeys.ts`, `app.json`            | needs `assetlinks.json` on the site; not yet                           |
 | Dynamic colours (`DynamicColorIOS`, `PlatformColor`) | `theme/colors.ts`                        | already falls back to the light values                                 |
+
+## The check and the summary
+
+The match, thanks, level-up and summary screens are shared: plain React Native
+with the panes and symbols above. They have not been looked at on Android yet,
+and there they lack:
+
+- **Sign-in.** A check needs an account, so it stops at the prompt to sign in,
+  before the camera. The summary shows the walk but cannot save it.
+- **The TreePhoto module's Kotlin side.** Signed in or not,
+  `treePhoto.android.ts` rejects every photo, so the match, thanks and level-up
+  screens cannot be reached. It needs the `normalize` the Swift module has.
+- **The camera's own design** (Figma `1066:12`).
 
 ## Configuration
 
@@ -82,7 +96,9 @@ TheBasics is embedded when `mobile/assets/fonts/` has it, as on iOS.
 
 - Sign-in, the garden (collection), the camera and the verified screen on
   Android (Figma `1066:12`–`1066:14`).
-- The TreePhoto module's Kotlin side, so tree photos can be sent.
+- The TreePhoto module's Kotlin side, so tree photos can be sent and trees
+  checked.
+- A look at the check's screens and the summary on an Android phone.
 - Passkeys on Android: Digital Asset Links on the website.
 - A navigation notification in place of the Live Activity.
 - Dark theme for the Android panes (the Figma page is light only).

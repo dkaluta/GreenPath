@@ -66,8 +66,10 @@ ones it does not:
 - **Covered:** notifications with the phone in a pocket (a sound for a turn and
   one for a tree), transparent sign-in (temporary accounts, a passkey only when
   saving), press feedback in place of the blue square.
-- **Done with the screens of 27.12, on the web:** the summary against its
-  design, and the level-up screens with their turning trees.
+- **Done with the screens of 27.12, on the web and the iPhone:** the summary
+  against its design (without the shade rating on the phone), and the level-up
+  screens with their turning trees. Android shares them but cannot reach the
+  level-up yet ([11. Android](11-android.markdown#the-check-and-the-summary)).
 - **Already done before:** the tree-to-verify mark that does not cover the tree
   (on navigation).
 - **Not covered here:** the design font in new texts on route choice; the

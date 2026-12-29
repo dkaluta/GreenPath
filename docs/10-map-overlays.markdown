@@ -27,8 +27,8 @@ trees), 723:6206 (selected tree), and the dark 736:297.
   pill with the most common stamp and a count; a tap on a pill zooms in until
   they stand apart (zoom 17.2). From zoom 17 every tree stands alone.
 - A tap on a tree grows its badge into the large yellow disc (260 ms) and then
-  opens the verification for it: `/navigate/stop` on the web,
-  `/contribute?tree=` on the phone.
+  opens the verification for it: `/navigate/stop` on the web, `/check?tree=` on
+  the phone.
 
 ## How it is built
 
