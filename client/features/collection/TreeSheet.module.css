@@ -1,0 +1,135 @@
+/* The sheet under the garden, from the tabs to the bottom of the phone:
+   brown with yellow on it for a kind to find (Figma 1938:1759), light blue
+   with brown on it for a tree that was found (1938:1834). */
+.sheet {
+  --sheet: var(--pane-brown);
+  --mark: var(--pane-sun);
+  --on-mark: var(--pane-ink);
+  --words: var(--pane-on-brown);
+
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 0 1.125rem max(1.25rem, env(safe-area-inset-bottom));
+  border-radius: 1.9375rem 1.9375rem 0 0;
+  background-color: var(--sheet);
+  color: var(--words);
+}
+
+.found {
+  --sheet: var(--pane-sky);
+  --mark: var(--pane-brown);
+  --on-mark: var(--pane-sun);
+  --words: var(--pane-ink);
+}
+
+/* The Figma's 48 by 4 bar, in an area a finger can hit. */
+.handle {
+  align-self: center;
+  inline-size: 6rem;
+  block-size: 2.25rem;
+  margin-block-end: -1.25rem;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--mark), var(--mark)) center 1rem / 3rem 0.25rem no-repeat;
+  cursor: pointer;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--mark);
+}
+
+/* Figma "כותרת גדולה": 34, medium. */
+.name {
+  min-inline-size: 0;
+  margin: 0;
+  color: inherit;
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 2.375rem;
+  overflow-wrap: anywhere;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 0;
+  padding-inline: 0.5625rem;
+  font-size: 1.125rem;
+  line-height: 1.375rem;
+}
+
+.rows dt {
+  color: var(--mark);
+}
+
+.found .rows dt {
+  font-weight: 500;
+}
+
+.rows dd {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-block-start: auto;
+}
+
+.problem {
+  margin: 0;
+  text-align: center;
+}
+
+.go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.9375rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 0.675rem;
+  background-color: var(--mark);
+  color: var(--on-mark);
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.go:disabled {
+  cursor: progress;
+}
+
+.more {
+  align-self: center;
+  padding: 0.5rem;
+  color: inherit;
+  font-size: 0.875rem;
+  text-align: center;
+  text-underline-offset: 0.2em;
+}
+
+.handle:focus-visible,
+.go:focus-visible,
+.more:focus-visible {
+  outline: var(--focus-ring-width) solid var(--words);
+  outline-offset: 2px;
+}
+
+@media (width >= 56rem) {
+  .sheet {
+    margin-block-start: 0.875rem;
+    padding: 0 1.75rem 1.25rem;
+    border-radius: 1.125rem;
+  }
+}

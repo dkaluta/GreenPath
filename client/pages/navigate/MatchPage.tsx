@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { Dialog } from "../../components";
 import { useCollection } from "../../features/collection/hooks";
 import { kindFor } from "../../features/collection/kinds";
-import { speciesInfo } from "../../features/collection/speciesInfo";
+import { speciesMarks } from "../../features/collection/speciesInfo";
 import { TreeArt } from "../../features/collection/TreeArt";
 import { MapScreen, useBack } from "../../features/map";
 import actions from "../../features/verifications/actions.module.css";
@@ -156,7 +156,7 @@ export default function MatchPage() {
   const views = REFERENCE_VIEWS.filter((v) => imageFor(v));
   const shown = views.includes(view) ? view : views[0];
   const own = flow.treePhoto.url;
-  const info = species ? speciesInfo(species) : null;
+  const marks = species ? speciesMarks(species) : [];
   const kind = kindFor({ latin: species, hebrew: name });
   const title = name
     ? fill(t.verify.match.question, { species: name })
@@ -214,9 +214,9 @@ export default function MatchPage() {
                 </button>
               ))}
             </div>
-          ) : info?.marks?.length ? (
+          ) : marks.length ? (
             <ul className={styles.tags} aria-label={t.verify.match.marks}>
-              {info.marks.map((mark) => (
+              {marks.map((mark) => (
                 <li key={mark} className={styles.mark}>
                   {mark}
                 </li>
