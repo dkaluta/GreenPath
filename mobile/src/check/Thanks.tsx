@@ -55,8 +55,14 @@ const RARE: CardColors = {
   words: paneColors.ink,
 };
 
-/** Degrees around the tree: a street or so, the web's zoom of 17. */
-const AROUND = { lng: 0.0011, lat: 0.0007 };
+/**
+ * Degrees around the tree: a street or so across, the web's zoom of 17. Low,
+ * so the width sets the zoom, and the tree is in the middle of the strip of
+ * map over the card however little is left of it.
+ */
+const AROUND = { lng: 0.0011, lat: 0.0002 };
+/** Degrees around it whose trees show too. */
+const SEEN = 0.0015;
 /** How long "the note was saved" shows before the card goes on. */
 const SAVED_MS = 900;
 /** The card is taken to have its size after this long without a change. */
@@ -113,13 +119,7 @@ export function Thanks({
   );
   // The trees around it, by the home map's rules, so nothing seems to vanish.
   const tiles = useMemo(
-    () =>
-      tilesForView([
-        lng - AROUND.lng,
-        lat - AROUND.lat,
-        lng + AROUND.lng,
-        lat + AROUND.lat,
-      ]),
+    () => tilesForView([lng - SEEN, lat - SEEN, lng + SEEN, lat + SEEN]),
     [lng, lat],
   );
   const around = useTreesToVerify(tiles);
