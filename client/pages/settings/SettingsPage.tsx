@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
+import { useReviewAccess } from "../../features/review/hooks";
 import { VerifiedTreesDownload } from "../../features/export/VerifiedTreesDownload";
 import { BackChevron, MapScreen } from "../../features/map";
 import { mapCredits } from "../../features/map/credits";
@@ -24,7 +25,7 @@ import styles from "./SettingsPage.module.css";
  * passkeys (each with its provider's icon, to add, rename or remove), the
  * map's credits (not on the map itself), and the source code (the AGPL
  * licence asks for a link). The Hasadna's team also gets the verified
- * trees to download here.
+ * trees to download here, and reviewers the way to the reports (/review).
  * Open to everyone: the language needs no account. There is one look, the
  * Figma's light one, so no theme to choose.
  *
@@ -36,6 +37,7 @@ import styles from "./SettingsPage.module.css";
 export default function SettingsPage() {
   const location = useLocation();
   const { user, loading, needsPasskey, saveAddress } = useAuth();
+  const access = useReviewAccess();
 
   async function chooseAddress(address: Address) {
     if (address === ADDRESS) return;
@@ -109,6 +111,12 @@ export default function SettingsPage() {
               </Link>
             }
           />
+        ) : null}
+        {user && !loading && access.data?.reviewer ? (
+          <Link className={styles.row} to="/review">
+            {t.review.title}
+            <Forward />
+          </Link>
         ) : null}
         {user && !loading ? <VerifiedTreesDownload /> : null}
         <div className={styles.card}>

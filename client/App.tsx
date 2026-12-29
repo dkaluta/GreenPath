@@ -37,6 +37,7 @@ const SummaryPage = lazy(() => import("./pages/summary/SummaryPage"));
 const CollectionPage = lazy(() => import("./pages/collection/CollectionPage"));
 const SpeciesPage = lazy(() => import("./pages/collection/SpeciesPage"));
 const NotesPage = lazy(() => import("./pages/collection/NotesPage"));
+const ReviewPage = lazy(() => import("./pages/review/ReviewPage"));
 const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
 const SignInPage = lazy(() => import("./pages/signin/SignInPage"));
 const AuthCallbackPage = lazy(() => import("./pages/auth/AuthCallbackPage"));
@@ -184,6 +185,9 @@ export function App() {
                       way in (CollectionPage). */}
                       <Route path="/garden" element={<CollectionPage />} />
                       <Route element={<RequireAuth />}>
+                        {/* Tree reports, for reviewers; the page says if
+                        not. */}
+                        <Route path="/review" element={<ReviewPage />} />
                         <Route
                           path="/garden/:species"
                           element={<SpeciesPage />}

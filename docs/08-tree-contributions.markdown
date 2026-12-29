@@ -153,8 +153,9 @@ answers 503 while `ANTHROPIC_API_KEY` is not set.
 
 ## Reviewing
 
-Reviewers decide reports at `/api/review` (`server/routes/review.ts`); the web
-has no screen for it now, so they call it by hand. The queue is oldest first;
+Reviewers decide reports on the web, at `/review`
+(`client/pages/review/ReviewPage.tsx`, over `server/routes/review.ts`), which
+their settings link to. It opens on computers too. The queue is oldest first;
 each report shows its photo, a map with the pin and where the photo was taken,
 what the person said, the national database's species and what recognition
 guessed (a hint, never a decision). Approve, or reject with a reason from a
@@ -166,11 +167,11 @@ be approved. Points follow: see [Points](#points).
 
 `public.reviewers` lists them
 (`supabase/migrations/20261214120000_reviewers.sql`). Anyone logged in can ask
-to join (`POST /api/review/requests`; no screen offers it now). The request
-waits in `reviewer_requests` until one of the Hasadna's team, a reviewer with
-`can_grant`, approves or declines it; approving adds the person as a reviewer. A
-declined person may ask again. Granters see only the username, the message and
-how many reports the person made and got approved.
+to join (`POST /api/review/requests`; no screen offers it or lists the requests
+now). The request waits in `reviewer_requests` until one of the Hasadna's team,
+a reviewer with `can_grant`, approves or declines it; approving adds the person
+as a reviewer. A declined person may ask again. Granters see only the username,
+the message and how many reports the person made and got approved.
 
 The first granter is added by hand in the SQL editor, with the `id` that
 `GET /api/me` returns:

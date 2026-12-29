@@ -23,7 +23,8 @@ what was done with each item, and the two lists it asks for.
 
 The web also has only the full flow's screens now: home, free walk, routes, the
 walk (with its report and verify sheets), the camera, match, summary and the
-garden, with sign-in and settings. The leaderboard, tree reviews, the tree
+garden, with sign-in and settings, and the reviewers' own screen (`/review`,
+docs/08, Reviewing), which has no design in the Figma. The leaderboard, the tree
 stories page (פתקים על עצים) and the starter kit's own pages are gone from it;
 the card after a check takes a private note instead (docs/08, Tree notes). The
 phone apps now have the same set: their tree stories screen went too, and, as on
@@ -66,8 +67,7 @@ ones it does not:
   one for a tree), transparent sign-in (temporary accounts, a passkey only when
   saving), press feedback in place of the blue square.
 - **Done with the screens of 27.12, on the web:** the summary against its
-  design, but for its shade rating, and the level-up screens with their turning
-  trees.
+  design, and the level-up screens with their turning trees.
 - **Already done before:** the tree-to-verify mark that does not cover the tree
   (on navigation).
 - **Not covered here:** the design font in new texts on route choice; the
@@ -172,8 +172,10 @@ the app is closed) is for the phone apps.
 
 ## Questions for the designers
 
-- **The summary's rating** ("המסלול באמת היה מוצל?"): is it worth storing, and
-  what would the answers be used for?
+- **The summary's rating** ("המסלול באמת היה מוצל?"): it is saved with the walk
+  now. The Figma does not say which end of the five circles is "very shaded", so
+  words were added at both ends ("בכלל לא", "לגמרי"). Are they right, and what
+  should the answers be used for?
 - **"92%" on the match screen, and "ממופה 80%" on the summary:** nothing in the
   app knows these numbers. Both are left out.
 
