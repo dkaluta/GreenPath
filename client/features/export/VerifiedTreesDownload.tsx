@@ -1,5 +1,5 @@
-import type { ReviewAccess } from "@shared/schemas/review";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
+import { useReviewAccess } from "../review/hooks";
 import { fill, formatNumber } from "../walks/format";
 import { api } from "../../lib/api";
 import { t } from "../../lib/i18n";
@@ -26,11 +26,7 @@ function save(data: GeoJson) {
  * the server refuses them as well. Shown only to someone signed in.
  */
 export function VerifiedTreesDownload() {
-  const access = useQuery({
-    queryKey: ["review", "access"],
-    queryFn: () => api<ReviewAccess>("/api/review/access"),
-    staleTime: 5 * 60_000,
-  });
+  const access = useReviewAccess();
   const download = useMutation({
     mutationFn: () => api<GeoJson>("/api/export/verified-trees"),
     onSuccess: save,

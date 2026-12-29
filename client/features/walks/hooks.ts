@@ -31,3 +31,23 @@ export function useFinishWalk() {
     },
   });
 }
+
+/** Saves how shaded a walk really was, from 1 to 5. */
+export function useRateWalk() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, rating }: { id: string; rating: number }) =>
+      api<{ id: string; shade_rating: number }>(`/api/walks/${id}/rating`, {
+        method: "PUT",
+        body: { rating },
+      }),
+    // One after the other, so the last one pressed is the one kept.
+    scope: { id: "walk-rating" },
+    onSuccess: ({ id, shade_rating }) =>
+      queryClient.setQueryData<Walk[]>(walkKeys.all, (walks) =>
+        walks?.map((walk) =>
+          walk.id === id ? { ...walk, shade_rating } : walk,
+        ),
+      ),
+  });
+}

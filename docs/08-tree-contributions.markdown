@@ -128,7 +128,7 @@ the data it is and which species it could be.
   failure it asks about what the data says.
 
 The geotag and the answer are kept in `public.tree_photos`
-(`20261228123000_tree_photos.sql`): where a person stood, so only the server
+(`20261228142845_tree_photos.sql`): where a person stood, so only the server
 reads it, it is in no export, and it is deleted with the photo and the account.
 Until that migration is applied, or without the Claude key, `status` is `off`
 and the app works as before. At most 100 photos a person a day are looked at.
@@ -153,8 +153,9 @@ answers 503 while `ANTHROPIC_API_KEY` is not set.
 
 ## Reviewing
 
-Reviewers decide reports at `/api/review` (`server/routes/review.ts`); the web
-has no screen for it now, so they call it by hand. The queue is oldest first;
+Reviewers decide reports on the web, at `/review`
+(`client/pages/review/ReviewPage.tsx`, over `server/routes/review.ts`), which
+their settings link to. It opens on computers too. The queue is oldest first;
 each report shows its photo, a map with the pin and where the photo was taken,
 what the person said, the national database's species and what recognition
 guessed (a hint, never a decision). Approve, or reject with a reason from a
@@ -166,11 +167,11 @@ be approved. Points follow: see [Points](#points).
 
 `public.reviewers` lists them
 (`supabase/migrations/20261214120000_reviewers.sql`). Anyone logged in can ask
-to join (`POST /api/review/requests`; no screen offers it now). The request
-waits in `reviewer_requests` until one of the Hasadna's team, a reviewer with
-`can_grant`, approves or declines it; approving adds the person as a reviewer. A
-declined person may ask again. Granters see only the username, the message and
-how many reports the person made and got approved.
+to join (`POST /api/review/requests`; no screen offers it or lists the requests
+now). The request waits in `reviewer_requests` until one of the Hasadna's team,
+a reviewer with `can_grant`, approves or declines it; approving adds the person
+as a reviewer. A declined person may ask again. Granters see only the username,
+the message and how many reports the person made and got approved.
 
 The first granter is added by hand in the SQL editor, with the `id` that
 `GET /api/me` returns:
@@ -333,7 +334,7 @@ report, and no note is in any export.
   encrypted: whoever runs the database can read it there.
 - **API** (signed in): `GET /api/notes`, `PUT /api/notes/:tree`,
   `DELETE /api/notes/:tree`.
-- **Table:** `tree_notes` (`supabase/migrations/20261228130000_tree_notes.sql`),
+- **Table:** `tree_notes` (`supabase/migrations/20261228142851_tree_notes.sql`),
   one note a person a tree, row level security on with no policies, deleted with
   the account.
 

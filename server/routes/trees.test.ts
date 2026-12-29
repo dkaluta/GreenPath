@@ -17,14 +17,15 @@ import { walks } from "./walks";
  */
 
 type Call = {
+  columns?: string;
   table: string;
-  op: "select" | "insert";
+  op: "select" | "insert" | "update";
   payload?: Record<string, unknown>;
   filters: unknown[][];
 };
 
 const calls: Call[] = [];
-/** Keyed "table.op", e.g. "walks.insert". */
+/** Keyed "table.op", e.g. "walks.insert", or "table.op columns" for one. */
 let results: Record<string, { data: unknown; error: unknown }> = {};
 
 function query(table: string) {
@@ -35,15 +36,22 @@ function query(table: string) {
     {
       get(_target, prop) {
         if (prop === "then") {
-          const result = results[`${call.table}.${call.op}`] ?? {
-            data: [],
-            error: null,
-          };
+          const result = results[
+            `${call.table}.${call.op} ${call.columns ?? ""}`
+          ] ??
+            results[`${call.table}.${call.op}`] ?? {
+              data: [],
+              error: null,
+            };
           return (resolve: (v: unknown) => void) => resolve(result);
         }
         return (...args: unknown[]) => {
+          if (prop === "select") call.columns = args[0] as string;
           if (prop === "insert") {
             call.op = "insert";
+            call.payload = args[0] as Record<string, unknown>;
+          } else if (prop === "update") {
+            call.op = "update";
             call.payload = args[0] as Record<string, unknown>;
           } else if (!["select", "single", "returns"].includes(String(prop))) {
             call.filters.push([prop, ...args]);
@@ -257,6 +265,40 @@ describe("POST /api/walks", () => {
   });
 });
 
+describe("PUT /api/walks/:id/rating", () => {
+  const id = "55555555-5555-4555-8555-555555555555";
+  const rate = (rating: unknown) =>
+    app.request(`/api/walks/${id}/rating`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating }),
+    });
+
+  it("rates only the caller's own walk", async () => {
+    results["walks.update"] = {
+      data: { id, shade_rating: 4 },
+      error: null,
+    };
+    const response = await rate(4);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id, shade_rating: 4 });
+    expect(calls[0]?.payload).toEqual({ shade_rating: 4 });
+    expect(calls[0]?.filters).toContainEqual(["eq", "id", id]);
+    expect(calls[0]?.filters).toContainEqual(["eq", "user_id", USER]);
+  });
+
+  it("says so when the walk is not theirs", async () => {
+    results["walks.update"] = { data: null, error: null };
+    expect((await rate(4)).status).toBe(404);
+  });
+
+  it("takes whole ratings from 1 to 5 only", async () => {
+    for (const rating of [0, 6, 2.5, "4", null])
+      expect((await rate(rating)).status).toBe(400);
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe("GET /api/walks", () => {
   it("lists only the logged-in user's walks", async () => {
     results["walks.select"] = { data: [], error: null };
@@ -264,6 +306,32 @@ describe("GET /api/walks", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual([]);
     expect(calls[0]?.filters).toContainEqual(["eq", "user_id", USER]);
+  });
+
+  it("gives the shade ratings, and the walks without them while there is nowhere to keep one", async () => {
+    const walk = {
+      id: "w1",
+      started_at: "2026-11-25T10:00:00.000Z",
+      ended_at: "2026-11-25T10:30:00.000Z",
+    };
+    const list = async () => {
+      const response = await app.request("/api/walks", {}, env);
+      expect(response.status).toBe(200);
+      return ((await response.json()) as object[])[0];
+    };
+    results["walks.select"] = { data: [walk], error: null };
+    results["walks.select id, shade_rating"] = {
+      data: [{ id: "w1", shade_rating: 3 }],
+      error: null,
+    };
+    expect(await list()).toMatchObject({ id: "w1", shade_rating: 3 });
+
+    results["walks.select id, shade_rating"] = {
+      data: null,
+      error: { code: "42703" },
+    };
+    expect(await list()).toMatchObject({ id: "w1" });
+    expect(await list()).not.toHaveProperty("shade_rating");
   });
 });
 

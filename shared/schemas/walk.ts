@@ -29,6 +29,12 @@ export const createWalkSchema = z
     { message: "A walk cannot last more than a day", path: ["ended_at"] },
   );
 
+/** How shaded the walk really was, by the person: 1 not at all, 5 all of it. */
+export const SHADE_RATINGS = [1, 2, 3, 4, 5] as const;
+export const rateWalkSchema = z.object({
+  rating: z.number().int().min(1).max(SHADE_RATINGS.length),
+});
+
 /** A walk as the API returns it, with the trees checked on it. */
 export const walkSchema = z.object({
   id: z.string(),
@@ -38,6 +44,11 @@ export const walkSchema = z.object({
   started_at: z.string(),
   ended_at: z.string(),
   trees_verified: z.number(),
+  /**
+   * The person's own rating of the shade, null until they give one. Missing
+   * when there is nowhere to save one yet, and then none is asked for.
+   */
+  shade_rating: z.number().nullish(),
   /** What it earned; null when points could not be given. */
   award: awardSchema.nullish(),
   trees: z.array(

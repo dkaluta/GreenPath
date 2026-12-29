@@ -31,6 +31,7 @@ import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { useAuth } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
+import { ShadeRating } from "./ShadeRating";
 import styles from "./SummaryPage.module.css";
 
 /** The phone's clock and the database's may differ by this much. */
@@ -45,8 +46,8 @@ type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
  * the title, the points it and its trees earned, what was checked on it and the
  * first kind it added to the garden, then "my garden" and back to the map.
  * A walk can end anywhere, so the title says "you arrived" only when it did
- * reach its destination. Left out, as nothing records or knows them yet: the
- * Figma's rating of the shade, and how much of the street is mapped.
+ * reach its destination. Left out, as nothing knows it yet: how much of the
+ * street is mapped. The rating of the shade shows once the walk is saved.
  *
  * Its shade is the walk actually taken, measured along the route on the
  * way (features/walks/walkShade.ts), with the planned route's share under
@@ -130,6 +131,8 @@ export default function SummaryPage() {
   }
 
   const trees = shown.trees;
+  // The walk as the server has it, to rate.
+  const recorded = finish.data ?? (local ? undefined : walks.data?.[0]);
   // The walk's own shade is the number above; under it, the plan's, and
   // how much of the walk was measured. Only for the walk on this device:
   // a walk from the server keeps no plan.
@@ -190,6 +193,14 @@ export default function SummaryPage() {
             <p key={line}>{line}</p>
           ))}
         </div>
+      ) : null}
+
+      {recorded && recorded.shade_rating !== undefined ? (
+        <ShadeRating
+          key={recorded.id}
+          walkId={recorded.id}
+          saved={recorded.shade_rating}
+        />
       ) : null}
 
       {points > 0 ? (

@@ -4,10 +4,11 @@ import { DesktopSplash } from "../features/launch/DesktopSplash";
 import { isComputer, readDeviceSignals } from "./device";
 
 /**
- * Open on a computer too, by their address: the Hasadna's team downloads
- * the verified trees from the settings, signed in.
+ * Open on a computer too, by their address: reviewers go over the reports,
+ * and the Hasadna's team downloads the verified trees from the settings,
+ * both signed in.
  */
-const ON_COMPUTERS = ["/settings", "/signin"];
+const ON_COMPUTERS = ["/settings", "/signin", "/review"];
 
 /**
  * Around the whole app: on a computer the splash with the QR code shows
