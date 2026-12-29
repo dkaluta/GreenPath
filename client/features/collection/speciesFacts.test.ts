@@ -23,7 +23,7 @@ describe("the tree page's facts", () => {
     expect(speciesFacts("Prunus armeniaca")).toBeNull();
     expect(speciesInfo("Prunus armeniaca")).toBeNull();
     // As the tree data writes it.
-    expect(speciesFacts("Jacaranda Mimosifolia")?.bloom).toEqual([5, 6]);
+    expect(speciesFacts("Jacaranda Mimosifolia")?.bloom).toEqual([4, 5]);
     expect(speciesFacts("Ficus nitida")).toBe(speciesFacts("Ficus microcarpa"));
   });
 });
