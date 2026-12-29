@@ -35,9 +35,10 @@ Opened:
 
 - **[k]** Kew, Plants of the World Online: https://powo.science.kew.org. All ten
   were read there in a browser, as it refuses automatic readers. Search the full
-  name: the genus page adds the other species' countries. Kew does not list
-  Israel for the plane tree; that it grows wild along streams in the Galilee is
-  from KKL [5].
+  name: the genus page adds the other species' countries. Kew's "Palestine" is
+  both banks of the Jordan, so being listed there does not say a tree is wild in
+  Israel itself: for the carob that is from KKL [3]. The plane is not listed
+  there at all; that it grows wild along streams in the Galilee is from KKL [5].
 - **[u]** University of Florida IFAS: date palm
   https://ask.ifas.ufl.edu/publication/FR314, plane
   https://ask.ifas.ufl.edu/publication/ST485
