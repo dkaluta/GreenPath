@@ -3,10 +3,20 @@ import {
   type AreaChallenges,
 } from "@shared/schemas/areaChallenge";
 import { demoContribution, isDemoTree } from "@shared/demo";
+import type { Identification, IdentifyInput } from "@shared/schemas/identify";
+import type { SaveNoteInput, TreeNote, TreeNotes } from "@shared/schemas/note";
 import {
   collectionSchema,
+  verificationSchema,
   type Collection,
+  type CreateVerificationInput,
+  type Verification,
 } from "@shared/schemas/verification";
+import {
+  walkSchema,
+  type CreateWalkInput,
+  type Walk,
+} from "@shared/schemas/walk";
 import {
   profileSchema,
   type Address,
@@ -311,4 +321,48 @@ export async function createReport(body: CreateReportInput): Promise<void> {
  */
 export async function deletePhoto(path: string): Promise<void> {
   await request("/api/collection/photos", { method: "DELETE", body: { path } });
+}
+
+/** POST /api/identify: which tree a photo just taken shows. */
+export async function identifyTree(
+  body: IdentifyInput,
+  signal?: AbortSignal,
+): Promise<Identification> {
+  return request<Identification>("/api/identify", {
+    method: "POST",
+    body,
+    signal,
+  });
+}
+
+/** POST /api/verifications: the answer to "is it this tree?". */
+export async function createVerification(
+  body: CreateVerificationInput,
+): Promise<Verification> {
+  return verificationSchema.parse(
+    await request("/api/verifications", { method: "POST", body }),
+  );
+}
+
+/** GET /api/notes: the person's own notes on trees, which only they see. */
+export async function getNotes(signal?: AbortSignal): Promise<TreeNotes> {
+  return request<TreeNotes>("/api/notes", { signal });
+}
+
+/** PUT /api/notes/:treeId: writes, or rewrites, their note on a tree. */
+export async function saveNote(
+  treeId: string,
+  body: SaveNoteInput,
+): Promise<TreeNote> {
+  return request<TreeNote>(`/api/notes/${encodeURIComponent(treeId)}`, {
+    method: "PUT",
+    body,
+  });
+}
+
+/** POST /api/walks: a walk that just ended, and what it earned. */
+export async function createWalk(body: CreateWalkInput): Promise<Walk> {
+  return walkSchema.parse(
+    await request("/api/walks", { method: "POST", body }),
+  );
 }

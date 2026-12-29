@@ -27,6 +27,7 @@ export const SF_TO_MATERIAL: Record<string, AndroidSymbol> = {
   "arrow.turn.up.left": "turn_left",
   "arrow.turn.up.right": "turn_right",
   "arrow.up.left": "turn_slight_left",
+  "arrow.up.left.and.arrow.down.right": "open_in_full",
   "arrow.up.right": "turn_slight_right",
   "camera.fill": "photo_camera",
   "camera.macro": "potted_plant",

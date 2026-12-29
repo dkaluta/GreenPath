@@ -64,6 +64,15 @@ export default function RootLayout() {
                 gestureEnabled: false,
               }}
             />
+            {/* Checking a tree: its camera, then pages of their own. */}
+            <Stack.Screen
+              name="check"
+              options={{
+                headerShown: false,
+                presentation: "fullScreenModal",
+                gestureEnabled: false,
+              }}
+            />
             <Stack.Screen
               name="signin"
               options={{

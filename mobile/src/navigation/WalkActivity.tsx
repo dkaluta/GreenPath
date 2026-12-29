@@ -53,7 +53,7 @@ export type WalkActivityProps = {
   promptDetail: string;
   /** "לצלם" */
   promptAction: string;
-  /** Opens the camera for that tree: greenpath://contribute?tree=… */
+  /** Opens the camera for that tree: greenpath://check?tree=… */
   promptUrl: string;
 };
 

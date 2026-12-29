@@ -31,7 +31,7 @@ export class ApiRequestError extends Error {
 }
 
 export type RequestOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** A plain object, sent as JSON. */
   body?: unknown;
   signal?: AbortSignal;

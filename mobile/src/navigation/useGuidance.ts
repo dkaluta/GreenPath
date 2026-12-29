@@ -291,10 +291,8 @@ export function useGuidance(
   const photograph = (treeId?: string) => {
     void Haptics.selectionAsync();
     trees.dismiss();
-    router.push({
-      pathname: "/contribute",
-      params: treeId ? { tree: treeId } : {},
-    });
+    if (treeId) router.push({ pathname: "/check", params: { tree: treeId } });
+    else router.push("/contribute");
   };
 
   useWalkActivity(
@@ -315,7 +313,7 @@ export function useGuidance(
           promptDetail,
           promptAction: prompt ? t.verify.stop.photograph : "",
           promptUrl: prompt
-            ? `greenpath://contribute?tree=${encodeURIComponent(prompt.tree.tree.id)}`
+            ? `greenpath://check?tree=${encodeURIComponent(prompt.tree.tree.id)}`
             : "",
         }
       : null,
