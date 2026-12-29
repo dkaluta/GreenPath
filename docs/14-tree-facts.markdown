@@ -5,21 +5,21 @@ and the source of each value. The values are in
 `client/features/collection/speciesFacts.ts`, the words in `speciesInfo.ts`.
 
 **Someone who knows trees should check this table.** On 29.12.2026 the source
-pages were opened and read, except the two marked "not opened" below. What no
+pages were opened and read, except the one marked "not opened" below. What no
 source gave, or where they disagree, is left out of the page.
 
-| Species                | Blooms in Israel           | Shade         | Comes from (all [k])                                 |
-| ---------------------- | -------------------------- | ------------- | ---------------------------------------------------- |
-| Prunus dulcis          | Jan–Mar [1]                | dappled [a]   | Caucasus, as a cultivated plant                      |
-| Ficus microcarpa       | not noticeable [s]         | dense [f]     | tropical and subtropical Asia to the western Pacific |
-| Olea europaea          | Apr–May [2]                | left out [10] | Africa, the Mediterranean, to south-central China    |
-| Ceratonia siliqua      | Aug–Nov [3]                | medium [a]    | Mediterranean to Iran                                |
-| Phoenix dactylifera    | Apr–May [4]                | little [u]    | Arabian Peninsula to southern Pakistan               |
-| Platanus orientalis    | Apr–May [5]                | medium [u]    | eastern Mediterranean to Iran                        |
-| Jacaranda mimosifolia  | Apr–May [6]                | dappled [j]   | Bolivia to north-western Argentina                   |
-| Tipuana tipu           | May–Jun [7]                | left out [11] | Bolivia to southern Brazil and northern Argentina    |
-| Melia azedarach        | Apr–May [8]                | dappled [m]   | tropical Asia to northern and eastern Australia      |
-| Brachychiton populneus | late spring, no months [9] | medium [a]    | eastern Australia                                    |
+| Species                | Blooms in Israel           | Shade         | Comes from (all [k])                                  |
+| ---------------------- | -------------------------- | ------------- | ----------------------------------------------------- |
+| Prunus dulcis          | Jan–Mar [1]                | dappled [a]   | Caucasus, as a cultivated plant                       |
+| Ficus microcarpa       | not noticeable [s]         | dense [f]     | tropical and subtropical Asia to the western Pacific  |
+| Olea europaea          | Apr–May [2]                | left out [10] | Africa, the Mediterranean, to south-central China     |
+| Ceratonia siliqua      | Aug–Nov [3]                | medium [a]    | Mediterranean to Iran                                 |
+| Phoenix dactylifera    | Apr–May [4]                | little [u]    | Arabian Peninsula to southern Pakistan                |
+| Platanus orientalis    | Apr–May [5]                | medium [u]    | eastern Mediterranean to Iran                         |
+| Jacaranda mimosifolia  | Apr–May [6]                | dappled [j]   | Bolivia, Paraguay, north-western Argentina            |
+| Tipuana tipu           | May–Jun [7]                | left out [11] | Bolivia, southern Brazil, Uruguay, northern Argentina |
+| Melia azedarach        | Apr–May [8]                | dappled [m]   | tropical Asia to northern and eastern Australia       |
+| Brachychiton populneus | late spring, no months [9] | medium [a]    | eastern Australia                                     |
 
 Shade is the crown's density in the source: "open" is dappled, "medium" or
 "moderate" is medium, "dense" is dense, and "does not function well as a shade
@@ -27,14 +27,18 @@ tree" is little.
 
 Not opened, so still as quoted by a web search:
 
-- **[k]** Kew, Plants of the World Online: https://powo.science.kew.org refuses
-  automatic readers.
 - **[a]** American University of Beirut, landscape plant database:
   https://landscapeplants.aub.edu.lb. Its plant pages did not load. The almond,
   carob and kurrajong rest on it alone.
 
 Opened:
 
+- **[k]** Kew, Plants of the World Online: https://powo.science.kew.org. All ten
+  were read there in a browser, as it refuses automatic readers. Search the full
+  name: the genus page adds the other species' countries. Kew's "Palestine" is
+  both banks of the Jordan, so being listed there does not say a tree is wild in
+  Israel itself: for the carob that is from KKL [3]. The plane is not listed
+  there at all; that it grows wild along streams in the Galilee is from KKL [5].
 - **[u]** University of Florida IFAS: date palm
   https://ask.ifas.ufl.edu/publication/FR314, plane
   https://ask.ifas.ufl.edu/publication/ST485

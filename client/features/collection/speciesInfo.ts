@@ -139,39 +139,41 @@ const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
       how: "עלים מנוצים ועדינים כמו של שרך, ופרחים בצורת פעמון בגוון סגול.",
       bloom:
         "באפריל ובמאי היא מתכסה בפריחה סגולה, שנושרת וצובעת את המדרכה. בספטמבר חלק מהעצים פורחים שוב, פחות.",
-      origin: "מקורה בדרום אמריקה, בבוליביה ובצפון-מערב ארגנטינה.",
+      origin: "מקורה בדרום אמריקה: בבוליביה, בפרגוואי ובצפון-מערב ארגנטינה.",
     },
     ar: {
       how: "أوراق ريشية ناعمة تشبه السرخس، وأزهار بنفسجية على شكل جرس.",
       bloom:
         "في أبريل ومايو تكتسي بأزهار بنفسجية تتساقط وتلوّن الرصيف. وفي سبتمبر يزهر بعضها مرة أخرى، بشكل أقل.",
-      origin: "أصلها من أمريكا الجنوبية، من بوليفيا وشمال غرب الأرجنتين.",
+      origin:
+        "أصلها من أمريكا الجنوبية: بوليفيا وباراغواي وشمال غرب الأرجنتين.",
     },
     en: {
       how: "Fine, feathery leaves like a fern's, and purple, bell-shaped flowers.",
       bloom:
         "In April and May it is covered in purple flowers, which fall and colour the pavement. In September some trees bloom again, more lightly.",
       origin:
-        "It comes from South America: Bolivia and north-western Argentina.",
+        "It comes from South America: Bolivia, Paraguay and north-western Argentina.",
     },
   },
   "Tipuana tipu": {
     he: {
       how: "עץ גדול עם כתר רחב, פרחים צהובים וזרעים עם כנף, שמסתובבים כשהם נופלים.",
       bloom: "הטיפואנה פורחת בצהוב בתחילת הקיץ, במאי וביוני.",
-      origin: "מקורה בדרום אמריקה: בבוליביה, בדרום ברזיל ובצפון ארגנטינה.",
+      origin:
+        "מקורה בדרום אמריקה: בבוליביה, בדרום ברזיל, באורוגוואי ובצפון ארגנטינה.",
     },
     ar: {
       how: "شجرة كبيرة بتاج عريض وأزهار صفراء وبذور مجنّحة تدور حين تسقط.",
       bloom: "تزهر التيبوانا بالأصفر في بداية الصيف، في مايو ويونيو.",
       origin:
-        "أصلها من أمريكا الجنوبية: بوليفيا وجنوب البرازيل وشمال الأرجنتين.",
+        "أصلها من أمريكا الجنوبية: بوليفيا وجنوب البرازيل وأوروغواي وشمال الأرجنتين.",
     },
     en: {
       how: "A big tree with a wide crown, yellow flowers, and winged seeds that spin as they fall.",
       bloom: "The tipu tree blooms yellow in early summer, in May and June.",
       origin:
-        "It comes from South America: Bolivia, southern Brazil and northern Argentina.",
+        "It comes from South America: Bolivia, southern Brazil, Uruguay and northern Argentina.",
     },
   },
   "Melia azedarach": {
