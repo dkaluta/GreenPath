@@ -1,337 +1,248 @@
 import { LANG } from "../../lib/config";
 import type { Lang } from "../../lib/i18n";
+import { guideName } from "./speciesFacts";
 
 /*
- * A page in the guide for each common street tree (wireframe 644:28561):
- * a few sentences about it and three facts. Keyed by scientific name. Kept
- * apart from strings.ts because it is content, not interface words.
+ * The words of each common street tree's page (Figma 1938:2476): how to
+ * tell it, when it blooms and where it comes from. Keyed by scientific
+ * name. Kept apart from strings.ts because it is content, not interface
+ * words. The months and origins are speciesFacts.ts's, with their sources
+ * in docs/14-tree-facts.markdown.
  */
 
 export type SpeciesInfo = {
-  about: string;
-  facts: { value: string; label: string }[];
-  /** What to look for to tell it apart, on the match card (1372:854). */
-  marks?: string[];
+  how: string;
+  /**
+   * Null when no source says when it blooms here. Without months in
+   * speciesFacts.ts, a source gave only the season.
+   */
+  bloom: string | null;
+  origin: string;
 };
 
 const INFO: Record<string, Record<Lang, SpeciesInfo>> = {
   "Prunus dulcis": {
     he: {
-      about:
-        "עץ נשיר ממשפחת הוורדים, קרוב של השזיף והאפרסק. הוא פורח עוד לפני שיוצאים העלים, ככה הדבורים מוצאות את הפרחים בקלות. השקד שאוכלים הוא הזרע שבתוך הגלעין.",
-      facts: [
-        { value: "ינואר", label: "פורחת ראשונה מכל עצי הפרי" },
-        { value: "עד 10 מ׳", label: "גובה עץ בוגר" },
-        { value: "נשיר", label: "בחורף בלי עלים, ובלי צל" },
-      ],
+      how: "עץ נמוך יחסית, שפורח בלבן או בוורוד עוד לפני שיוצאים העלים. בחורף הוא עומד בלי עלים.",
+      bloom: "השקדייה פורחת מינואר עד מרץ.",
+      origin: "מקורו של השקד התרבותי באזור הקווקז.",
     },
     ar: {
-      about:
-        "شجرة متساقطة الأوراق من الفصيلة الوردية، قريبة من الخوخ والدرّاق. تزهر قبل أن تخرج أوراقها، فيجد النحل الأزهار بسهولة. اللوز الذي نأكله هو البذرة داخل النواة.",
-      facts: [
-        { value: "يناير", label: "أول أشجار الفاكهة إزهارًا" },
-        { value: "حتى 10 م", label: "ارتفاع الشجرة البالغة" },
-        { value: "متساقطة", label: "في الشتاء بلا أوراق وبلا ظل" },
-      ],
+      how: "شجرة منخفضة نسبيًا، تزهر بالأبيض أو الوردي قبل أن تخرج أوراقها. في الشتاء تقف بلا أوراق.",
+      bloom: "يزهر اللوز من يناير حتى مارس.",
+      origin: "أصل اللوز المزروع من منطقة القوقاز.",
     },
     en: {
-      about:
-        "A deciduous tree of the rose family, related to the plum and the peach. It blossoms before its leaves come out, so bees find the flowers easily. The almond we eat is the seed inside the stone.",
-      facts: [
-        { value: "January", label: "The first fruit tree to blossom" },
-        { value: "Up to 10 m", label: "Height of a grown tree" },
-        { value: "Deciduous", label: "Bare in winter, so no shade" },
-      ],
+      how: "A fairly low tree that blossoms white or pink before its leaves come out. In winter it stands bare.",
+      bloom: "The almond blossoms from January to March.",
+      origin: "The cultivated almond comes from the Caucasus.",
     },
   },
   "Ficus microcarpa": {
     he: {
-      about:
-        "עץ ירוק עד מאסיה, מהעצים הנפוצים ברחובות בארץ. הנוף הצפוף שלו נותן את אחד הצללים העמוקים בעיר. מהענפים יורדים שורשי אוויר, ואת הפירות הקטנים מאביקה צרעה זעירה.",
-      facts: [
-        { value: "ירוק עד", label: "צל כל השנה" },
-        { value: "עד 20 מ׳", label: "גובה עץ בוגר" },
-        { value: "צרעה אחת", label: "מין צרעה אחד מאביק אותו" },
-      ],
-      marks: [
-        "עלים עבים ומבריקים",
-        "שורשי אוויר",
-        "פירות קטנים ועגולים",
-        "גזע אפור וחלק",
-      ],
+      how: "עלים עבים ומבריקים, גזע אפור וחלק, ושורשי אוויר שיורדים מהענפים.",
+      bloom: "הפרחים של הפיקוס לא בולטים, אז לא רואים אותו פורח.",
+      origin: "מקורו באסיה הטרופית והסובטרופית, עד מערב האוקיינוס השקט.",
     },
     ar: {
-      about:
-        "شجرة دائمة الخضرة من آسيا، من أكثر أشجار الشوارع انتشارًا في البلاد. تاجها الكثيف يعطي من أعمق الظلال في المدينة. تتدلى من أغصانها جذور هوائية، وتلقّح ثمارها الصغيرة دبورة دقيقة.",
-      facts: [
-        { value: "دائمة الخضرة", label: "ظل طوال السنة" },
-        { value: "حتى 20 م", label: "ارتفاع الشجرة البالغة" },
-        { value: "دبورة واحدة", label: "نوع واحد من الدبابير يلقّحها" },
-      ],
-      marks: [
-        "أوراق سميكة لامعة",
-        "جذور هوائية",
-        "ثمار صغيرة مستديرة",
-        "جذع رمادي أملس",
-      ],
+      how: "أوراق سميكة لامعة، جذع رمادي أملس، وجذور هوائية تتدلى من الأغصان.",
+      bloom: "أزهار الفيكس غير بارزة، لذلك لا نراه مزهرًا.",
+      origin: "أصله من آسيا الاستوائية وشبه الاستوائية، حتى غرب المحيط الهادئ.",
     },
     en: {
-      about:
-        "An evergreen tree from Asia, one of the most common street trees here. Its dense crown casts some of the deepest shade in the city. Air roots hang from its branches, and a tiny wasp pollinates its small figs.",
-      facts: [
-        { value: "Evergreen", label: "Shade all year" },
-        { value: "Up to 20 m", label: "Height of a grown tree" },
-        { value: "One wasp", label: "A single wasp species pollinates it" },
-      ],
-      marks: [
-        "Thick, glossy leaves",
-        "Aerial roots",
-        "Small round fruit",
-        "Smooth grey trunk",
-      ],
+      how: "Thick, glossy leaves, a smooth grey trunk, and aerial roots hanging from the branches.",
+      bloom: "A ficus has inconspicuous flowers, so you won't see it bloom.",
+      origin:
+        "It comes from tropical and subtropical Asia, as far as the western Pacific.",
     },
   },
   "Olea europaea": {
     he: {
-      about:
-        "עץ ירוק עד שגדל בארץ אלפי שנים. העלים כסופים מלמטה, ומחזירים חלק מהשמש. הזיתים מבשילים בסתיו, ועץ זית יכול לחיות מאות שנים ויותר.",
-      facts: [
-        { value: "1,000+ שנה", label: "גיל של עצי זית עתיקים" },
-        { value: "עד 10 מ׳", label: "גובה עץ בוגר" },
-        { value: "סתיו", label: "עונת המסיק" },
-      ],
+      how: "עלים צרים, ירוקים מלמעלה וכסופים מלמטה, וגזע מפותל. ירוק כל השנה.",
+      bloom: "הזית פורח באפריל ובמאי, בפרחים קטנים בגוון לבן-צהבהב.",
+      origin: "הוא גדל בטבע באפריקה, סביב הים התיכון ומזרחה עד סין.",
     },
     ar: {
-      about:
-        "شجرة دائمة الخضرة تنمو في البلاد منذ آلاف السنين. أوراقها فضية من الأسفل وتعكس بعض الشمس. ينضج الزيتون في الخريف، وقد تعيش الشجرة مئات السنين وأكثر.",
-      facts: [
-        { value: "+1,000 سنة", label: "عمر أشجار الزيتون القديمة" },
-        { value: "حتى 10 م", label: "ارتفاع الشجرة البالغة" },
-        { value: "الخريف", label: "موسم القطاف" },
-      ],
+      how: "أوراق ضيقة، خضراء من فوق وفضية من تحت، وجذع ملتوٍ. دائمة الخضرة.",
+      bloom: "يزهر الزيتون في أبريل ومايو، بأزهار صغيرة بيضاء مصفرّة.",
+      origin: "ينمو برّيًا في أفريقيا وحول البحر المتوسط، وشرقًا حتى الصين.",
     },
     en: {
-      about:
-        "An evergreen that has grown here for thousands of years. Its leaves are silver underneath and reflect some of the sun. Olives ripen in autumn, and an olive tree can live for centuries and more.",
-      facts: [
-        { value: "1,000+ years", label: "Age of ancient olive trees" },
-        { value: "Up to 10 m", label: "Height of a grown tree" },
-        { value: "Autumn", label: "Harvest season" },
-      ],
+      how: "Narrow leaves, green above and silver below, and a twisted trunk. Green all year.",
+      bloom:
+        "The olive blooms in April and May, with small yellowish-white flowers.",
+      origin:
+        "It grows wild in Africa, around the Mediterranean and east as far as China.",
     },
   },
   "Ceratonia siliqua": {
     he: {
-      about:
-        "עץ ירוק עד, בן בית בארץ ישראל, עם נוף רחב ועגול. התרמילים מבשילים לחומים ומתוקים. יש עצים זכריים ועצים נקביים, ורק לנקביים יש תרמילים.",
-      facts: [
-        { value: "קרט", label: "יחידת המשקל קרויה על שם הזרע" },
-        { value: "עד 15 מ׳", label: "גובה עץ בוגר" },
-        { value: "ירוק עד", label: "צל כל השנה" },
-      ],
+      how: "כתר רחב ועגול, ירוק כל השנה. על העצים הנקביים תלויים תרמילים חומים.",
+      bloom: "החרוב פורח מאוגוסט עד נובמבר, בעיקר בסתיו.",
+      origin: "הוא גדל בטבע סביב הים התיכון, גם בישראל, ועד איראן.",
     },
     ar: {
-      about:
-        "شجرة دائمة الخضرة أصيلة في البلاد، بتاج عريض ومستدير. تنضج قرونها بنية وحلوة. هناك أشجار ذكور وأشجار إناث، والقرون على الإناث فقط.",
-      facts: [
-        { value: "القيراط", label: "وحدة الوزن سُمّيت على اسم البذرة" },
-        { value: "حتى 15 م", label: "ارتفاع الشجرة البالغة" },
-        { value: "دائمة الخضرة", label: "ظل طوال السنة" },
-      ],
+      how: "تاج عريض ومستدير، أخضر طوال السنة. على الأشجار الإناث قرون بنية متدلية.",
+      bloom: "يزهر الخرّوب من أغسطس حتى نوفمبر، وخاصةً في الخريف.",
+      origin: "ينمو برّيًا حول البحر المتوسط، وفي إسرائيل أيضًا، وحتى إيران.",
     },
     en: {
-      about:
-        "An evergreen native to the land, with a wide, round crown. Its pods ripen brown and sweet. There are male and female trees, and only the females bear pods.",
-      facts: [
-        { value: "Carat", label: "The unit of weight is named after its seed" },
-        { value: "Up to 15 m", label: "Height of a grown tree" },
-        { value: "Evergreen", label: "Shade all year" },
-      ],
+      how: "A wide, round crown, green all year. Brown pods hang from the female trees.",
+      bloom: "The carob blooms from August to November, mostly in autumn.",
+      origin:
+        "It grows wild around the Mediterranean, Israel included, and as far as Iran.",
     },
   },
   "Phoenix dactylifera": {
     he: {
-      about:
-        "דקל התמר, צמח עתיק במזרח התיכון. בוטנית הוא קרוב יותר לדשא מאשר לעצים, ואין לו טבעות שנתיות. בגלל הנוף הצר שלו הוא נותן מעט צל.",
-      facts: [
-        { value: "עד 25 מ׳", label: "גובה דקל בוגר" },
-        { value: "זכר ונקבה", label: "רק לנקבה יש תמרים" },
-        { value: "מעט צל", label: "נוף צר בראש הגזע" },
-      ],
+      how: "גזע אחד גבוה בלי ענפים, ובראשו עלים ארוכים. על הנקבות גדלים תמרים.",
+      bloom: "דקל התמר פורח מסוף מרץ עד תחילת יוני.",
+      origin: "מקורו באזור שבין חצי האי ערב לדרום פקיסטן.",
     },
     ar: {
-      about:
-        "نخلة التمر، نبتة قديمة في الشرق الأوسط. هي نباتيًا أقرب إلى العشب منها إلى الأشجار، وليس لها حلقات سنوية. تاجها الضيق يعطي ظلًا قليلًا.",
-      facts: [
-        { value: "حتى 25 م", label: "ارتفاع النخلة البالغة" },
-        { value: "ذكر وأنثى", label: "التمر على الأنثى فقط" },
-        { value: "ظل قليل", label: "تاج ضيق في أعلى الجذع" },
-      ],
+      how: "جذع واحد عالٍ بلا أغصان، وفي أعلاه أوراق طويلة. التمر على الإناث.",
+      bloom: "تزهر نخلة التمر من أواخر مارس حتى أوائل يونيو.",
+      origin: "أصلها من المنطقة بين شبه الجزيرة العربية وجنوب باكستان.",
     },
     en: {
-      about:
-        "The date palm, an ancient plant of the Middle East. Botanically it is closer to grass than to trees, and has no growth rings. Its narrow crown gives little shade.",
-      facts: [
-        { value: "Up to 25 m", label: "Height of a grown palm" },
-        { value: "Male and female", label: "Only females bear dates" },
-        { value: "Little shade", label: "A narrow crown on top of the trunk" },
-      ],
+      how: "One tall trunk with no branches, and long leaves at the top. Dates grow on the females.",
+      bloom: "The date palm blooms from the end of March to early June.",
+      origin:
+        "It comes from the lands between the Arabian Peninsula and southern Pakistan.",
     },
   },
   "Platanus orientalis": {
     he: {
-      about:
-        "עץ נשיר שגדל בטבע לאורך נחלים בצפון הארץ. הקליפה מתקלפת בטלאים ומשאירה גזע מנומר. בקיץ הוא נותן צל רחב, ובחורף הוא עומד בלי עלים.",
-      facts: [
-        { value: "עד 30 מ׳", label: "גובה עץ בוגר" },
-        { value: "נשיר", label: "בחורף בלי עלים, ובלי צל" },
-        { value: "גזע מנומר", label: "הקליפה מתחלפת בטלאים" },
-      ],
+      how: "הקליפה מתקלפת בטלאים ומשאירה גזע מנומר. בחורף הוא עומד בלי עלים.",
+      bloom:
+        "הדולב פורח באפריל ובמאי, לפני שיוצאים העלים. הפרחים ירקרקים ולא בולטים.",
+      origin:
+        "הוא גדל בטבע ממזרח הים התיכון ועד איראן. בישראל הוא נדיר בטבע, וגדל לאורך נחלים בגליל.",
     },
     ar: {
-      about:
-        "شجرة متساقطة الأوراق تنمو برّيًا على ضفاف الجداول في شمال البلاد. يتقشّر لحاؤها رقعًا فيبقى الجذع مرقّطًا. تعطي ظلًا عريضًا في الصيف، وتقف بلا أوراق في الشتاء.",
-      facts: [
-        { value: "حتى 30 م", label: "ارتفاع الشجرة البالغة" },
-        { value: "متساقطة", label: "في الشتاء بلا أوراق وبلا ظل" },
-        { value: "جذع مرقّط", label: "يتجدد اللحاء رقعًا" },
-      ],
+      how: "يتقشّر لحاؤه رقعًا فيبقى الجذع مرقّطًا. في الشتاء يقف بلا أوراق.",
+      bloom:
+        "يزهر الدُلب في أبريل ومايو، قبل أن تخرج الأوراق. أزهاره مخضرّة وغير بارزة.",
+      origin:
+        "ينمو برّيًا من شرق البحر المتوسط حتى إيران. في إسرائيل هو نادر في الطبيعة، وينمو على ضفاف الجداول في الجليل.",
     },
     en: {
-      about:
-        "A deciduous tree that grows wild along streams in the north of the country. Its bark peels in patches, leaving a mottled trunk. It casts wide shade in summer and stands bare in winter.",
-      facts: [
-        { value: "Up to 30 m", label: "Height of a grown tree" },
-        { value: "Deciduous", label: "Bare in winter, so no shade" },
-        { value: "Mottled trunk", label: "The bark renews in patches" },
-      ],
+      how: "Its bark peels in patches, leaving a mottled trunk. In winter it stands bare.",
+      bloom:
+        "The plane tree blooms in April and May, before its leaves come out. The flowers are greenish and easy to miss.",
+      origin:
+        "It grows wild from the eastern Mediterranean to Iran. In Israel it is rare in the wild, along streams in the Galilee.",
     },
   },
   "Jacaranda mimosifolia": {
     he: {
-      about:
-        "עץ מדרום אמריקה עם עלים מנוצים כמו של שרך. בסוף האביב הוא מתכסה בפריחה סגולה, והמדרכה מתחתיו נצבעת. בחורף הוא משיר חלק מהעלים.",
-      facts: [
-        { value: "מאי–יוני", label: "עונת הפריחה הסגולה" },
-        { value: "עד 15 מ׳", label: "גובה עץ בוגר" },
-        { value: "דרום אמריקה", label: "מכאן הוא הגיע" },
-      ],
+      how: "עלים מנוצים ועדינים כמו של שרך, ופרחים בצורת פעמון בגוון סגול.",
+      bloom:
+        "באפריל ובמאי היא מתכסה בפריחה סגולה, שנושרת וצובעת את המדרכה. בספטמבר חלק מהעצים פורחים שוב, פחות.",
+      origin: "מקורה בדרום אמריקה, בבוליביה ובצפון-מערב ארגנטינה.",
     },
     ar: {
-      about:
-        "شجرة من أمريكا الجنوبية بأوراق ريشية تشبه السرخس. في آخر الربيع تكتسي بأزهار بنفسجية ويتلوّن الرصيف تحتها. في الشتاء تُسقط بعض أوراقها.",
-      facts: [
-        { value: "مايو–يونيو", label: "موسم الإزهار البنفسجي" },
-        { value: "حتى 15 م", label: "ارتفاع الشجرة البالغة" },
-        { value: "أمريكا الجنوبية", label: "من هناك جاءت" },
-      ],
+      how: "أوراق ريشية ناعمة تشبه السرخس، وأزهار بنفسجية على شكل جرس.",
+      bloom:
+        "في أبريل ومايو تكتسي بأزهار بنفسجية تتساقط وتلوّن الرصيف. وفي سبتمبر يزهر بعضها مرة أخرى، بشكل أقل.",
+      origin: "أصلها من أمريكا الجنوبية، من بوليفيا وشمال غرب الأرجنتين.",
     },
     en: {
-      about:
-        "A tree from South America with feathery, fern-like leaves. In late spring it is covered in purple flowers, and the pavement under it turns purple too. It drops some of its leaves in winter.",
-      facts: [
-        { value: "May–June", label: "Purple blossom season" },
-        { value: "Up to 15 m", label: "Height of a grown tree" },
-        { value: "South America", label: "Where it came from" },
-      ],
+      how: "Fine, feathery leaves like a fern's, and purple, bell-shaped flowers.",
+      bloom:
+        "In April and May it is covered in purple flowers, which fall and colour the pavement. In September some trees bloom again, more lightly.",
+      origin:
+        "It comes from South America: Bolivia and north-western Argentina.",
     },
   },
   "Tipuana tipu": {
     he: {
-      about:
-        "עץ צל גדול מדרום אמריקה, עם נוף רחב ושטוח. באביב הוא פורח בצהוב. הזרעים מכונפים ומסתובבים כמו מדחף כשהם נופלים.",
-      facts: [
-        { value: "עד 25 מ׳", label: "גובה עץ בוגר" },
-        { value: "צהוב", label: "פריחת האביב" },
-        { value: "מדחף", label: "הזרע המכונף מסתובב בנפילה" },
-      ],
+      how: "עץ גדול עם כתר רחב, פרחים צהובים וזרעים עם כנף, שמסתובבים כשהם נופלים.",
+      bloom: "הטיפואנה פורחת בצהוב בתחילת הקיץ, במאי וביוני.",
+      origin: "מקורה בדרום אמריקה: בבוליביה, בדרום ברזיל ובצפון ארגנטינה.",
     },
     ar: {
-      about:
-        "شجرة ظل كبيرة من أمريكا الجنوبية بتاج عريض ومسطّح. تزهر بالأصفر في الربيع. بذورها مجنّحة وتدور كالمروحة حين تسقط.",
-      facts: [
-        { value: "حتى 25 م", label: "ارتفاع الشجرة البالغة" },
-        { value: "أصفر", label: "إزهار الربيع" },
-        { value: "مروحة", label: "البذرة المجنّحة تدور حين تسقط" },
-      ],
+      how: "شجرة كبيرة بتاج عريض وأزهار صفراء وبذور مجنّحة تدور حين تسقط.",
+      bloom: "تزهر التيبوانا بالأصفر في بداية الصيف، في مايو ويونيو.",
+      origin:
+        "أصلها من أمريكا الجنوبية: بوليفيا وجنوب البرازيل وشمال الأرجنتين.",
     },
     en: {
-      about:
-        "A big shade tree from South America, with a wide, flat crown. It blossoms yellow in spring. Its winged seeds spin like propellers as they fall.",
-      facts: [
-        { value: "Up to 25 m", label: "Height of a grown tree" },
-        { value: "Yellow", label: "Spring blossom" },
-        { value: "Propeller", label: "The winged seed spins as it falls" },
-      ],
+      how: "A big tree with a wide crown, yellow flowers, and winged seeds that spin as they fall.",
+      bloom: "The tipu tree blooms yellow in early summer, in May and June.",
+      origin:
+        "It comes from South America: Bolivia, southern Brazil and northern Argentina.",
     },
   },
   "Melia azedarach": {
     he: {
-      about:
-        "עץ נשיר עם פריחה סגולה-לבנה וריחנית באביב. בחורף נשארים עליו אשכולות של פירות צהובים. הפירות רעילים לבני אדם, אבל ציפורים אוכלות אותם.",
-      facts: [
-        { value: "אפריל", label: "פריחה ריחנית" },
-        { value: "עד 12 מ׳", label: "גובה עץ בוגר" },
-        { value: "נשיר", label: "בחורף בלי עלים, ובלי צל" },
-      ],
+      how: "אשכולות של פרחים בסגול בהיר עם ריח נעים, ובחורף פירות צהובים על ענפים בלי עלים. הפירות רעילים.",
+      bloom: "האיזדרכת פורחת באפריל ובמאי.",
+      origin: "היא גדלה בטבע מדרום אסיה ועד צפון אוסטרליה ומזרחה.",
     },
     ar: {
-      about:
-        "شجرة متساقطة الأوراق بأزهار بنفسجية بيضاء عطرة في الربيع. في الشتاء تبقى عليها عناقيد ثمار صفراء. الثمار سامة للإنسان، لكن الطيور تأكلها.",
-      facts: [
-        { value: "أبريل", label: "إزهار عطر" },
-        { value: "حتى 12 م", label: "ارتفاع الشجرة البالغة" },
-        { value: "متساقطة", label: "في الشتاء بلا أوراق وبلا ظل" },
-      ],
+      how: "عناقيد أزهار بنفسجية فاتحة طيبة الرائحة، وفي الشتاء ثمار صفراء على أغصان بلا أوراق. الثمار سامة.",
+      bloom: "يزهر الزنزلخت في أبريل ومايو.",
+      origin: "ينمو برّيًا من جنوب آسيا حتى شمال أستراليا وشرقها.",
     },
     en: {
-      about:
-        "A deciduous tree with fragrant lilac-white flowers in spring. In winter, bunches of yellow berries stay on it. The berries are poisonous to people, but birds eat them.",
-      facts: [
-        { value: "April", label: "Fragrant blossom" },
-        { value: "Up to 12 m", label: "Height of a grown tree" },
-        { value: "Deciduous", label: "Bare in winter, so no shade" },
-      ],
+      how: "Bunches of pale purple, sweet-smelling flowers, and in winter yellow berries on bare branches. The berries are poisonous.",
+      bloom: "The chinaberry blooms in April and May.",
+      origin:
+        "It grows wild from southern Asia to northern and eastern Australia.",
     },
   },
   "Brachychiton populneus": {
     he: {
-      about:
-        "עץ מאוסטרליה שהגזע שלו מתעבה בבסיס כמו בקבוק ואוגר בו מים. הוא עמיד ליובש. התרמילים שלו בצורת סירה קטנה.",
-      facts: [
-        { value: "בקבוק", label: "הגזע אוגר מים" },
-        { value: "עד 15 מ׳", label: "גובה עץ בוגר" },
-        { value: "אוסטרליה", label: "מכאן הוא הגיע" },
-      ],
+      how: "גזע אפור ועבה, שבעצים צעירים נראה כמו בקבוק. התרמילים בצורת סירה קטנה.",
+      bloom:
+        "הבקבוקון פורח בסוף האביב, בפרחים קטנים בגוון צהוב-ירקרק שקל לפספס.",
+      origin: "מקורו במזרח אוסטרליה.",
     },
     ar: {
-      about:
-        "شجرة من أستراليا يتضخّم جذعها عند القاعدة كالزجاجة ويخزّن الماء. تتحمّل الجفاف. قرونها على شكل قارب صغير.",
-      facts: [
-        { value: "زجاجة", label: "الجذع يخزّن الماء" },
-        { value: "حتى 15 م", label: "ارتفاع الشجرة البالغة" },
-        { value: "أستراليا", label: "من هناك جاءت" },
-      ],
+      how: "جذع رمادي سميك، يشبه الزجاجة في الأشجار الصغيرة. القرون على شكل قارب صغير.",
+      bloom:
+        "يزهر البراكيكيتون في أواخر الربيع، بأزهار صغيرة صفراء مخضرّة يسهل ألا نلاحظها.",
+      origin: "أصله من شرق أستراليا.",
     },
     en: {
-      about:
-        "A tree from Australia whose trunk swells at the base like a bottle and stores water. It copes well with drought. Its seed pods are shaped like little boats.",
-      facts: [
-        { value: "Bottle", label: "The trunk stores water" },
-        { value: "Up to 15 m", label: "Height of a grown tree" },
-        { value: "Australia", label: "Where it came from" },
-      ],
+      how: "A thick grey trunk, bottle-shaped in young trees. The pods are shaped like little boats.",
+      bloom:
+        "The kurrajong blooms in late spring, with small yellowish-green flowers that are easy to miss.",
+      origin: "It comes from eastern Australia.",
     },
   },
 };
 
-/** A species' page content in the current language, by genus if need be. */
+/** A species' words in the current language, if the guide has it. */
 export function speciesInfo(scientific: string): SpeciesInfo | null {
-  const exact = INFO[scientific];
-  if (exact) return exact[LANG];
-  const genus = scientific.split(" ")[0]?.toLowerCase();
-  const key = Object.keys(INFO).find(
-    (name) => name.split(" ")[0]?.toLowerCase() === genus,
-  );
-  return key ? INFO[key][LANG] : null;
+  return INFO[guideName(scientific)]?.[LANG] ?? null;
+}
+
+/** What to look for to tell a ficus apart, on the match card (1372:854). */
+const FICUS_MARKS: Record<Lang, string[]> = {
+  he: [
+    "עלים עבים ומבריקים",
+    "שורשי אוויר",
+    "פירות קטנים ועגולים",
+    "גזע אפור וחלק",
+  ],
+  ar: [
+    "أوراق سميكة لامعة",
+    "جذور هوائية",
+    "ثمار صغيرة مستديرة",
+    "جذع رمادي أملس",
+  ],
+  en: [
+    "Thick, glossy leaves",
+    "Aerial roots",
+    "Small round fruit",
+    "Smooth grey trunk",
+  ],
+};
+
+export function speciesMarks(scientific: string): string[] {
+  return scientific.split(" ")[0]?.toLowerCase() === "ficus"
+    ? FICUS_MARKS[LANG]
+    : [];
 }

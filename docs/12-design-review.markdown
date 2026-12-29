@@ -70,15 +70,16 @@ ones it does not:
   against its design (without the shade rating on the phone), and the level-up
   screens with their turning trees. Android shares them but cannot reach the
   level-up yet ([11. Android](11-android.markdown#the-check-and-the-summary)).
+- **Done with the screens of 29.12, on the web:** navigating to the nearest
+  missing tree from the garden, and the tree page.
 - **Already done before:** the tree-to-verify mark that does not cover the tree
   (on navigation).
 - **Not covered here:** the design font in new texts on route choice; the
-  free-walk setup by time or distance; fixing the three loops' shapes; checking
-  navigating to the nearest missing tree from the garden; badges; "report or
-  camera" (a decision, then a name and an icon in place of the flag); little
-  shade and a planting request; variable scoring and a question mark on trees;
-  the map texture; Arabic; the workshop data, the street-walk video and the
-  class presentation (not code).
+  free-walk setup by time or distance; fixing the three loops' shapes; badges;
+  "report or camera" (a decision, then a name and an icon in place of the flag);
+  little shade and a planting request; variable scoring and a question mark on
+  trees; the map texture; Arabic; the workshop data, the street-walk video and
+  the class presentation (not code).
 
 ## Geofencing on the mobile web
 

@@ -40,10 +40,10 @@ export function Garden({
   trees: FoundTree[];
   toFind: TreeKind[];
   label: string;
-  /** The kind chosen in the tabs: lit, and brought into view, if to find. */
-  selected?: TreeKind | null;
-  /** Makes the kinds to find buttons, choosing (or letting go of) one. */
-  onSelect?: (kind: TreeKind | null) => void;
+  /** The tree tapped, by its key, or the kind to find: lit, and in view. */
+  selected?: string | null;
+  /** Makes the trees buttons, choosing (or letting go of) one. */
+  onSelect?: (key: string | null) => void;
 }) {
   const lit = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -54,12 +54,14 @@ export function Garden({
       key: tree.key,
       kind: tree.kind,
       dashed: false,
+      label: speciesName(tree.species),
       height: FOUND_HEIGHT,
     })),
     ...toFind.map((kind) => ({
       key: kind,
       kind,
       dashed: true,
+      label: `${t.collection.kinds[kind]}, ${t.collection.garden.toFind}`,
       height: TO_FIND_HEIGHT[kind] ?? TO_FIND_DEFAULT_HEIGHT,
     })),
   ];
@@ -87,7 +89,7 @@ export function Garden({
                 grain
               />
             );
-            if (!tree.dashed || !onSelect)
+            if (!onSelect)
               return (
                 <span
                   key={tree.key}
@@ -98,26 +100,30 @@ export function Garden({
                   {art}
                 </span>
               );
-            const on = selected === tree.kind;
+            const on = selected === tree.key;
             return (
               <button
                 key={tree.key}
                 ref={on ? lit : undefined}
                 type="button"
-                className={`${styles.gardenTree} ${styles.toFind}`}
+                className={`${styles.gardenTree} ${styles.tree}`}
                 style={place}
                 aria-pressed={on}
-                aria-label={`${t.collection.kinds[tree.kind]}, ${t.collection.garden.toFind}`}
-                onClick={() => onSelect(on ? null : tree.kind)}
+                aria-label={tree.label}
+                onClick={() => onSelect(on ? null : tree.key)}
               >
-                {on ? (
+                {on && tree.dashed ? (
                   <TreeArt
                     kind={tree.kind}
                     height={tree.height}
                     className={styles.lit}
                   />
                 ) : null}
-                {art}
+                {on && !tree.dashed ? (
+                  <span className={styles.litFound}>{art}</span>
+                ) : (
+                  art
+                )}
               </button>
             );
           })}

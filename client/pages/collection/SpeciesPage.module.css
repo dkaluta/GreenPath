@@ -1,17 +1,265 @@
-/* Inside <MapScreen phone="page">: the page frame and the name are there. */
+/*
+ * A tree's page (Figma 1938:2476), measured on its 402 px phone; on laptops
+ * the tree and the person's own ones are side by side. Logical properties
+ * only, so it mirrors.
+ */
 
-.hero {
-  position: relative;
+.page {
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+  max-inline-size: none;
   margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  background-color: var(--pane-light);
+  color: var(--pane-ink);
 }
 
-.chip {
+.page > * {
+  flex: none;
+}
+
+/* === The tree ========================================================== */
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  padding: calc(env(safe-area-inset-top) + 1.0625rem) 1.125rem 2rem;
+}
+
+/* The drawing at the end side, the words beside it at the start. */
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  column-gap: 0.75rem;
+  min-block-size: 17rem;
+  align-content: start;
+}
+
+.header > :not(.art) {
+  grid-column: 1;
+}
+
+.words {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.25rem;
+  margin-block-end: 2rem;
+  padding: 0.625rem;
+  border: 0;
+  border-radius: 0.675rem;
+  background-color: var(--pane-sky);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.09;
+  cursor: pointer;
+}
+
+.art {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: end;
+  color: var(--pane-brown);
+}
+
+/* Figma "כותרת גדולה": 34, medium, less where the longest word would not
+   fit beside the drawing. */
+.name {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-titles);
+  font-size: min(2.125rem, 100cqi / (var(--longest) * 0.53));
+  font-weight: 500;
+  line-height: 1.06;
+  overflow-wrap: break-word;
+}
+
+p.name {
+  text-align: start;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li {
+  margin: 0;
+  padding: 0.375rem 0.75rem;
+  border-radius: 1rem;
+  background-color: var(--pane-sky);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.tags .shade {
+  background-color: var(--pane-sun);
+}
+
+.section h2 {
+  margin: 0;
+  font-family: var(--font-titles);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
+}
+
+.section p {
+  margin: 0.25rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.375rem;
+}
+
+.section svg {
+  margin-block-start: 1rem;
+}
+
+/* A year of trees, two rows of six. */
+.year {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  row-gap: 0.75rem;
+  max-inline-size: 26rem;
+  margin-block-start: 1.25rem;
+}
+
+.month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--pane-brown);
+  font-size: 0.875rem;
+  line-height: 1rem;
+}
+
+/* === The person's own, on brown ======================================== */
+
+.mine {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 1rem;
+  min-inline-size: 0;
+  padding: 2rem 1.125rem max(1.5rem, env(safe-area-inset-bottom));
+  border-radius: 2rem 2rem 0 0;
+  background-color: var(--pane-brown);
+  color: var(--pane-on-brown);
+}
+
+.mine p {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.375rem;
+}
+
+.mineTitle,
+.storiesTitle {
+  margin: 0;
+  color: var(--pane-sun);
+  font-family: var(--font-titles);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
+}
+
+.mineTitle + p {
+  margin-block-start: -0.75rem;
+}
+
+.storiesTitle {
+  margin-block-start: 0.5rem;
+  color: inherit;
+  font-size: 1.375rem;
+}
+
+/* Rows that scroll sideways, to the panel's edges. */
+.pins,
+.stories {
+  display: flex;
+  margin: 0 -1.125rem;
+  padding: 0 1.125rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.pins::-webkit-scrollbar,
+.stories::-webkit-scrollbar {
+  display: none;
+}
+
+.pins li {
+  margin: 0;
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  inline-size: 6.75rem;
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1rem;
+  text-align: center;
+}
+
+/* The dashed way the pins stand on. */
+.pins li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 2.5rem;
+  inset-inline: 0;
+  border-block-start: 1.5px dashed var(--pane-sun);
+}
+
+.pin {
+  position: relative;
+  margin-block-end: 1.125rem;
+  fill: var(--pane-sun);
+}
+
+.pin circle {
+  fill: var(--pane-brown);
+}
+
+.street {
+  max-inline-size: 100%;
+  color: var(--pane-sun);
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+  overflow-wrap: break-word;
+}
+
+.photo {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--pane-radius-inner);
+}
+
+.photo figcaption {
   position: absolute;
   inset-block-start: var(--space-3);
   inset-inline-end: var(--space-3);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
-  background-color: var(--color-surface);
+  background-color: var(--pane-light);
+  color: var(--pane-ink);
   font-size: var(--text-xs);
 }
 
@@ -28,7 +276,6 @@
   border: 0;
   border-radius: var(--radius-full);
   background-color: var(--pane-brown);
-  box-shadow: 0 2px 8px rgb(46 34 24 / 0.3);
   color: var(--pane-on-brown);
   cursor: pointer;
 }
@@ -42,79 +289,97 @@
   opacity: 0.6;
 }
 
-.deletePhoto:focus-visible {
-  outline: var(--focus-ring-width) solid var(--pane-sun);
+.stories {
+  gap: 0.75rem;
+}
+
+.stories li {
+  margin: 0;
+  flex: none;
+  inline-size: 17rem;
+  max-inline-size: 85%;
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  block-size: 100%;
+  min-block-size: 6.625rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.8125rem;
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+/* Three lines of it; the whole of it on the notes' page. */
+.storyText {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1.125rem;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.nearby,
+.toGarden {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.9375rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 0.675rem;
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.toGarden {
+  margin-block-start: auto;
+  background-color: var(--pane-sky);
+}
+
+.back:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: 2px;
 }
 
-.scientific {
-  margin: calc(var(--space-2) * -1) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-style: italic;
+.mine :focus-visible {
+  outline: var(--focus-ring-width) solid var(--pane-on-brown);
+  outline-offset: 2px;
 }
 
-.muted {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
+/* === Laptop: side by side ============================================== */
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
+@media (width >= 56rem) {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 34rem) minmax(20rem, 26rem);
+    gap: var(--space-8);
+    align-content: start;
+    align-items: start;
+    justify-content: center;
+    padding: var(--space-6);
+  }
 
-.heading {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
+  .tree {
+    padding: 0 0 var(--space-6);
+  }
 
-.about {
-  margin: 0;
-  line-height: 1.6;
-}
-
-.facts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fact {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-surface-hover);
-}
-
-.factValue {
-  font-weight: 700;
-}
-
-.factLabel {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
-
-.checks {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.check {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-block: var(--space-3);
-  border-block-end: var(--border-width) solid var(--color-border);
-  font-size: var(--text-sm);
+  .mine {
+    position: sticky;
+    inset-block-start: 0;
+    border-radius: 2rem;
+  }
 }

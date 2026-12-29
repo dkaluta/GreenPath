@@ -88,7 +88,7 @@
   min-block-size: 100%;
 }
 
-/* A kind to find on its brown sheet: that fills the rest of the phone, and
+/* A tree on its sheet: that fills the rest of the phone, and
    the rank and the challenge wait until it is let go. */
 @media (width < 56rem) {
   .page:has(.aside) {
@@ -131,7 +131,7 @@
   flex: none;
 }
 
-/* Holds the brown sheet, which fills it. */
+/* Holds a tree's sheet, which fills it. */
 .sheet {
   display: flex;
   flex: 1 0 auto;

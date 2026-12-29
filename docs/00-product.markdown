@@ -260,8 +260,19 @@ as Hebrew.
   reaches a stage, opens the level-up screen; its turning trees are the outlines
   of the Figma's GIF frames (`client/features/collection/growth/`), still under
   reduced motion.
-- In the garden, a kind still to find can be tapped: it turns yellow and says
-  how to know it and where to look (`client/features/collection/kindGuide.ts`).
+- In the garden every tree can be tapped: it turns yellow and opens a sheet with
+  how to know it, where to look and "navigate to one nearby", brown for a kind
+  still to find and light blue for a tree already found
+  (`client/features/collection/TreeSheet.tsx`). The button asks for the location
+  and opens the ways to walk to the nearest such tree within about a kilometre
+  (`nearby.ts`), of the same species for a found tree, else of the same kind.
+  Trees whose species the data does not know are never offered, and those are
+  most of them: around Givatayim and Ramat Gan about 100 of 33,000 trees have a
+  species, so there it will usually find none; Tel Aviv's survey has them.
+- A tree's page (`/garden/<species>`) has how to tell it, the months it blooms
+  and a map of where it comes from, for the ten species with facts
+  ([14. Tree facts](14-tree-facts.markdown)); then the ones the person checked,
+  their photo with a way to delete it, and their own private notes on them.
 - The summary says "you arrived" only when the walk reached its destination. The
   rating of the shade ("was the route really shaded?", 1 to 5) is saved with the
   walk (`walks.shade_rating`, `PUT /api/walks/:id/rating`) and used for nothing

@@ -7,7 +7,7 @@ import {
   kindsToFind,
 } from "../../features/collection/gardenTrees";
 import { Garden, KindTabs, TreeList } from "../../features/collection/Garden";
-import { KindToFind } from "../../features/collection/KindToFind";
+import { TreeSheet } from "../../features/collection/TreeSheet";
 import { useCollection } from "../../features/collection/hooks";
 import { KINDS, type TreeKind } from "../../features/collection/kinds";
 import { Avatar } from "../../features/collection/Avatar";
@@ -40,9 +40,10 @@ import styles from "./CollectionPage.module.css";
  * checked, grown into a garden that scrolls sideways with the kinds still
  * to find drawn as dashed outlines; a tab for each kind of tree with how
  * many of it they have; and one row per tree, newest first, to its kind's
- * page. A kind still to find, tapped there or in the tabs, turns yellow and
- * says how to know it and where to look (1841:3355). Below, their rank and
- * the month's challenge.
+ * page. A tree tapped in the garden turns yellow and opens a sheet with how
+ * to know it, where to look and the way to one nearby: brown for a kind to
+ * find (1938:1759), light blue for a tree they found (1938:1834). Below,
+ * their rank and the month's challenge.
  *
  * On phones the Figma's own page (back chevron and title, no map), in one
  * column. On laptops the same page in two: the garden, its tabs and the
@@ -91,7 +92,10 @@ function SignedInGarden() {
   const { isTemporary } = useAuth();
   const collection = useCollection();
   const notes = useNotes().data?.notes.length ?? 0;
+  // The tab chosen, and the tree tapped in the garden: a found one's key, or
+  // a kind to find. Tapping a tree leaves the tab as it is (1938:1759).
   const [kind, setKind] = useState<TreeKind | null>(null);
+  const [tapped, setTapped] = useState<string | null>(null);
   const trees = useMemo(
     () => (collection.data ? foundTrees(collection.data) : []),
     [collection.data],
@@ -130,8 +134,14 @@ function SignedInGarden() {
   const data = collection.data;
   const count = plural(t.collection.garden.count, trees.length);
   const shown = kind ? trees.filter((tree) => tree.kind === kind) : trees;
-  // A kind not found yet, chosen: how to find one, in place of the list.
-  const toFind = kind && !counts.has(kind) ? kind : null;
+  // The sheet in place of the list: for the tree tapped, or for the tab of a
+  // kind not found yet.
+  const found = trees.find((tree) => tree.key === tapped);
+  const open =
+    found ??
+    kindsToFind(counts)
+      .map((key) => ({ key, kind: key, species: null }))
+      .find((tree) => tree.key === (tapped ?? kind));
   const rank = rankFor(data.points);
   const challenge = challengeFor(data);
   const challengeWords = t.progress.challenges[challenge.key];
@@ -148,19 +158,34 @@ function SignedInGarden() {
           trees={trees}
           toFind={kindsToFind(counts)}
           label={count}
-          selected={kind}
-          onSelect={setKind}
+          selected={open?.key ?? null}
+          onSelect={(key) => {
+            setTapped(key);
+            // Letting go of a kind to find its tab opened: back to them all.
+            if (key === null && kind && !counts.has(kind)) setKind(null);
+          }}
         />
         <KindTabs
           total={trees.length}
           counts={counts}
           selected={kind}
-          onSelect={setKind}
+          onSelect={(chosen) => {
+            setTapped(null);
+            setKind(chosen);
+          }}
         />
 
-        {toFind ? (
+        {open ? (
           <div className={styles.sheet}>
-            <KindToFind kind={toFind} />
+            <TreeSheet
+              key={open.key}
+              kind={open.kind}
+              species={open.species}
+              onClose={() => {
+                setTapped(null);
+                if (kind && !counts.has(kind)) setKind(null);
+              }}
+            />
           </div>
         ) : trees.length === 0 ? (
           <div className={styles.message}>
@@ -174,7 +199,7 @@ function SignedInGarden() {
         )}
       </div>
 
-      <aside className={`${styles.progress} ${toFind ? styles.aside : ""}`}>
+      <aside className={`${styles.progress} ${open ? styles.aside : ""}`}>
         {isTemporary ? <SaveAccountPrompt /> : null}
         <p className={styles.streets}>
           {plural(t.collection.streetsCount, data.streets_helped)}
