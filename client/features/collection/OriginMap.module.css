@@ -1,0 +1,39 @@
+/* The map of where a tree comes from (Figma 1938:2592). */
+.map {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 30rem;
+  block-size: auto;
+}
+
+.land {
+  fill: none;
+  stroke: var(--pane-brown);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.filled,
+.dot {
+  fill: var(--pane-brown);
+}
+
+.sun {
+  fill: var(--pane-sun);
+}
+
+.pin {
+  fill: var(--pane-brown);
+  stroke: var(--pane-light);
+}
+
+/* Over the coasts, so it keeps a rim of the page around it. */
+.label {
+  fill: var(--pane-ink);
+  stroke: var(--pane-light);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 14px;
+  text-anchor: middle;
+}

@@ -112,6 +112,7 @@
 .memory {
   inline-size: 100%;
   margin-block-start: 1.25rem;
+  color: var(--mark);
 }
 
 /* Figma "הערות קטנות": 14px. */

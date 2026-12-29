@@ -45,8 +45,9 @@
   margin-inline-start: -1.8rem;
 }
 
-/* A kind still to find: tapped, it turns yellow inside its outline. */
-.toFind {
+/* A tree to tap: it turns yellow inside its outline, dashed for a kind
+   still to find (Figma 1938:1759), solid for one found (1938:1834). */
+.tree {
   position: relative;
   padding: 0;
   border: 0;
@@ -55,9 +56,17 @@
   cursor: pointer;
 }
 
-.toFind:focus-visible {
+.tree:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: -2px;
+}
+
+/* The drawing is a mask, so its outline is a shadow on every side. */
+.litFound {
+  display: block;
+  color: var(--color-sun);
+  filter: drop-shadow(1px 0 var(--color-text)) drop-shadow(-1px 0 var(--color-text))
+    drop-shadow(0 1px var(--color-text)) drop-shadow(0 -1px var(--color-text));
 }
 
 .lit {
@@ -66,7 +75,7 @@
   color: var(--color-sun);
 }
 
-.toFind > :last-child {
+.tree > :last-child {
   position: relative;
 }
 
