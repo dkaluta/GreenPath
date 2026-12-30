@@ -31,7 +31,7 @@ import {
   uploadPhoto,
   type UploadedPhoto,
 } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useAccount } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { addReported } from "@/navigation/reported";
 import { paneColors } from "@/theme/colors";
@@ -81,7 +81,7 @@ export default function CheckScreen() {
 }
 
 function Check({ id }: { id: string }) {
-  const { session, ready } = useAuth();
+  const { session, failed: noAccount, retry } = useAccount();
   const queryClient = useQueryClient();
   const [step, setStep] = useState<Step>({ at: "camera" });
   const [chosen, setChosen] = useState<VerificationAnswer | null>(null);
@@ -232,7 +232,7 @@ function Check({ id }: { id: string }) {
     }
   }
 
-  if (ready && !session) return <SignIn onClose={close} />;
+  if (noAccount) return <NoConnection onRetry={retry} onClose={close} />;
 
   switch (step.at) {
     case "camera":
@@ -309,23 +309,25 @@ function Check({ id }: { id: string }) {
   }
 }
 
-/** Checks are saved under the person's username, so they need to be in. */
-function SignIn({ onClose }: { onClose: () => void }) {
+/** Not even a temporary account could be started: only trying again. */
+function NoConnection({
+  onRetry,
+  onClose,
+}: {
+  onRetry: () => void;
+  onClose: () => void;
+}) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.signIn, { paddingTop: insets.top + 24 }]}>
+    <View style={[styles.noConnection, { paddingTop: insets.top + 24 }]}>
       <TreeBadge size="large" />
-      <Text style={styles.signInTitle} accessibilityRole="header">
-        {t.verify.signInTitle}
+      <Text style={styles.noConnectionTitle} accessibilityRole="header">
+        {t.verify.noConnection}
       </Text>
-      <Text style={styles.signInBody}>{t.verify.signInBody}</Text>
       <PaneButton
-        label={t.verify.signIn}
+        label={t.collection.retry}
         style={styles.wide}
-        onPress={() => {
-          onClose();
-          router.push("/signin");
-        }}
+        onPress={onRetry}
       />
       <QuietButton label={t.contribute.cancel} onPress={onClose} />
     </View>
@@ -340,7 +342,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: "center",
   },
-  signIn: {
+  noConnection: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -348,18 +350,11 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: paneColors.light,
   },
-  signInTitle: {
+  noConnectionTitle: {
     color: paneColors.ink,
     fontSize: 24,
     lineHeight: 30,
     fontWeight: "500",
-    textAlign: "center",
-  },
-  signInBody: {
-    marginBottom: 12,
-    color: paneColors.inkMuted,
-    fontSize: 16,
-    lineHeight: 21,
     textAlign: "center",
   },
   wide: { alignSelf: "stretch" },

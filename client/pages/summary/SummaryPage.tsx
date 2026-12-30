@@ -10,7 +10,6 @@ import { TreeArt } from "../../features/collection/TreeArt";
 import { MapScreen } from "../../features/map";
 import actions from "../../features/verifications/actions.module.css";
 import { CheckIcon } from "../../features/verifications/icons";
-import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import {
   fill,
   formatNumber,
@@ -28,7 +27,7 @@ import {
 } from "../../features/walks/session";
 import { shadeReportLines } from "../../features/walks/shadeWords";
 import { clearKeptRoute } from "../../features/routes/keptRoute";
-import { useAuth } from "../../lib/auth";
+import { useAccount } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import { ShadeRating } from "./ShadeRating";
@@ -58,10 +57,12 @@ type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
  * the person's latest one.
  */
 export default function SummaryPage() {
-  const { user, loading, ensureAccount } = useAuth();
-  // Only if a temporary account could not be made (anonymous sign-ins off).
-  const [noAccount, setNoAccount] = useState(false);
   const [local] = useState(readWalk);
+  // A walk to save and nobody signed in: a temporary account keeps it.
+  // Saving that account later keeps the walk too.
+  const { user, loading, failed, retry } = useAccount({
+    enabled: Boolean(local),
+  });
   const finish = useFinishWalk();
   const walks = useWalks(Boolean(user) && !local);
   const sent = useRef(false);
@@ -76,16 +77,6 @@ export default function SummaryPage() {
   }
 
   useEffect(() => clearKeptRoute(), []);
-
-  // A walk to save and nobody signed in: a temporary account keeps it
-  // (client/lib/auth.tsx). Saving it later keeps the walk too.
-  useEffect(() => {
-    if (loading || user || !local) return;
-    ensureAccount().catch((error: unknown) => {
-      console.error("Could not start a temporary account:", error);
-      setNoAccount(true);
-    });
-  }, [loading, user, local, ensureAccount]);
 
   useEffect(() => {
     if (loading || !user || !local || sent.current) return;
@@ -253,18 +244,17 @@ export default function SummaryPage() {
       <p role="status" className={styles.status}>
         {finish.isPending ? t.summary.saving : null}
       </p>
-      {finish.isError ? (
+      {finish.isError || failed ? (
         <p className={styles.error} role="alert">
           {t.summary.saveFailed}{" "}
-          <button type="button" className={styles.retry} onClick={save}>
+          <button
+            type="button"
+            className={styles.retry}
+            onClick={failed ? retry : save}
+          >
             {t.summary.retry}
           </button>
         </p>
-      ) : null}
-      {!user && (noAccount || !local) ? (
-        <div className={styles.signIn}>
-          <SignInPrompt message={t.summary.signIn} />
-        </div>
       ) : null}
 
       <div className={styles.actions}>

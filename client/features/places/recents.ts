@@ -1,4 +1,4 @@
-import type { Place } from "../../features/places/search";
+import type { Place } from "./search";
 
 /**
  * The last few destinations chosen, kept on this device only. Nothing here

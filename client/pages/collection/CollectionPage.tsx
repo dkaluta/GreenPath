@@ -17,7 +17,6 @@ import { useBack } from "../../features/map";
 import { HowPoints } from "../../features/points/HowPoints";
 import { useNotes } from "../../features/notes/hooks";
 import actions from "../../features/verifications/actions.module.css";
-import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { useAuth } from "../../lib/auth";
 import {
   fill,
@@ -61,8 +60,9 @@ export default function CollectionPage() {
 }
 
 /**
- * Signed out, the garden is still there to see: every kind to find drawn
- * dashed, and a way in to start growing it. Signing in comes back here.
+ * Before the first tree the garden is still there to see: every kind to
+ * find drawn dashed, and the way to the first one, which needs no account.
+ * Those who have one can sign in, and come back here.
  */
 function SignedOutGarden() {
   return (
@@ -74,7 +74,17 @@ function SignedOutGarden() {
           label={plural(t.collection.garden.count, 0)}
         />
         <div className={styles.message}>
-          <SignInPrompt message={t.collection.signIn} />
+          <p className={styles.muted}>{t.collection.empty}</p>
+          <Link to="/" className={actions.primary}>
+            {t.actions.backToMap}
+          </Link>
+          <Link
+            to="/signin"
+            state={{ from: "/garden" }}
+            className={styles.haveAccount}
+          >
+            {t.auth.haveAccount}
+          </Link>
         </div>
       </div>
     </Frame>

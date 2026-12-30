@@ -2,7 +2,8 @@ import type { ReportKind } from "@shared/schemas/report";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { ActionSheetIOS, Alert } from "react-native";
-import { ApiRequestError, createReport } from "@/lib/api";
+import { createReport } from "@/lib/api";
+import { ensureAccount } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 
 /** The quick reports, in the web sheet's order (client/pages/navigate/ReportPage.tsx). */
@@ -44,14 +45,13 @@ async function send(
     return;
   }
   try {
+    // Nobody signed in: a temporary account (lib/auth.tsx).
+    await ensureAccount();
     await createReport({ kind, location: here });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(kind === "damaged" ? t.report.sentDamaged : t.report.sent);
   } catch (error) {
-    Alert.alert(
-      error instanceof ApiRequestError && error.status === 401
-        ? t.verify.signInTitle
-        : t.report.failed,
-    );
+    console.error("Could not send the report:", error);
+    Alert.alert(t.report.failed);
   }
 }
