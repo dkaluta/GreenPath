@@ -1,4 +1,10 @@
+import stage1 from "@client/features/collection/growth/stage-1.json";
+import stage2 from "@client/features/collection/growth/stage-2.json";
+import stage3 from "@client/features/collection/growth/stage-3.json";
+import stage4 from "@client/features/collection/growth/stage-4.json";
+import stage5 from "@client/features/collection/growth/stage-5.json";
 import { RANKS, rankFor } from "@client/features/collection/progress";
+import type { TreeMesh } from "@client/features/collection/turningTree";
 import { SITE_URL } from "@shared/app";
 import { StatusBar } from "expo-status-bar";
 import {
@@ -17,39 +23,30 @@ import { formatNumber, plural } from "@/lib/numbers";
 import { paneColors } from "@/theme/colors";
 import { Text } from "@/theme/type";
 import { PaneButton, QuietButton } from "./PaneButton";
+import { TurningTree } from "./TurningTree";
 
 // Made by scripts/growing-tree.ts. Metro bundles pictures only through
 // require().
 /* eslint-disable @typescript-eslint/no-require-imports */
-const STAGES = [
+const STAGES: { tree: TreeMesh; arc: ImageRequireSource }[] = [
   {
-    tree: require("../../assets/growth/tree-1.gif") as ImageRequireSource,
-    still:
-      require("../../assets/growth/tree-1-still.png") as ImageRequireSource,
+    tree: stage1,
     arc: require("../../assets/growth/arc-1.png") as ImageRequireSource,
   },
   {
-    tree: require("../../assets/growth/tree-2.gif") as ImageRequireSource,
-    still:
-      require("../../assets/growth/tree-2-still.png") as ImageRequireSource,
+    tree: stage2,
     arc: require("../../assets/growth/arc-2.png") as ImageRequireSource,
   },
   {
-    tree: require("../../assets/growth/tree-3.gif") as ImageRequireSource,
-    still:
-      require("../../assets/growth/tree-3-still.png") as ImageRequireSource,
+    tree: stage3,
     arc: require("../../assets/growth/arc-3.png") as ImageRequireSource,
   },
   {
-    tree: require("../../assets/growth/tree-4.gif") as ImageRequireSource,
-    still:
-      require("../../assets/growth/tree-4-still.png") as ImageRequireSource,
+    tree: stage4,
     arc: require("../../assets/growth/arc-4.png") as ImageRequireSource,
   },
   {
-    tree: require("../../assets/growth/tree-5.gif") as ImageRequireSource,
-    still:
-      require("../../assets/growth/tree-5-still.png") as ImageRequireSource,
+    tree: stage5,
     arc: require("../../assets/growth/arc-5.png") as ImageRequireSource,
   },
 ];
@@ -210,18 +207,16 @@ function Ring({ level, side }: { level: number; side: number }) {
           { borderRadius: side / 2, borderWidth: (side * 11.5) / 230 },
         ]}
       />
-      <Image
-        source={still ? stage.still : stage.tree}
-        fadeDuration={0}
-        accessibilityIgnoresInvertColors
+      <TurningTree
+        mesh={stage.tree}
+        color={paneColors.brown}
+        still={still}
         style={{
           position: "absolute",
           top: (side - tree) / 2,
           left: (side - tree) / 2,
           width: tree,
           height: tree,
-          // Its corners would cover the ring.
-          borderRadius: tree / 2,
         }}
       />
       <Image

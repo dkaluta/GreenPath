@@ -257,9 +257,11 @@ as Hebrew.
   a box for a private note on it (docs/08, Tree notes). The map behind the cards
   keeps the route and the other trees to verify
   (`client/features/routes/CheckMap.tsx`). The first tree, and each one that
-  reaches a stage, opens the level-up screen; its turning trees are the outlines
-  of the Figma's GIF frames (`client/features/collection/growth/`), still under
-  reduced motion.
+  reaches a stage, opens the level-up screen. Its turning trees are the
+  designers' 3D models, still under reduced motion: `scripts/growing-tree.ts`
+  makes `client/features/collection/growth/` from their OBJ files, and they are
+  drawn live with a soil grain, on a canvas on the web (`GrowingTree.tsx`) and
+  by a small native view on the phones (`mobile/modules/turning-tree`).
 - In the garden every tree can be tapped: it turns yellow and opens a sheet with
   how to know it, where to look and "navigate to one nearby", brown for a kind
   still to find and light blue for a tree already found
