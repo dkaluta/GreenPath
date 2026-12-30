@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import type { TreeCardChange } from "../../features/map/MapView";
 import { CheckMap } from "../../features/routes/CheckMap";
 import { CHECK_VIEW } from "../../features/routes/checkView";
-import { FIXTURE_TREE } from "../../features/verifications/fixture";
+import { afterCheck } from "../../features/routes/keptRoute";
 import {
   clearFlow,
   readFlow,
@@ -21,8 +21,8 @@ import styles from "./StopPage.module.css";
  *
  *     navigate("/navigate/stop", { state: { tree } });
  *
- * Without one it carries on with the check in progress, or (until routing
- * supplies real trees everywhere) shows a fixture tree.
+ * Without one it carries on with the check in progress; with none in
+ * progress there is nothing to ask, so back to the map or the walk.
  */
 export default function StopPage() {
   const location = useLocation();
@@ -30,10 +30,10 @@ export default function StopPage() {
 
   // Read once: a new tree starts a fresh check; otherwise carry on with the
   // one in progress.
-  const [tree, setTree] = useState<StopTree>(() => {
+  const [tree, setTree] = useState<StopTree | null>(() => {
     const passed = (location.state as { tree?: StopTree } | null)?.tree;
     if (passed) return startFlow(passed).tree;
-    return readFlow()?.tree ?? startFlow(FIXTURE_TREE).tree;
+    return readFlow()?.tree ?? null;
   });
 
   // Another tree tapped on the map: the card is about that one now.
@@ -46,7 +46,7 @@ export default function StopPage() {
   const opened = location.key === "default";
   const later = useCallback(() => {
     clearFlow();
-    if (opened) navigate("/");
+    if (opened) navigate("/", { replace: true });
     else navigate(-1);
   }, [opened, navigate]);
 
@@ -61,6 +61,8 @@ export default function StopPage() {
     [later],
   );
 
+  if (!tree) return <Navigate to={afterCheck()} replace />;
+
   return (
     <main className={styles.screen}>
       {/* The map they came from stays behind the panel, around the tree. */}
@@ -69,6 +71,7 @@ export default function StopPage() {
         bottom={CHECK_VIEW.bottom}
         onSelect={select}
         onTreeCard={onTreeCard}
+        onEmptyTap={later}
       />
       {covered ? null : <StopPrompt tree={tree} onLater={later} />}
     </main>

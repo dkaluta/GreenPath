@@ -1,5 +1,5 @@
 import { WALK_LIMITS, type WalkUnit } from "@shared/schemas/route";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { t } from "../../lib/i18n";
 import { useUserLocation } from "../map";
@@ -8,6 +8,7 @@ import { AreaChallengesCard } from "./AreaChallengesCard";
 import { useAreaChallenges } from "./areaChallenges";
 import { startParams } from "./startParams";
 import { formatWalkValue } from "./format";
+import { keepWalkChoices, readWalkChoices } from "./walkChoices";
 import styles from "./WalkSetup.module.css";
 
 /** Time first: the Figma's default. Steps stay valid in /route links. */
@@ -22,14 +23,16 @@ const UNITS: WalkUnit[] = ["minutes", "meters"];
  */
 export function WalkSetup() {
   const navigate = useNavigate();
-  const [start, setStart] = useState<Start | null>(null);
-  const [unit, setUnit] = useState<WalkUnit>("minutes");
-  const [stepFree, setStepFree] = useState(false);
-  const [values, setValues] = useState<Record<WalkUnit, number>>({
-    minutes: WALK_LIMITS.minutes.initial,
-    meters: WALK_LIMITS.meters.initial,
-    steps: WALK_LIMITS.steps.initial,
-  });
+  // As they left it: back from the routes, the length is still theirs.
+  const [kept] = useState(readWalkChoices);
+  const [start, setStart] = useState<Start | null>(kept.start);
+  const [unit, setUnit] = useState<WalkUnit>(kept.unit);
+  const [stepFree, setStepFree] = useState(kept.stepFree);
+  const [values, setValues] = useState<Record<WalkUnit, number>>(kept.values);
+  useEffect(
+    () => keepWalkChoices({ start, unit, stepFree, values }),
+    [start, unit, stepFree, values],
+  );
 
   // Where the walk starts: the place chosen, else the person's location if
   // they allowed it before (no prompt here). A mapped area has challenges.

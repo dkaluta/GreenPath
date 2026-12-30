@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { useReviewAccess } from "../../features/review/hooks";
 import { VerifiedTreesDownload } from "../../features/export/VerifiedTreesDownload";
-import { BackChevron, MapScreen } from "../../features/map";
+import { BackChevron, MapScreen, useBack } from "../../features/map";
 import { mapCredits } from "../../features/map/credits";
 import { PasskeyList } from "../../features/passkeys";
 import { useAuth } from "../../lib/auth";
@@ -36,6 +36,7 @@ import styles from "./SettingsPage.module.css";
  */
 export default function SettingsPage() {
   const location = useLocation();
+  const close = useBack("/");
   const { user, loading, needsPasskey, saveAddress } = useAuth();
   const access = useReviewAccess();
 
@@ -56,6 +57,7 @@ export default function SettingsPage() {
       phone="float"
       desktop="float"
       back="/"
+      onTapOutside={close}
       // The h1 is the screen's own; the pill shows it.
       banner={
         <p className={styles.title} aria-hidden="true" data-own-panes>

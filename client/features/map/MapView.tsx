@@ -131,6 +131,16 @@ export type MapViewProps = {
   /** A tap on the map itself, not on a marker or line: where it landed. */
   onMapClick?: (point: LngLat) => void;
   /**
+   * A box is open over the map: a tap anywhere outside it only calls this,
+   * to close it. Moving the map does not.
+   */
+  onTapOutside?: () => void;
+  /**
+   * A tap where nothing opens. For a box that a tap on another tree swaps
+   * for that tree's, so taps on the map keep their meaning.
+   */
+  onEmptyTap?: () => void;
+  /**
    * Offers "walk here" on the card of a tapped tree, with the name the
    * card shows. Leave out where that makes no sense.
    */
@@ -178,6 +188,8 @@ export function MapView({
   onLineClick,
   onMoveEnd,
   onMapClick,
+  onTapOutside,
+  onEmptyTap,
   onWalkTo,
   onTreeCard,
   className,
@@ -215,6 +227,8 @@ export function MapView({
     onLineClick,
     onMoveEnd,
     onMapClick,
+    onTapOutside,
+    onEmptyTap,
     onWalkTo,
     onTreeCard,
   });
@@ -233,6 +247,8 @@ export function MapView({
       onLineClick,
       onMoveEnd,
       onMapClick,
+      onTapOutside,
+      onEmptyTap,
       onWalkTo,
       onTreeCard,
     };
@@ -294,6 +310,7 @@ export function MapView({
       verify: latest.current.verify,
       colors,
       padding: toPadding(latest.current.insets),
+      tappable: !latest.current.onTapOutside,
     }));
     const placeUserLabel = attachUserLabel(map);
     verifyRef.current = verifyLayer;
@@ -335,6 +352,7 @@ export function MapView({
 
     const clickable = (layer: string, key: "onMarkerClick" | "onLineClick") => {
       map.on("click", layer, (event: MapLayerMouseEvent) => {
+        if (latest.current.onTapOutside) return;
         const id = event.features?.[0]?.properties?.id;
         if (typeof id === "string") latest.current[key]?.(id);
       });
@@ -433,6 +451,12 @@ export function MapView({
     }
 
     map.on("click", (event) => {
+      const outside = latest.current.onTapOutside;
+      if (outside) {
+        closeCard();
+        outside();
+        return;
+      }
       const overlays = visible(OVERLAY_HITS);
       const onOverlay =
         overlays.length > 0 &&
@@ -466,7 +490,9 @@ export function MapView({
         showCard(tree);
         return;
       }
+      // One tap closes one box.
       if (wasOpen) latest.current.onTreeCard?.("closed");
+      else latest.current.onEmptyTap?.();
       // A park comes to the middle, near enough to see its trees.
       const park = visible([PARK_MARKER]).length
         ? map.queryRenderedFeatures(event.point, { layers: [PARK_MARKER] })[0]

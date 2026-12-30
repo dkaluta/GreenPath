@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { useToast } from "../../components";
-import { MapScreen, useUserLocation } from "../../features/map";
+import { MapScreen, useBack, useUserLocation } from "../../features/map";
 import {
   discardUpload,
   type UploadedPhoto,
@@ -12,6 +12,7 @@ import {
   clearFlow,
   currentFlow,
   phoneFields,
+  readFlow,
   type VerifyFlow,
   writeFlow,
 } from "../../features/verifications/flow";
@@ -52,9 +53,19 @@ const MAX_FIX_AGE_MS = 30_000;
  * Uses the live camera (getUserMedia) where the browser allows it, and
  * falls back to the phone's own camera app through
  * <input type="file" capture="environment">.
+ *
+ * With no tree being checked (back here once it was, say) there is nothing
+ * to photograph, so back to the map or the walk.
  */
 export default function CapturePage() {
+  const [checking] = useState(() => readFlow() !== null);
+  return checking ? <Capture /> : <Navigate to={afterCheck()} replace />;
+}
+
+function Capture() {
   const navigate = useNavigate();
+  // The map or the walk that asked about the tree.
+  const close = useBack("/navigate/stop");
   const { ensureAccount } = useAuth();
   const { user, failed, retry } = useAccount();
   const toast = useToast();
@@ -248,7 +259,7 @@ export default function CapturePage() {
             title: t.verify.capture.noTreeSaved,
             description: awardLine(saved.award, LANG, t),
           });
-          navigate(afterCheck());
+          navigate(afterCheck(), { replace: true });
         },
         onError: () => setError(t.verify.match.failed),
       },
@@ -297,7 +308,7 @@ export default function CapturePage() {
         aria-label={t.nav.back}
         disabled={sending}
         // From the photo, back is the camera again.
-        onClick={taken ? retake : () => navigate("/navigate/stop")}
+        onClick={taken ? retake : close}
       >
         <BackIcon size={26} strokeWidth={2.2} className={styles.flipInRtl} />
       </button>

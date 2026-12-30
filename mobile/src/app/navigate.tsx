@@ -105,6 +105,7 @@ function Navigation({
         verify={verify}
         openTree={prompt?.tree.tree.id ?? null}
         onTreeCard={dismissPrompt}
+        onEmptyPress={dismissPrompt}
         follow={here.status === "found"}
         padding={{
           top: insets.top + 130,

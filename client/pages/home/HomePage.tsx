@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import {
@@ -21,6 +21,7 @@ import { CHECK_VIEW } from "../../features/routes/checkView";
 import { useOrigin } from "../../features/routes/hooks";
 import { WalkSetup } from "../../features/routes/WalkSetup";
 import { clearKeptRoute } from "../../features/routes/keptRoute";
+import { forgetWalkStart } from "../../features/routes/walkChoices";
 import { LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
@@ -133,8 +134,26 @@ export default function HomePage() {
     navigate(`/route?to=${to}&name=${name}`);
   };
 
-  const openWalk = () => navigate("/walk");
-  const closeWalk = () => navigate("/", { replace: true });
+  const openWalk = () => {
+    forgetWalkStart();
+    navigate("/walk", { state: { overHome: true } });
+  };
+  // Back to the home map it opened over, or to one in its place.
+  const overHome = Boolean(
+    (location.state as { overHome?: boolean } | null)?.overHome,
+  );
+  const closeWalk = useCallback(() => {
+    if (overHome) navigate(-1);
+    else navigate("/", { replace: true });
+  }, [overHome, navigate]);
+  useEffect(() => {
+    if (!walkOpen || searching) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) closeWalk();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [walkOpen, searching, closeWalk]);
 
   const searchBox = (
     <SearchBox
@@ -156,6 +175,8 @@ export default function HomePage() {
         )
       }
       verify={verify}
+      // The phone's walk box: a tap beside it closes it.
+      onTapOutside={walkOpen && !isDesktop ? closeWalk : undefined}
       onMoveEnd={(center, zoom) =>
         toVerify.look(
           viewBounds(center, zoom, window.innerWidth, window.innerHeight),
