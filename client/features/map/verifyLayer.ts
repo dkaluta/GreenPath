@@ -2,12 +2,23 @@ import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, MapLayerMouseEvent } from "maplibre-gl";
 import type { MapColors } from "./colors";
 import { markerColors } from "./colors";
+import { crownWidthPx, MIN_CROWN_M } from "./crown";
 import { PLACE_GLIDE } from "./glide";
-import { badgeIcon, nextIcon } from "./markerIcons";
+import {
+  badgeIcon,
+  nextIcon,
+  NEXT_PX,
+  RING_SCALE,
+  ringIcon,
+  SELECTED_PX,
+} from "./markerIcons";
 import { OVERLAY } from "./overlayStyle";
 import { CROWN_LAYERS } from "./style";
 import {
   crownFilter,
+  findTree,
+  PULSE_EVERY_MS,
+  RING_TURN_MS,
   SELECT_GROW_MS,
   tapVerify,
   verifyToGeoJSON,
@@ -25,7 +36,7 @@ export type VerifyLayer = {
    * (frame 4). Off on a walk, where the trees sit on the route (frame 1).
    */
   cluster?: boolean;
-  /** On a walk: the next tree on the way, large and yellow. */
+  /** The tree the person has reached or is checking, large and yellow. */
   next?: string | null;
   /**
    * A tree was tapped: called once it has grown into its yellow disc, to
@@ -68,12 +79,49 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     /** Its card has been asked for (onSelect). */
     opened: boolean;
   } | null = null;
+  /** The turning dashes and the glow, around the yellow tree's own disc. */
+  let pulse: { tree: VerifyTree; marker: maplibregl.Marker } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const unselect = () => {
     clearTimeout(timer);
     selected?.marker.remove();
     selected = null;
+  };
+
+  /** The markers' discs, never smaller than their trees' crowns (crown.ts). */
+  const sizeMarkers = () => {
+    const size = (tree: VerifyTree, least: number) =>
+      `${Math.max(least, crownWidthPx(tree.crownM ?? MIN_CROWN_M, map.getZoom()))}px`;
+    selected?.marker
+      .getElement()
+      .style.setProperty("--size", size(selected.tree, SELECTED_PX));
+    pulse?.marker
+      .getElement()
+      .style.setProperty("--size", size(pulse.tree, NEXT_PX));
+  };
+
+  /** They follow the yellow tree, and go when none is. */
+  const placePulse = (id: string | null) => {
+    const tree = id === null ? null : findTree(items, id);
+    if (tree?.id === pulse?.tree.id) return;
+    pulse?.marker.remove();
+    pulse = null;
+    if (!tree) return;
+    const element = document.createElement("div");
+    element.className = styles.pulse;
+    element.style.setProperty("--every", `${PULSE_EVERY_MS}ms`);
+    element.style.setProperty("--turn", `${RING_TURN_MS}ms`);
+    element.style.setProperty("--ring", String(RING_SCALE));
+    // Our own SVG string, as below.
+    element.innerHTML = `<span>${ringIcon(markerColors(read().colors)).svg}</span>`;
+    const marker = new maplibregl.Marker({ element })
+      .setLngLat(tree.position)
+      .addTo(map);
+    // Right over the map, under the distance beside the location dot.
+    map.getCanvas().after(element);
+    pulse = { tree, marker };
+    sizeMarkers();
   };
 
   /** Redraws; `force` even when the zoom has not moved a step. */
@@ -105,6 +153,9 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
         selected: selected?.tree.id ?? null,
       }),
     );
+    // Not around a tapped one, which is growing by itself.
+    const next = verify?.next ?? null;
+    placePulse(next === selected?.tree.id ? null : next);
   };
 
   const select = (tree: VerifyTree) => {
@@ -122,6 +173,7 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
       .addTo(map);
     const chosen = { tree, marker, opened: false };
     selected = chosen;
+    sizeMarkers();
     update(true);
     const { verify, padding } = read();
     const focus = verify?.focus;
@@ -165,7 +217,10 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
   // Every frame of a zoom, not just its end: otherwise the badges keep
   // their size while the map shrinks under them, then snap into pills.
   // update() only redraws when the zoom crosses a quarter step.
-  const onZoom = () => update();
+  const onZoom = () => {
+    sizeMarkers();
+    update();
+  };
   map.on("click", OVERLAY.verify, onClick);
   map.on("mouseenter", OVERLAY.verify, pointer);
   map.on("mouseleave", OVERLAY.verify, plain);
@@ -181,6 +236,7 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     },
     detach() {
       unselect();
+      placePulse(null);
       map.off("click", OVERLAY.verify, onClick);
       map.off("mouseenter", OVERLAY.verify, pointer);
       map.off("mouseleave", OVERLAY.verify, plain);

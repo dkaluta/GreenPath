@@ -7,7 +7,6 @@ import {
 import { rankFor } from "@client/features/collection/progress";
 import type { Rarity } from "@shared/rarity";
 import type { Collection } from "@shared/schemas/verification";
-import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
@@ -25,8 +24,9 @@ import {
 import { Text } from "@/theme/type";
 import { GrainyTree } from "@/art/GrainyTree";
 import { TreeArt } from "@/art/TreeArt";
-import { deletePhoto, getCollection } from "@/lib/api";
+import { deletePhoto } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useShownCollection } from "@/lib/collection";
 import { fill, LANG, LANGUAGES, t } from "@/lib/i18n";
 import { colors, radii } from "@/theme/colors";
 
@@ -92,11 +92,7 @@ function foundTrees(data: Collection): Found[] {
 export default function CollectionScreen() {
   const auth = useAuth();
   const signedIn = auth.session !== null;
-  const collection = useQuery({
-    queryKey: ["collection", auth.session?.user.id],
-    queryFn: ({ signal }) => getCollection(signal),
-    enabled: signedIn,
-  });
+  const collection = useShownCollection();
   const [kind, setKind] = useState<TreeKind | null>(null);
   const trees = useMemo(
     () => (collection.data ? foundTrees(collection.data) : []),
@@ -140,7 +136,7 @@ export default function CollectionScreen() {
         ) : null}
       </View>
 
-      {signedIn && collection.isPending ? (
+      {collection.isLoading ? (
         <ActivityIndicator style={styles.loading} />
       ) : collection.isError ? (
         <View style={styles.message}>

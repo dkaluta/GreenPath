@@ -288,7 +288,7 @@ export default function RouteScreen() {
             : undefined
         }
         state={state}
-        onTopChange={sheetTop.onTopChange}
+        sheet={sheetTop}
         onDetentChange={(detent) =>
           setSheetHeight(
             typeof detent === "object" && "height" in detent

@@ -15,9 +15,11 @@ import {
   VERIFY_TILE_DEG,
   verifyItemsAt,
   verifyToGeoJSON,
+  reachedTree,
   verifyTreeFrom,
   type VerifyTree,
 } from "./treesToVerify";
+import { crownRadiusM, crownWidthPx, MIN_CROWN_M } from "./crown";
 
 /** A tree `east` metres east and `north` metres north of a corner in Givatayim. */
 function tree(id: string, east: number, north: number): VerifyTree {
@@ -213,7 +215,7 @@ describe("verifyTreeFrom", () => {
     ).toBeNull();
     expect(
       verifyTreeFrom({ ...base, species_he: "ברוש מצוי", species_en: null }),
-    ).toEqual({ id: "8G4P", position: [34.81, 32.07] });
+    ).toEqual({ id: "8G4P", position: [34.81, 32.07], crownM: MIN_CROWN_M });
   });
 
   it("on a walk, asks about every tree, of unknown kind too", () => {
@@ -222,7 +224,7 @@ describe("verifyTreeFrom", () => {
         { ...base, species_he: null, species_en: null },
         { anySpecies: true },
       ),
-    ).toEqual({ id: "8G4P", position: [34.81, 32.07] });
+    ).toEqual({ id: "8G4P", position: [34.81, 32.07], crownM: MIN_CROWN_M });
   });
 });
 
@@ -287,5 +289,28 @@ describe("verifyItemsAt", () => {
     // A whole route in view, as Ready for dev's routes (1058:525).
     expect(verifyItemsAt(walk, 14.5).length).toBe(2);
     expect(verifyItemsAt(walk, 16).length).toBe(2);
+  });
+});
+
+describe("reachedTree", () => {
+  const trees = [tree("near", 4, 0), tree("nearer", 0, 3), tree("far", 0, 6)];
+  const here = tree("here", 0, 0).position;
+
+  it("is the nearest tree within 5 m of the person", () => {
+    expect(reachedTree(trees, here)?.id).toBe("nearer");
+  });
+
+  it("is none before that, or without a location", () => {
+    expect(reachedTree([trees[2]], here)).toBeNull();
+    expect(reachedTree(trees, null)).toBeNull();
+  });
+});
+
+describe("a crown on the map", () => {
+  it("is drawn to its area, and no smaller than the Figma's", () => {
+    expect(crownRadiusM(1000)).toBeCloseTo(17.84, 1);
+    expect(crownRadiusM(null)).toBe(MIN_CROWN_M);
+    expect(crownWidthPx(MIN_CROWN_M, 15)).toBeCloseTo(6);
+    expect(crownWidthPx(MIN_CROWN_M, 18)).toBeCloseTo(48);
   });
 });

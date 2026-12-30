@@ -16,10 +16,11 @@ import styles from "./ReportPage.module.css";
 const KINDS: ReportKind[] = ["missing_from_map", "no_shade", "damaged"];
 
 /**
- * Figma 1762:28579, "עדכון חדש": a brown card with three kinds of report, a
+ * Figma 1762:28579, "עדכון חדש": a brown card with three kinds of update, a
  * tree missing from the map, no shade where the map says there is, and a
- * damaged tree; "המשך" sends the chosen one. The scan button by the title
- * photographs a tree instead. The report is placed where the phone is.
+ * damaged tree. "המשך" goes on to photograph a new tree, as the scan button
+ * by the title does, since a tree is added to the map by its photo; the
+ * other two are sent at once, placed where the phone is.
  * Navigation can pass the nearest tree
  * (`navigate("/navigate/report", { state: { tree } })`) so a "damaged"
  * report points at it.
@@ -36,6 +37,11 @@ export default function ReportPage() {
 
   const tree = (location.state as { tree?: StopTree } | null)?.tree ?? null;
   const close = useCallback(() => navigate(afterCheck()), [navigate]);
+
+  // Photograph a tree here: the camera, then the tree is matched to the map
+  // (ContributePage), and back to the walk.
+  const photograph = () =>
+    navigate("/contribute", { state: { back: afterCheck() } });
 
   async function send() {
     setError(null);
@@ -87,17 +93,13 @@ export default function ReportPage() {
       title={t.report.title}
       onClose={close}
       icon={
-        // Photograph a tree here: the camera, then the tree is matched to
-        // the map (ContributePage), and back to the walk.
         <button
           type="button"
           className={styles.scan}
           aria-label={t.report.photo.title}
           title={t.report.photo.title}
           disabled={pending}
-          onClick={() =>
-            navigate("/contribute", { state: { back: afterCheck() } })
-          }
+          onClick={photograph}
         >
           <ScanIcon />
         </button>
@@ -107,7 +109,8 @@ export default function ReportPage() {
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
-          void send();
+          if (kind === "missing_from_map") photograph();
+          else void send();
         }}
       >
         <fieldset className={styles.kinds} disabled={pending}>

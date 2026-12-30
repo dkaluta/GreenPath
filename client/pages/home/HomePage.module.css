@@ -42,51 +42,6 @@
   min-inline-size: 0;
 }
 
-.searchRowOpen {
-  gap: 0.5625rem;
-}
-
-/* While searching, "ביטול" stands where the avatar was: a sky button like
-   "חזרה", as tall as the field, so it reads over any map. */
-.cancelSearch {
-  flex: none;
-  block-size: 3.25rem;
-  padding-inline: 1rem;
-  border: 0;
-  border-radius: 0.875rem;
-  background-color: var(--pane-sky);
-  color: var(--pane-ink);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.cancelSearch:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-accent);
-  outline-offset: var(--focus-ring-offset);
-}
-
-/* The recents or results under the search: a light card with the 26px
-   corners of the Figma's floating boxes (1762:29809), ending above the keyboard
-   (--visible-height, client/lib/useKeyboardSafeArea.ts). */
-.dropdown {
-  --color-text: var(--pane-ink);
-  --color-text-muted: var(--pane-ink-muted);
-  --color-surface-hover: #ebe8e4;
-
-  inline-size: 100%;
-  max-block-size: calc(var(--visible-height, 100dvh) - env(safe-area-inset-top) - 7.5rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.75rem;
-  border-radius: 1.6209rem;
-  background-color: var(--pane-light);
-  box-shadow: var(--pane-shadow);
-  color: var(--pane-ink);
-  color-scheme: light;
-}
-
 /* Figma Ready for dev, home (1058:951): the avatar at the end, bare. */
 .profile {
   display: inline-flex;
@@ -389,6 +344,14 @@
   background-color: var(--color-bg);
 }
 
+/* The phone's, a button that opens the search. */
+.searchField {
+  border: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 /* One line on the field's own edge while typing, as the start's field. */
 .search:focus-within {
   outline: 1.5px solid var(--pane-brown);
@@ -418,6 +381,16 @@
 
 .searchInput::placeholder {
   color: var(--color-text);
+  opacity: 0.6;
+}
+
+/* The same words where the field is a button. */
+.searchWords {
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--color-text);
+  font-size: 1.125rem;
+  line-height: 1.25rem;
   opacity: 0.6;
 }
 
@@ -452,55 +425,6 @@
 :where(.search, .searchButton):focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
-}
-
-/* Nothing searched for yet: the greeting's type (24/31 and 18/20, 22px in)
-   with two trees standing on the card's bottom edge. */
-.invite {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.75rem;
-  margin-block-end: -0.75rem;
-}
-
-.inviteWords {
-  flex: 1;
-  align-self: center;
-  min-inline-size: 0;
-  padding-block: 0.625rem 1.375rem;
-  padding-inline-start: 0.625rem;
-}
-
-.inviteTitle {
-  margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.9375rem;
-}
-
-.inviteHint {
-  margin: 0.125rem 0 0;
-  font-size: 1.125rem;
-  line-height: 1.25rem;
-  text-wrap: pretty;
-}
-
-.inviteTrees {
-  display: flex;
-  flex: none;
-  align-items: flex-end;
-  padding-inline-end: 0.375rem;
-  color: var(--pane-brown);
-}
-
-.inviteTrees > * + * {
-  margin-inline-start: 0.125rem;
-}
-
-/* The narrowest phones: one tree, and room for the words. */
-@media (width < 23rem) {
-  .inviteTrees > * + * {
-    display: none;
-  }
 }
 
 .muted {
@@ -582,9 +506,8 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The panes and the search's dropdown come in softly, not at once. */
+/* The panes come in softly, not at once. */
 .column,
-.dropdown,
 .panelBody {
   animation: soft-in 200ms var(--ease-out) both;
 }
@@ -598,7 +521,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .column,
-  .dropdown,
   .panelBody {
     animation: none;
   }

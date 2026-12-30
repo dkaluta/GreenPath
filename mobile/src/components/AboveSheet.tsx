@@ -8,12 +8,14 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /*
- * Map buttons that ride on a sheet's top edge, as in Apple Maps: they move
- * with the sheet while it is dragged, not once it settles, and fade out as
- * it nears the top. The sheet reports its top edge (`onTopChange`) on every
- * frame of the drag; Reanimated draws it on the UI thread, with no render.
+ * Map buttons that ride on a sheet's top edge, as in Apple Maps: they keep
+ * their distance from it while it is dragged and while it settles, and fade
+ * out as it nears the top. On iOS SheetEdge reads the edge from the sheet
+ * as drawn; Android's sheet reports it (`onTopChange`). Reanimated draws it
+ * on the UI thread, with no render.
  */
 
 /** Further than a drag moves the sheet in one frame, in points. */
@@ -21,18 +23,30 @@ const JUMP = 24;
 /** Close to the sheet's own settling animation. */
 const SHEET_SPRING = { duration: 450, dampingRatio: 1 };
 
-/** The sheet's top edge, in points from the top of the screen. */
-export function useSheetTop(lowHeight: number) {
+export type SheetTop = {
+  /** The sheet's top edge, in points from the top of the screen. */
+  top: SharedValue<number>;
+  /** Where it is with the sheet at its lowest. */
+  low: number;
+  /** Android's sheet: where it is on each frame of a drag, then settled. */
+  onTopChange: (y: number) => void;
+};
+
+/** Where the sheet over a map is, for the buttons on it. */
+export function useSheetTop(lowHeight: number): SheetTop {
   const { height } = useWindowDimensions();
-  const top = useSharedValue(height - lowHeight);
+  // A sheet's height leaves out the home indicator's strip under it.
+  const { bottom } = useSafeAreaInsets();
+  const low = height - lowHeight - bottom;
+  const top = useSharedValue(low);
   const onTopChange = (y: number) => {
     // A drag reports each frame, a few points apart: follow the finger.
-    // Once released, iOS reports only where the sheet will settle and
+    // Once released, it reports only where the sheet will settle and
     // animates it there; glide along with it rather than jump.
     top.value =
       Math.abs(y - top.value) > JUMP ? withSpring(y, SHEET_SPRING) : y;
   };
-  return { top, onTopChange };
+  return { top, low, onTopChange };
 }
 
 /**

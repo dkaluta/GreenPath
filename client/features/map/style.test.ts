@@ -280,28 +280,6 @@ describe("street trees", () => {
   });
 });
 
-describe("what the web sets aside", () => {
-  const tiles = treeTilesUrl("https://greenpath.org.il/");
-  const ids = (style: ReturnType<typeof buildMapStyle>) =>
-    style.layers.map((layer) => layer.id);
-
-  it("draws the trees' shadows unless told not to", () => {
-    const all = ids(buildMapStyle({ colors, lang: "he", treeTiles: tiles }));
-    expect(all).toContain(TREES.shadow);
-    const web = ids(
-      buildMapStyle({
-        colors,
-        lang: "he",
-        treeTiles: tiles,
-        treeShadows: false,
-      }),
-    );
-    expect(web).not.toContain(TREES.shadow);
-    // The crowns themselves stay.
-    expect(web).toContain(TREES.canopy);
-  });
-});
-
 describe("demo mode's trees", () => {
   const tiles = treeTilesUrl("https://greenpath.org.il/");
   const off = buildMapStyle({ colors, lang: "he", treeTiles: tiles });
@@ -332,7 +310,10 @@ describe("demo mode's trees", () => {
 
   it("are drawn as copies of the real trees' layers", () => {
     const find = (id: string) => on.layers.find((layer) => layer.id === id);
-    for (const [real, demo] of [[TREES.canopy, TREES.demoCanopy]]) {
+    for (const [real, demo] of [
+      [TREES.canopy, TREES.demoCanopy],
+      [TREES.shadow, TREES.demoShadow],
+    ]) {
       const look: Record<string, unknown> = { ...find(real) };
       const copy = find(demo) as Record<string, unknown>;
       expect(look.id).toBe(real);

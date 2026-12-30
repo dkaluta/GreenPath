@@ -1,6 +1,6 @@
 import { rerouteRequest } from "@client/features/routes/navigation";
 import * as Haptics from "expo-haptics";
-import { Redirect, Stack } from "expo-router";
+import { Redirect, router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -17,7 +17,6 @@ import { takeHandOff, type WalkState } from "@/navigation/handoff";
 import { turnSymbol } from "@/navigation/symbols";
 import { openSummary } from "@/navigation/openSummary";
 import { useGuidance } from "@/navigation/useGuidance";
-import { openReportSheet } from "@/navigation/reportSheet";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { colors, radii } from "@/theme/colors";
 
@@ -263,7 +262,10 @@ function Navigation({
             openSummary(progress.arrived);
           }}
           onReport={() =>
-            openReportSheet(here.status === "found" ? here.point : null)
+            router.push({
+              pathname: "/report",
+              params: here.status === "found" ? here.point : {},
+            })
           }
         />
       </BrandGlass>

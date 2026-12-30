@@ -12,6 +12,7 @@ import { DIRECTION, LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import { ClockIcon, LocateIcon } from "../map/icons";
 import { PinIcon } from "../routes/RouteIcons";
+import { Invite } from "./Invite";
 import { PlaceList, PlaceRow } from "./PlaceList";
 import { readRecents } from "./recents";
 import { placeName, type Place } from "./search";
@@ -56,7 +57,8 @@ export function PlaceSearch({
    * is what is chosen now.
    */
   here?: "offered" | "chosen";
-  onChoose: (place: ChosenPlace | null) => void;
+  /** `found` is the place as the search knows it, to keep in the recents. */
+  onChoose: (place: ChosenPlace | null, found?: Place) => void;
   onClosed: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -126,7 +128,10 @@ export function PlaceSearch({
 
   const choose = (place: Place) => {
     if (closing.current) return;
-    onChoose({ lat: place.lat, lng: place.lng, name: placeName(place, LANG) });
+    onChoose(
+      { lat: place.lat, lng: place.lng, name: placeName(place, LANG) },
+      place,
+    );
     close();
   };
 
@@ -204,6 +209,7 @@ export function PlaceSearch({
               />
             </section>
           ) : null}
+          {!typed && !here && !recents.length ? <Invite /> : null}
           {typed && results.length ? (
             <PlaceList places={results} icon={<PinIcon />} onPick={choose} />
           ) : null}

@@ -1,5 +1,6 @@
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 import type { MapColors } from "./colors";
+import { crownWidthPx, MIN_CROWN_M } from "./crown";
 import {
   BADGE_PX,
   NEXT_PX,
@@ -25,9 +26,8 @@ export const OVERLAY = {
   lines: "gp-lines",
   /** The dots on what has been walked. */
   walkedDots: "gp-lines-walked",
-  /** The dashed brown line down the middle of the route of a walk. */
+  /** The brown dashes on a route where it is in the sun. */
   sunDashes: "gp-lines-sun-dashes",
-  routeDashes: "gp-lines-route-dashes",
   markersSource: "gp-markers",
   markers: "gp-markers",
   destination: "gp-destination",
@@ -77,6 +77,46 @@ const verifyFade: ExpressionSpecification = [
   1,
 ];
 /**
+ * A tree's badge at a zoom, as a share of its picture: the design's size
+ * (a little smaller far out, 21 px at 16, frame 4, and shrinking towards
+ * 15, where the badges fade out), but never smaller than the crown it
+ * stands in for (crown.ts), so close up it grows with the map.
+ */
+const badgeSize = (zoom: number): ExpressionSpecification => {
+  const crown = (picture: number): ExpressionSpecification => [
+    "*",
+    ["coalesce", ["get", "crown"], MIN_CROWN_M],
+    crownWidthPx(1, zoom) / picture,
+  ];
+  const tree = zoom < 16 ? 16 : zoom < 17 ? 21 : BADGE_PX;
+  const route = zoom < 16 ? 16 : 22;
+  return [
+    "match",
+    kind,
+    "next",
+    ["max", NEXT_PX / SELECTED_PX, crown(SELECTED_PX)],
+    "route",
+    ["max", route / BADGE_PX, crown(BADGE_PX)],
+    "tree",
+    ["max", tree / BADGE_PX, crown(BADGE_PX)],
+    1,
+  ];
+};
+/**
+ * A stop at every zoom, on past the map's deepest (22): the crowns double
+ * with each, which ["exponential", 2] follows exactly.
+ */
+const verifySize = [
+  "interpolate",
+  ["exponential", 2],
+  ["zoom"],
+  ...[15, 16, 17, 18, 19, 20, 21, 22, 24].flatMap((zoom) => [
+    zoom,
+    badgeSize(zoom),
+  ]),
+] as ExpressionSpecification;
+
+/**
  * `route` for the routes as Ready for dev draws them (a walk's yellow, the
  * routes to choose from), `other` for every other line.
  */
@@ -89,12 +129,12 @@ const forRoute = (route: number, other: number): ExpressionSpecification => [
 ];
 
 /**
- * Route lines, drawn over the streets: the routes to choose, the chosen
- * one yellow and the others brown, the sunny stretches of each dashed brown
- * ("chosen-sun" on the yellow, "option-sun" on sky), and on a walk, what is left
- * (yellow with a dark yellow edge and a dashed brown line down its middle,
- * as Ready for dev's navigation, Figma 1058:784) and what is walked (dark dots on a light
- * line).
+ * Route lines, drawn over the streets. Shade is a solid line and sun a
+ * dashed one, on every screen (Figma 1841:3875): the routes to choose, the
+ * chosen one yellow and the others brown, the sunny stretches of each
+ * dashed brown ("chosen-sun" on the yellow, "option-sun" on sky); and on a
+ * walk, what is left (yellow with a dark yellow edge, dashed the same way
+ * in the sun) and what is walked (dark dots on a light line).
  */
 export function lineLayers(colors: MapColors): LayerSpecification[] {
   // The walked part, the routes to choose from and their sunny stretches
@@ -183,8 +223,8 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
       },
     },
     {
-      // The routes to choose from, where they are in the sun: short brown
-      // dashes, about half the line's width.
+      // Where a route is in the sun: brown dashes a little over half the
+      // line's width, as the Figma's 3 px on 5.5 px, 5.1 long and 3.6 apart.
       id: OVERLAY.sunDashes,
       type: "line",
       source: OVERLAY.linesSource,
@@ -192,23 +232,8 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
       layout: { "line-cap": "butt", "line-join": "round" },
       paint: {
         "line-color": colors.option,
-        "line-width": byZoom([12, 2], [16.5, 4], [18, 6]),
-        "line-dasharray": [1.2, 1],
-        "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
-      },
-    },
-    {
-      id: OVERLAY.routeDashes,
-      type: "line",
-      source: OVERLAY.linesSource,
-      filter: ["==", kind, "route"],
-      layout: { "line-cap": "butt", "line-join": "round" },
-      paint: {
-        "line-color": colors.marker,
-        // About an eighth of the yellow's width, as the Figma's 1 px on
-        // 8.45 px, in dashes as long as the gaps, three widths each.
-        "line-width": byZoom([12, 0.5], [16.5, 0.9], [18, 1.2]),
-        "line-dasharray": [3, 3],
+        "line-width": byZoom([12, 1.7], [16.5, 3.6], [18, 5]),
+        "line-dasharray": [1.7, 1.2],
         "line-opacity": ["case", ["get", "dimmed"], 0.4, 1],
       },
     },
@@ -300,48 +325,7 @@ export function markerLayers(
       source: OVERLAY.verifySource,
       layout: {
         "icon-image": ["get", "icon"],
-        "icon-size": [
-          "interpolate",
-          ["linear"],
-          ["zoom"],
-          // Far out a single tree is a little smaller (21 px at 16, frame
-          // 4), and keeps shrinking towards 15, where the badges fade out,
-          // so it never stands large over a map zooming out under it.
-          15,
-          [
-            "match",
-            kind,
-            "next",
-            NEXT_PX / SELECTED_PX,
-            "route",
-            16 / BADGE_PX,
-            "tree",
-            16 / BADGE_PX,
-            1,
-          ],
-          16,
-          [
-            "match",
-            kind,
-            "next",
-            NEXT_PX / SELECTED_PX,
-            "route",
-            22 / BADGE_PX,
-            "tree",
-            21 / BADGE_PX,
-            1,
-          ],
-          17,
-          [
-            "match",
-            kind,
-            "next",
-            NEXT_PX / SELECTED_PX,
-            "route",
-            22 / BADGE_PX,
-            1,
-          ],
-        ],
+        "icon-size": verifySize,
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
         "symbol-sort-key": ["get", "order"],

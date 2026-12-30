@@ -1,5 +1,5 @@
 /*
- * "עלית שלב!" (Figma 1762:30416 to 1762:30531), measured on its 393 x 852
+ * "עלית שלב!" (in Figma 1762:27980), measured on its 393 x 852
  * phone: sky, a 230px ring, the words centred under it, the two ways on at
  * the bottom. On a short phone it scrolls.
  */
@@ -85,46 +85,37 @@
   font-weight: 500;
 }
 
-/* Two numbers side by side, 34px over their 18px words. */
-.stats {
-  display: flex;
+/* Two columns, as wide apart as the Figma's. */
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 10.375rem));
   justify-content: center;
-  inline-size: 100%;
-  margin-block: 2.25rem 1.5rem;
-}
-
-.stats > div {
-  display: flex;
-  flex: 0 1 10.625rem;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 0.3125rem;
-}
-
-.stats dt {
+  margin: 1.75rem 0 1.5rem;
   font-size: 1.125rem;
   line-height: 1.25rem;
 }
 
-.stats dd {
+/* The number is read after its label, and drawn over it. */
+.numbers > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+}
+
+.numbers dd {
   margin: 0;
   font-size: 2.125rem;
   font-weight: 500;
-  line-height: 1.9375rem;
+  line-height: 2.375rem;
 }
 
-.page .top {
-  margin-block-end: 1rem;
-  font-size: 1.125rem;
-  line-height: 1.25rem;
-}
-
-/* Just over the button. */
-.page .why {
+.why {
+  align-self: center;
   max-inline-size: 16.5rem;
-  margin-block-start: auto;
   font-size: 0.875rem;
-  line-height: 1rem;
+  line-height: 1.0625rem;
 }
 
 .actions {
@@ -132,7 +123,8 @@
   flex-direction: column;
   gap: 0.75rem;
   inline-size: 100%;
-  padding-block-start: 1.125rem;
+  margin-block-start: auto;
+  padding-block-start: 1.5rem;
   /* Always in sight, whatever the browser's bars leave of the screen. */
   position: sticky;
   inset-block-end: 0;
@@ -152,9 +144,20 @@
   text-decoration: none;
 }
 
+/* Under the two numbers, one for each. */
+.others {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 10.375rem));
+  justify-content: center;
+}
+
 .quiet {
   padding: 0.375rem;
+  border: 0;
+  background: none;
   color: inherit;
+  font: inherit;
+  cursor: pointer;
   text-decoration: none;
 }
 
@@ -185,8 +188,13 @@
     line-height: 2rem;
   }
 
-  .stats {
-    margin-block: 1rem 0.75rem;
+  .numbers {
+    margin-block: 0.875rem 0.5rem;
+  }
+
+  .numbers dd {
+    font-size: 1.75rem;
+    line-height: 2rem;
   }
 
   .actions {

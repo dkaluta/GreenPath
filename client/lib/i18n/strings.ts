@@ -238,11 +238,11 @@ const he = {
       hint: "מצלמים את העץ, והוא נבדק מול המפה",
     },
     kinds: {
-      missing_from_map: { title: "עץ חדש", hint: "העץ לא מופיע במפה" },
+      missing_from_map: { title: "עץ חדש", hint: "עץ שלא מופיע בכלל במפה" },
       gone: { title: "עץ חסר", hint: "במפה יש עץ, אבל כאן אין" },
       no_shade: {
         title: "צל חסר",
-        hint: "מסומן קטע מוצל, אבל הוא לא",
+        hint: "מסומן קטע מוצל אך הוא לא",
       },
       damaged: {
         title: "עץ פגוע או חולה",
@@ -276,7 +276,6 @@ const he = {
       noCamera:
         "אין גישה למצלמה. כדי לדווח על עץ צריך לצלם אותו כאן ועכשיו. אפשר/י/ו גישה למצלמה ונסה/י/ו שוב.",
       locating: "מחכים למיקום מדויק…",
-      accuracy: "המיקום מדויק עד {distance}",
       locationDenied:
         "בלי גישה למיקום אי אפשר לדווח על עץ. אפשר/י/ו גישה למיקום ונסה/י/ו שוב.",
     },
@@ -442,7 +441,7 @@ const he = {
     deleteBody: "אי אפשר לשחזר אותו.",
     deleteFailed: "הפתק לא נמחק. [נסה|נסי|נסו] שוב.",
   },
-  /** "You moved up a stage" (1762:30416 to 1762:30531). */
+  /** "You moved up a stage" (in the full flow, 1762:27980). */
   levelUp: {
     stage: "שלב {level} מתוך {total}",
     title: "[עלית|עלית|עליתם] שלב!",
@@ -450,8 +449,12 @@ const he = {
     now: "העץ שלך(ם) הוא עכשיו {rank}",
     /** Under the number of checks left, and under the number of trees. */
     toNext: { one: "אימות לשלב הבא", other: "אימותים לשלב הבא" },
+    /** At the top there is no next stage: their points instead. */
+    total: "נק׳ עד כה",
     added: { one: "עץ נוסף למפה", other: "עצים נוספו למפה" },
     why: "כל אימות מדייק את מפת הצל של העיר, ועוזר לראות איפה חסרים עצים",
+    share: "שיתוף",
+    shareText: "עליתי שלב במסלול הירוק! העץ שלי הוא עכשיו {rank}",
   },
   summary: {
     /** Rating the shade of the walk (Figma 1762:29026). */
@@ -984,11 +987,6 @@ const he = {
       forChallenge: "נחשב לאתגר",
     },
     lowShade: "מעט צל באזור",
-    /** The chosen route's sunny stretches, dashed on the map. */
-    sunny: {
-      longest: "הקטע הארוך ביותר בשמש: {distance}",
-      none: "בלי קטעים ארוכים בשמש",
-    },
     destinationHeading: "ליעד",
     toPlace: "אל {name}",
     freeHeading: "הליכה חופשית · סיבוב של {length}",
@@ -1002,7 +1000,7 @@ const he = {
     /** A free walk, across the top of the map. */
     freeTitle: "{length} הליכה חופשית",
     accessible: "מסלול נגיש",
-    /** On מסלול הגילוי: the trees nobody has checked yet on the way. */
+    /** The new trees a walk is likely to find (newTrees in words.ts). */
     newTrees: {
       one: "+ עץ חדש לגינה שלך(ם)!",
       other: "+ {count} עצים חדשים לגינה שלך(ם)!",
@@ -1323,7 +1321,7 @@ const ar: Strings = {
     kinds: {
       missing_from_map: {
         title: "شجرة جديدة",
-        hint: "الشجرة غير موجودة على الخريطة",
+        hint: "شجرة لا تظهر على الخريطة إطلاقًا",
       },
       gone: { title: "شجرة مفقودة", hint: "على الخريطة شجرة، لكن لا شجرة هنا" },
       no_shade: {
@@ -1362,7 +1360,6 @@ const ar: Strings = {
       noCamera:
         "لا وصول إلى الكاميرا. للإبلاغ عن شجرة يجب تصويرها هنا والآن. اسمح/ي/وا بالوصول إلى الكاميرا وحاول/ي/وا مرة أخرى.",
       locating: "ننتظر موقعًا دقيقًا…",
-      accuracy: "الموقع دقيق حتى {distance}",
       locationDenied:
         "لا يمكن الإبلاغ عن شجرة دون الوصول إلى الموقع. اسمح/ي/وا بالوصول إلى الموقع وحاول/ي/وا مرة أخرى.",
     },
@@ -1538,11 +1535,15 @@ const ar: Strings = {
       one: "تحقق حتى المرحلة التالية",
       other: "عمليات تحقق حتى المرحلة التالية",
     },
+    /** At the top there is no next stage: their points instead. */
+    total: "نقاط حتى الآن",
     added: {
       one: "شجرة أُضيفت إلى الخريطة",
       other: "أشجار أُضيفت إلى الخريطة",
     },
     why: "كل تحقق يجعل خريطة الظل في المدينة أدق، ويساعد على رؤية أين تنقص الأشجار",
+    share: "مشاركة",
+    shareText: "ارتقيتُ مرحلة في المسار الأخضر! شجرتي الآن: {rank}",
   },
   summary: {
     /** Rating the shade of the walk (Figma 1762:29026). */
@@ -2069,10 +2070,6 @@ const ar: Strings = {
       forChallenge: "يُحتسب للتحدي",
     },
     lowShade: "ظل قليل في المنطقة",
-    sunny: {
-      longest: "أطول مقطع في الشمس: {distance}",
-      none: "لا مقاطع طويلة في الشمس",
-    },
     destinationHeading: "إلى الوجهة",
     toPlace: "إلى {name}",
     freeHeading: "مشي حر · جولة {length}",
@@ -2404,7 +2401,7 @@ const en: Strings = {
     kinds: {
       missing_from_map: {
         title: "A new tree",
-        hint: "The tree isn't on the map",
+        hint: "A tree that isn't on the map at all",
       },
       gone: {
         title: "A missing tree",
@@ -2446,7 +2443,6 @@ const en: Strings = {
       noCamera:
         "No access to the camera. To report a tree, photograph it here and now. Allow camera access and try again.",
       locating: "Waiting for a precise location…",
-      accuracy: "Location accurate to {distance}",
       locationDenied:
         "A tree can't be reported without your location. Allow location access and try again.",
     },
@@ -2627,8 +2623,12 @@ const en: Strings = {
       one: "check to the next stage",
       other: "checks to the next stage",
     },
+    /** At the top there is no next stage: their points instead. */
+    total: "points so far",
     added: { one: "tree added to the map", other: "trees added to the map" },
     why: "Every check sharpens the city's shade map and helps show where trees are missing",
+    share: "Share",
+    shareText: "I went up a stage on GreenPath! My tree is now a {rank}",
   },
   summary: {
     /** Rating the shade of the walk (Figma 1762:29026). */
@@ -3152,10 +3152,6 @@ const en: Strings = {
       forChallenge: "Counts for the challenge",
     },
     lowShade: "Little shade around here",
-    sunny: {
-      longest: "Longest stretch in the sun: {distance}",
-      none: "No long stretches in the sun",
-    },
     destinationHeading: "To your destination",
     toPlace: "To {name}",
     freeHeading: "Free walk · a {length} loop",
