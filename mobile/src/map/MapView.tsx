@@ -435,13 +435,13 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         }
       : undefined;
 
-  const fitTo = (points: LngLat[]) => {
+  const fitTo = (points: LngLat[], duration = 600) => {
     const bounds = boundsOf(points);
     if (!bounds) return;
     camera.current
-      ?.setStop({ bounds, padding: inset, duration: 600, easing: "fly" })
-      // Refused while the map is still being put up, which it is at these
-      // same bounds (initialView).
+      ?.setStop({ bounds, padding: inset, duration, easing: "fly" })
+      // Refused while the map is still being put up; onDidFinishLoadingMap
+      // does it then.
       .catch(() => {});
   };
 
@@ -498,6 +498,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   });
 
   // Move when the points to show change, not on every render.
+  const loaded = useRef(false);
   const fitKey = fit?.length ? JSON.stringify(boundsOf(fit)) : "";
   useEffect(() => {
     if (fit?.length && !follow) fitTo(fit);
@@ -541,6 +542,10 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           onViewChange?.({ bounds: [...bounds], zoom });
         }}
         onDidFinishLoadingMap={async () => {
+          // The view it opened with, and moves since, are lost on a map that
+          // had no size yet: a route found by then would never be framed.
+          if (!loaded.current && fit?.length && !follow) fitTo(fit, 0);
+          loaded.current = true;
           // The map may be gone by now (a screen that closed as it loaded).
           const zoom = await map.current?.getZoom().catch(() => undefined);
           const bounds = await map.current?.getBounds().catch(() => undefined);
