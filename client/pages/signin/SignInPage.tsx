@@ -28,7 +28,7 @@ import styles from "./SignInPage.module.css";
  *   email ─► link/code ─► passkey ─► done
  *
  * The email is added to the same user, so the name, the garden and the
- * walks stay. Signing in to an existing account instead leaves it behind.
+ * walks stay. Signing in to an existing account instead moves them there.
  *
  * Supabase's own email has only a link, which lands on /auth/callback and
  * comes back here at the right step. A custom template can add a code, typed
@@ -195,7 +195,7 @@ export default function SignInPage() {
         <Frame title={t.auth.title}>
           <p className={styles.intro}>{t.auth.intro}</p>
           {auth.isTemporary ? (
-            <p className={styles.notice}>{t.auth.leaveTemporary}</p>
+            <p className={styles.notice}>{t.auth.bringTemporary}</p>
           ) : null}
           <form onSubmit={onSignIn}>
             {emailField}

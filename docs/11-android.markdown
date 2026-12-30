@@ -61,8 +61,8 @@ The match, thanks, level-up and summary screens are shared: plain React Native
 with the panes and symbols above. They have not been looked at on Android yet,
 and there they lack:
 
-- **Sign-in.** A check needs an account, so it stops at the prompt to sign in,
-  before the camera. The summary shows the walk but cannot save it.
+- **Sign-in.** There is no passkey sign-in, so a temporary account made by a
+  check or a walk cannot be saved or moved to another account there.
 - **The TreePhoto module's Kotlin side.** Signed in or not,
   `treePhoto.android.ts` rejects every photo, so the match, thanks and level-up
   screens cannot be reached. It needs the `normalize` the Swift module has.

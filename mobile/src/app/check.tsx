@@ -31,7 +31,7 @@ import {
   uploadPhoto,
   type UploadedPhoto,
 } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useAuth, useStartAccount } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { addReported } from "@/navigation/reported";
 import { paneColors } from "@/theme/colors";
@@ -81,7 +81,9 @@ export default function CheckScreen() {
 }
 
 function Check({ id }: { id: string }) {
-  const { session, ready } = useAuth();
+  const { ensureAccount } = useAuth();
+  // Nobody has to sign up to photograph a tree: a temporary account will do.
+  const { session, signedOut } = useStartAccount();
   const queryClient = useQueryClient();
   const [step, setStep] = useState<Step>({ at: "camera" });
   const [chosen, setChosen] = useState<VerificationAnswer | null>(null);
@@ -134,7 +136,10 @@ function Check({ id }: { id: string }) {
   async function check(shot: Shot) {
     dropUpload();
     const controller = new AbortController();
-    const done = uploadPhoto(shot.uri, () => undefined, controller.signal);
+    // A quick shutter can come before the temporary account.
+    const done = ensureAccount().then(() =>
+      uploadPhoto(shot.uri, () => undefined, controller.signal),
+    );
     upload.current = { controller, done };
     setStep({ at: "checking", shot, tree: null, failed: false });
     const settled = wait(SETTLE_MS);
@@ -232,7 +237,7 @@ function Check({ id }: { id: string }) {
     }
   }
 
-  if (ready && !session) return <SignIn onClose={close} />;
+  if (signedOut) return <SignIn onClose={close} />;
 
   switch (step.at) {
     case "camera":

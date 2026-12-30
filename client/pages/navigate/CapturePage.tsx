@@ -24,7 +24,7 @@ import { awardLine } from "../../features/points/words";
 import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { ApiRequestError } from "../../lib/api";
 import { afterCheck } from "../../features/routes/keptRoute";
-import { useAuth } from "../../lib/auth";
+import { useAuth, useStartAccount } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./CapturePage.module.css";
@@ -54,7 +54,9 @@ const MAX_FIX_AGE_MS = 30_000;
  */
 export default function CapturePage() {
   const navigate = useNavigate();
-  const { user, loading } = useAuth();
+  const { ensureAccount } = useAuth();
+  // Nobody has to sign up to photograph a tree: a temporary account will do.
+  const { user, signedOut } = useStartAccount();
   const toast = useToast();
   const upload = useUploadPhoto();
   const verify = useCreateVerification();
@@ -142,7 +144,8 @@ export default function CapturePage() {
           accuracy: takenAt.accuracy_m,
         })
       : currentPosition(8000);
-    const done = upload.mutateAsync(file);
+    // A quick shutter can come before the temporary account.
+    const done = ensureAccount().then(() => upload.mutateAsync(file));
     done.catch(() => undefined);
     pending.current = done;
   }
@@ -234,7 +237,7 @@ export default function CapturePage() {
     );
   }
 
-  if (!loading && !user) {
+  if (signedOut) {
     return (
       <MapScreen title={t.screens.capture.title} back="/navigate/stop">
         <SignInPrompt />

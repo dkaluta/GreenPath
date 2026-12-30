@@ -46,7 +46,7 @@ import {
   uploadPhoto,
   type UploadedPhoto,
 } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useAuth, useStartAccount } from "@/lib/auth";
 import { fill, LANG, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
@@ -105,7 +105,10 @@ export default function ContributeScreen() {
   const presetDemo = demo && isDemoTree(preset) ? preset : null;
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { session, ready } = useAuth();
+  const { ensureAccount } = useAuth();
+  // Nobody has to sign up to photograph a tree: a temporary account will do.
+  // A demo tree's report stays on the phone, so it needs none.
+  const { session, signedOut } = useStartAccount({ enabled: !presetDemo });
   const queryClient = useQueryClient();
 
   const [step, setStep] = useState<Step>("camera");
@@ -137,13 +140,16 @@ export default function ContributeScreen() {
     uploading.current?.controller.abort();
     const controller = new AbortController();
     setUpload({ state: "uploading", progress: 0 });
-    const done = uploadPhoto(
-      uri,
-      (progress) => {
-        if (!controller.signal.aborted)
-          setUpload({ state: "uploading", progress });
-      },
-      controller.signal,
+    // A quick shutter can come before the temporary account.
+    const done = ensureAccount().then(() =>
+      uploadPhoto(
+        uri,
+        (progress) => {
+          if (!controller.signal.aborted)
+            setUpload({ state: "uploading", progress });
+        },
+        controller.signal,
+      ),
     );
     uploading.current = { controller, done };
     done.then(
@@ -231,7 +237,11 @@ export default function ContributeScreen() {
   const reports = useQuery({
     queryKey: ["contributions", "near", pin],
     queryFn: ({ signal }) => getNearbyReports(pin!, signal),
-    enabled: !demo && pin !== null && (step === "place" || step === "details"),
+    enabled:
+      session !== null &&
+      !demo &&
+      pin !== null &&
+      (step === "place" || step === "details"),
     staleTime: 60 * 1000,
   });
   const around = useMemo(
@@ -397,7 +407,7 @@ export default function ContributeScreen() {
     </View>
   ) : null;
 
-  if (ready && !session && !presetDemo) {
+  if (signedOut && !presetDemo) {
     return (
       <View style={[styles.signIn, { paddingTop: insets.top + 24 }]}>
         <Stack.Screen options={{ headerShown: false }} />

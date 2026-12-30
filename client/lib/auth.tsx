@@ -11,8 +11,10 @@ import {
 } from "@supabase/auth-js/dist/module/lib/webauthn";
 import type { Session } from "@supabase/supabase-js";
 import type { Address, Profile } from "@shared/schemas/profile";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -23,6 +25,11 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { api } from "./api";
 import { ADDRESS, SUPABASE_ENABLED } from "./config";
 import { setAddress, t } from "./i18n";
+import {
+  forgetTemporary,
+  mergeTemporary,
+  rememberTemporary,
+} from "./mergeAccounts";
 import { aaguidFromRegistration, sameEmail, saveEmailFlow } from "./passkeys";
 import { supabase } from "./supabase";
 
@@ -39,6 +46,8 @@ import { supabase } from "./supabase";
  *   a report, saving a walk) makes a temporary one, a Supabase anonymous
  *   user with a generated username like everyone's. "Save the account" adds
  *   an email and a passkey to that same user, so what they did stays theirs.
+ *   Signing in to another account instead brings along everything done in
+ *   the temporary one (./mergeAccounts.ts).
  *   A temporary account away for 30 days may lose its name to someone else,
  *   and gets a new one (server/lib/profiles.ts).
  *
@@ -113,6 +122,16 @@ type Account = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** One being made: two screens asking at once must not make two accounts. */
+let making: Promise<void> | null = null;
+
+async function makeTemporary() {
+  const { data } = await supabase.auth.getSession();
+  if (data.session) return;
+  const { error } = await supabase.auth.signInAnonymously();
+  if (error) throw error;
+}
+
 /** Thrown when the passkey chosen belongs to a different email. */
 export class WrongAccountError extends Error {
   readonly code = "wrong_account";
@@ -137,6 +156,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id ?? null;
   const isTemporary = session?.user.is_anonymous === true;
+
+  const queryClient = useQueryClient();
+  /** What a temporary account did moves to `id`, now signed in. */
+  const bringAlong = useCallback(
+    async (id: string) => {
+      const moved = await mergeTemporary(localStorage, id, (token) =>
+        api("/api/me/merge", { method: "POST", body: { token } }),
+      );
+      // The garden, the points, the notes: all of it may have grown.
+      if (moved) await queryClient.invalidateQueries();
+    },
+    [queryClient],
+  );
+  // Signed in from a link in an email, or a merge that failed before.
+  useEffect(() => {
+    if (userId && !isTemporary) void bringAlong(userId);
+  }, [userId, isTemporary, bringAlong]);
 
   useEffect(() => {
     if (!SUPABASE_ENABLED) return;
@@ -203,10 +239,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       async ensureAccount() {
         if (!SUPABASE_ENABLED) return;
-        const { data } = await supabase.auth.getSession();
-        if (data.session) return;
-        const { error } = await supabase.auth.signInAnonymously();
-        if (error) throw error;
+        making ??= makeTemporary().finally(() => {
+          making = null;
+        });
+        await making;
       },
 
       async claimWithEmail(email, from) {
@@ -230,14 +266,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
 
       async signInWithPasskey(email) {
+        const before = (await supabase.auth.getSession()).data.session;
+        // Not until the passkey turns out to be the right account's.
+        forgetTemporary(localStorage);
         const { data, error } = await supabase.auth.signInWithPasskey();
         if (error) throw error;
         // The browser lets the person pick any passkey it has for this site.
         // Make sure it is the account they said.
         if (!sameEmail(data.user?.email, email)) {
           await supabase.auth.signOut();
+          // Back in the temporary account, with everything done in it.
+          if (before?.user.is_anonymous) await supabase.auth.setSession(before);
           throw new WrongAccountError();
         }
+        rememberTemporary(localStorage, before);
+        if (data.user) await bringAlong(data.user.id);
       },
 
       async sendEmailCode(email, create, from) {
@@ -245,6 +288,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           mode: create ? "signUp" : "recover",
           from,
         });
+        const { data } = await supabase.auth.getSession();
+        rememberTemporary(localStorage, data.session);
         const { error } = await supabase.auth.signInWithOtp({
           email: email.trim(),
           options: {
@@ -300,7 +345,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
       },
     }),
-    [user, profile, passkeyCount, loading, isTemporary],
+    [user, profile, passkeyCount, loading, isTemporary, bringAlong],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
@@ -376,6 +421,30 @@ export function useAuth(): AuthState {
 }
 
 /**
+ * For a screen that needs an account, such as the cameras: makes a temporary
+ * one if nobody is signed in. `signedOut` is true only if that failed (say,
+ * anonymous sign-ins are off), and the screen should ask to sign in.
+ */
+export function useStartAccount({
+  enabled = true,
+}: { enabled?: boolean } = {}) {
+  const { user, loading, ensureAccount } = useAuth();
+  const [failed, setFailed] = useState(false);
+  const nobody = !loading && !user;
+  const starting = SUPABASE_ENABLED && enabled && nobody && !failed;
+
+  useEffect(() => {
+    if (!starting) return;
+    ensureAccount().catch((error: unknown) => {
+      console.error("Could not start a temporary account:", error);
+      setFailed(true);
+    });
+  }, [starting, ensureAccount]);
+
+  return { user, starting, signedOut: nobody && !starting };
+}
+
+/**
  * Put routes inside this to require a login for all of them:
  *
  *     <Route element={<RequireAuth />}>
@@ -387,19 +456,10 @@ export function useAuth(): AuthState {
  * yet is sent to make one first.
  */
 export function RequireAuth() {
-  const { user, loading, needsPasskey, ensureAccount } = useAuth();
+  const { user, loading, needsPasskey } = useAuth();
   const location = useLocation();
-  const [failed, setFailed] = useState(false);
-  const starting = SUPABASE_ENABLED && !loading && !user && !failed;
-
   // Nobody signed in: a temporary account, rather than a sign-in wall.
-  useEffect(() => {
-    if (!starting) return;
-    ensureAccount().catch((error: unknown) => {
-      console.error("Could not start a temporary account:", error);
-      setFailed(true);
-    });
-  }, [starting, ensureAccount]);
+  const { starting } = useStartAccount();
 
   if (loading || starting) return <main>{t.auth.loading}</main>;
 

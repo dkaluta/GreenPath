@@ -220,12 +220,28 @@ describe("DELETE /api/collection/photos", () => {
     expect(removed).toEqual([]);
   });
 
+  it("deletes a photo taken in a temporary account since merged in", async () => {
+    const theirs = `${OTHER}/33333333-3333-4333-8333-333333333333.jpg`;
+    results["tree_verifications.delete"] = {
+      data: [{ tree_photo_path: theirs, leaves_photo_path: null }],
+      error: null,
+    };
+    const response = await del("/api/collection/photos", theirs);
+    expect(response.status).toBe(204);
+    expect(removed).toEqual([[theirs]]);
+  });
+
   it("will not touch someone else's photo", async () => {
     const response = await del(
       "/api/collection/photos",
       `${OTHER}/33333333-3333-4333-8333-333333333333.jpg`,
     );
     expect(response.status).toBe(404);
-    expect(calls).toEqual([]);
+    expect(removed).toEqual([]);
+    // Every delete is of the caller's own rows, so none of theirs can match.
+    const deletes = calls.filter((call) => call.op === "delete");
+    expect(deletes).toHaveLength(3);
+    for (const call of deletes)
+      expect(call.filters).toContainEqual(["eq", "user_id", USER]);
   });
 });

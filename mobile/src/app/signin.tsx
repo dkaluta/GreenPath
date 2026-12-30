@@ -25,7 +25,7 @@ import {
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
@@ -37,17 +37,23 @@ import { font } from "@/theme/type";
  * time, with the web's steps and words (client/pages/signin/). Signing in
  * is the email and then a passkey, from the system passkey sheet; signing
  * up and recovery go through a link or code sent to the email, then make a
- * passkey on this phone.
+ * passkey on this phone. A temporary account is saved the same way, keeping
+ * everything in it (`mode=claim` opens on that).
  */
 
 type Step = "email" | "code" | "username" | "passkey";
 
 export default function SignIn() {
   const auth = useAuth();
+  const params = useLocalSearchParams<{ mode?: string }>();
   const [step, setStep] = useState<Step>(
     auth.needsPasskey ? "passkey" : "email",
   );
-  const [mode, setMode] = useState<"signUp" | "recover">("signUp");
+  const [mode, setMode] = useState<"signUp" | "recover" | "claim">(
+    params.mode === "claim" ? "claim" : "signUp",
+  );
+  /** Opened to save the temporary account, not to sign in to another. */
+  const saving = params.mode === "claim" && auth.isTemporary;
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -66,6 +72,24 @@ export default function SignIn() {
       setBusy(false);
     }
   };
+  // The link in the email was opened instead of typing its code.
+  const at: Step =
+    step === "code" && auth.needsPasskey
+      ? mode === "signUp"
+        ? "username"
+        : "passkey"
+      : step;
+  /** Sends the email of `next`: a temporary account is saved, not replaced. */
+  const send = (next: typeof mode) =>
+    next === "claim"
+      ? auth.claimWithEmail(email)
+      : auth.sendEmailCode(email, next === "signUp");
+  const start = (next: typeof mode) =>
+    void run(async () => {
+      await send(next);
+      setMode(next);
+      setStep("code");
+    });
   const done = () => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
@@ -98,13 +122,16 @@ export default function SignIn() {
             <Text modifiers={[foregroundStyle("#c0362c")]}>{error}</Text>
           </Section>
         ) : null}
-        {step === "email" ? (
+        {at === "email" ? (
           <>
             <Section
-              title={t.auth.title}
+              title={saving ? t.auth.saveTitle : t.auth.title}
               footer={<Text>{t.auth.emailHelp}</Text>}
             >
-              <Text>{t.auth.intro}</Text>
+              <Text>{saving ? t.auth.saveIntro : t.auth.intro}</Text>
+              {auth.isTemporary && !saving ? (
+                <Text>{t.auth.bringTemporary}</Text>
+              ) : null}
               <TextField
                 placeholder={t.auth.emailLabel}
                 autoFocus
@@ -117,6 +144,16 @@ export default function SignIn() {
                 ]}
               />
             </Section>
+            {saving ? (
+              <Section>
+                <Button
+                  label={t.auth.sendCode}
+                  systemImage="envelope.fill"
+                  modifiers={[...primary, disabled(!validEmail || busy)]}
+                  onPress={() => start("claim")}
+                />
+              </Section>
+            ) : null}
             <Section>
               <Button
                 label={t.auth.signIn}
@@ -134,33 +171,23 @@ export default function SignIn() {
               <Button
                 label={t.auth.createAccount}
                 modifiers={[disabled(!validEmail || busy)]}
-                onPress={() =>
-                  void run(async () => {
-                    await auth.sendEmailCode(email, true);
-                    setMode("signUp");
-                    setStep("code");
-                  })
-                }
+                onPress={() => start(auth.isTemporary ? "claim" : "signUp")}
               />
             </Section>
             <Section title={t.auth.lostPasskey}>
               <Button
                 label={t.auth.recover}
                 modifiers={[disabled(!validEmail || busy)]}
-                onPress={() =>
-                  void run(async () => {
-                    await auth.sendEmailCode(email, false);
-                    setMode("recover");
-                    setStep("code");
-                  })
-                }
+                onPress={() => start("recover")}
               />
             </Section>
           </>
-        ) : step === "code" ? (
+        ) : at === "code" ? (
           <>
             <Section title={t.auth.codeTitle}>
-              <Text>{t.auth.codeSent}</Text>
+              <Text>
+                {mode === "claim" ? t.auth.saveCodeSent : t.auth.codeSent}
+              </Text>
               <TextField
                 placeholder={t.auth.codeLabel}
                 onTextChange={(text) => setCode(cleanCode(text))}
@@ -179,7 +206,9 @@ export default function SignIn() {
                 ]}
                 onPress={() =>
                   void run(async () => {
-                    await auth.verifyEmailCode(email, code);
+                    if (mode === "claim")
+                      await auth.verifyClaimCode(email, code);
+                    else await auth.verifyEmailCode(email, code);
                     setStep(mode === "signUp" ? "username" : "passkey");
                   })
                 }
@@ -187,13 +216,11 @@ export default function SignIn() {
               <Button
                 label={t.auth.resend}
                 modifiers={[disabled(busy)]}
-                onPress={() =>
-                  void run(() => auth.sendEmailCode(email, mode === "signUp"))
-                }
+                onPress={() => void run(() => send(mode))}
               />
             </Section>
           </>
-        ) : step === "username" ? (
+        ) : at === "username" ? (
           <>
             <Section
               title={t.auth.usernameTitle}

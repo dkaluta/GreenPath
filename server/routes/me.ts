@@ -1,7 +1,14 @@
 import { Hono, type Context } from "hono";
+import { errors as joseErrors } from "jose";
 import { z } from "zod";
 import { addressSchema } from "@shared/schemas/profile";
 import type { AppEnv } from "../env";
+import { fail } from "../lib/errors";
+import {
+  MERGE_WITHIN_S,
+  supabaseMergeStore,
+  type MergeStore,
+} from "../lib/mergeAccounts";
 import {
   getOrCreateProfile,
   rerollUsername,
@@ -10,6 +17,7 @@ import {
   type ProfileStore,
 } from "../lib/profiles";
 import { createAdminClient } from "../lib/supabase";
+import { readToken } from "../middleware/auth";
 
 /**
  * Who am I? Returns `{ id, username, address }` and nothing else: never
@@ -20,11 +28,14 @@ import { createAdminClient } from "../lib/supabase";
  * checked the token - so by the time we get here, `c.get("user")` is
  * trustworthy.
  *
- * `getStore` is there so tests can swap in a fake database.
+ * `getStore` and `getMergeStore` are there so tests can swap in a fake
+ * database.
  */
 export function createMeRoutes(
   getStore: (c: Context<AppEnv>) => ProfileStore = (c) =>
     supabaseProfileStore(createAdminClient(c.env)),
+  getMergeStore: (c: Context<AppEnv>) => MergeStore = (c) =>
+    supabaseMergeStore(createAdminClient(c.env)),
 ) {
   return (
     new Hono<AppEnv>()
@@ -63,6 +74,46 @@ export function createMeRoutes(
           body.data.address,
         );
         return c.json(profile);
+      })
+
+      /*
+       * POST /api/me/merge { token } - moves everything done in a temporary
+       * account to the caller's. The token is the temporary account's own,
+       * from before signing in: having it is what shows the two are the same
+       * person. An account saved with an email is never taken apart, and
+       * asking twice is harmless.
+       */
+      .post("/merge", async (c) => {
+        const body = z
+          .object({ token: z.string().min(1).max(8192) })
+          .safeParse(await c.req.json().catch(() => null));
+        if (!body.success)
+          return fail(c, 400, "bad_request", "No account to merge was given.");
+        const { id, temporary = false } = c.get("user");
+        // The other way round, everything would be in the one that can be lost.
+        if (temporary)
+          return fail(c, 409, "temporary_account", "Save this account first.");
+
+        const from = await readToken(c.env.SUPABASE_URL, body.data.token, {
+          expiredBy: MERGE_WITHIN_S,
+        }).catch((error: unknown) => {
+          if (
+            error instanceof joseErrors.JOSEError &&
+            !(error instanceof joseErrors.JWKSTimeout)
+          )
+            return null;
+          throw error;
+        });
+        if (!from?.temporary)
+          return fail(c, 400, "bad_token", "That is not a temporary account.");
+        const store = getMergeStore(c);
+        if (from.id === id || !(await store.isTemporary(from.id)))
+          return c.json({ merged: false });
+
+        // The row the address and the lock are on.
+        await getOrCreateProfile(getStore(c), id);
+        await store.merge(from.id, id);
+        return c.json({ merged: true });
       })
   );
 }

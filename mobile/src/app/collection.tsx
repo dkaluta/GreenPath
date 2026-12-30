@@ -262,17 +262,29 @@ export default function CollectionScreen() {
             size={22}
             tintColor={colors.tint}
           />
-          <Text style={styles.cellLabel}>{t.auth.signedInAs}</Text>
+          <Text style={styles.cellLabel}>
+            {auth.isTemporary ? t.auth.temporaryAs : t.auth.signedInAs}
+          </Text>
           {/* Usernames are English words; shown as they are. */}
           <Text style={styles.username} numberOfLines={1}>
             {auth.profile?.username ?? ""}
           </Text>
         </View>
-        <ActionRow
-          icon="person.badge.key"
-          label={t.auth.addPasskey}
-          onPress={() => void auth.registerPasskey().catch(() => {})}
-        />
+        {auth.isTemporary ? (
+          <ActionRow
+            icon="person.badge.key"
+            label={t.auth.saveAccount}
+            onPress={() =>
+              router.push({ pathname: "/signin", params: { mode: "claim" } })
+            }
+          />
+        ) : (
+          <ActionRow
+            icon="person.badge.key"
+            label={t.auth.addPasskey}
+            onPress={() => void auth.registerPasskey().catch(() => {})}
+          />
+        )}
         <ActionRow
           icon="globe"
           label={`${t.language}: ${LANGUAGES[LANG].name}`}
@@ -280,13 +292,28 @@ export default function CollectionScreen() {
         />
       </View>
       <View style={styles.group}>
-        <ActionRow
-          label={t.nav.signOut}
-          destructive
-          first
-          onPress={() => void auth.signOut()}
-        />
+        {/* Signing out of a temporary account would lose it: sign in to
+            another from here instead, and it all comes along. */}
+        {auth.isTemporary ? (
+          <ActionRow
+            label={t.nav.signIn}
+            first
+            onPress={() => router.push("/signin")}
+          />
+        ) : (
+          <ActionRow
+            label={t.nav.signOut}
+            destructive
+            first
+            onPress={() => void auth.signOut()}
+          />
+        )}
       </View>
+      {auth.isTemporary ? (
+        <Text style={[styles.footnote, styles.inset]}>
+          {t.auth.temporaryNote}
+        </Text>
+      ) : null}
     </ScrollView>
   );
 }

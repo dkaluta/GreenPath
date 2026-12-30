@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TreeArt } from "@/art/TreeArt";
 import { PaneButton, QuietButton } from "@/check/PaneButton";
 import { createWalk, getCollection } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useStartAccount } from "@/lib/auth";
 import { fill, LANG, t } from "@/lib/i18n";
 import { formatNumber, formatPercent, plural } from "@/lib/numbers";
 import { paneColors } from "@/theme/colors";
@@ -59,9 +59,10 @@ export default function SummaryScreen() {
   const { height } = useWindowDimensions();
   const compact = height < 704;
   const { arrived } = useLocalSearchParams<{ arrived?: string }>();
-  const { ready, session } = useAuth();
   const queryClient = useQueryClient();
   const [walk] = useState(readWalk);
+  // A walk to save and nobody signed in: a temporary account keeps it.
+  const { session, signedOut } = useStartAccount({ enabled: walk !== null });
 
   const finish = useMutation({
     mutationFn: createWalk,
@@ -265,7 +266,7 @@ export default function SummaryScreen() {
             />
           </View>
         ) : null}
-        {ready && !session ? (
+        {signedOut ? (
           <View style={styles.note}>
             <Text style={styles.noteText}>{t.summary.signIn}</Text>
             <QuietButton

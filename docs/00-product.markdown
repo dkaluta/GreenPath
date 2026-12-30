@@ -291,8 +291,9 @@ as Hebrew.
   way in to start growing it (`CollectionPage`).
 - No sign-in wall: the first thing that needs an account makes a temporary one,
   with a generated name, which can be saved later with an email and a passkey.
-  An unsaved account away for 30 days can lose its name to someone new, and then
-  gets a new one (docs/12-design-review.markdown, Temporary accounts).
+  Signing in to an account you already have moves everything into it. An unsaved
+  account away for 30 days can lose its name to someone new, and then gets a new
+  one (docs/12-design-review.markdown, Temporary accounts).
 - A pressed button sinks a little under a faint wash of the brand green and
   springs back when let go, in place of the browser's blue tap square on phones
   (`client/lib/press.ts`).

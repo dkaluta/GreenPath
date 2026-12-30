@@ -29,7 +29,9 @@ const KINDS: ReportKind[] = ["missing_from_map", "no_shade", "damaged"];
 export default function ReportPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, loading } = useAuth();
+  const { ensureAccount } = useAuth();
+  /** No temporary account could be made: they have to sign in. */
+  const [signedOut, setSignedOut] = useState(false);
   const toast = useToast();
   const createReport = useCreateReport();
   const [kind, setKind] = useState<ReportKind>(KINDS[0]);
@@ -42,6 +44,14 @@ export default function ReportPage() {
   async function send() {
     setError(null);
     setPending(true);
+    try {
+      await ensureAccount();
+    } catch (err) {
+      console.error("Could not start a temporary account:", err);
+      setPending(false);
+      setSignedOut(true);
+      return;
+    }
     const point = await currentPosition();
     const treeId = kind === "damaged" ? (tree?.id ?? null) : null;
 
@@ -99,7 +109,7 @@ export default function ReportPage() {
         </button>
       }
     >
-      {!loading && !user ? (
+      {signedOut ? (
         <div className={styles.signIn}>
           <SignInPrompt />
         </div>

@@ -56,7 +56,7 @@ import {
   formatPercent,
 } from "../../features/walks/format";
 import { ApiRequestError } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
+import { useAuth, useStartAccount } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./ContributePage.module.css";
@@ -93,7 +93,7 @@ export default function ContributePage() {
   // Where to go back to: a walk in progress opens this with
   // { back: "/navigate" }, so finishing or cancelling returns to the walk.
   const back = (useLocation().state as { back?: string } | null)?.back ?? "/";
-  const { user, loading } = useAuth();
+  const { ensureAccount } = useAuth();
   const create = useCreateContribution();
   const addAngle = useAddReportPhoto();
   // ?tree=: a tree chosen on the map, for now only demo mode's.
@@ -101,6 +101,9 @@ export default function ContributePage() {
   const demo = useDemoMode();
   const preset = params.get("tree");
   const presetDemo = demo && isDemoTree(preset) ? preset : null;
+  // Nobody has to sign up to photograph a tree: a temporary account will do.
+  // A demo tree's report stays on the device, so it needs none.
+  const { user, signedOut } = useStartAccount({ enabled: !presetDemo });
 
   const [step, setStep] = useState<Step>("camera");
   const [shot, setShot] = useState<Shot | null>(null);
@@ -143,10 +146,13 @@ export default function ContributePage() {
     uploading.current?.controller.abort();
     const controller = new AbortController();
     setUpload({ state: "uploading", progress: 0 });
-    const done = uploadPhoto(
-      file,
-      (progress) => setUpload({ state: "uploading", progress }),
-      controller.signal,
+    // A quick shutter can come before the temporary account.
+    const done = ensureAccount().then(() =>
+      uploadPhoto(
+        file,
+        (progress) => setUpload({ state: "uploading", progress }),
+        controller.signal,
+      ),
     );
     uploading.current = { controller, done };
     done.then(
@@ -221,7 +227,9 @@ export default function ContributePage() {
   // Reports near the pin, for another angle of a tree already photographed.
   // Never in demo mode: nothing there leaves the device.
   const reports = useNearbyReports(
-    !demo && pin && (step === "place" || step === "details") ? pin : null,
+    user && !demo && pin && (step === "place" || step === "details")
+      ? pin
+      : null,
   );
   const around = useMemo(
     () =>
@@ -381,7 +389,7 @@ export default function ContributePage() {
     </div>
   ) : null;
 
-  if (!loading && !user && !presetDemo) {
+  if (signedOut && !presetDemo) {
     return (
       <MapScreen title={t.contribute.title}>
         <SignInPrompt />

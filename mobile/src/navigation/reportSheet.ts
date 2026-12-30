@@ -12,7 +12,10 @@ const KINDS: ReportKind[] = ["missing_from_map", "no_shade", "damaged"];
  * "מה רואים כאן?" on the walk, as the web's report sheet: photograph a tree
  * first, then the reports sent at once from where the person stands.
  */
-export function openReportSheet(here: { lat: number; lng: number } | null) {
+export function openReportSheet(
+  here: { lat: number; lng: number } | null,
+  ensureAccount: () => Promise<void>,
+) {
   const options = [
     t.report.photo.title,
     ...KINDS.map((kind) => t.report.kinds[kind].title),
@@ -30,7 +33,7 @@ export function openReportSheet(here: { lat: number; lng: number } | null) {
         return;
       }
       const kind = KINDS[index - 1];
-      if (kind) void send(kind, here);
+      if (kind) void send(kind, here, ensureAccount);
     },
   );
 }
@@ -38,12 +41,17 @@ export function openReportSheet(here: { lat: number; lng: number } | null) {
 async function send(
   kind: ReportKind,
   here: { lat: number; lng: number } | null,
+  ensureAccount: () => Promise<void>,
 ) {
   if (!here) {
     Alert.alert(t.report.noLocation);
     return;
   }
   try {
+    await ensureAccount().catch((error: unknown) =>
+      // The report then says to sign in.
+      console.error("Could not start a temporary account:", error),
+    );
     await createReport({ kind, location: here });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(kind === "damaged" ? t.report.sentDamaged : t.report.sent);

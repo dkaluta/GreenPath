@@ -806,8 +806,8 @@ const he = {
       "שלחנו אימייל לכתובת הזו. פתח/י/ו את הקישור שבו במכשיר הזה, או הקל(י)ד/י/ו כאן את הקוד אם יש בו קוד.",
     temporaryNote:
       "החשבון שלך(ם) זמני. אם לא [תשמור|תשמרי|תשמרו] אותו, אחרי 30 יום בלי כניסה השם עלול לעבור למישהו אחר.",
-    leaveTemporary:
-      "כניסה לחשבון קיים תשאיר את החשבון הזמני מאחור, עם מה [שעשית|שעשית|שעשיתם] בו.",
+    bringTemporary:
+      "מה [שעשית|שעשית|שעשיתם] בחשבון הזמני יעבור איתך(ם): העצים, הנקודות וההליכות.",
     finishSetup: "השלמת ההרשמה",
     signedInAs: "[מחובר|מחוברת|מחוברים] בתור",
     notSetUpTitle: "Supabase עוד לא מוגדר",
@@ -837,7 +837,7 @@ const he = {
       tooManyPasskeys: "יש לחשבון כבר את המספר המרבי של מפתחות גישה.",
       linkFailed: "הקישור פג תוקף או שכבר השתמשו בו. בקש/י/ו חדש.",
       emailTaken:
-        "לכתובת הזו כבר יש חשבון. אפשר להיכנס אליו, אבל מה [שעשית|שעשית|שעשיתם] בחשבון הזמני לא יעבור אליו.",
+        "לכתובת הזו כבר יש חשבון. אפשר להיכנס אליו, ומה [שעשית|שעשית|שעשיתם] בחשבון הזמני יעבור אליו.",
       generic: "משהו השתבש. נסה/י/ו שוב.",
     },
   },
@@ -1923,8 +1923,8 @@ const ar: Strings = {
       "أرسلنا رسالة إلى هذا العنوان. افتح/ي/وا الرابط الذي فيها على هذا الجهاز، أو اكتب/ي/وا هنا الرمز إن وُجد.",
     temporaryNote:
       "حسابك(م) مؤقت. إن لم [تحفظه|تحفظيه|تحفظوه]، فبعد 30 يومًا بلا دخول قد ينتقل الاسم إلى شخص آخر.",
-    leaveTemporary:
-      "الدخول إلى حساب موجود يترك الحساب المؤقت خلفك(م)، مع ما [فعلته|فعلته|فعلتموه] فيه.",
+    bringTemporary:
+      "ما [فعلته|فعلته|فعلتموه] في الحساب المؤقت ينتقل معك(م): الأشجار والنقاط والنزهات.",
     finishSetup: "إكمال التسجيل",
     signedInAs: "[متصل|متصلة|متصلون] باسم",
     notSetUpTitle: "لم يتم إعداد Supabase بعد",
@@ -1956,7 +1956,7 @@ const ar: Strings = {
       linkFailed:
         "انتهت صلاحية الرابط أو سبق استخدامه. اطلب/ي/وا رابطًا جديدًا.",
       emailTaken:
-        "لهذا العنوان حساب بالفعل. يمكن الدخول إليه، لكن ما [فعلته|فعلته|فعلتموه] في الحساب المؤقت لن ينتقل إليه.",
+        "لهذا العنوان حساب بالفعل. يمكن الدخول إليه، وما [فعلته|فعلته|فعلتموه] في الحساب المؤقت ينتقل إليه.",
       generic: "حدث خطأ ما. حاول/ي/وا مرة أخرى.",
     },
   },
@@ -3037,8 +3037,8 @@ const en: Strings = {
       "We sent an email to this address. Open its link on this device, or type its code here if it has one.",
     temporaryNote:
       "Your account is temporary. Unless you save it, after 30 days without opening the app its name may go to someone else.",
-    leaveTemporary:
-      "Signing in to an existing account leaves the temporary one behind, with what you did in it.",
+    bringTemporary:
+      "What you did in the temporary account comes with you: the trees, the points and the walks.",
     finishSetup: "Finish signing up",
     signedInAs: "Signed in as",
     notSetUpTitle: "Supabase is not set up yet",
@@ -3069,7 +3069,7 @@ const en: Strings = {
       linkFailed:
         "That link has expired or was already used. Ask for a new one.",
       emailTaken:
-        "This address already has an account. You can sign in to it, but what you did in the temporary account will not move to it.",
+        "This address already has an account. Sign in to it, and what you did in the temporary account moves there.",
       generic: "Something went wrong. Try again.",
     },
   },
