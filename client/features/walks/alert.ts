@@ -11,9 +11,10 @@ import { LANG } from "../../lib/config";
  * and asks once whether the walk may notify.
  *
  * There are two sounds, one for a tree to verify and one for a turn (the
- * work table's "צליל לפנייה וצליל לעץ"). They are drawn here until the
- * designers choose them (Figma: "למצוא צליל התרעה"). To use files instead,
- * put them in client/public/sounds/ and set ALERT_SOUND_URL.
+ * work table's "צליל לפנייה וצליל לעץ"). The tree's is a recording, three
+ * short ticks (client/public/sounds/tree.wav; the phone apps have the same
+ * file in mobile/modules/voice-audio). The turn's is still drawn here: for
+ * a file instead, put it beside the tree's and set ALERT_SOUND_URL.
  *
  * Geofencing on the mobile web: browsers have no background geofence, and
  * a locked phone stops the page and its location (iOS at once, Android's
@@ -33,9 +34,30 @@ import { LANG } from "../../lib/config";
 
 /** Recorded sounds, served from client/public; null: the drawn chime. */
 export const ALERT_SOUND_URL: Record<AlertKind, string | null> = {
-  tree: null,
+  tree: "/sounds/tree.wav",
   turn: null,
 };
+
+/** The recordings, decoded and ready to play. */
+const recordings = new Map<AlertKind, AudioBuffer>();
+
+/**
+ * Fetches the recordings ahead of the walk. They play through the audio
+ * that the tap on "יוצאים" woke, not an <audio> element: iPhones refuse an
+ * element that starts without a tap, as an alert does.
+ */
+async function loadRecordings(context: AudioContext) {
+  await Promise.all(
+    (Object.keys(ALERT_SOUND_URL) as AlertKind[]).map(async (kind) => {
+      const url = ALERT_SOUND_URL[kind];
+      if (!url || recordings.has(kind)) return;
+      const response = await fetch(url);
+      if (!response.ok) return;
+      const bytes = await response.arrayBuffer();
+      recordings.set(kind, await context.decodeAudioData(bytes));
+    }),
+  );
+}
 
 let audio: AudioContext | null = null;
 
@@ -61,6 +83,7 @@ function audioContext(): AudioContext | null {
 export function primeWalkAlerts() {
   const context = audioContext();
   void context?.resume().catch(() => {});
+  if (context) void loadRecordings(context).catch(() => {});
   if (!("Notification" in window)) return;
   const asked =
     Notification.permission === "default" &&
@@ -150,9 +173,9 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
 }
 
 /**
- * What the alert is for, which says how it sounds: a tree to verify (two
- * rising notes) or a turn (a double tick at one pitch), so the two can be
- * told apart from a pocket.
+ * What the alert is for, which says how it sounds: a tree to verify (three
+ * quick ticks) or a turn (two at one pitch), so the two can be told apart
+ * from a pocket.
  */
 export type AlertKind = "tree" | "turn";
 
@@ -177,7 +200,7 @@ export function walkAlert({
 
 /** The notes of each sound: [frequency in Hz, start in seconds]. */
 const CHIMES: Record<AlertKind, readonly (readonly [number, number])[]> = {
-  // A tree: two notes a sixth apart, rising, E5 then C6.
+  // A tree, if its recording did not load: two rising notes, E5 then C6.
   tree: [
     [659.25, 0],
     [1046.5, 0.14],
@@ -191,13 +214,16 @@ const CHIMES: Record<AlertKind, readonly (readonly [number, number])[]> = {
 
 /** Plays the alert sound; silent where the browser does not allow it. */
 export function playChime(kind: AlertKind = "tree") {
-  const file = ALERT_SOUND_URL[kind];
-  if (file) {
-    void new Audio(file).play().catch(() => {});
-    return;
-  }
   const context = audioContext();
   if (!context || context.state === "closed") return;
+  const recording = recordings.get(kind);
+  if (recording) {
+    const source = context.createBufferSource();
+    source.buffer = recording;
+    source.connect(context.destination);
+    source.start();
+    return;
+  }
   const start = context.currentTime + 0.01;
   for (const [frequency, at] of CHIMES[kind]) {
     const tone = context.createOscillator();

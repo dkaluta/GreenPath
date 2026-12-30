@@ -36,9 +36,16 @@ type VoiceAudioModule = {
   headphones(): boolean;
   duck(): Promise<void>;
   unduck(): Promise<void>;
+  /** Missing from apps built before the sound was added. */
+  playTree?(): Promise<void>;
 };
 
 const VoiceAudio = requireOptionalNativeModule<VoiceAudioModule>("VoiceAudio");
+
+/** The sound of a tree to check just ahead, for when it is not spoken. */
+export function playTreeSound() {
+  void VoiceAudio?.playTree?.().catch(() => {});
+}
 
 /** Where the sound goes, as last heard from modules/voice-audio. */
 let headphonesNow: boolean | null = null;

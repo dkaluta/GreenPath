@@ -6,6 +6,7 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -89,6 +90,24 @@ class VoiceAudioModule : Module() {
         @Suppress("DEPRECATION")
         manager.abandonAudioFocus(null)
       }
+    }
+
+    /**
+     * The sound of a tree to check just ahead (useTreePrompts.ts), when it
+     * is not spoken: a notification's, so it is silent when the phone is.
+     */
+    AsyncFunction("playTree") {
+      val context = appContext.reactContext ?: return@AsyncFunction null
+      val attributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+      val session = audio?.generateAudioSessionId() ?: AudioManager.AUDIO_SESSION_ID_GENERATE
+      MediaPlayer.create(context, R.raw.tree_ahead, attributes, session)?.apply {
+        setOnCompletionListener { it.release() }
+        start()
+      }
+      null
     }
   }
 

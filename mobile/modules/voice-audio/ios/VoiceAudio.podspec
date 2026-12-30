@@ -14,6 +14,8 @@ Pod::Spec.new do |s|
   s.frameworks = 'AVFoundation'
 
   s.source_files = '**/*.swift'
+  # The sound of a tree to check ahead, copied into the app itself.
+  s.resources = 'sounds/*.wav'
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     'SWIFT_COMPILATION_MODE' => 'wholemodule'
