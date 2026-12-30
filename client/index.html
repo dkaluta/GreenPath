@@ -14,9 +14,12 @@
          client/styles/global.css): see-through (black-translucent), iOS 26
          lays a blurred gradient over the top of the page. An install keeps
          the style it was added with. -->
+    <!-- maximum-scale=1: only the map zooms by pinching (client/lib/pinch.ts).
+         It also keeps an iPhone from zooming in on a field one types in,
+         which could not be pinched back out. -->
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

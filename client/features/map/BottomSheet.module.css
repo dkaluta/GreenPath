@@ -1,21 +1,21 @@
+/* The Figma's box (1762:29809): 18px in from the sides, 15px over the bottom
+   edge, 31px corners all round. */
 .sheet {
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
+  inset-inline: 1.125rem;
+  inset-block-end: max(0.9375rem, env(safe-area-inset-bottom));
   z-index: 2;
   display: flex;
   flex-direction: column;
   max-block-size: 45dvh;
-  padding-block-end: env(safe-area-inset-bottom);
-  border-start-start-radius: var(--radius-card);
-  border-start-end-radius: var(--radius-card);
+  border-radius: 1.9375rem;
   background-color: var(--color-surface);
   box-shadow: var(--shadow-lg);
   transition: max-block-size var(--duration-base) var(--ease-out);
 }
 
 .sheet[data-expanded] {
-  max-block-size: 88dvh;
+  max-block-size: calc(100dvh - env(safe-area-inset-top) - 6rem);
 }
 
 .handle {
@@ -45,7 +45,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding-inline: var(--space-4);
+  padding-inline: 1.375rem;
 }
 
 .title {
@@ -73,7 +73,30 @@
 
 .body {
   overflow-y: auto;
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  padding: var(--space-3) 1.375rem 1.375rem;
+  /* What scrolls keeps inside the box's round corners. */
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.plainBody {
+  padding-block-start: 1.375rem;
+}
+
+/* 16px over the box, at its end side. */
+.above {
+  position: absolute;
+  inset-block-end: calc(100% + 1rem);
+  inset-inline-end: 0;
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The Figma's brown pane: yellow title, light words. */
@@ -94,9 +117,6 @@
 
   color-scheme: dark;
 
-  /* Figma 1058:773: 30.6px corners. */
-  border-start-start-radius: 1.875rem;
-  border-start-end-radius: 1.875rem;
   background-color: var(--pane-brown);
   color: var(--pane-on-brown);
 }

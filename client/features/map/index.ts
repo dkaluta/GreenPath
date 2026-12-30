@@ -40,6 +40,7 @@
 
 export { AppMenu, BackChevron, MapButton, MapControls } from "./chrome";
 export { useBack, useLocate } from "./hooks";
+export { RoundButtons } from "./RoundButtons";
 export { MapScreen, type MapScreenProps } from "./MapScreen";
 export { DEFAULT_CENTER, DEFAULT_ZOOM, type MapInsets } from "./defaults";
 export {

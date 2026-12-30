@@ -12,7 +12,6 @@ import {
 import type { VerificationAnswer } from "@shared/schemas/verification";
 import * as Linking from "expo-linking";
 import { StatusBar } from "expo-status-bar";
-import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import {
   Image,
@@ -189,11 +188,8 @@ export function Match({
                   accessibilityIgnoresInvertColors
                 />
                 <View style={styles.expand}>
-                  <SymbolView
-                    name="arrow.up.left.and.arrow.down.right"
-                    size={11}
-                    tintColor={paneColors.sun}
-                  />
+                  <View style={[styles.corner, styles.cornerTop]} />
+                  <View style={[styles.corner, styles.cornerBottom]} />
                 </View>
               </Pressable>
             ) : null}
@@ -408,14 +404,26 @@ const styles = StyleSheet.create({
   ownPhoto: { width: 60, height: 60, borderRadius: 30 },
   expand: {
     position: "absolute",
-    bottom: -5,
-    left: -5,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: paneColors.brown,
+    bottom: -10,
+    left: -10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: paneColors.sky,
+  },
+  // The Figma's two corners of a frame (2007:9537).
+  corner: {
+    position: "absolute",
+    width: 7,
+    height: 7,
+    borderColor: paneColors.brown,
+  },
+  cornerTop: { top: 9, left: 9, borderTopWidth: 1.7, borderLeftWidth: 1.7 },
+  cornerBottom: {
+    bottom: 9,
+    right: 9,
+    borderBottomWidth: 1.7,
+    borderRightWidth: 1.7,
   },
   card: {
     flexDirection: "row",
@@ -444,7 +452,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     textAlign: "left",
   },
-  answers: { marginTop: 17, marginHorizontal: 32, gap: 8 },
+  answers: { marginTop: 17, marginHorizontal: 18, gap: 8 },
   others: { flexDirection: "row" },
   other: { flex: 1 },
   error: {

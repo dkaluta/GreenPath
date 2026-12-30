@@ -18,6 +18,7 @@ import { ProfileMenu } from "../collection/ProfileMenu";
 import { MapView, type MapHandle } from "./MapView";
 import { useOpenNearby } from "./startView";
 import type { LngLat, MapLine, MapMarker } from "./overlays";
+import { RoundButtons } from "./RoundButtons";
 import type { VerifyLayer } from "./verifyLayer";
 import styles from "./MapScreen.module.css";
 
@@ -32,6 +33,8 @@ export type MapScreenProps = {
   /**
    * How it looks on a phone. "sheet" (the default): a bottom sheet over the
    * full-screen map, like walk setup and route choice in the wireframes.
+   * "card": the same box, short, without a handle or a visible title, as
+   * the walk's.
    * "page": a full-screen page with the back and menu buttons on top, like
    * the summary, match and collection wireframes.
    * "float": no sheet; `banner` floats across the top of the map and the
@@ -39,7 +42,7 @@ export type MapScreenProps = {
    * (1058:525). Content past the element marked `data-peek-end` starts
    * below the screen's edge and scrolls up into view.
    */
-  phone?: "sheet" | "page" | "float";
+  phone?: "sheet" | "card" | "page" | "float";
   /**
    * The pane the content sits on, on desktop: "light" (the default), the
    * Figma's solid #f5f5f5; "brown", its solid brown (the walking panel);
@@ -80,6 +83,11 @@ export type MapScreenProps = {
    * panel's content.
    */
   banner?: ReactNode;
+  /**
+   * Phone sheets and cards: the map's round buttons over the box, my
+   * location and a report, which opens this path.
+   */
+  report?: string;
   /** The map, for what the props do not cover (for example a snapshot). */
   mapRef?: Ref<Pick<MapHandle, "snapshot" | "printSnapshot">>;
   children: ReactNode;
@@ -119,6 +127,7 @@ export function MapScreen({
   onTreeCard,
   follow,
   banner,
+  report,
   mapRef: outerMapRef,
   children,
 }: MapScreenProps) {
@@ -214,7 +223,10 @@ export function MapScreen({
               bottom:
                 phone === "float"
                   ? Math.min(peek, window.innerHeight - 260)
-                  : Math.min(sheetSize, Math.round(window.innerHeight * 0.6)),
+                  : Math.min(
+                      sheetSize + 15,
+                      Math.round(window.innerHeight * 0.6),
+                    ),
             }
       }
     />
@@ -319,6 +331,16 @@ export function MapScreen({
         title={title}
         heading="h1"
         tone={desktop === "brown" ? "brown" : "light"}
+        plain={phone === "card"}
+        above={
+          report ? (
+            <RoundButtons
+              onLocate={locate}
+              report={report}
+              reportLabel={t.actions.report}
+            />
+          ) : null
+        }
         expanded={expanded}
         onExpandedChange={setExpanded}
       >

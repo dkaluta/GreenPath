@@ -27,9 +27,9 @@ export type LevelUpState = { trees: number; points: number };
  * "עלית שלב!", in the full flow (Figma 1762:27980, its bottom row): the
  * tree just checked moved the person up a stage of growth. The stage's tree
  * turning inside a ring filled a fifth for each stage, what the tree is now,
- * and two numbers: the points to the next stage and the trees they have
- * checked. Every stage is laid out the same; at the top, with no next stage,
- * their points stand in for the first number.
+ * and two numbers: the checks to the next stage and the trees they have
+ * checked (1959:2600). Every stage is laid out the same; at the top, with no
+ * next stage, their points stand in for the first number.
  *
  *   navigate("/navigate/level", { state: { trees: 15, points: 210 } })
  */
@@ -93,8 +93,12 @@ export default function LevelUpPage() {
 
       <dl className={styles.numbers}>
         <div>
-          <dt>{rank.next ? t.levelUp.toNext : t.levelUp.total}</dt>
-          <dd>{formatNumber(rank.next?.remaining ?? state.points)}</dd>
+          <dt>
+            {rank.next
+              ? plural(t.levelUp.toNext, rank.next.checks)
+              : t.levelUp.total}
+          </dt>
+          <dd>{formatNumber(rank.next?.checks ?? state.points)}</dd>
         </div>
         <div>
           <dt>{plural(t.levelUp.added, state.trees)}</dt>

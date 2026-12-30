@@ -118,7 +118,7 @@ describe("walkLines", () => {
     expect(kinds).toEqual(["walked", "route"]);
   });
 
-  it("marks the sunny stretch ahead from the walker's place", () => {
+  it("stays one yellow line over a sunny stretch ahead", () => {
     const line = measureLine(MOSTLY_SHADED.geometry.coordinates);
     const middle = MOSTLY_SHADED.geometry.coordinates[20];
     const snap = snapToLine(line, middle, 190);

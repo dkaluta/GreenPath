@@ -1,3 +1,4 @@
+import type { StreetMapped } from "@shared/schemas/street";
 import type { CreateWalkInput, Walk } from "@shared/schemas/walk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
@@ -29,6 +30,16 @@ export function useFinishWalk() {
       // Finishing a walk earns points.
       void queryClient.invalidateQueries({ queryKey: ["collection"] });
     },
+  });
+}
+
+/** How much of a street is checked, at a path from streetPath (street.ts). */
+export function useStreetMapped(path: string | null) {
+  return useQuery({
+    queryKey: ["street", path],
+    queryFn: ({ signal }) => api<StreetMapped>(path!, { signal }),
+    enabled: path !== null,
+    retry: 1,
   });
 }
 

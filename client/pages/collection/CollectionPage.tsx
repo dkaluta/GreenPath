@@ -236,11 +236,9 @@ function FullGarden() {
               value={rank.progress}
               aria-label={plural(t.progress.points, data.points)}
             />
-            <Link to="/points" className={styles.points}>
+            <p className={styles.cardDetail}>
               {plural(t.progress.points, data.points)}
-              <span aria-hidden="true"> · </span>
-              {t.points.history.from}
-            </Link>
+            </p>
             <HowPoints className={styles.how} rank={rank} />
           </div>
         </div>

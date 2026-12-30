@@ -132,8 +132,12 @@ export function LevelUp({
           ]}
         >
           <Figure
-            value={rank.next?.remaining ?? points}
-            label={rank.next ? t.levelUp.toNext : t.levelUp.total}
+            value={rank.next?.checks ?? points}
+            label={
+              rank.next
+                ? plural(t.levelUp.toNext, rank.next.checks)
+                : t.levelUp.total
+            }
             compact={compact}
           />
           <Figure
