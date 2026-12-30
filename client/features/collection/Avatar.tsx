@@ -49,6 +49,7 @@ export function Avatar({
       </svg>
       <span
         className={styles.tree}
+        data-avatar-tree
         style={{
           maskImage: `url("${RANK_ART[rank.key]}")`,
           WebkitMaskImage: `url("${RANK_ART[rank.key]}")`,

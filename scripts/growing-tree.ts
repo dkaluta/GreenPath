@@ -1,64 +1,77 @@
 /*
- * The level-up screen's pictures for the phone (mobile/src/check/), which
- * has nothing to draw a path with: from the outlines the web draws itself
- * (client/features/collection/growth/, Figma 1762:30416 to 1762:30531,
- * "עץ תלת ממד"), into mobile/assets/growth/:
+ * The level-up screen's trees and ring.
  *
- * - tree-<1 to 5>.gif: the stage's tree turning on its trunk, 80 frames of
- *   50 ms. A GIF has no half-transparent pixels, so it is drawn in its two
- *   colours, the brown on the disc's yellow (paneColors), and shown inside
- *   the disc.
- * - tree-<1 to 5>-still.png: its first frame, for Reduce Motion.
+ * From the designers' 3D models, one OBJ for each stage of growth ("שלב 1
+ * נבט.obj" to "שלב 5 עץ בוגר.obj"), into client/features/collection/growth/:
+ *
+ * - stage-<1 to 5>.json: the model as `v`, its corners (x, y, z, x, y, z…),
+ *   and `f`, three corners for each triangle. Units of a ten-thousandth of
+ *   the side of the square it is drawn in (turningTree.ts), from the middle
+ *   of the tree. The stages keep their sizes next to each other: a sprout
+ *   stays small. The web draws them on a canvas and the phone apps in a view
+ *   of their own (mobile/modules/turning-tree).
+ *
+ * And into mobile/assets/growth/, as the phone has nothing to draw an arc
+ * with:
+ *
  * - arc-<1 to 5>.png: the ring's filled part, a fifth for each stage, from
  *   the top clockwise. Black on transparency, tinted by the app.
  *
- *     node scripts/growing-tree.ts
+ *     node scripts/growing-tree.ts <folder of the OBJ files>
  */
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 type Sharp = {
-  gif(options: object): Sharp;
   png(options?: object): Sharp;
   toFile(path: string): Promise<{ size: number }>;
 };
 const require = createRequire(import.meta.url);
-const sharp = require("sharp") as (
-  input: Buffer | Buffer[],
-  options?: object,
-) => Sharp;
+const sharp = require("sharp") as (input: Buffer) => Sharp;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const out = `${root}mobile/assets/growth/`;
-/** mobile/src/theme/colors.ts: paneColors.brown on paneColors.disc. */
-const TREE = "#584533";
-const DISC = "#f2f59a";
-/** Pixels a side: 207 points at 3×. */
-const SIDE = 621;
-const FRAME_MS = 50;
+const meshes = `${root}client/features/collection/growth/`;
+const pictures = `${root}mobile/assets/growth/`;
 
-mkdirSync(out, { recursive: true });
+/** The grown tree, 1.392 high in its file, takes 72% of the square. */
+const SCALE = (0.72 / 1.392) * 10_000;
+
+const folder = process.argv[2];
+if (!folder) {
+  console.error("Usage: node scripts/growing-tree.ts <folder of OBJ files>");
+  process.exit(1);
+}
+const files = readdirSync(folder).filter((name) => name.endsWith(".obj"));
+
+mkdirSync(meshes, { recursive: true });
+mkdirSync(pictures, { recursive: true });
 for (let level = 1; level <= 5; level++) {
-  const frames = JSON.parse(
-    readFileSync(
-      `${root}client/features/collection/growth/stage-${level}.json`,
-      "utf8",
-    ),
-  ) as string[];
-  const pictures = frames.map((d) =>
-    Buffer.from(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDE}" height="${SIDE}" viewBox="0 0 621 621"><rect width="621" height="621" fill="${DISC}"/><path d="${d}" fill="${TREE}" fill-rule="evenodd"/></svg>`,
-    ),
+  const name = files.find((file) => file.includes(String(level)));
+  if (!name) throw new Error(`No OBJ file for stage ${level} in ${folder}`);
+  const lines = readFileSync(join(folder, name), "utf8").split(/\r?\n/);
+  const corners = lines
+    .filter((line) => line.startsWith("v "))
+    .map((line) => line.split(/\s+/).slice(1, 4).map(Number));
+  const middle = Math.max(...corners.map((corner) => corner[1]!)) / 2;
+  const v = corners.flatMap(([x, y, z]) =>
+    [x!, y! - middle, z!].map((n) => Math.round(n * SCALE)),
   );
-  const { size } = await sharp(pictures, { join: { animated: true } })
-    // The two colours and the steps between them, for smooth edges.
-    .gif({ colours: 16, dither: 0, delay: FRAME_MS, loop: 0, effort: 10 })
-    .toFile(`${out}tree-${level}.gif`);
-  await sharp(pictures[0]!)
-    .png({ palette: true })
-    .toFile(`${out}tree-${level}-still.png`);
+  const f = lines
+    .filter((line) => line.startsWith("f "))
+    .flatMap((line) => {
+      // "12/3/4" is corner 12, counted from 1; the rest is for its texture.
+      const [first, ...rest] = line
+        .trim()
+        .split(/\s+/)
+        .slice(1)
+        .map((corner) => parseInt(corner, 10) - 1);
+      // A face of more corners is a fan of triangles.
+      return rest.slice(1).flatMap((to, i) => [first!, rest[i]!, to]);
+    });
+  writeFileSync(`${meshes}stage-${level}.json`, JSON.stringify({ v, f }));
 
   // As the web's ring: 230 across, a radius of 108.5 and a line of 11.5.
   const around = 2 * Math.PI * 108.5;
@@ -68,6 +81,8 @@ for (let level = 1; level <= 5; level++) {
     ),
   )
     .png()
-    .toFile(`${out}arc-${level}.png`);
-  console.log(`stage ${level}: ${Math.round(size / 1024)} KB`);
+    .toFile(`${pictures}arc-${level}.png`);
+  console.log(
+    `stage ${level}: ${v.length / 3} corners, ${f.length / 3} triangles`,
+  );
 }

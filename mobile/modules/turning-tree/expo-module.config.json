@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["TurningTreeModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.turningtree.TurningTreeModule"]
+  }
+}

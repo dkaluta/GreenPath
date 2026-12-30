@@ -1,6 +1,6 @@
 import type * as maplibregl from "maplibre-gl";
 import { markerColors, type MapColors } from "./colors";
-import { allIcons, type MarkerIcon } from "./markerIcons";
+import { allIcons, iconNames, type MarkerIcon } from "./markerIcons";
 
 /*
  * The marker pictures (markerIcons.ts) for the web map: each SVG drawn
@@ -49,13 +49,18 @@ export async function addMarkerImages(
     3,
     Math.max(1, Math.ceil(window.devicePixelRatio || 1)),
   );
-  const icons = allIcons(markerColors(colors)).filter(
-    (icon) => !map.hasImage(icon.name),
+  const marker = markerColors(colors);
+  // The trees' badges grow with their crowns close up: drawn finer.
+  const growing = [iconNames.badge(marker), iconNames.next];
+  const ratioOf = (icon: MarkerIcon) =>
+    growing.includes(icon.name) ? ratio * 3 : ratio;
+  const icons = allIcons(marker).filter((icon) => !map.hasImage(icon.name));
+  const drawn = await Promise.all(
+    icons.map((icon) => rasterise(icon, ratioOf(icon))),
   );
-  const drawn = await Promise.all(icons.map((icon) => rasterise(icon, ratio)));
   icons.forEach((icon, i) => {
     const data = drawn[i];
     if (data && !map.hasImage(icon.name))
-      map.addImage(icon.name, data, { pixelRatio: ratio });
+      map.addImage(icon.name, data, { pixelRatio: ratioOf(icon) });
   });
 }

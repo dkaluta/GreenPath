@@ -23,7 +23,6 @@ import {
   formatTimeInShade,
   formatShade,
   formatStep,
-  formatSunny,
   formatWalkValue,
 } from "../../features/routes/format";
 import {
@@ -321,8 +320,8 @@ export default function RouteChoicePage() {
 
   const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
   const markers = useMemo(() => markersFor(selected), [selected]);
-  // The trees to check along the chosen route, the first one large and
-  // yellow, as Ready for dev's routes (1058:525). Not tappable here.
+  // The trees to check along the chosen route. None is yellow yet: that is
+  // for a tree the person has reached. Not tappable here.
   const { onRoute } = useTreesAlong(
     selected?.geometry.coordinates ?? NO_LINE,
     ROUTE_TREE_SPACING_M,
@@ -336,7 +335,7 @@ export default function RouteChoicePage() {
     );
     return {
       trees: ahead.map(({ tree }) => tree),
-      next: ahead[0]?.tree.id ?? null,
+      next: null,
     };
   }, [onRoute, length]);
   const fit = useMemo<LngLat[]>(
@@ -481,14 +480,6 @@ export default function RouteChoicePage() {
               </button>
             ) : null}
           </div>
-          {/* The key to the dashes on the chosen route: its sunny stretches,
-              and how long the longest is. */}
-          {selected ? (
-            <p className={styles.sunnyKey}>
-              <span className={styles.sunnySwatch} aria-hidden />
-              {formatSunny(selected)}
-            </p>
-          ) : null}
           {/* The Figma shows only the routes; sharing, printing, the
               climbs and the credits wait behind one quiet line. */}
           {/* Step-free where the graph has no stairs or benches yet: say
@@ -591,8 +582,6 @@ function RouteOption({
             formatGentle(route) ?? formatClimb(route.ascent_m, route.descent_m),
         })}
         {" · "}
-        {formatSunny(route)}
-        {" · "}
         {formatShade(route.shade, shadeHour)}
       </span>
       <span className={styles.metrics}>
@@ -652,7 +641,6 @@ function PrintSheet({
             {formatGentle(route) ??
               formatClimb(route.ascent_m, route.descent_m)}
           </span>
-          <span className={styles.detail}>{formatSunny(route)}</span>
         </span>
         <span className={styles.optionNumbers}>
           <span className={styles.time}>

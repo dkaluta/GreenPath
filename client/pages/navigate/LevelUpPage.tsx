@@ -3,6 +3,7 @@ import { GrowingTree } from "../../features/collection/GrowingTree";
 import { RANKS, rankFor } from "../../features/collection/progress";
 import { afterCheck } from "../../features/routes/keptRoute";
 import { fill, formatNumber, plural } from "../../features/walks/format";
+import { useToast } from "../../components";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./LevelUpPage.module.css";
@@ -23,22 +24,40 @@ function withRank(line: string, rank: string) {
 export type LevelUpState = { trees: number; points: number };
 
 /**
- * Figma 1762:30416 to 1762:30531, "עלית שלב!": the tree just checked moved
- * the person up a stage of growth. The stage's tree turning inside a ring
- * filled a fifth for each stage, what the tree is now, then two numbers side
- * by side: the checks to the next stage and the trees added (1959:2600).
+ * "עלית שלב!", in the full flow (Figma 1762:27980, its bottom row): the
+ * tree just checked moved the person up a stage of growth. The stage's tree
+ * turning inside a ring filled a fifth for each stage, what the tree is now,
+ * and two numbers: the checks to the next stage and the trees they have
+ * checked (1959:2600). Every stage is laid out the same; at the top, with no
+ * next stage, their points stand in for the first number.
  *
  *   navigate("/navigate/level", { state: { trees: 15, points: 210 } })
  */
 export default function LevelUpPage() {
   const state = useLocation().state as Partial<LevelUpState> | null;
   const back = afterCheck();
+  const toast = useToast();
   if (!state?.trees || !state.points) return <Navigate to={back} replace />;
 
   const rank = rankFor(state.points);
   const total = RANKS.length;
   // In the middle of a sentence, so in small letters.
   const name = t.progress.ranks[rank.key].toLocaleLowerCase(LANG);
+  const share = async () => {
+    const text = fill(t.levelUp.shareText, { rank: name });
+    const url = window.location.origin;
+    if (navigator.share) {
+      // Closing the share sheet rejects; there is nothing to say then.
+      await navigator.share({ text, url }).catch(() => undefined);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      toast.add({ title: t.route.copied });
+    } catch {
+      toast.add({ title: t.route.copyFailed, type: "error" });
+    }
+  };
   const r = 108.5;
   const length = 2 * Math.PI * r;
 
@@ -72,30 +91,40 @@ export default function LevelUpPage() {
         {withRank(rank.level === 1 ? t.levelUp.first : t.levelUp.now, name)}
       </p>
 
-      <dl className={styles.stats}>
-        {rank.next ? (
-          <div>
-            <dt>{plural(t.levelUp.toNext, rank.next.checks)}</dt>
-            <dd>{formatNumber(rank.next.checks)}</dd>
-          </div>
-        ) : null}
+      <dl className={styles.numbers}>
+        <div>
+          <dt>
+            {rank.next
+              ? plural(t.levelUp.toNext, rank.next.checks)
+              : t.levelUp.total}
+          </dt>
+          <dd>{formatNumber(rank.next?.checks ?? state.points)}</dd>
+        </div>
         <div>
           <dt>{plural(t.levelUp.added, state.trees)}</dt>
           <dd>{formatNumber(state.trees)}</dd>
         </div>
       </dl>
-      {rank.next ? null : <p className={styles.top}>{t.progress.top}</p>}
-
-      <p className={styles.why}>{t.levelUp.why}</p>
 
       <div className={styles.actions}>
+        <p className={styles.why}>{t.levelUp.why}</p>
         <Link to="/garden" className={styles.primary}>
           {t.summary.toCollection}
         </Link>
-        <Link to={back} replace className={styles.quiet}>
-          {t.actions.backToMap}
-          <span aria-hidden="true"> &gt;</span>
-        </Link>
+        <div className={styles.others}>
+          <button
+            type="button"
+            className={styles.quiet}
+            onClick={() => void share()}
+          >
+            {t.levelUp.share}
+            <span aria-hidden="true"> &gt;</span>
+          </button>
+          <Link to={back} replace className={styles.quiet}>
+            {t.actions.backToMap}
+            <span aria-hidden="true"> &gt;</span>
+          </Link>
+        </div>
       </div>
     </main>
   );

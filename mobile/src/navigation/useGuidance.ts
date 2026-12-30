@@ -1,6 +1,9 @@
 import type { Route, RouteRequest } from "@shared/schemas/route";
 import { directions, type Step } from "@client/features/routes/directions";
-import { verifyTreeFrom } from "@client/features/map/treesToVerify";
+import {
+  reachedTree,
+  verifyTreeFrom,
+} from "@client/features/map/treesToVerify";
 import { walkLines } from "@client/features/routes/lines";
 import { rerouteRequest } from "@client/features/routes/navigation";
 import {
@@ -91,7 +94,11 @@ export function useGuidance(
   if (here.status === "found" && here.timestamp !== tracked.timestamp) {
     const position: LngLat = [here.point.lng, here.point.lat];
     const snap = snapToLine(line, position, tracked.snap?.along ?? 0);
-    if (tracked.timestamp === null && snap.distance > OFF_ROUTE_M) {
+    if (
+      tracked.timestamp === null &&
+      snap.distance > OFF_ROUTE_M &&
+      !state.fromHere
+    ) {
       setReroute(rerouteRequest(state, here.point, line.total));
     }
     setTracked({
@@ -128,7 +135,7 @@ export function useGuidance(
     [route, line, snap],
   );
 
-  // What is left is yellow with its sunny stretches amber, what is walked
+  // What is left is yellow, dashed where it is in the sun, what is walked
   // dotted (Figma 723:5958).
   const lines = useMemo<MapLine[]>(
     () => walkLines(route, line, snap),
@@ -177,6 +184,7 @@ export function useGuidance(
       route: same,
       request: reroute.kind === "destination" ? reroute : state.request,
       discovery: state.discovery,
+      fromHere: true,
     });
   }, [
     found.data,
@@ -234,30 +242,38 @@ export function useGuidance(
     // Only for a new prompt, not as its distance counts down.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promptId]);
-  // The trees to verify on the way: a stamp each, the next one ahead (the
-  // one prompted for, else the first not yet passed) large and yellow.
+  // The trees to verify on the way, of any species and spaced along it as on
+  // the web: a badge each, the one the person has reached large and yellow.
   const walkedTo = snap?.along ?? 0;
   // Spaced out, and each on the road where the route passes it, not beside
   // it where it grows, as the web's (features/routes/treesAlong.ts).
   const onRoute = useMemo(
     () =>
       spacedAlong(
-        trees.trees.flatMap((t) => {
-          const tree = verifyTreeFrom(t.tree);
+        trees.onMap.flatMap((t) => {
+          const tree = verifyTreeFrom(t.tree, { anySpecies: true });
           const snap = pointAlong(line, t.along);
           return tree
-            ? [{ tree: { ...tree, position: snap.point }, snap }]
+            ? [
+                {
+                  tree: { ...tree, position: snap.point },
+                  snap,
+                  // One that is asked about rather than its neighbour.
+                  asked: verifyTreeFrom(t.tree) !== null,
+                },
+              ]
             : [];
         }),
         TREE_SPACING_M,
-        ({ tree }) => tree.id === promptId,
+        ({ asked }) => asked,
       ),
-    [trees.trees, line, promptId],
+    [trees.onMap, line],
   );
-  const nextTree =
-    prompt?.tree.tree.id ??
-    onRoute.find((t) => t.snap.along > walkedTo + PASSED_M)?.tree.id ??
-    null;
+  const yellow =
+    reachedTree(
+      onRoute.map((t) => t.tree),
+      here.status === "found" ? [here.point.lng, here.point.lat] : null,
+    )?.id ?? null;
   // One small line under the numbers (client/features/routes/moments.ts):
   // the next tree, a kilometre, halfway, the trees reported on this walk.
   const [reportedBefore] = useState(() => readReported().size);
@@ -278,12 +294,12 @@ export function useGuidance(
   const verify = useMemo(
     () => ({
       trees: onRoute.map((t) => t.tree),
-      next: nextTree,
+      next: yellow,
       onSelect: (tree: { id: string }) => photograph(tree.id),
     }),
     // photograph is made anew each render; it only reads `trees.dismiss`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [onRoute, nextTree],
+    [onRoute, yellow],
   );
   const promptDetail = prompt
     ? fill(t.verify.side[prompt.tree.side], {

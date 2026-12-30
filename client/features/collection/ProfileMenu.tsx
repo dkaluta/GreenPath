@@ -3,7 +3,7 @@ import { t } from "../../lib/i18n";
 import { AppMenu } from "../map/chrome";
 import { fill, plural } from "../walks/format";
 import { Avatar } from "./Avatar";
-import { useCollection } from "./hooks";
+import { useShownCollection } from "./hooks";
 import { rankFor } from "./progress";
 import styles from "./ProfileMenu.module.css";
 
@@ -21,7 +21,7 @@ export function ProfileMenu({
   look?: "home" | "garden";
 }) {
   const { user } = useAuth();
-  const collection = useCollection({ enabled: Boolean(user) });
+  const collection = useShownCollection({ enabled: Boolean(user) });
   const rank = rankFor(collection.data?.points ?? 0);
   const points = plural(t.progress.points, collection.data?.points ?? 0);
   return (

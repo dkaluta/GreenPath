@@ -5,7 +5,6 @@ import { useUserLocation } from "../map";
 import guide from "../verifications/art/camera-guide.svg";
 import { BackIcon } from "../verifications/icons";
 import { frameToJpeg } from "../verifications/photo";
-import { fill, formatDistance } from "../walks/format";
 import { t } from "../../lib/i18n";
 import styles from "../../pages/navigate/CapturePage.module.css";
 
@@ -128,10 +127,6 @@ export function TreeCamera({
   if (demoAt) status = null;
   else if (error === "denied") status = t.contribute.camera.locationDenied;
   else if (!precise || stale) status = t.contribute.camera.locating;
-  else if (accuracy !== null)
-    status = fill(t.contribute.camera.accuracy, {
-      distance: formatDistance(Math.round(accuracy)),
-    });
 
   return (
     <div className={styles.screen}>

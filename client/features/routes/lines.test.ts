@@ -1,9 +1,7 @@
 import type { Route } from "@shared/schemas/route";
 import { describe, expect, it } from "vitest";
-import { STRINGS } from "../../lib/i18n/strings";
-import { longestSunny, routeLines, sunnyStretches, walkLines } from "./lines";
+import { sunLines, routeLines, sunnyStretches, walkLines } from "./lines";
 import { measureLine, snapToLine } from "./progress";
-import { routeWords } from "./words";
 
 const LAT = 32.07;
 const LNG = 34.81;
@@ -66,22 +64,11 @@ describe("sunnyStretches", () => {
   it("leaves out stretches shorter than 20 m, such as a road crossing", () => {
     const route = northRoute([...run(10, 1), 0, ...run(10, 1)]);
     expect(sunnyStretches(route)).toEqual([]);
-    expect(longestSunny(route)).toBe(0);
   });
 
   it("counts a piece just under half shaded as sunny, half as shaded", () => {
     expect(sunnyStretches(northRoute(run(5, 0.49)))).toHaveLength(1);
     expect(sunnyStretches(northRoute(run(5, 0.5)))).toHaveLength(0);
-  });
-
-  it("gives the longest stretch", () => {
-    const route = northRoute([
-      ...run(3, 0),
-      ...run(2, 1),
-      ...run(8, 0),
-      ...run(2, 1),
-    ]);
-    expect(longestSunny(route)).toBeCloseTo(80, 0);
   });
 });
 
@@ -117,13 +104,13 @@ describe("routeLines", () => {
 });
 
 describe("walkLines", () => {
-  it("leaves the whole route yellow before the first fix", () => {
+  it("marks the whole route's sunny stretches before the first fix", () => {
     const line = measureLine(MOSTLY_SHADED.geometry.coordinates);
     const kinds = walkLines(MOSTLY_SHADED, line, null).map((l) => l.kind);
-    expect(kinds).toEqual(["route"]);
+    expect(kinds).toEqual(["route", "chosen-sun"]);
   });
 
-  it("dots what is walked, near the end too", () => {
+  it("marks only what is still ahead once the sun is behind", () => {
     const line = measureLine(MOSTLY_SHADED.geometry.coordinates);
     const end = MOSTLY_SHADED.geometry.coordinates.at(-1)!;
     const snap = snapToLine(line, end, line.total - 5);
@@ -136,27 +123,9 @@ describe("walkLines", () => {
     const middle = MOSTLY_SHADED.geometry.coordinates[20];
     const snap = snapToLine(line, middle, 190);
     const lines = walkLines(MOSTLY_SHADED, line, snap);
-    expect(lines.map((l) => l.kind)).toEqual(["walked", "route"]);
-    expect(lines[1].coordinates[0]).toEqual(snap.point);
-    expect(lines[1].coordinates.at(-1)).toEqual(
-      MOSTLY_SHADED.geometry.coordinates.at(-1),
-    );
-  });
-});
-
-describe("formatSunny", () => {
-  it("says how long the longest sunny stretch is, in each language", () => {
-    const say = (lang: "he" | "ar" | "en") =>
-      routeWords(lang, STRINGS[lang]).formatSunny(MOSTLY_SHADED);
-    expect(say("en")).toBe("Longest stretch in the sun: 110 m");
-    expect(say("he")).toContain("הקטע הארוך ביותר בשמש");
-    expect(say("ar")).toContain("أطول مقطع في الشمس");
-  });
-
-  it("says so when there is no long stretch in the sun", () => {
-    const shaded = northRoute(run(10, 1));
-    expect(routeWords("en", STRINGS.en).formatSunny(shaded)).toBe(
-      "No long stretches in the sun",
+    expect(lines.map((l) => l.kind)).toEqual(["walked", "route", "chosen-sun"]);
+    expect(sunLines(MOSTLY_SHADED)[0].coordinates).toEqual(
+      lines[2].coordinates,
     );
   });
 });
