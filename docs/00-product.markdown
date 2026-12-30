@@ -357,22 +357,18 @@ bench glyph (`PARK_MARKER` in `client/features/map/style.ts`, `parkBadgeIcon` in
 the badges giving way to each other and to the labels. The bench standing for a
 park awaits the designers' approval.
 
-Labels are set in **IBM Plex Sans**, with Hebrew from IBM Plex Sans Hebrew and
-Arabic from IBM Plex Sans Arabic, as glyphs the app serves itself
-(`client/public/glyphs/`, about 1.7 MB for the two weights, made by
-`scripts/map-glyphs.py`; OFL, licence beside them). The fontstacks are
+Labels are set in HaGilda's **TheBasics**, like the rest of the app, in Hebrew,
+Arabic and Latin: Regular, and Medium for the bold ones. What it does not have,
+such as Cyrillic, comes from IBM Plex Sans. They are glyphs the app serves
+itself (`client/public/glyphs/`, about 1.7 MB for the two weights, made by
+`scripts/map-glyphs.py`; whose they are is in the `LICENSE.txt` beside them):
+the web and the phone load the same files from the site. The fontstacks are
 `labels-regular` and `labels-bold` (`LABEL_FONTS` in
 `client/features/map/style.ts`): they say nothing of the font, and leave out
 "Plex", a Reserved Font Name.
 
-Plex is a stand-in until HaGilda's **TheBasics** is licensed. To swap it in, run
-`scripts/map-glyphs.py` once per weight on the TheBasics files (any .ttf, .otf,
-.woff or .woff2, with `--hebrew` and `--arabic` if those scripts come in
-separate files); it rewrites `labels-regular` and `labels-bold`. Then replace
-`client/public/glyphs/LICENSE.txt` with TheBasics' terms, once they are known to
-allow serving its glyphs from our site. Nothing else changes: the web and the
-phone load the same files from the site. Keep the font files themselves out of
-the repository.
+The glyph files are small pictures of the letters, not the font. Keep the font
+files themselves out of the repository (`scripts/fonts.mjs`).
 
 ### Flat, with no building shadows
 
@@ -391,15 +387,14 @@ leaves it out.
 | `--color-sky`  | `#D9E7FF` | water, light highlights                 |
 | `--color-sun`  | `#F1F58D` | the yellow blob behind headings, sun    |
 
-Type is **GreenPath Trilingual**, our own name for one family covering Hebrew,
-Arabic and Latin, in weights 400 to 700. Today it is IBM Plex Sans, Plex Sans
-Hebrew and Plex Sans Arabic, IBM's own files served from
-`client/public/fonts/greenpath-trilingual` (OFL, licence beside them), the same
-font as the map labels. The name is ours because "Plex" is a Reserved Font Name,
-and because it outlives the stand-in. Like the labels, it stands in until
-HaGilda's TheBasics is licensed; the phone app keeps the system font. Buttons
-and controls are pill-shaped (`--radius-pill`), and floating map controls use a
-soft shadow (`--shadow-float`).
+Type is HaGilda's **TheBasics**, Regular and Medium, in Hebrew, Arabic and
+Latin, on the web, the phone apps and the map. Its files are locked in the
+repository (`scripts/fonts.mjs`). Where they cannot load, the web falls back to
+**GreenPath Trilingual**, our own name for IBM Plex Sans, Plex Sans Hebrew and
+Plex Sans Arabic, IBM's own files served from
+`client/public/fonts/greenpath-trilingual` (OFL, licence beside them): "Plex" is
+a Reserved Font Name. Buttons and controls are pill-shaped (`--radius-pill`),
+and floating map controls use a soft shadow (`--shadow-float`).
 
 ## Technology (from the deck)
 

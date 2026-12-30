@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["fonttools", "brotli", "freetype-py", "numpy", "scipy"]
+# dependencies = ["fonttools", "brotli", "freetype-py", "numpy", "scipy", "uharfbuzz"]
 # ///
 """
 The map labels' glyphs: font files made into MapLibre glyph PBFs, in
@@ -15,21 +15,28 @@ for) come from --hebrew and --arabic first when given. Fonts may be .ttf,
 .otf, .woff or .woff2. All 256 ranges are written, empty ones included, so a
 label never asks for a file that is not there.
 
+Arabic's joined shapes: MapLibre asks for them by their presentation form
+codes (U+FE8E and the like), which newer fonts leave out, TheBasics among
+them. For a font without the code, HarfBuzz joins the letter as in a word, so
+its own shapes are used.
+
 The labels use two fontstacks, labels-regular and labels-bold (LABEL_FONTS
 in client/features/map/style.ts). The names say nothing of the font, so a
-new font only needs these files made again. Today they are IBM Plex (OFL),
-a stand-in until HaGilda's TheBasics is licensed:
+new font only needs these files made again. They are HaGilda's TheBasics,
+Regular and Medium (its heaviest here), with IBM Plex (OFL) for what it does
+not have, such as Cyrillic street names. The fonts are the phone's copies,
+which FONTS_KEY unlocks (scripts/fonts.mjs), and never go in git:
 
-    npm pack @ibm/plex-sans @ibm/plex-sans-hebrew @ibm/plex-sans-arabic
-    (untar each; the .woff2 files are in package/fonts/complete/woff2)
-    uv run scripts/map-glyphs.py labels-regular IBMPlexSans-Regular.woff2 \
-        --hebrew IBMPlexSansHebrew-Regular.woff2 \
-        --arabic IBMPlexSansArabic-Regular.woff2
-    (and the same with Bold for labels-bold)
+    P=client/public/fonts/greenpath-trilingual/IBMPlexSans
+    T=mobile/assets/fonts/TheBasics
+    uv run scripts/map-glyphs.py labels-regular $T-Regular.otf \\
+        $P-Regular.woff2 ${P}Hebrew-Regular.woff2 ${P}Arabic-Regular.woff2
+    uv run scripts/map-glyphs.py labels-bold $T-Medium.otf \\
+        $P-Bold.woff2 ${P}Hebrew-Bold.woff2 ${P}Arabic-Bold.woff2
 
-Plex's licence is client/public/glyphs/LICENSE.txt; replace it with the new
-font's along with the files. "Plex" is a Reserved Font Name, which a converted
-font may not carry, one more reason the fontstacks have names of their own.
+Whose glyphs they are, and Plex's licence: client/public/glyphs/LICENSE.txt.
+"Plex" is a Reserved Font Name, which a converted font may not carry, one
+more reason the fontstacks have names of their own.
 
 The glyphs are signed distance fields as node-fontnik makes them: 24 px, a
 3 px buffer, radius 8, cutoff 0.25 (the edge at 191/255), with `top` from
@@ -38,10 +45,12 @@ the same 26 px line as OpenFreeMap's Noto Sans, so labels sit where they did.
 
 import argparse
 import io
+import unicodedata
 from pathlib import Path
 
 import freetype
 import numpy as np
+import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 from scipy.ndimage import distance_transform_edt
 
@@ -62,43 +71,117 @@ ARABIC = [
     (0xFE70, 0xFEFF),
 ]
 
+# Where the joined shapes are, and what to write around a letter to get each.
+FORMS = [(0xFB50, 0xFBFF), (0xFE80, 0xFEFC)]
+JOINER = "\u200d"
+JOINS = {
+    "<isolated>": ("", ""),
+    "<initial>": ("", JOINER),
+    "<medial>": (JOINER, JOINER),
+    "<final>": (JOINER, ""),
+}
+
 
 def in_blocks(code, blocks):
     return any(lo <= code <= hi for lo, hi in blocks)
 
 
-def load(path):
-    """A woff2 as a FreeType face and its character map."""
-    font = TTFont(path)
-    font.flavor = None
-    data = io.BytesIO()
-    font.save(data)
-    face = freetype.Face(io.BytesIO(data.getvalue()))
-    face.set_char_size(SIZE * SCALE * 64)
-    return face, font.getBestCmap()
+class Font:
+    """A font file, ready to draw."""
+
+    def __init__(self, path):
+        font = TTFont(path)
+        font.flavor = None
+        data = io.BytesIO()
+        font.save(data)
+        self.face = freetype.Face(io.BytesIO(data.getvalue()))
+        self.face.set_char_size(SIZE * SCALE * 64)
+        self.cmap = font.getBestCmap()
+        self.order = font.getReverseGlyphMap()
+        self.hb = hb.Font(hb.Face(data.getvalue()))
+        self.hb.scale = (SIZE * SCALE * 64, SIZE * SCALE * 64)
+        self.codes = set(self.cmap) | {
+            code for lo, hi in FORMS for code in range(lo, hi + 1) if self.form(code)
+        }
+
+    def form(self, code):
+        """The text that draws a joined Arabic shape, if the font can."""
+        kind, *letters = unicodedata.decomposition(chr(code)).split() or [""]
+        if kind not in JOINS:
+            return None
+        letters = [int(letter, 16) for letter in letters]
+        # Marks on their own, which are written over a space.
+        if 0x20 in letters or not all(letter in self.cmap for letter in letters):
+            return None
+        before, after = JOINS[kind]
+        return before + "".join(map(chr, letters)) + after
+
+    def glyphs(self, code):
+        """The glyphs that draw a character, each with where it goes, and
+        how far the next one is; in oversampled px / 64."""
+        if code in self.cmap:
+            index = self.order[self.cmap[code]]
+            self.face.load_glyph(index, freetype.FT_LOAD_NO_HINTING)
+            return [(index, 0, 0)], self.face.glyph.advance.x
+        text = hb.Buffer()
+        text.add_str(self.form(code))
+        text.guess_segment_properties()
+        hb.shape(self.hb, text)
+        x, placed = 0, []
+        for info, pos in zip(text.glyph_infos, text.glyph_positions):
+            placed.append((info.codepoint, x + pos.x_offset, pos.y_offset))
+            x += pos.x_advance
+        return placed, x
 
 
-def sdf_glyph(face, code):
-    face.load_char(
-        code, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_NO_HINTING
-    )
-    g = face.glyph
-    advance = round(g.advance.x / 64 / SCALE)
-    bm = g.bitmap
-    if bm.width == 0 or bm.rows == 0:
+def ink(font, placed):
+    """The glyphs drawn together: what they cover, and its left and top."""
+    parts = []
+    for index, x, y in placed:
+        font.face.load_glyph(
+            index, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_NO_HINTING
+        )
+        g, bm = font.face.glyph, font.face.glyph.bitmap
+        if bm.width == 0 or bm.rows == 0:
+            continue
+        cov = np.array(bm.buffer, dtype=np.uint8).reshape(bm.rows, bm.pitch)
+        parts.append(
+            (
+                cov[:, : bm.width],
+                g.bitmap_left + round(x / 64),
+                g.bitmap_top + round(y / 64),
+            )
+        )
+    if not parts:
+        return None, 0, 0
+    left = min(l for _, l, _ in parts)
+    top = max(t for _, _, t in parts)
+    right = max(l + c.shape[1] for c, l, _ in parts)
+    bottom = min(t - c.shape[0] for c, _, t in parts)
+    whole = np.zeros((top - bottom, right - left), dtype=np.uint8)
+    for c, l, t in parts:
+        at = whole[top - t : top - t + c.shape[0], l - left : l - left + c.shape[1]]
+        np.maximum(at, c, out=at)
+    return whole, left, top
+
+
+def sdf_glyph(font, code):
+    placed, advance = font.glyphs(code)
+    advance = round(advance / 64 / SCALE)
+    cov, bl, bt = ink(font, placed)  # in oversampled px
+    if cov is None:
         return dict(width=0, height=0, left=0, top=-BASELINE, advance=advance, bitmap=b"")
-    cov = np.array(bm.buffer, dtype=np.uint8).reshape(bm.rows, bm.pitch)[:, : bm.width]
-    bl, bt = g.bitmap_left, g.bitmap_top  # in oversampled px
+    rows, cols = cov.shape
     left = int(np.floor(bl / SCALE))
-    right = int(np.ceil((bl + bm.width) / SCALE))
+    right = int(np.ceil((bl + cols) / SCALE))
     top = int(np.ceil(bt / SCALE))
-    bottom = int(np.floor((bt - bm.rows) / SCALE))
+    bottom = int(np.floor((bt - rows) / SCALE))
     width, height = right - left, top - bottom
 
     # A canvas around the glyph wide enough for every sample point.
     pad = (BUFFER + 2) * SCALE
-    canvas = np.zeros((bm.rows + 2 * pad, bm.width + 2 * pad), dtype=bool)
-    canvas[pad : pad + bm.rows, pad : pad + bm.width] = cov >= 128
+    canvas = np.zeros((rows + 2 * pad, cols + 2 * pad), dtype=bool)
+    canvas[pad : pad + rows, pad : pad + cols] = cov >= 128
     outside = distance_transform_edt(~canvas)
     inside = distance_transform_edt(canvas)
     signed = (outside - inside) / SCALE  # px at 24, positive outside
@@ -160,10 +243,10 @@ def encode(name, start, glyphs):
 
 
 def build(name, fonts, hebrew=None, arabic=None):
-    general = [load(path) for path in fonts]
+    general = [Font(path) for path in fonts]
     by_script = {
-        "hebrew": [load(hebrew)] if hebrew else [],
-        "arabic": [load(arabic)] if arabic else [],
+        "hebrew": [Font(hebrew)] if hebrew else [],
+        "arabic": [Font(arabic)] if arabic else [],
     }
 
     def pick(code):
@@ -175,13 +258,13 @@ def build(name, fonts, hebrew=None, arabic=None):
             else []
         )
         rest = by_script["hebrew"] + by_script["arabic"]
-        for face, cmap in first + general + rest:
-            if code in cmap:
-                return face
+        for font in first + general + rest:
+            if code in font.codes:
+                return font
         return None
 
     every = general + by_script["hebrew"] + by_script["arabic"]
-    codes = sorted(set().union(*(cmap.keys() for _, cmap in every)))
+    codes = sorted(set().union(*(font.codes for font in every)))
     codes = [c for c in codes if c <= 0xFFFF]
     out = OUT / name
     out.mkdir(parents=True, exist_ok=True)
@@ -189,9 +272,9 @@ def build(name, fonts, hebrew=None, arabic=None):
     for start in range(0, 65536, 256):
         glyphs = []
         for code in (c for c in codes if start <= c < start + 256):
-            face = pick(code)
-            if face is not None:
-                glyphs.append((code, sdf_glyph(face, code)))
+            font = pick(code)
+            if font is not None:
+                glyphs.append((code, sdf_glyph(font, code)))
         data = encode(name, start, glyphs)
         (out / f"{start}-{start + 255}.pbf").write_bytes(data)
         total += len(data)

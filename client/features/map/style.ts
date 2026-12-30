@@ -40,9 +40,9 @@ export function glyphsUrl(origin: string) {
 /**
  * The labels' fonts: one fontstack per weight, in client/public/glyphs and
  * made by scripts/map-glyphs.py. The names say nothing of the font, so
- * changing it only means making those files again. Today they are IBM Plex
- * Sans, with Plex Sans Hebrew and Plex Sans Arabic, a stand-in until
- * HaGilda's TheBasics is licensed (docs/00-product.markdown, The map).
+ * changing it only means making those files again. They are TheBasics, as
+ * the app's own text, Medium being the bold one, with IBM Plex for what it
+ * lacks (docs/00-product.markdown, The map).
  */
 export const LABEL_FONTS = {
   regular: ["labels-regular"],

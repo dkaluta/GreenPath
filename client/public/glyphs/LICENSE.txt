@@ -1,8 +1,15 @@
 The map labels' glyphs here (labels-regular, labels-bold) are made by
-scripts/map-glyphs.py from IBM Plex Sans, IBM Plex Sans Hebrew and IBM Plex
-Sans Arabic (npm @ibm/plex-sans 2.0.0, @ibm/plex-sans-hebrew 1.1.0,
-@ibm/plex-sans-arabic 1.1.0). They are a Modified Version under the license
-below, so they do not use the Reserved Font Name.
+scripts/map-glyphs.py.
+
+Hebrew, Arabic, Latin and most signs are drawn from TheBasics, by HaGilda.
+All rights reserved: they are here for this site's and app's own map, and may
+not be taken for anything else.
+
+The characters TheBasics does not have, such as Cyrillic and Greek, are made
+from IBM Plex Sans, IBM Plex Sans Hebrew and IBM Plex Sans Arabic (npm
+@ibm/plex-sans 2.0.0, @ibm/plex-sans-hebrew 1.1.0, @ibm/plex-sans-arabic
+1.1.0). Those are a Modified Version under the license below, so they do not
+use the Reserved Font Name.
 
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 
