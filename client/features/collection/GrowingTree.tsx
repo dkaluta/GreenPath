@@ -16,7 +16,7 @@ const STAGES: Record<number, () => Promise<{ default: string[] }>> = {
 
 /**
  * The tree of a stage of growth turning on its trunk, in the text colour
- * (Figma 1762:30416 to 1762:30531, "עץ תלת ממד"). The Figma plays a GIF;
+ * (in the Figma's full flow, 1762:27980, "עץ תלת ממד"). The Figma plays a GIF;
  * here it is the outline of each of its frames, drawn one after another, so
  * it is sharp at any size and a small fraction of the weight. Under reduced
  * motion it stands still.

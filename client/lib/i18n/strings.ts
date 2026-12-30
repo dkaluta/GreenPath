@@ -443,22 +443,19 @@ const he = {
     deleteBody: "אי אפשר לשחזר אותו.",
     deleteFailed: "הפתק לא נמחק. [נסה|נסי|נסו] שוב.",
   },
-  /** "You moved up a stage" (1762:30416 to 1762:30531). */
+  /** "You moved up a stage" (in the full flow, 1762:27980). */
   levelUp: {
     stage: "שלב {level} מתוך {total}",
     title: "[עלית|עלית|עליתם] שלב!",
     first: "{rank} ראשון במפת הצל",
     now: "העץ שלך(ם) הוא עכשיו {rank}",
-    checked: {
-      one: "עד כה [אימתת|אימתת|אימתתם] עץ אחד [וצברת|וצברת|וצברתם] {points} נקודות",
-      other:
-        "עד כה [אימתת|אימתת|אימתתם] {count} עצים [וצברת|וצברת|וצברתם] {points} נקודות",
-    },
-    toNext: {
-      one: "עוד אימות אחד לשלב הבא",
-      other: "עוד {count} אימותים לשלב הבא",
-    },
+    toNext: "נק׳ עד לשלב הבא",
+    /** At the top there is no next stage: their points instead. */
+    total: "נק׳ עד כה",
+    added: { one: "עץ נוסף למפה", other: "עצים נוספו למפה" },
     why: "כל אימות מדייק את מפת הצל של העיר, ועוזר לראות איפה חסרים עצים",
+    share: "שיתוף",
+    shareText: "עליתי שלב במסלול הירוק! העץ שלי הוא עכשיו {rank}",
   },
   summary: {
     /** Rating the shade of the walk (Figma 1762:29026). */
@@ -1524,15 +1521,16 @@ const ar: Strings = {
     title: "ارتقيت(م) مرحلة!",
     first: "أول {rank} في خريطة الظل",
     now: "شجرتك(م) الآن: {rank}",
-    checked: {
-      one: "تحقّقت(م) حتى الآن من شجرة واحدة، والنقاط: {points}",
-      other: "الأشجار التي تحقّقت(م) منها حتى الآن: {count}، والنقاط: {points}",
-    },
-    toNext: {
-      one: "تحقق واحد حتى المرحلة التالية",
-      other: "عمليات التحقق حتى المرحلة التالية: {count}",
+    toNext: "نقاط حتى المرحلة التالية",
+    /** At the top there is no next stage: their points instead. */
+    total: "نقاط حتى الآن",
+    added: {
+      one: "شجرة أُضيفت إلى الخريطة",
+      other: "أشجار أُضيفت إلى الخريطة",
     },
     why: "كل تحقق يجعل خريطة الظل في المدينة أدق، ويساعد على رؤية أين تنقص الأشجار",
+    share: "مشاركة",
+    shareText: "ارتقيتُ مرحلة في المسار الأخضر! شجرتي الآن: {rank}",
   },
   summary: {
     /** Rating the shade of the walk (Figma 1762:29026). */
@@ -2599,15 +2597,13 @@ const en: Strings = {
     title: "Up a stage!",
     first: "A first {rank} on the shade map",
     now: "Your tree is now a {rank}",
-    checked: {
-      one: "You have checked 1 tree so far, for {points} points",
-      other: "You have checked {count} trees so far, for {points} points",
-    },
-    toNext: {
-      one: "1 more check to the next stage",
-      other: "{count} more checks to the next stage",
-    },
+    toNext: "points to the next stage",
+    /** At the top there is no next stage: their points instead. */
+    total: "points so far",
+    added: { one: "tree added to the map", other: "trees added to the map" },
     why: "Every check sharpens the city's shade map and helps show where trees are missing",
+    share: "Share",
+    shareText: "I went up a stage on GreenPath! My tree is now a {rank}",
   },
   summary: {
     /** Rating the shade of the walk (Figma 1762:29026). */

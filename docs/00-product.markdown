@@ -57,7 +57,7 @@ in `client/App.tsx` and a page in `client/pages/`.
 | 6   | Photograph   | צילום        | `/navigate/capture` | `100:255`    |
 | 7   | Match        | התאמה        | `/navigate/match`   | `100:275`    |
 | 7a  | Thanks       | תודה         | `/navigate/thanks`  | `1860:2421`  |
-| 7b  | Level up     | עליית שלב    | `/navigate/level`   | `1762:30416` |
+| 7b  | Level up     | עליית שלב    | `/navigate/level`   | `1762:27980` |
 | 8   | Summary      | סיכום        | `/summary`          | `100:297`    |
 | 9   | Collection   | אוסף ופרופיל | `/garden`           | `100:321`    |
 

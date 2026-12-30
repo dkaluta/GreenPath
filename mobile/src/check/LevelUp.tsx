@@ -1,8 +1,10 @@
 import { RANKS, rankFor } from "@client/features/collection/progress";
+import { SITE_URL } from "@shared/app";
 import { StatusBar } from "expo-status-bar";
 import {
   Image,
   ScrollView,
+  Share,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -57,12 +59,11 @@ const STAGES = [
 export type Grown = { trees: number; points: number };
 
 /**
- * "עלית שלב!" (Figma 1762:30416 to 1762:30531), the web's LevelUpPage: the
- * tree just checked moved the person up a stage of growth. The stage's tree
- * turning inside a ring filled a fifth for each stage, what the tree is now,
- * how many trees they have checked, their points, and how far the next stage
- * is. The first two stages and the last three are laid out a little
- * differently, as the Figma has them.
+ * "עלית שלב!" (in the Figma's full flow, 1762:27980), the web's LevelUpPage:
+ * the tree just checked moved the person up a stage of growth. The stage's
+ * tree turning inside a ring filled a fifth for each stage, what the tree is
+ * now, the points to the next stage and the trees they have checked. At the
+ * top, with no next stage, their points stand in for the first number.
  */
 export function LevelUp({
   grown: { trees, points },
@@ -78,20 +79,16 @@ export function LevelUp({
   const compact = height < 704;
   const rank = rankFor(points);
   const total = RANKS.length;
-  const early = rank.level <= 2;
   // In the middle of a sentence, so in small letters.
   const name = t.progress.ranks[rank.key].toLocaleLowerCase(LANG);
   const [before = "", after = ""] = (
     rank.level === 1 ? t.levelUp.first : t.levelUp.now
   ).split("{rank}");
-  const checked = fill(plural(t.levelUp.checked, trees), {
-    points: formatNumber(points),
-  });
-  const toNext = rank.next
-    ? plural(t.levelUp.toNext, rank.next.checks)
-    : t.progress.top;
-  const why = <Text style={styles.why}>{t.levelUp.why}</Text>;
-  const next = <Text style={[styles.line, styles.medium]}>{toNext}</Text>;
+  const share = () =>
+    // One message: Android's share sheet takes no separate link.
+    void Share.share({
+      message: `${fill(t.levelUp.shareText, { rank: name })} ${SITE_URL}`,
+    });
 
   return (
     <View style={styles.page}>
@@ -133,16 +130,21 @@ export function LevelUp({
 
         <View
           style={[
-            styles.box,
-            compact
-              ? { marginVertical: 12, paddingVertical: 10 }
-              : { marginTop: 22, marginBottom: 24, minHeight: 81 },
+            styles.columns,
+            { marginTop: compact ? 14 : 28, marginBottom: compact ? 8 : 24 },
           ]}
         >
-          <Text style={[styles.line, !early && styles.medium]}>{checked}</Text>
-          {early ? next : why}
+          <Figure
+            value={rank.next?.remaining ?? points}
+            label={rank.next ? t.levelUp.toNext : t.levelUp.total}
+            compact={compact}
+          />
+          <Figure
+            value={trees}
+            label={plural(t.levelUp.added, trees)}
+            compact={compact}
+          />
         </View>
-        {early ? why : next}
       </ScrollView>
 
       <View
@@ -151,13 +153,45 @@ export function LevelUp({
           { paddingBottom: Math.max(compact ? 10 : 28, insets.bottom) },
         ]}
       >
+        <Text style={styles.why}>{t.levelUp.why}</Text>
         <PaneButton
           label={t.summary.toCollection}
           height={compact ? 48 : 54}
           onPress={onGarden}
         />
-        <QuietButton label={t.actions.backToMap} onPress={onBack} />
+        <View style={styles.columns}>
+          <QuietButton
+            label={t.levelUp.share}
+            onPress={share}
+            style={styles.column}
+          />
+          <QuietButton
+            label={t.actions.backToMap}
+            onPress={onBack}
+            style={styles.column}
+          />
+        </View>
       </View>
+    </View>
+  );
+}
+
+/** A number over what it counts, read out as one. */
+function Figure({
+  value,
+  label,
+  compact,
+}: {
+  value: number;
+  label: string;
+  compact: boolean;
+}) {
+  return (
+    <View style={styles.column} accessible>
+      <Text style={[styles.number, compact && styles.numberCompact]}>
+        {formatNumber(value)}
+      </Text>
+      <Text style={styles.line}>{label}</Text>
     </View>
   );
 }
@@ -238,18 +272,21 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   medium: { fontWeight: "500" },
-  box: {
+  // Two columns, as wide apart as the Figma's; the quiet buttons lie under
+  // the numbers.
+  columns: {
     alignSelf: "stretch",
-    alignItems: "center",
+    flexDirection: "row",
     justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderWidth: 1.5,
-    borderColor: paneColors.ink,
-    borderRadius: 14,
-    borderCurve: "continuous",
   },
+  column: { flex: 1, maxWidth: 166, alignItems: "center", gap: 6 },
+  number: {
+    color: paneColors.ink,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: "500",
+  },
+  numberCompact: { fontSize: 28, lineHeight: 32 },
   line: {
     color: paneColors.ink,
     fontSize: 18,
@@ -257,6 +294,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   why: {
+    alignSelf: "center",
+    marginBottom: 10,
     maxWidth: 264,
     color: paneColors.ink,
     fontSize: 14,
