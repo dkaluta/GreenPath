@@ -25,6 +25,7 @@ import {
 } from "../../features/routes/format";
 import { useRoutes } from "../../features/routes/hooks";
 import { stopTreeFrom } from "../../features/map/useTreesToVerify";
+import { turnArrow, type TurnArrow } from "../../features/routes/turnArrow";
 import { useTreesAlong } from "../../features/routes/treesAlong";
 import { walkLines } from "../../features/routes/lines";
 import {
@@ -51,6 +52,7 @@ import actions from "../../features/verifications/actions.module.css";
 import type { StopTree } from "../../features/verifications/flow";
 import { readWalk } from "../../features/walks/session";
 import { LANG } from "../../lib/config";
+import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import styles from "./NavigatePage.module.css";
@@ -672,28 +674,14 @@ function useBuzzAtTurns(current: number, step: Step, toStep: number) {
  * not flip in right-to-left (docs/00-product.markdown).
  */
 function TurnIcon({ step }: { step: Step }) {
-  const turn = step.kind === "turn" ? step.turn : null;
-  const left = turn?.toLowerCase().includes("left");
-  // A plain turn is the Figma's arrow (a left turn), mirrored for right.
-  if (turn === "left" || turn === "right")
+  const arrow = turnArrow(step);
+  if (arrow)
     return (
       <span
-        className={turn === "right" ? styles.turnRight : styles.turnLeft}
+        className={cx(styles.arrow, ARROWS[arrow])}
+        data-arrow={arrow}
         aria-hidden="true"
       />
-    );
-  const path =
-    step.kind === "arrive" ? (
-      <>
-        <path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z" />
-        <circle cx="12" cy="10.5" r="2" />
-      </>
-    ) : turn === "slightRight" || turn === "slightLeft" ? (
-      <path d="M8 21v-7l8-8M10 6h6v6" />
-    ) : turn === "sharpRight" || turn === "sharpLeft" ? (
-      <path d="M8 21V7l9 10M17 11v6h-6" />
-    ) : (
-      <path d="M12 21V4M6 10l6-6 6 6" />
     );
   return (
     <svg
@@ -707,7 +695,16 @@ function TurnIcon({ step }: { step: Step }) {
       aria-hidden="true"
       focusable="false"
     >
-      <g transform={left ? "matrix(-1 0 0 1 24 0)" : undefined}>{path}</g>
+      <path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z" />
+      <circle cx="12" cy="10.5" r="2" />
     </svg>
   );
 }
+
+const ARROWS: Record<TurnArrow, string> = {
+  straight: styles.straight,
+  left: styles.left,
+  right: styles.right,
+  "slight-left": styles.slightLeft,
+  "slight-right": styles.slightRight,
+};

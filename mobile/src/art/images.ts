@@ -57,6 +57,15 @@ export const ART = {
     require("../../assets/art/tree-weeping.png") as ImageRequireSource,
   "tree-weeping-dashed":
     require("../../assets/art/tree-weeping-dashed.png") as ImageRequireSource,
+  "turn-left": require("../../assets/art/turn-left.png") as ImageRequireSource,
+  "turn-right":
+    require("../../assets/art/turn-right.png") as ImageRequireSource,
+  "turn-slight-left":
+    require("../../assets/art/turn-slight-left.png") as ImageRequireSource,
+  "turn-slight-right":
+    require("../../assets/art/turn-slight-right.png") as ImageRequireSource,
+  "turn-straight":
+    require("../../assets/art/turn-straight.png") as ImageRequireSource,
 } as const;
 
 export type ArtName = keyof typeof ART;

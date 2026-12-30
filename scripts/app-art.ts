@@ -15,6 +15,8 @@
  *   its outline on the launch screen.
  * - profile-rock: "me" (Figma 1058:955), the light rock
  *   under the rank's tree, in the progress ring that opens the menu.
+ * - turn-<way>: navigation's arrows (Figma "חיצים", 2048:4271); the same
+ *   files as the web's (client/pages/navigate/assets/).
  * - rank-<key>: the five stages of growth (Figma 1289:442), the rank's tree
  *   in "me"; the same files as the web's (client/features/collection/art/).
  *
@@ -55,6 +57,7 @@ const HEIGHT: Record<string, number> = {
   "splash-crown": 89,
   profile: 56,
   rank: 56,
+  turn: 41,
 };
 
 /** The viewBox's height, to size the dashes in the drawing's own units. */
@@ -145,8 +148,8 @@ for (const file of readdirSync(src).sort()) {
     continue;
   }
   await write(name, filled(svg), points);
-  // "Me" and the ranks are never drawn as outlines.
-  if (!name.startsWith("profile-") && !name.startsWith("rank-"))
+  // "Me", the ranks and the arrows are never drawn as outlines.
+  if (!/^(profile|rank|turn)-/.test(name))
     await write(
       `${name}-dashed`,
       name.startsWith("tree-")

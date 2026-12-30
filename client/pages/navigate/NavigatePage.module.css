@@ -46,7 +46,7 @@
   flex: 1;
   align-self: stretch;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.25rem;
   min-block-size: 5.4375rem; /* 87px */
   padding-block: 0.625rem;
   padding-inline: 1.75rem 1.125rem;
@@ -71,19 +71,34 @@
   block-size: 2.5rem;
 }
 
-/* The Figma's turn arrow, in the text colour. Not mirrored in RTL: a turn
-   is a real-world direction. */
-.turnLeft,
-.turnRight {
+/* The Figma's arrows ("חיצים", 2048:4271), at its own size, in the text
+   colour. Not mirrored in RTL: a turn is a real-world direction. */
+.arrow {
   flex: none;
-  inline-size: 1.97rem; /* the Figma's arrow */
-  block-size: 2.5rem; /* 40px */
+  inline-size: 2.5625rem; /* 41px */
+  block-size: 2.5625rem;
   background-color: currentcolor;
-  mask: url("./assets/turn-left.svg") no-repeat center / 100% 100%;
+  mask: var(--arrow) no-repeat center / 100% 100%;
 }
 
-.turnRight {
-  transform: scaleX(-1);
+.straight {
+  --arrow: url("./assets/turn-straight.svg");
+}
+
+.left {
+  --arrow: url("./assets/turn-left.svg");
+}
+
+.right {
+  --arrow: url("./assets/turn-right.svg");
+}
+
+.slightLeft {
+  --arrow: url("./assets/turn-slight-left.svg");
+}
+
+.slightRight {
+  --arrow: url("./assets/turn-slight-right.svg");
 }
 
 .instruction {
