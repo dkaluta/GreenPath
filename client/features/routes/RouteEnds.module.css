@@ -77,9 +77,9 @@
   overflow-wrap: anywhere;
 }
 
-/* In the fields' end corner, across the 8px between them. */
-/* On the seam between the two fields, at their end: a light 40px circle
-   with a brown ring, so it reads on both the light and the brown field. */
+/* On the seam between the two fields, at their end: the app's sky blue
+   circle with a brown ring, so it reads on both the light and the brown
+   field. */
 .swap {
   position: absolute;
   inset-block-start: 50%;
@@ -87,22 +87,47 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
+  box-sizing: border-box;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  /* iPhones give every button side padding, which left the icon a dot. */
+  padding: 0;
   translate: 0 -50%;
   border: 0.1875rem solid var(--pane-brown);
   border-radius: var(--radius-full);
-  background-color: var(--pane-light);
-  box-shadow: 0 2px 8px rgb(46 34 24 / 0.2);
+  background-color: var(--pane-sky);
   color: var(--pane-ink);
   cursor: pointer;
 }
 
+.swapIcon {
+  display: grid;
+  flex: none;
+  transition: rotate 420ms var(--ease-spring);
+}
+
+.swapIcon svg {
+  flex: none;
+  inline-size: 1.375rem;
+  max-inline-size: none;
+  block-size: 1.375rem;
+}
+
 /* Until the person's location is known there is nothing to swap with: it
-   stays in its place, faded. */
+   stays in its place, its arrows faded. */
 .swap:disabled {
-  opacity: 0.45;
+  background-color: var(--pane-light);
   cursor: default;
+}
+
+.swap:disabled .swapIcon {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swapIcon {
+    transition: none;
+  }
 }
 
 /* Desktop: two panes of their own over the map, as the Figma draws them:
@@ -120,11 +145,5 @@
   .destination {
     background-color: var(--pane-brown);
     color: var(--pane-on-brown);
-  }
-
-  .swap {
-    border-color: var(--pane-ink);
-    background-color: var(--pane-light);
-    color: var(--pane-ink);
   }
 }

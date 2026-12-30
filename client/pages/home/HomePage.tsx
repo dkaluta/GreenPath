@@ -16,6 +16,7 @@ import { useOpenNearby } from "../../features/map/startView";
 import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
 import { useServerPlaces } from "../../features/places/useServerPlaces";
+import { CHECK_VIEW } from "../../features/routes/checkView";
 import { useOrigin } from "../../features/routes/hooks";
 import { WalkSetup } from "../../features/routes/WalkSetup";
 import { clearKeptRoute } from "../../features/routes/keptRoute";
@@ -88,6 +89,8 @@ export default function HomePage() {
     () => ({
       trees,
       cluster: true,
+      // Where the stop screen has it (CheckMap).
+      focus: CHECK_VIEW,
       onSelect: (tree: VerifyTree) => {
         const record = byId.get(tree.id);
         if (!record) return;
@@ -188,10 +191,7 @@ export default function HomePage() {
   const destinationContent = query.trim() ? (
     <SearchResults results={results} ready={ready} onPick={choose} />
   ) : (
-    <>
-      <p className={styles.hint}>{t.home.destinationHint}</p>
-      <Recents recents={recents} onPick={choose} />
-    </>
+    <Recents recents={recents} onPick={choose} />
   );
 
   const profileButton = <ProfileMenu />;
@@ -270,7 +270,12 @@ export default function HomePage() {
           </div>
         ) : (
           <>
-            <div className={styles.searchRow}>
+            <div
+              className={cx(
+                styles.searchRow,
+                searching && styles.searchRowOpen,
+              )}
+            >
               {searchBox}
               {searching ? (
                 <button

@@ -13,7 +13,7 @@
 
 .desktop {
   position: relative;
-  block-size: 100dvh;
+  block-size: 100%;
   overflow: hidden;
 }
 
@@ -271,11 +271,31 @@
 
 .phone {
   position: relative;
-  block-size: 100dvh;
+  block-size: 100%;
   max-inline-size: none;
   margin: 0;
   padding: 0;
   overflow: hidden;
+}
+
+/* One box at a time: the sheet makes way for another, and comes back. */
+.covered,
+.uncovered {
+  transition:
+    opacity 180ms var(--ease-out),
+    visibility 180ms;
+}
+
+.covered {
+  visibility: hidden;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .covered,
+  .uncovered {
+    transition: none;
+  }
 }
 
 .phoneTop {
@@ -310,7 +330,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  block-size: 100dvh;
+  block-size: 100%;
   max-inline-size: none;
   margin: 0;
   padding: 0;

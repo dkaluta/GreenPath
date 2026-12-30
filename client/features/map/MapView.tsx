@@ -18,6 +18,8 @@ import { t } from "../../lib/i18n";
 import { isDemoMode, subscribeDemoMode } from "../demo/mode";
 import { readMapColors } from "./colors";
 import { followGrain } from "./grain";
+import { PLACE_GLIDE, ROUTE_GLIDE } from "./glide";
+import { leavePicture, showPicture } from "./handover";
 import { attachDesktopGestures } from "./gestures";
 import {
   linesToGeoJSON,
@@ -35,6 +37,7 @@ import { dayPhase, tintMapColors, type DayPhase } from "./timeOfDay";
 import {
   buildMapStyle,
   OVERLAY,
+  PARK_MARKER,
   rareFilter,
   TREE_ICON_PIXEL_RATIO,
   TREE_TAP_LAYERS,
@@ -58,6 +61,9 @@ import styles from "./MapView.module.css";
 // bundles dependencies. The worker file has no imports, so hand Vite's copy
 // of it to MapLibre instead.
 maplibregl.setWorkerUrl(workerUrl);
+
+/** How near a tapped park is shown, at least. */
+const PARK_ZOOM = 16.5;
 
 /** What a parent can do to the map through `ref`. */
 export type MapHandle = {
@@ -225,8 +231,9 @@ export function MapView({
     };
   });
 
-  // Create the map once.
-  useEffect(() => {
+  // Create the map once. In the layout effect, so the last map's picture is
+  // up before the browser paints the new screen (handover.ts).
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     enableRtlText();
@@ -264,6 +271,7 @@ export function MapView({
     ];
     grain.append(...grains);
     map.getCanvas().after(grain);
+    showPicture(map);
     const stopGrain = followGrain(map, (layers) =>
       layers.forEach(({ x, y, size, opacity }, i) => {
         const style = grains[i].style;
@@ -298,6 +306,8 @@ export function MapView({
       });
     };
     map.on("load", redraw);
+    let drawn = false;
+    map.once("load", () => (drawn = true));
     redrawRef.current = redraw;
     // The trees' crown icons (style.ts, TREE_ICONS), loaded when the style
     // first asks for them (MapLibre waits), and again after a theme change
@@ -338,6 +348,9 @@ export function MapView({
       // Closed below instead, so a tap on another tree swaps the card in
       // one go rather than only closing this one.
       closeOnClick: false,
+      // Always over the tree: the map brings both to the middle, and a card
+      // that picks its side would flip on the way.
+      anchor: "bottom",
       maxWidth: "18rem",
       className: styles.treePopup,
       offset: 8,
@@ -366,28 +379,23 @@ export function MapView({
     };
     const visible = (ids: readonly string[]) =>
       ids.filter((id) => map.getLayer(id));
-    // A card that opens under a floating panel (the desktop's search
-    // panel, say) moves the map until it is clear of them all.
-    const keepCardInView = () => {
+    // The map glides until the tree and its card are in the middle of what
+    // the floating panels leave free.
+    const centreCard = () => {
       const card = popup.getElement()?.getBoundingClientRect();
       if (!card) return;
       const frame = map.getContainer().getBoundingClientRect();
-      const pad = addMargin(toPadding(latest.current.insets), 12);
-      const over = (start: number, end: number, from: number, to: number) =>
-        start < from ? start - from : end > to ? end - to : 0;
-      const dx = over(
-        card.left,
-        card.right,
-        frame.left + pad.left,
-        frame.right - pad.right,
+      const pad = toPadding(latest.current.insets);
+      const middle = (from: number, to: number) => (from + to) / 2;
+      map.panBy(
+        [
+          middle(card.left, card.right) -
+            middle(frame.left + pad.left, frame.right - pad.right),
+          middle(card.top, card.bottom) -
+            middle(frame.top + pad.top, frame.bottom - pad.bottom),
+        ],
+        PLACE_GLIDE,
       );
-      const dy = over(
-        card.top,
-        card.bottom,
-        frame.top + pad.top,
-        frame.bottom - pad.bottom,
-      );
-      if (dx || dy) map.panBy([dx, dy], { duration: 300 });
     };
     const showCard = (tree: MapTree) => {
       const walkTo = latest.current.onWalkTo;
@@ -403,10 +411,10 @@ export function MapView({
         .setLngLat(tree.position)
         .setDOMContent(treeCard(tree, walk, verify, latest.current.rare))
         .addTo(map);
-      keepCardInView();
+      centreCard();
       latest.current.onTreeCard?.("opened");
     };
-    for (const layer of TREE_TAP_LAYERS) {
+    for (const layer of [...TREE_TAP_LAYERS, PARK_MARKER]) {
       map.on("mouseenter", layer, () => {
         if (!latest.current.onMapClick)
           map.getCanvas().style.cursor = "pointer";
@@ -446,17 +454,37 @@ export function MapView({
             ),
           )
         : null;
-      if (tree) showCard(tree);
-      else if (wasOpen) latest.current.onTreeCard?.("closed");
+      if (tree) {
+        showCard(tree);
+        return;
+      }
+      if (wasOpen) latest.current.onTreeCard?.("closed");
+      // A park comes to the middle, near enough to see its trees.
+      const park = visible([PARK_MARKER]).length
+        ? map.queryRenderedFeatures(event.point, { layers: [PARK_MARKER] })[0]
+        : undefined;
+      if (park?.geometry.type === "Point")
+        map.easeTo({
+          ...PLACE_GLIDE,
+          center: park.geometry.coordinates as LngLat,
+          zoom: Math.max(map.getZoom(), PARK_ZOOM),
+          padding: toPadding(latest.current.insets),
+        });
     });
 
+    // The middle of the screen, which is not MapLibre's centre once the map
+    // has moved clear of the panels: the next map opens with none.
+    const middle = () => {
+      const { clientWidth, clientHeight } = map.getContainer();
+      return map.unproject([clientWidth / 2, clientHeight / 2]);
+    };
     // Where the map opened counts as the first move.
     map.once("load", () => {
-      const c = map.getCenter();
+      const c = middle();
       latest.current.onMoveEnd?.([c.lng, c.lat], map.getZoom());
     });
     map.on("moveend", () => {
-      const c = map.getCenter();
+      const c = middle();
       rememberView({ center: [c.lng, c.lat], zoom: map.getZoom() });
       latest.current.onMoveEnd?.([c.lng, c.lat], map.getZoom());
     });
@@ -469,6 +497,7 @@ export function MapView({
     });
 
     return () => {
+      if (drawn) leavePicture(map, `.${styles.selectedTree}`);
       verifyLayer.detach();
       placeUserLabel(null, null);
       verifyRef.current = null;
@@ -585,6 +614,7 @@ export function MapView({
       center: [lng, lat],
       zoom: zoom ?? map.getZoom(),
       padding: toPadding(latest.current.insets),
+      ...PLACE_GLIDE,
     });
   }, [lng, lat, zoom]);
 
@@ -611,7 +641,10 @@ export function MapView({
           map.getContainer().clientHeight - padding.top - padding.bottom;
         map.fitBounds(bounds, {
           padding: addMargin(padding, Math.max(16, Math.min(48, free / 6))),
+          // Not on top of the padding an earlier move left.
+          absolutePadding: true,
           maxZoom: 17,
+          ...ROUTE_GLIDE,
         });
       },
       snapshot: () => {

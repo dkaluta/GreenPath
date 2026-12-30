@@ -1,6 +1,6 @@
 import { rerouteRequest } from "@client/features/routes/navigation";
 import * as Haptics from "expo-haptics";
-import { router, Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -37,18 +37,8 @@ export default function NavigateScreen() {
   const [state, setState] = useState<WalkState | null>(takeHandOff);
   const [generation, setGeneration] = useState(0);
 
-  if (!state) {
-    return (
-      <View style={[styles.screen, styles.center]}>
-        <Stack.Screen options={{ headerShown: false }} />
-        <Text style={styles.body}>{t.screens.navigate.noRoute}</Text>
-        <GlassButton
-          label={t.actions.backToMap}
-          onPress={() => router.dismissAll()}
-        />
-      </View>
-    );
-  }
+  // No walk going on: the opening screen, as on the web.
+  if (!state) return <Redirect href="/" />;
   return (
     <Navigation
       key={generation}
@@ -283,13 +273,6 @@ function Navigation({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  center: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-    padding: 24,
-  },
-  body: { color: colors.label, fontSize: 17, textAlign: "center" },
   banner: {
     position: "absolute",
     left: 12,

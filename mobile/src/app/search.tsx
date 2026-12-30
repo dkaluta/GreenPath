@@ -139,7 +139,7 @@ export default function SearchScreen() {
             </List>
           ) : (
             <ContentUnavailableView
-              title={t.home.searchPlaceholder}
+              title={t.home.destinationTitle}
               systemImage="figure.walk"
               description={t.home.destinationHint}
             />

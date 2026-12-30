@@ -1,6 +1,9 @@
 {
   "name": "המסלול הירוק",
   "short_name": "המסלול הירוק",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/icons/icon-192.png",

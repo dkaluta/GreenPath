@@ -11,6 +11,7 @@ import {
 import { useTreesInView } from "../map/useTreesInView";
 import { stopTreeFrom } from "../map/useTreesToVerify";
 import type { StopTree } from "../verifications/flow";
+import { CHECK_VIEW } from "./checkView";
 import { readKeptRoute, type KeptRoute } from "./keptRoute";
 import { walkLines } from "./lines";
 import { measureLine, pointAlong } from "./progress";
@@ -93,6 +94,7 @@ function TreesMap({
       cluster,
       next: id,
       open: id,
+      focus: { zoom: CHECK_VIEW.zoom, bottom },
       onSelect: onSelect
         ? ({ id: tapped }) => {
             const record = byId.get(tapped);
@@ -101,7 +103,7 @@ function TreesMap({
           }
         : undefined,
     }),
-    [trees, byId, cluster, id, lng, lat, onSelect],
+    [trees, byId, cluster, id, lng, lat, bottom, onSelect],
   );
 
   // A new map opens with the tree in its very middle; clear of the card.
@@ -113,7 +115,7 @@ function TreesMap({
     <MapView
       ref={map}
       center={[lng, lat]}
-      zoom={17}
+      zoom={CHECK_VIEW.zoom}
       insets={{ bottom }}
       lines={lines}
       userLocation={position}

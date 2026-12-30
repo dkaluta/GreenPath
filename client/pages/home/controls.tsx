@@ -1,6 +1,9 @@
 import type { Ref } from "react";
 import { toggleDemoMode } from "../../features/demo/mode";
 import { useLongPress } from "../../features/demo/useLongPress";
+import { TreeArt } from "../../features/collection/TreeArt";
+import { ClockIcon } from "../../features/map/icons";
+import { PinIcon } from "../../features/routes/RouteIcons";
 import { PlaceList } from "../../features/places/PlaceList";
 import type { Place } from "../../features/places/search";
 import { cx } from "../../lib/cx";
@@ -174,6 +177,10 @@ export function Legend({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Under the search before anything is typed: the last places chosen, or,
+ * until there are any, what can be searched for, beside the Figma's trees.
+ */
 export function Recents({
   recents,
   onPick,
@@ -181,14 +188,23 @@ export function Recents({
   recents: readonly Place[];
   onPick: (place: Place) => void;
 }) {
+  if (recents.length === 0)
+    return (
+      <section className={styles.invite}>
+        <div className={styles.inviteWords}>
+          <h2 className={styles.inviteTitle}>{t.home.destinationTitle}</h2>
+          <p className={styles.inviteHint}>{t.home.destinationHint}</p>
+        </div>
+        <span className={styles.inviteTrees}>
+          <TreeArt kind="flowering" height={104} grain />
+          <TreeArt kind="fruit" height={72} grain />
+        </span>
+      </section>
+    );
   return (
-    <section className={styles.recents} aria-label={t.home.recents}>
-      <h3 className={styles.sectionTitle}>{t.home.recents}</h3>
-      {recents.length === 0 ? (
-        <p className={styles.muted}>{t.home.recentsEmpty}</p>
-      ) : (
-        <PlaceList places={recents} onPick={onPick} />
-      )}
+    <section aria-label={t.home.recents}>
+      <h2 className={styles.sectionTitle}>{t.home.recents}</h2>
+      <PlaceList places={recents} icon={<ClockIcon />} onPick={onPick} />
     </section>
   );
 }
@@ -210,7 +226,7 @@ export function SearchResults({
       ) : results.length === 0 ? (
         <p className={styles.muted}>{t.home.noResults}</p>
       ) : (
-        <PlaceList places={results} onPick={onPick} />
+        <PlaceList places={results} icon={<PinIcon />} onPick={onPick} />
       )}
     </section>
   );
