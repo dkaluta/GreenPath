@@ -108,6 +108,12 @@ const MARKER_COLORS = markerColors(MAP_COLORS);
  * on the web, draws the tree crowns without their shadows.
  */
 
+/**
+ * A filter every tree passes. It names a property, as MapLibre Native on the
+ * iPhone refuses a bare `true`.
+ */
+const EVERY_TREE: ["!=", ["get", string], string] = ["!=", ["get", "id"], ""];
+
 export type { LngLat, MapLine, MapMarker, VerifyTree };
 
 /** The trees waiting to be verified (client/features/map/treesToVerify.ts). */
@@ -280,7 +286,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   // A tree shown as its own badge has no crown under it. A filter that
   // lets every crown through, not none, so clearing it takes effect.
   const crowns = useMemo(
-    () => crownFilter(verifyItems) ?? ["literal", true],
+    () => crownFilter(verifyItems) ?? EVERY_TREE,
     [verifyItems],
   );
   // The yellow tree sends out a ring, but not while it is tapped.
@@ -312,11 +318,18 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
       return;
     }
     // In to walking distance on the first fix; after that, only along.
-    camera.current?.easeTo({
-      center: user,
-      ...(following.current ? {} : { zoom: FOLLOW_ZOOM }),
-      duration: 500,
-    });
+    camera.current
+      ?.setStop({
+        center: user,
+        ...(following.current ? {} : { zoom: FOLLOW_ZOOM }),
+        duration: 500,
+        easing: "ease",
+      })
+      // Refused while the map is being put up or taken down, as when a walk
+      // gets a new route: the next fix starts over.
+      .catch(() => {
+        following.current = false;
+      });
     following.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [follow, userKey]);

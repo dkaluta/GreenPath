@@ -7,6 +7,10 @@ import {
 import { walkLines } from "@client/features/routes/lines";
 import { rerouteRequest } from "@client/features/routes/navigation";
 import {
+  spacedAlong,
+  TREE_SPACING_M,
+} from "@client/features/routes/treeSpacing";
+import {
   measureLine,
   OFF_ROUTE_M,
   ON_ROUTE,
@@ -91,7 +95,11 @@ export function useGuidance(
   if (here.status === "found" && here.timestamp !== tracked.timestamp) {
     const position: LngLat = [here.point.lng, here.point.lat];
     const snap = snapToLine(line, position, tracked.snap?.along ?? 0);
-    if (tracked.timestamp === null && snap.distance > OFF_ROUTE_M) {
+    if (
+      tracked.timestamp === null &&
+      snap.distance > OFF_ROUTE_M &&
+      !state.fromHere
+    ) {
       setReroute(rerouteRequest(state, here.point, line.total));
     }
     setTracked({
@@ -177,6 +185,7 @@ export function useGuidance(
       route: same,
       request: reroute.kind === "destination" ? reroute : state.request,
       discovery: state.discovery,
+      fromHere: true,
     });
   }, [
     found.data,
@@ -234,16 +243,21 @@ export function useGuidance(
     // Only for a new prompt, not as its distance counts down.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promptId]);
-  // The trees to verify on the way: a badge each, the one the person has
-  // reached large and yellow.
+  // The trees to verify on the way, of any species and spaced along it as on
+  // the web: a badge each, the one the person has reached large and yellow.
   const walkedTo = snap?.along ?? 0;
   const onRoute = useMemo(
     () =>
-      trees.trees.flatMap((t) => {
-        const tree = verifyTreeFrom(t.tree);
+      spacedAlong(
+        trees.onMap.map((t) => ({ ...t, snap: t })),
+        TREE_SPACING_M,
+        // One that is asked about rather than its neighbour.
+        ({ tree }) => verifyTreeFrom(tree) !== null,
+      ).flatMap((t) => {
+        const tree = verifyTreeFrom(t.tree, { anySpecies: true });
         return tree ? [{ tree, along: t.along }] : [];
       }),
-    [trees.trees],
+    [trees.onMap],
   );
   const yellow =
     reachedTree(

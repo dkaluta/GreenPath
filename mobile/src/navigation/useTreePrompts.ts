@@ -54,12 +54,14 @@ export function useTreePrompts({
     })),
   });
   const loaded = results.filter((r) => r.data).length;
-  const trees = useMemo(
-    () =>
-      treesAlong(
-        line,
-        results.flatMap((r) => r.data?.trees ?? []),
-      ),
+  const [trees, onMap] = useMemo(
+    () => {
+      const all = results.flatMap((r) => r.data?.trees ?? []);
+      return [
+        treesAlong(line, all),
+        treesAlong(line, all, { anySpecies: true }),
+      ];
+    },
     // Recomputed as tiles arrive, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [line, loaded],
@@ -125,7 +127,7 @@ export function useTreePrompts({
     [],
   );
 
-  return { prompt, dismiss, trees, treesOnRoute: trees.length };
+  return { prompt, dismiss, onMap };
 }
 
 async function tapTwice() {

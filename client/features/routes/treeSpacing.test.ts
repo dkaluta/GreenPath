@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spacedAlong } from "./treesAlong";
+import { spacedAlong } from "./treeSpacing";
 
 const at = (along: number) => ({ snap: { along } });
 const places = (trees: { snap: { along: number } }[]) =>
