@@ -19,14 +19,16 @@ export function TreeGlyph({ height }: { height: number }) {
 
 /**
  * A tree in the corners of a viewfinder: the Figma's "סורק עץ" (1841:3857),
- * for everything that photographs a tree.
+ * for everything that photographs a tree. The Figma draws it 1.5 low in its
+ * box and sets the box higher; here the box starts lower, so centring it
+ * centres the drawing.
  */
 export function ScanIcon({ size = 32 }: { size?: number }) {
   return (
     <svg
       width={(size * 24) / 32}
       height={size}
-      viewBox="0 0 24 32"
+      viewBox="0 1.5 24 32"
       fill="none"
       aria-hidden="true"
     >
