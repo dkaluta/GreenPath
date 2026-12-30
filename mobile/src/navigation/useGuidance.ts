@@ -35,7 +35,7 @@ import type { LngLat, MapLine, MapMarker } from "@/map/MapView";
 import type { WalkState } from "@/navigation/handoff";
 import { readReported } from "@/navigation/reported";
 import { turnSymbol } from "@/navigation/symbols";
-import { useTreePrompts } from "@/navigation/useTreePrompts";
+import { alertTree, useTreePrompts } from "@/navigation/useTreePrompts";
 import { useVoice, type Voice } from "@/navigation/useVoice";
 import { useWalkActivity } from "@/navigation/useWalkActivity";
 import { treeToSay, turnToSay, type TurnWords } from "@/navigation/voice";
@@ -274,6 +274,15 @@ export function useGuidance(
       onRoute.map((t) => t.tree),
       here.status === "found" ? [here.point.lng, here.point.lat] : null,
     )?.id ?? null;
+  // Its sound and taps as it turns yellow, once for each: most trees have no
+  // species yet, so no prompt of their own (useTreePrompts.ts) has sounded.
+  const heard = useRef(new Set<string>());
+  useEffect(() => {
+    if (promptId) heard.current.add(promptId);
+    if (!yellow || heard.current.has(yellow)) return;
+    heard.current.add(yellow);
+    if (!voice.on) alertTree();
+  }, [promptId, yellow, voice.on]);
   // One small line under the numbers (client/features/routes/moments.ts):
   // the next tree, a kilometre, halfway, the trees reported on this walk.
   const [reportedBefore] = useState(() => readReported().size);

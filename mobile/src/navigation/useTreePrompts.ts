@@ -117,9 +117,7 @@ export function useTreePrompts({
   // The sound and two light taps for each new prompt, when it is not spoken.
   const promptId = prompt?.tree.tree.id ?? null;
   useEffect(() => {
-    if (!promptId || quiet) return;
-    playTreeSound();
-    void tapTwice();
+    if (promptId && !quiet) alertTree();
     // Only for a new prompt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promptId]);
@@ -131,6 +129,12 @@ export function useTreePrompts({
   );
 
   return { prompt, dismiss, onMap };
+}
+
+/** A tree to check: its sound, and two light taps. */
+export function alertTree() {
+  playTreeSound();
+  void tapTwice();
 }
 
 async function tapTwice() {

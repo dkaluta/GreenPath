@@ -94,7 +94,8 @@ the place of the taps for those two; the taps come back whenever it is off.
   Kotlin) tells where the sound goes, and around each utterance sets iOS's audio
   session to a voice prompt that ducks others (`.playback`, `.voicePrompt`,
   `.duckOthers`), or asks Android for transient focus that lets others duck.
-- **While it is off, a tree to check just ahead has a sound**: three short ticks
+- **While it is off, a tree to check has a sound**, as its prompt appears or,
+  with no species known and so no prompt, as it turns yellow: three short ticks
   with the taps, the web's `client/public/sounds/tree.wav`, copied into
   `modules/voice-audio` for each system. It is silent when the phone is, and, on
   iOS, when it is locked.
