@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { Avatar } from "../collection/Avatar";
-import { useCollection } from "../collection/hooks";
+import { useShownCollection } from "../collection/hooks";
 import { KINDS, type TreeKind } from "../collection/kinds";
 import { rankFor } from "../collection/progress";
 import crown from "../launch/splash-crown.svg";
@@ -188,8 +188,9 @@ function TreeShape({
 /** The person's rank avatar, where the Figma frame keeps it, top end. */
 function Me() {
   const { user } = useAuth();
-  const collection = useCollection({ enabled: Boolean(user) });
-  if (!user) return null;
+  const collection = useShownCollection({ enabled: Boolean(user) });
+  // In demo mode there is one without an account too.
+  if (!user && !collection.data) return null;
   return (
     <span className={styles.me} aria-hidden="true">
       <Avatar rank={rankFor(collection.data?.points ?? 0)} />

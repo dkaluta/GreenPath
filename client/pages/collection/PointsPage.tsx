@@ -2,7 +2,7 @@ import type { PointsEntry, PointsHistory } from "@shared/schemas/points";
 import { Link } from "react-router";
 import { Spinner } from "../../components";
 import { DeletePhoto } from "../../features/collection/DeletePhoto";
-import { usePointsHistory } from "../../features/collection/hooks";
+import { useShownPoints } from "../../features/collection/hooks";
 import { kindFor } from "../../features/collection/kinds";
 import { rankFor } from "../../features/collection/progress";
 import { RankIcon } from "../../features/collection/RankIcon";
@@ -42,7 +42,7 @@ export default function PointsPage() {
 function History() {
   const words = t.points.history;
   const { user, loading } = useAuth();
-  const history = usePointsHistory();
+  const history = useShownPoints();
   if (loading || (user && history.isPending)) return <Spinner />;
   if (history.isError)
     return (

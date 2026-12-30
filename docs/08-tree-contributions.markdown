@@ -361,6 +361,11 @@ chair tree.
   style draws it from a `demo-trees` GeoJSON source in the browser or on the
   phone, with copies of the real tree layers, so it looks and taps like a real
   tree. It is never in the database, the tree tiles or the routing data.
+- **The garden** is full of made-up trees (`client/features/demo/garden.ts`), in
+  place of the person's own, with an account or without: the garden, its species
+  pages, the points' history and the avatar's points. The person's own garden is
+  untouched and comes back when demo mode is off; what a check really earns, and
+  the rare trees on the map, still follow it.
 - **Nothing is sent.** In demo mode the photo is only uploaded once a real tree
   is chosen. A report of the demo tree never reaches `fetch` (`sendContribution`
   on the web, `createContribution` on the phone): it is answered on the device,
