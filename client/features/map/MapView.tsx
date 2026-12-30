@@ -36,14 +36,18 @@ import {
   buildMapStyle,
   OVERLAY,
   rareFilter,
+  SHADOW_LAYERS,
   TREE_ICON_PIXEL_RATIO,
   TREE_TAP_LAYERS,
   TREE_ICONS,
   TREES,
   treeIconUrl,
   glyphsUrl,
+  treeShadowPaint,
   treeTilesUrl,
 } from "./style";
+import { useTreeShadow, type TreeShadow } from "./useTreeShadow";
+import { useWeather } from "../weather/useWeather";
 import { pickTree } from "./tapped";
 import { describeTree, type MapTree } from "./trees";
 import { addMarkerImages } from "./mapImages";
@@ -125,6 +129,12 @@ export type MapViewProps = {
    * card shows. Leave out where that makes no sense.
    */
   onWalkTo?: (point: LngLat, name: string) => void;
+  /**
+   * A street tree's card opened or closed, so a screen with a card of its
+   * own shows one at a time. The other way round, the tree's card closes
+   * when `verify.open` names a tree.
+   */
+  onTreeCard?: (change: TreeCardChange) => void;
   className?: string;
   ref?: Ref<MapHandle>;
 };
@@ -163,6 +173,7 @@ export function MapView({
   onMoveEnd,
   onMapClick,
   onWalkTo,
+  onTreeCard,
   className,
   ref,
 }: MapViewProps) {
@@ -180,8 +191,10 @@ export function MapView({
   // The rare trees they have verified, the only ones shown as rare.
   const rare = useVerifiedRareTrees();
 
+  const shadow = useTreeShadow(useWeather());
   // The latest props, for event handlers and for redrawing after a style
   // change. Refs, so the map is not rebuilt whenever a parent re-renders.
+  const closeCardRef = useRef<(() => void) | null>(null);
   const latest = useRef({
     lines,
     markers,
@@ -189,6 +202,7 @@ export function MapView({
     userLabel,
     verify,
     phase,
+    shadow,
     rare,
     insets,
     onMarkerClick,
@@ -196,6 +210,7 @@ export function MapView({
     onMoveEnd,
     onMapClick,
     onWalkTo,
+    onTreeCard,
   });
   useLayoutEffect(() => {
     latest.current = {
@@ -205,6 +220,7 @@ export function MapView({
       userLabel,
       verify,
       phase,
+      shadow,
       rare,
       insets,
       onMarkerClick,
@@ -212,6 +228,7 @@ export function MapView({
       onMoveEnd,
       onMapClick,
       onWalkTo,
+      onTreeCard,
     };
   });
 
@@ -277,6 +294,7 @@ export function MapView({
     const redraw = () => {
       syncOverlays(map, latest.current);
       showRare(map, latest.current.rare);
+      castShadows(map, latest.current.shadow);
       verifyLayer.update();
       placeUserLabel(latest.current.userLocation, latest.current.userLabel);
       // The badges, pills and pin; symbols waiting for them show once in.
@@ -332,10 +350,23 @@ export function MapView({
       className: styles.treePopup,
       offset: 8,
     });
+    // Closed from here, the code says what comes next itself; otherwise it
+    // was its own ×.
+    let closing = false;
+    const closeCard = () => {
+      if (!popup.isOpen()) return;
+      closing = true;
+      popup.remove();
+      closing = false;
+    };
+    closeCardRef.current = closeCard;
+    popup.on("close", () => {
+      if (!closing) latest.current.onTreeCard?.("closed");
+    });
     // Checking a tree starts "report a tree" with it chosen. Only demo
     // mode's trees offer it for now (shared/demo.ts).
     const verify = (tree: MapTree) => {
-      popup.remove();
+      closeCard();
       if (tree.id)
         void navigateRef.current(
           `/contribute?tree=${encodeURIComponent(tree.id)}`,
@@ -370,15 +401,18 @@ export function MapView({
       const walkTo = latest.current.onWalkTo;
       const walk = walkTo
         ? (name: string) => {
-            popup.remove();
+            closeCard();
             walkTo(tree.position, name);
           }
         : null;
+      // The latest tap wins: a tree still growing to open its card does not.
+      verifyLayer.unselect();
       popup
         .setLngLat(tree.position)
         .setDOMContent(treeCard(tree, walk, verify, latest.current.rare))
         .addTo(map);
       keepCardInView();
+      latest.current.onTreeCard?.("opened");
     };
     for (const layer of TREE_TAP_LAYERS) {
       map.on("mouseenter", layer, () => {
@@ -395,27 +429,33 @@ export function MapView({
       const onOverlay =
         overlays.length > 0 &&
         map.queryRenderedFeatures(event.point, { layers: overlays }).length > 0;
-      popup.remove();
-      if (onOverlay) return;
+      const wasOpen = popup.isOpen();
+      closeCard();
+      if (onOverlay) {
+        if (wasOpen) latest.current.onTreeCard?.("replaced");
+        return;
+      }
       const handler = latest.current.onMapClick;
       if (handler) {
         handler([event.lngLat.lng, event.lngLat.lat]);
         return;
       }
       const layers = visible(TREE_TAP_LAYERS);
-      if (layers.length === 0) return;
       // Trunks are small: look a few pixels around the pointer.
       const { x, y } = event.point;
-      const tree = pickTree(
-        map.queryRenderedFeatures(
-          [
-            [x - 6, y - 6],
-            [x + 6, y + 6],
-          ],
-          { layers },
-        ),
-      );
+      const tree = layers.length
+        ? pickTree(
+            map.queryRenderedFeatures(
+              [
+                [x - 6, y - 6],
+                [x + 6, y + 6],
+              ],
+              { layers },
+            ),
+          )
+        : null;
       if (tree) showCard(tree);
+      else if (wasOpen) latest.current.onTreeCard?.("closed");
     });
 
     // Where the map opened counts as the first move.
@@ -431,7 +471,7 @@ export function MapView({
 
     // Demo mode on or off: the demo trees come and go with the style.
     const stopFollowingDemo = subscribeDemoMode(() => {
-      popup.remove();
+      closeCard();
       map.setStyle(liveStyle(latest.current), { diff: true });
       map.once("styledata", redraw);
     });
@@ -440,6 +480,7 @@ export function MapView({
       verifyLayer.detach();
       placeUserLabel(null, null);
       verifyRef.current = null;
+      closeCardRef.current = null;
       labelRef.current = null;
       redrawRef.current = null;
       detachGestures();
@@ -452,11 +493,20 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A tree's card on the screen: the map's own closes.
+  const openTree = verify?.open;
+  useEffect(() => {
+    if (openTree) closeCardRef.current?.();
+  }, [openTree]);
+
   // Redraw our data when it changes.
   const redrawRef = useRef<(() => void) | null>(null);
   // MapLibre's own (i): the map's credit (style.ts, ATTRIBUTION), compact,
-  // open when the map first shows and folded once it is moved. In the
-  // bottom corner `credit` names, in the app's look (MapView.module.css).
+  // open when the app's first map shows and folded once that is moved, or
+  // after the five seconds OpenStreetMap asks for
+  // (osmfoundation.org/wiki/Licence/Attribution_Guidelines). Every map after
+  // it starts folded. In the bottom corner `credit` names, in the app's look
+  // (MapView.module.css).
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -468,7 +518,35 @@ export function MapView({
       customAttribution: [],
     });
     map.addControl(control, left ? "bottom-left" : "bottom-right");
+    const classes = map
+      .getContainer()
+      .querySelector(".maplibregl-ctrl-attrib")?.classList;
+    // MapLibre opens it when its text arrives, with the style or a source:
+    // folded in the same moment, so it never flashes. Only that once, so a
+    // person can still open it.
+    const fold = () => {
+      if (!classes?.contains("maplibregl-compact-show")) return;
+      classes.remove("maplibregl-compact-show");
+      stopWaiting();
+    };
+    const stopWaiting = () => {
+      map.off("styledata", fold);
+      map.off("sourcedata", fold);
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (creditShown) {
+      map.on("styledata", fold);
+      map.on("sourcedata", fold);
+      fold();
+    } else {
+      timer = setTimeout(() => {
+        creditShown = true;
+        fold();
+      }, CREDIT_MS);
+    }
     return () => {
+      clearTimeout(timer);
+      stopWaiting();
       // Not once the map itself is gone (its own effect cleans up first).
       if (mapRef.current === map) map.removeControl(control);
     };
@@ -486,6 +564,9 @@ export function MapView({
   useEffect(() => {
     if (mapRef.current) showRare(mapRef.current, rare);
   }, [rare]);
+  useEffect(() => {
+    if (mapRef.current) castShadows(mapRef.current, shadow);
+  }, [shadow]);
   useEffect(() => {
     labelRef.current?.(userLocation, userLabel);
   }, [userLocation, userLabel]);
@@ -571,6 +652,14 @@ export function MapView({
   );
 }
 
+/** "replaced": by a tap on something else that opens or zooms. */
+export type TreeCardChange = "opened" | "closed" | "replaced";
+
+/** How long the map's credit stays open by itself. */
+const CREDIT_MS = 5000;
+/** Whether it has been, since the app was opened. */
+let creditShown = false;
+
 /** Taps on these are the screen's, not a tap on the map or a street tree. */
 const OVERLAY_HITS: string[] = [
   OVERLAY.markers,
@@ -615,17 +704,15 @@ function useDayPhase(): DayPhase {
 
 /**
  * The live map's style: the Figma's colours in the light of this part of
- * the day (timeOfDay.ts), and the street trees.
+ * the day (timeOfDay.ts), and the street trees with their shadows.
  */
-function liveStyle({ phase }: { phase: DayPhase }) {
+function liveStyle({ phase, shadow }: { phase: DayPhase; shadow: TreeShadow }) {
   return buildMapStyle({
     colors: tintMapColors(readMapColors(), phase),
     lang: LANG,
     glyphs: glyphsUrl(window.location.origin),
     treeTiles: treeTilesUrl(window.location.origin),
-    // Set aside on the web: the trees' shadows (the phone apps still draw
-    // them).
-    treeShadows: false,
+    treeShadow: shadow.offset,
     demoTrees: isDemoMode(),
   });
 }
@@ -658,6 +745,16 @@ function cardBuilder() {
     button.addEventListener("click", () => walk(name));
   };
   return { card, add, link, walkButton };
+}
+
+/** The trees' shadows where the sun puts them now, as dark as it is clear. */
+function castShadows(map: maplibregl.Map, { offset, strength }: TreeShadow) {
+  const paint = treeShadowPaint(offset, strength);
+  for (const layer of SHADOW_LAYERS) {
+    if (!map.getLayer(layer)) continue;
+    map.setPaintProperty(layer, "icon-translate", paint["icon-translate"]);
+    map.setPaintProperty(layer, "icon-opacity", paint["icon-opacity"]);
+  }
 }
 
 /** Sparkles on the rare trees the person has verified (style.ts). */

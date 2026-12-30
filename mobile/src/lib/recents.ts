@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Place } from "@client/features/places/search";
-import { addRecent, readRecents } from "@client/pages/home/recents";
+import { addRecent, readRecents } from "@client/features/places/recents";
 
 /**
  * The last few destinations chosen, kept on this phone only: the web's

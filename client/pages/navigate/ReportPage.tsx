@@ -8,8 +8,6 @@ import type { StopTree } from "../../features/verifications/flow";
 import { ScanIcon } from "../../features/contributions/ScanIcon";
 import { afterCheck } from "../../features/routes/keptRoute";
 import { awardLine } from "../../features/points/words";
-import { SignInPrompt } from "../../features/verifications/SignInPrompt";
-import { ApiRequestError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
@@ -18,10 +16,11 @@ import styles from "./ReportPage.module.css";
 const KINDS: ReportKind[] = ["missing_from_map", "no_shade", "damaged"];
 
 /**
- * Figma 1762:28579, "עדכון חדש": a brown card with three kinds of report, a
+ * Figma 1762:28579, "עדכון חדש": a brown card with three kinds of update, a
  * tree missing from the map, no shade where the map says there is, and a
- * damaged tree; "המשך" sends the chosen one. The scan button by the title
- * photographs a tree instead. The report is placed where the phone is.
+ * damaged tree. "המשך" goes on to photograph a new tree, as the scan button
+ * by the title does, since a tree is added to the map by its photo; the
+ * other two are sent at once, placed where the phone is.
  * Navigation can pass the nearest tree
  * (`navigate("/navigate/report", { state: { tree } })`) so a "damaged"
  * report points at it.
@@ -29,7 +28,7 @@ const KINDS: ReportKind[] = ["missing_from_map", "no_shade", "damaged"];
 export default function ReportPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, loading } = useAuth();
+  const { ensureAccount } = useAuth();
   const toast = useToast();
   const createReport = useCreateReport();
   const [kind, setKind] = useState<ReportKind>(KINDS[0]);
@@ -38,6 +37,11 @@ export default function ReportPage() {
 
   const tree = (location.state as { tree?: StopTree } | null)?.tree ?? null;
   const close = useCallback(() => navigate(afterCheck()), [navigate]);
+
+  // Photograph a tree here: the camera, then the tree is matched to the map
+  // (ContributePage), and back to the walk.
+  const photograph = () =>
+    navigate("/contribute", { state: { back: afterCheck() } });
 
   async function send() {
     setError(null);
@@ -48,6 +52,16 @@ export default function ReportPage() {
     if (!point && !treeId) {
       setPending(false);
       setError(t.report.noLocation);
+      return;
+    }
+
+    // Nobody signed in: a temporary account (client/lib/auth.tsx).
+    try {
+      await ensureAccount();
+    } catch (err) {
+      console.error("Could not start a temporary account:", err);
+      setPending(false);
+      setError(t.verify.noConnection);
       return;
     }
 
@@ -66,13 +80,9 @@ export default function ReportPage() {
           });
           close();
         },
-        onError: (err) => {
+        onError: () => {
           setPending(false);
-          setError(
-            err instanceof ApiRequestError && err.status === 401
-              ? t.verify.signInTitle
-              : t.report.failed,
-          );
+          setError(t.report.failed);
         },
       },
     );
@@ -83,65 +93,54 @@ export default function ReportPage() {
       title={t.report.title}
       onClose={close}
       icon={
-        // Photograph a tree here: the camera, then the tree is matched to
-        // the map (ContributePage), and back to the walk.
         <button
           type="button"
           className={styles.scan}
           aria-label={t.report.photo.title}
           title={t.report.photo.title}
           disabled={pending}
-          onClick={() =>
-            navigate("/contribute", { state: { back: afterCheck() } })
-          }
+          onClick={photograph}
         >
           <ScanIcon />
         </button>
       }
     >
-      {!loading && !user ? (
-        <div className={styles.signIn}>
-          <SignInPrompt />
+      <form
+        className={styles.form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (kind === "missing_from_map") photograph();
+          else void send();
+        }}
+      >
+        <fieldset className={styles.kinds} disabled={pending}>
+          <legend className={styles.visuallyHidden}>{t.report.title}</legend>
+          {KINDS.map((option) => (
+            <label key={option} className={styles.kind}>
+              <input
+                type="radio"
+                name="report-kind"
+                value={option}
+                checked={kind === option}
+                onChange={() => setKind(option)}
+              />
+              <span className={styles.kindTitle}>
+                {t.report.kinds[option].title}
+              </span>
+              <span className={styles.hint}>{t.report.kinds[option].hint}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div className={styles.actions}>
+          <button type="submit" className={styles.send} disabled={pending}>
+            {pending ? <Spinner size="sm" /> : t.report.send}
+          </button>
+          <button type="button" className={styles.cancel} onClick={close}>
+            {t.report.close}
+            <span aria-hidden="true"> &gt;</span>
+          </button>
         </div>
-      ) : (
-        <form
-          className={styles.form}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void send();
-          }}
-        >
-          <fieldset className={styles.kinds} disabled={pending}>
-            <legend className={styles.visuallyHidden}>{t.report.title}</legend>
-            {KINDS.map((option) => (
-              <label key={option} className={styles.kind}>
-                <input
-                  type="radio"
-                  name="report-kind"
-                  value={option}
-                  checked={kind === option}
-                  onChange={() => setKind(option)}
-                />
-                <span className={styles.kindTitle}>
-                  {t.report.kinds[option].title}
-                </span>
-                <span className={styles.hint}>
-                  {t.report.kinds[option].hint}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          <div className={styles.actions}>
-            <button type="submit" className={styles.send} disabled={pending}>
-              {pending ? <Spinner size="sm" /> : t.report.send}
-            </button>
-            <button type="button" className={styles.cancel} onClick={close}>
-              {t.report.close}
-              <span aria-hidden="true"> &gt;</span>
-            </button>
-          </div>
-        </form>
-      )}
+      </form>
 
       <p role="status" className={styles.status}>
         {pending && !createReport.isPending ? t.report.locating : null}

@@ -17,7 +17,6 @@ import { takeHandOff, type WalkState } from "@/navigation/handoff";
 import { turnSymbol } from "@/navigation/symbols";
 import { openSummary } from "@/navigation/openSummary";
 import { useGuidance } from "@/navigation/useGuidance";
-import { openReportSheet } from "@/navigation/reportSheet";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { colors, radii } from "@/theme/colors";
 
@@ -114,6 +113,8 @@ function Navigation({
             : null
         }
         verify={verify}
+        openTree={prompt?.tree.tree.id ?? null}
+        onTreeCard={dismissPrompt}
         follow={here.status === "found"}
         padding={{
           top: insets.top + 130,
@@ -271,7 +272,10 @@ function Navigation({
             openSummary(progress.arrived);
           }}
           onReport={() =>
-            openReportSheet(here.status === "found" ? here.point : null)
+            router.push({
+              pathname: "/report",
+              params: here.status === "found" ? here.point : {},
+            })
           }
         />
       </BrandGlass>

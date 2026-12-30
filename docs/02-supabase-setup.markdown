@@ -118,9 +118,9 @@ Supabase independently and created your profile.
 People who have not signed up get a temporary account the first time they verify
 a tree, report or finish a walk (docs/12-design-review.markdown). In the
 Supabase dashboard, open **Authentication → Sign In / Providers** and turn on
-**Allow anonymous sign-ins**. Without it the app sends them to sign in instead.
-Anyone can make these accounts, so turn on a captcha too (Authentication →
-Attack Protection) once the site is public.
+**Allow anonymous sign-ins**. Without it nothing they do can be saved: those
+screens only say there is no connection. Anyone can make these accounts, so turn
+on a captcha too (Authentication → Attack Protection) once the site is public.
 
 ## About Row Level Security
 

@@ -1,4 +1,10 @@
-import { useId, useRef, type PointerEvent, type ReactNode } from "react";
+import {
+  useId,
+  useRef,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import styles from "./BottomSheet.module.css";
@@ -17,6 +23,7 @@ export type BottomSheetProps = {
   heading?: "h1" | "h2";
   /** "brown": the Figma's brown pane, its title in yellow. */
   tone?: "light" | "brown";
+  ref?: Ref<HTMLElement>;
 };
 
 /**
@@ -48,6 +55,7 @@ export function BottomSheet({
   className,
   heading: Heading = "h2",
   tone = "light",
+  ref,
 }: BottomSheetProps) {
   const titleId = useId();
   const dragStart = useRef<number | null>(null);
@@ -72,6 +80,7 @@ export function BottomSheet({
 
   return (
     <section
+      ref={ref}
       className={cx(styles.sheet, className)}
       data-expanded={expanded || undefined}
       data-tone={tone === "brown" ? "brown" : undefined}

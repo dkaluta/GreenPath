@@ -3,7 +3,6 @@ import { useNavigate } from "react-router";
 import { TreeGlyph } from "../../features/contributions/ScanIcon";
 import { startFlow, type StopTree } from "../../features/verifications/flow";
 import { ensureWalk } from "../../features/walks/session";
-import { useAuth } from "../../lib/auth";
 import { t } from "../../lib/i18n";
 import styles from "./StopPrompt.module.css";
 
@@ -27,7 +26,6 @@ export function StopPrompt({
   onLater: () => void;
 }) {
   const navigate = useNavigate();
-  const { user, ensureAccount } = useAuth();
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
 
@@ -41,19 +39,8 @@ export function StopPrompt({
     return () => document.removeEventListener("keydown", onKey);
   }, [onLater]);
 
-  async function verify() {
+  function verify() {
     startFlow(tree);
-    if (!user) {
-      // Nobody signed in: a temporary account (client/lib/auth.tsx). If
-      // that cannot be made, sign in, and StopPage picks the check up again.
-      try {
-        await ensureAccount();
-      } catch (error) {
-        console.error("Could not start a temporary account:", error);
-        navigate("/signin", { state: { from: "/navigate/stop" } });
-        return;
-      }
-    }
     ensureWalk();
     navigate("/navigate/capture");
   }
@@ -83,7 +70,7 @@ export function StopPrompt({
         <button
           type="button"
           className={styles.verify}
-          onClick={() => void verify()}
+          onClick={() => verify()}
         >
           {tree.needsSpecies
             ? t.verify.stop.identify

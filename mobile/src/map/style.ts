@@ -25,7 +25,8 @@ import type { Lang } from "@client/lib/i18n/languages";
  *
  * The trees and the park badges come out too (OWN_LAYERS), each with the
  * base layer it goes under, so MapView draws them as <Layer>s after the
- * <Images> they use. As on the web, the trees have no shadows.
+ * <Images> they use. MapView moves the trees' shadows
+ * with the sun (useTreeShadow).
  */
 
 /**
@@ -39,7 +40,9 @@ const OVERLAY_SOURCES: readonly string[] = OVERLAY_LIST;
 /** The base layers MapView draws itself. */
 const OWN_LAYERS: readonly string[] = [
   TREES.density,
+  TREES.shadow,
   TREES.canopy,
+  TREES.demoShadow,
   TREES.demoCanopy,
   TREES.rare,
   PARK_MARKER,
@@ -74,7 +77,6 @@ export function splitStyle(
     lang,
     glyphs,
     treeTiles,
-    treeShadows: false,
     demoTrees,
   });
   const sourceOf = (layer: LayerSpecification) =>

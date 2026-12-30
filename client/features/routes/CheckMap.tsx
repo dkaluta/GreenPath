@@ -23,6 +23,8 @@ type CheckMapProps = {
   bottom: number;
   /** Another tree was tapped. Without it, trees cannot be tapped. */
   onSelect?: (tree: StopTree) => void;
+  /** A street tree's own card opened or closed: see MapView. */
+  onTreeCard?: MapViewProps["onTreeCard"];
 };
 
 /**
@@ -64,6 +66,7 @@ function TreesMap({
   tree,
   bottom,
   onSelect,
+  onTreeCard,
   trees,
   byId,
   cluster = false,
@@ -115,6 +118,7 @@ function TreesMap({
       lines={lines}
       userLocation={position}
       verify={verify}
+      onTreeCard={onTreeCard}
       onMoveEnd={(_, zoom) => {
         const bounds = map.current?.getMap()?.getBounds();
         if (!bounds) return;

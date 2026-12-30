@@ -2,7 +2,6 @@ import type { Route, WalkUnit } from "@shared/schemas/route";
 import type { Lang } from "../../lib/i18n/languages";
 import type { Strings } from "../../lib/i18n/strings";
 import type { Step } from "./directions";
-import { longestSunny } from "./lines";
 import { walkMoment, type MomentInput } from "./moments";
 
 /*
@@ -44,6 +43,34 @@ function fill(template: string, values: Record<string, string | number>) {
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>
     key in values ? String(values[key]) : match,
   );
+}
+
+/**
+ * New trees a person checks in half an hour of walking, by the route's name.
+ * A route passes far more unchecked trees than anyone stops at, so the card
+ * promises what the time allows, not all of them.
+ */
+const NEW_TREES_PER_HALF_HOUR: Partial<Record<RouteName, number>> = {
+  discovery: 4,
+  shadiest: 2,
+  green: 2,
+};
+const HALF_HOUR_S = 30 * 60;
+
+/**
+ * How many new trees a route is likely to add to the garden: by its time,
+ * at least one, and never more than there are trees on the way. Every tree
+ * on a walk can be checked, whether or not the data names its species, so
+ * treesToVerify (the named ones) is not the limit.
+ */
+export function newTrees({
+  name,
+  route,
+}: Pick<DescribedRoute, "name" | "route">): number {
+  const rate = NEW_TREES_PER_HALF_HOUR[name];
+  if (!rate) return 0;
+  const byTime = Math.round((route.duration_s / HALF_HOUR_S) * rate);
+  return Math.min(Math.max(1, byTime), route.trees);
 }
 
 export function routeWords(lang: Lang, t: Strings) {
@@ -116,12 +143,12 @@ export function routeWords(lang: Lang, t: Strings) {
   }
 
   /**
-   * "+ 2 עצים חדשים לגינה שלך!", on מסלול הגילוי: trees on the way nobody
-   * has checked, each of which joins the garden. Null without any.
+   * "+ 2 עצים חדשים לגינה שלך!": the trees a walk is likely to add to the
+   * garden (newTrees). Null without any.
    */
   function formatNewTrees(option: DescribedRoute) {
-    const count = option.route.treesToVerify ?? 0;
-    if (option.name !== "discovery" || count === 0) return null;
+    const count = newTrees(option);
+    if (count === 0) return null;
     return fill(count === 1 ? t.route.newTrees.one : t.route.newTrees.other, {
       count: plain.format(count),
     });
@@ -135,18 +162,6 @@ export function routeWords(lang: Lang, t: Strings) {
     if (descentM >= FLAT_M)
       parts.push(t.hills.descent.replace("{height}", height(descentM)));
     return parts.join(" · ");
-  }
-
-  /**
-   * "הקטע הארוך ביותר בשמש: 350 מ׳": the longest of the route's sunny
-   * stretches, the amber ones on the map, so a high share of shade cannot
-   * hide one long walk in the sun.
-   */
-  function formatSunny(route: Route) {
-    const longest = longestSunny(route);
-    return longest > 0
-      ? fill(t.route.sunny.longest, { distance: formatDistance(longest) })
-      : t.route.sunny.none;
   }
 
   /**
@@ -316,7 +331,6 @@ export function routeWords(lang: Lang, t: Strings) {
     formatMoment,
     formatShade,
     formatClimb,
-    formatSunny,
     formatTimeInShade,
     formatNewTrees,
     formatGentle,

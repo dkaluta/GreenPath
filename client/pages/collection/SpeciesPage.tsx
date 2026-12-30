@@ -1,8 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { AlertDialog, Spinner, useToast } from "../../components";
+import { Spinner } from "../../components";
 import { CATALOGUE } from "../../features/collection/catalogue";
-import { useCollection, useDeletePhoto } from "../../features/collection/hooks";
+import { DeletePhoto } from "../../features/collection/DeletePhoto";
+import {
+  useShownCollection,
+  useShownPoints,
+} from "../../features/collection/hooks";
 import { kindGuide } from "../../features/collection/kindGuide";
 import { kindFor, type TreeKind } from "../../features/collection/kinds";
 import { NearbyButton } from "../../features/collection/NearbyButton";
@@ -17,9 +21,8 @@ import { TreeArt } from "../../features/collection/TreeArt";
 import { useBack } from "../../features/map";
 import { useNotes } from "../../features/notes/hooks";
 import actions from "../../features/verifications/actions.module.css";
-import { TrashIcon } from "../../features/verifications/icons";
 import { TreePicture } from "../../features/verifications/TreePicture";
-import { fill, plural } from "../../features/walks/format";
+import { fill, formatNumber, plural } from "../../features/walks/format";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./SpeciesPage.module.css";
@@ -56,7 +59,7 @@ const mine = (scientific: string) =>
  * tell it, the months it blooms and where it comes from, for the species the
  * guide has facts on; then, on brown, the ones the person checked and the
  * notes they left on them, which only they see (server/routes/notes.ts).
- * Their photo of one is there too, to look at or delete.
+ * Their photos of them are there too, to look at or delete.
  *
  *   /garden/<scientific name>
  */
@@ -169,7 +172,7 @@ function BloomYear({ kind, months }: { kind: TreeKind; months: number[] }) {
 
 /** The brown panel: the person's own trees of this species, and notes. */
 function Mine({ scientific }: { scientific: string }) {
-  const collection = useCollection();
+  const collection = useShownCollection();
   const notes = useNotes();
   // The same species may be there under more than one spelling.
   const entries =
@@ -181,7 +184,35 @@ function Mine({ scientific }: { scientific: string }) {
     .sort((a, b) => b.at.localeCompare(a.at));
   // The server lists only the latest checks, but counts them all.
   const count = entries.reduce((sum, entry) => sum + entry.count, 0);
-  const photo = entries.find((entry) => entry.photo_url);
+  // Every photo they sent of it, the latest first. Until those load, or if
+  // they do not, the latest alone, which comes with the garden.
+  const history = useShownPoints();
+  const latest = entries.find((entry) => entry.photo_url);
+  const photos: PhotoProps[] = history.data
+    ? history.data.entries.flatMap((entry) =>
+        entry.photo_url &&
+        entry.species &&
+        guideName(entry.species) === scientific
+          ? [
+              {
+                url: entry.photo_url,
+                path: entry.photo_path,
+                at: entry.at,
+                points: entry.points,
+              },
+            ]
+          : [],
+      )
+    : latest?.photo_url
+      ? [
+          {
+            url: latest.photo_url,
+            path: latest.photo_path,
+            at: latest.verifications[0]?.at,
+            points: null,
+          },
+        ]
+      : [];
   const stories =
     notes.data?.notes.filter(
       (note) => note.species && guideName(note.species) === scientific,
@@ -225,12 +256,15 @@ function Mine({ scientific }: { scientific: string }) {
         </>
       )}
 
-      {photo?.photo_url ? (
-        <Photo
-          url={photo.photo_url}
-          path={photo.photo_path}
-          at={photo.verifications[0]?.at}
-        />
+      {photos.length > 1 ? (
+        <h3 className={styles.storiesTitle}>{t.collection.yourPhotos}</h3>
+      ) : null}
+      {photos.length ? (
+        <div className={styles.photos}>
+          {photos.map((photo) => (
+            <Photo key={photo.path ?? photo.url} {...photo} />
+          ))}
+        </div>
       ) : null}
 
       {stories.length ? (
@@ -261,54 +295,28 @@ function Mine({ scientific }: { scientific: string }) {
   );
 }
 
-/** The person's photo of one, with a way to delete it. */
-function Photo({
-  url,
-  path,
-  at,
-}: {
+type PhotoProps = {
   url: string;
-  path: string | null | undefined;
+  path: string | null;
   at: string | undefined;
-}) {
-  const deletePhoto = useDeletePhoto();
-  const toast = useToast();
+  /** What the check sent with it earned; null when not known. */
+  points: number | null;
+};
+
+/** A photo of the person's: when, what it earned, and a way to delete it. */
+function Photo({ url, path, at, points }: PhotoProps) {
   return (
     <figure className={styles.photo}>
       <TreePicture src={url} alt="" size="lg" />
-      {at ? (
-        <figcaption>
-          {fill(t.collection.yourPhoto, {
-            date: fullDate.format(new Date(at)),
-          })}
-        </figcaption>
-      ) : null}
+      <figcaption>
+        {at ? fullDate.format(new Date(at)) : t.collection.yourPhotos}
+        {points ? <span dir="ltr"> · +{formatNumber(points)}</span> : null}
+      </figcaption>
       {path ? (
-        <AlertDialog
-          trigger={
-            <button
-              type="button"
-              className={styles.deletePhoto}
-              aria-label={t.collection.deletePhoto.label}
-              title={t.collection.deletePhoto.label}
-              disabled={deletePhoto.isPending}
-            >
-              <TrashIcon />
-            </button>
-          }
-          title={t.collection.deletePhoto.title}
-          description={t.collection.deletePhoto.body}
-          confirmLabel={t.collection.deletePhoto.confirm}
-          cancelLabel={t.places.cancel}
-          destructive
-          onConfirm={() =>
-            deletePhoto.mutate(path, {
-              onSuccess: () =>
-                toast.add({ title: t.collection.deletePhoto.done }),
-              onError: () =>
-                toast.add({ title: t.collection.deletePhoto.failed }),
-            })
-          }
+        <DeletePhoto
+          path={path}
+          points={points}
+          className={styles.deletePhoto}
         />
       ) : null}
     </figure>

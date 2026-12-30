@@ -45,10 +45,7 @@ export function routeLines(
         coordinates: selected.geometry.coordinates,
         kind: "chosen",
       },
-      ...exposedLines(selected).map((line): MapLine => ({
-        ...line,
-        kind: "chosen-sun",
-      })),
+      ...sunLines(selected),
     );
   }
   return lines;
@@ -128,26 +125,21 @@ export function sunnyStretches(route: Route): SunnyStretch[] {
   return stretches;
 }
 
-/** The longest sunny stretch of a route, in metres; 0 when it has none. */
-export function longestSunny(route: Route): number {
-  return sunnyStretches(route).reduce((m, s) => Math.max(m, s.length_m), 0);
-}
-
 /**
- * A route's sunny stretches as "exposed" lines, to draw over its yellow.
+ * A yellow route's sunny stretches, to draw dashed over its solid line.
  * Ids go on from "<route id>:1", after the route's own line.
  */
-export function exposedLines(route: Route): MapLine[] {
+export function sunLines(route: Route): MapLine[] {
   return sunnyStretches(route).map((stretch, i) => ({
     id: `${route.id}:${i + 1}`,
     coordinates: stretch.coordinates,
-    kind: "exposed",
+    kind: "chosen-sun",
   }));
 }
 
 /**
  * A walk's lines (Figma 723:5958): what is walked dotted, what is left
- * yellow with its sunny stretches amber on top. Before the first fix, the
+ * yellow, solid in the shade and dashed in the sun. Before the first fix, the
  * whole route is left. Ids: "walked", "route", then "<route id>:<n>".
  */
 export function walkLines(
@@ -158,12 +150,12 @@ export function walkLines(
   if (!snap)
     return [
       { id: "route", coordinates: route.geometry.coordinates, kind: "route" },
-      ...exposedLines(route),
+      ...sunLines(route),
     ];
   const ahead = routeAhead(route, line, snap).route;
   return [
     { id: "walked", coordinates: walkedPart(line, snap), kind: "walked" },
     { id: "route", coordinates: ahead.geometry.coordinates, kind: "route" },
-    ...exposedLines(ahead),
+    ...sunLines(ahead),
   ];
 }

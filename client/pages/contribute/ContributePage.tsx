@@ -47,7 +47,7 @@ import {
   type UploadedPhoto,
 } from "../../features/verifications/hooks";
 import { TrashIcon } from "../../features/verifications/icons";
-import { SignInPrompt } from "../../features/verifications/SignInPrompt";
+import { NoConnection } from "../../features/verifications/NoConnection";
 import { awardLine } from "../../features/points/words";
 import { VerifiedTree } from "../../features/verifications/VerifiedTree";
 import {
@@ -56,7 +56,7 @@ import {
   formatPercent,
 } from "../../features/walks/format";
 import { ApiRequestError } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
+import { useAccount } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./ContributePage.module.css";
@@ -93,7 +93,6 @@ export default function ContributePage() {
   // Where to go back to: a walk in progress opens this with
   // { back: "/navigate" }, so finishing or cancelling returns to the walk.
   const back = (useLocation().state as { back?: string } | null)?.back ?? "/";
-  const { user, loading } = useAuth();
   const create = useCreateContribution();
   const addAngle = useAddReportPhoto();
   // ?tree=: a tree chosen on the map, for now only demo mode's.
@@ -101,6 +100,8 @@ export default function ContributePage() {
   const demo = useDemoMode();
   const preset = params.get("tree");
   const presetDemo = demo && isDemoTree(preset) ? preset : null;
+  // A demo tree is never sent, so it needs no account.
+  const account = useAccount({ enabled: !presetDemo });
 
   const [step, setStep] = useState<Step>("camera");
   const [shot, setShot] = useState<Shot | null>(null);
@@ -381,10 +382,10 @@ export default function ContributePage() {
     </div>
   ) : null;
 
-  if (!loading && !user && !presetDemo) {
+  if (account.failed) {
     return (
       <MapScreen title={t.contribute.title}>
-        <SignInPrompt />
+        <NoConnection onRetry={account.retry} />
       </MapScreen>
     );
   }

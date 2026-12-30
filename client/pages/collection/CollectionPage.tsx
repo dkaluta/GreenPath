@@ -8,22 +8,16 @@ import {
 } from "../../features/collection/gardenTrees";
 import { Garden, KindTabs, TreeList } from "../../features/collection/Garden";
 import { TreeSheet } from "../../features/collection/TreeSheet";
-import { useCollection } from "../../features/collection/hooks";
+import { useShownCollection } from "../../features/collection/hooks";
 import { KINDS, type TreeKind } from "../../features/collection/kinds";
-import { Avatar } from "../../features/collection/Avatar";
-import {
-  challengeFor,
-  rankFor,
-  type Rank,
-} from "../../features/collection/progress";
+import { challengeFor, rankFor } from "../../features/collection/progress";
 import { RankIcon } from "../../features/collection/RankIcon";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
+import { useDemoMode } from "../../features/demo/mode";
 import { useBack } from "../../features/map";
 import { HowPoints } from "../../features/points/HowPoints";
-
 import { useNotes } from "../../features/notes/hooks";
 import actions from "../../features/verifications/actions.module.css";
-import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { useAuth } from "../../lib/auth";
 import {
   fill,
@@ -32,7 +26,6 @@ import {
   plural,
 } from "../../features/walks/format";
 import { t } from "../../lib/i18n";
-import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import styles from "./CollectionPage.module.css";
 
 /**
@@ -52,6 +45,9 @@ import styles from "./CollectionPage.module.css";
  */
 export default function CollectionPage() {
   const { user, loading, needsPasskey } = useAuth();
+  const demo = useDemoMode();
+  // Demo mode's garden is made up, so it needs no account.
+  if (demo) return <FullGarden />;
   if (loading) {
     return (
       <Frame>
@@ -64,12 +60,13 @@ export default function CollectionPage() {
   // Signed in, but the account still needs its passkey: that first.
   if (user && needsPasskey)
     return <Navigate to="/signin" state={{ from: "/garden" }} replace />;
-  return user ? <SignedInGarden /> : <SignedOutGarden />;
+  return user ? <FullGarden /> : <SignedOutGarden />;
 }
 
 /**
- * Signed out, the garden is still there to see: every kind to find drawn
- * dashed, and a way in to start growing it. Signing in comes back here.
+ * Before the first tree the garden is still there to see: every kind to
+ * find drawn dashed, and the way to the first one, which needs no account.
+ * Those who have one can sign in, and come back here.
  */
 function SignedOutGarden() {
   return (
@@ -81,16 +78,26 @@ function SignedOutGarden() {
           label={plural(t.collection.garden.count, 0)}
         />
         <div className={styles.message}>
-          <SignInPrompt message={t.collection.signIn} />
+          <p className={styles.muted}>{t.collection.empty}</p>
+          <Link to="/" className={actions.primary}>
+            {t.actions.backToMap}
+          </Link>
+          <Link
+            to="/signin"
+            state={{ from: "/garden" }}
+            className={styles.haveAccount}
+          >
+            {t.auth.haveAccount}
+          </Link>
         </div>
       </div>
     </Frame>
   );
 }
 
-function SignedInGarden() {
+function FullGarden() {
   const { isTemporary } = useAuth();
-  const collection = useCollection();
+  const collection = useShownCollection();
   const notes = useNotes().data?.notes.length ?? 0;
   // The tab chosen, and the tree tapped in the garden: a found one's key, or
   // a kind to find. Tapping a tree leaves the tab as it is (1938:1759).
@@ -151,7 +158,6 @@ function SignedInGarden() {
       subtitle={fill(t.collection.garden.complete, {
         percent: formatPercent(1 - kindsToFind(counts).length / KINDS.length),
       })}
-      rank={rank}
     >
       <div className={styles.main}>
         <Garden
@@ -230,10 +236,12 @@ function SignedInGarden() {
               value={rank.progress}
               aria-label={plural(t.progress.points, data.points)}
             />
-            <p className={styles.cardDetail}>
+            <Link to="/points" className={styles.points}>
               {plural(t.progress.points, data.points)}
-            </p>
-            <HowPoints className={styles.how} />
+              <span aria-hidden="true"> · </span>
+              {t.points.history.from}
+            </Link>
+            <HowPoints className={styles.how} rank={rank} />
           </div>
         </div>
 
@@ -270,21 +278,18 @@ function SignedInGarden() {
 /**
  * The page around the garden, as the full flow's 3298: "< חזרה" on a sky
  * pill, the title and how much of the garden is found under it, and the
- * rank's ring with its stage at the other end. On a laptop the same page,
- * with the menu beside the pill and the content in two columns
+ * rank's ring with its stage at the other end, which opens the menu as
+ * everywhere. On a laptop the same page, with the content in two columns
  * (CollectionPage.module.css): the garden is a page of its own in the
  * Figma, not a panel over the map.
  */
 function Frame({
   subtitle,
-  rank,
   children,
 }: {
   subtitle?: string;
-  rank?: Rank;
   children: ReactNode;
 }) {
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const titleId = useId();
   const goBack = useBack("/");
 
@@ -297,32 +302,14 @@ function Frame({
               <span aria-hidden="true">{"<"}</span>
               {t.collection.back}
             </button>
-            {isDesktop ? (
-              <span className={styles.menu}>
-                <ProfileMenu />
-              </span>
-            ) : null}
           </div>
           <h1 id={titleId} className={styles.title}>
             {t.collection.title}
           </h1>
           {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
-          {rank ? (
-            <span
-              className={styles.level}
-              role="img"
-              aria-label={fill(t.progress.rankLine, {
-                level: formatNumber(rank.level),
-                rank: t.progress.ranks[rank.key],
-              })}
-            >
-              <Avatar
-                rank={rank}
-                look="garden"
-                tag={t.progress.ranks[rank.key]}
-              />
-            </span>
-          ) : null}
+          <span className={styles.level}>
+            <ProfileMenu look="garden" />
+          </span>
         </header>
         {children}
       </div>

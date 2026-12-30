@@ -21,11 +21,11 @@ import {
 } from "../../features/verifications/identify";
 import { stockPhotos } from "../../features/verifications/stockPhotos";
 import { useCreateVerification } from "../../features/verifications/hooks";
-import { SignInPrompt } from "../../features/verifications/SignInPrompt";
+import { NoConnection } from "../../features/verifications/NoConnection";
 import { afterCheck } from "../../features/routes/keptRoute";
 import { fill, formatNumber, formatPercent } from "../../features/walks/format";
 import { recordTree } from "../../features/walks/session";
-import { useAuth } from "../../lib/auth";
+import { useAccount } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
@@ -49,7 +49,7 @@ import type { ThanksState } from "./ThanksPage";
  */
 export default function MatchPage() {
   const navigate = useNavigate();
-  const { user, loading } = useAuth();
+  const { user, failed, retry } = useAccount();
   const verify = useCreateVerification();
   const [flow] = useState(currentFlow);
   const [chosen, setChosen] = useState<VerificationAnswer | null>(null);
@@ -125,10 +125,10 @@ export default function MatchPage() {
     );
   }
 
-  if (!loading && !user) {
+  if (failed) {
     return (
       <MapScreen title={t.verify.match.title} back={afterCheck()}>
-        <SignInPrompt />
+        <NoConnection onRetry={retry} />
       </MapScreen>
     );
   }

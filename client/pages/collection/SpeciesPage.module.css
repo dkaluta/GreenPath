@@ -190,6 +190,7 @@ p.name {
 
 /* Rows that scroll sideways, to the panel's edges. */
 .pins,
+.photos,
 .stories {
   display: flex;
   margin: 0 -1.125rem;
@@ -200,6 +201,7 @@ p.name {
 }
 
 .pins::-webkit-scrollbar,
+.photos::-webkit-scrollbar,
 .stories::-webkit-scrollbar {
   display: none;
 }
@@ -245,11 +247,23 @@ p.name {
   overflow-wrap: break-word;
 }
 
+.photos {
+  gap: 0.75rem;
+}
+
+/* The next one peeks in, so it is clear there are more; one alone fills
+   the panel. */
 .photo {
   position: relative;
+  flex: none;
+  inline-size: 78%;
   margin: 0;
   overflow: hidden;
   border-radius: var(--pane-radius-inner);
+}
+
+.photo:only-child {
+  inline-size: 100%;
 }
 
 .photo figcaption {

@@ -246,19 +246,20 @@ export function RouteSheet({
                           spacing={10}
                           modifiers={[
                             frame({ maxWidth: Infinity, minHeight: 150 }),
+                            // The yellow trees on the app's brown.
+                            background(
+                              brand.tint,
+                              shapes.roundedRectangle({
+                                cornerRadius: 22,
+                                roundedCornerStyle: "continuous",
+                              }),
+                            ),
                           ]}
                         >
                           <RNHostView matchContents>
                             <TreeMorph />
                           </RNHostView>
-                          <Text
-                            modifiers={[
-                              foregroundStyle({
-                                type: "hierarchical",
-                                style: "secondary",
-                              }),
-                            ]}
-                          >
+                          <Text modifiers={[foregroundStyle("#f5f5f5")]}>
                             {state.text}
                           </Text>
                         </VStack>
@@ -467,7 +468,8 @@ function RouteList({
       {options.map((o) => {
         const chosen = o.route === selected;
         const ink = chosen ? brand.onSun : brand.tint;
-        const label = `${t.route.names[o.name]}, ${words.formatShade(o.route.shade, shadeHour)}, ${words.formatDuration(o.route.duration_s)}, ${words.formatSunny(o.route)}`;
+        const newTrees = words.formatNewTrees(o);
+        const label = `${t.route.names[o.name]}, ${words.formatShade(o.route.shade, shadeHour)}, ${words.formatDuration(o.route.duration_s)}${newTrees ? `, ${newTrees}` : ""}`;
         return (
           <HStack
             key={o.route.id}
@@ -488,15 +490,28 @@ function RouteList({
               accessibilityLabel(label),
             ]}
           >
-            <Text
-              modifiers={[
-                font({ size: 17, weight: chosen ? "semibold" : "regular" }),
-                foregroundStyle(ink),
-                lineLimit(1),
-              ]}
-            >
-              {t.route.names[o.name]}
-            </Text>
+            <VStack alignment="leading" spacing={1}>
+              <Text
+                modifiers={[
+                  font({ size: 17, weight: chosen ? "semibold" : "regular" }),
+                  foregroundStyle(ink),
+                  lineLimit(1),
+                ]}
+              >
+                {t.route.names[o.name]}
+              </Text>
+              {newTrees ? (
+                <Text
+                  modifiers={[
+                    font({ size: 13 }),
+                    foregroundStyle(ink),
+                    lineLimit(1),
+                  ]}
+                >
+                  {newTrees}
+                </Text>
+              ) : null}
+            </VStack>
             <Spacer />
             <Image systemName="clock.fill" size={13} color={ink} />
             <Text modifiers={[font({ size: 15 }), foregroundStyle(ink)]}>
@@ -594,8 +609,6 @@ function Details({
                 })}
               </Text>
             </HStack>
-            {/* The amber stretches on the map, and the longest of them. */}
-            <Text modifiers={[secondary]}>{words.formatSunny(route)}</Text>
           </VStack>
         </Section>
         <Section>

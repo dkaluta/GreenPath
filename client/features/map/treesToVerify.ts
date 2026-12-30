@@ -6,6 +6,7 @@ import {
   pillText,
   type MarkerColors,
 } from "./markerIcons";
+import { crownRadiusM, MIN_CROWN_M } from "./crown";
 import type { LngLat } from "./overlays";
 
 /*
@@ -29,6 +30,8 @@ export type VerifyTree = {
   position: LngLat;
   /** Photographed already, but nobody could tell its species. */
   needsSpecies?: boolean;
+  /** The radius its crown is drawn with, in metres (crown.ts). */
+  crownM?: number;
 };
 
 /** Trees close enough together, at this zoom, to show as one pill. */
@@ -79,13 +82,18 @@ export function verifyTreeFrom(
     species_he: string | null;
     species_en: string | null;
     genus: string | null;
+    canopy_m2?: number | null;
   },
   { anySpecies = false }: { anySpecies?: boolean } = {},
 ): VerifyTree | null {
   if (!anySpecies && !(tree.species_he ?? tree.species_en ?? tree.genus)) {
     return null;
   }
-  return { id: tree.id, position: [tree.lng, tree.lat] };
+  return {
+    id: tree.id,
+    position: [tree.lng, tree.lat],
+    crownM: crownRadiusM(tree.canopy_m2),
+  };
 }
 
 /**
@@ -279,6 +287,42 @@ export function tapVerify(
 /** How long a tapped tree takes to grow into its yellow disc, in ms. */
 export const SELECT_GROW_MS = 260;
 
+/** A tree turns large and yellow once the person is this close, in metres. */
+export const YELLOW_WITHIN_M = 5;
+
+/**
+ * The tree the person has reached: the nearest one within YELLOW_WITHIN_M
+ * of them, or null. No tree is yellow before.
+ */
+export function reachedTree(
+  trees: readonly VerifyTree[],
+  here: LngLat | null | undefined,
+): VerifyTree | null {
+  if (!here) return null;
+  let nearest: VerifyTree | null = null;
+  let least = YELLOW_WITHIN_M;
+  const perLng = 111_320 * Math.cos((here[1] * Math.PI) / 180);
+  for (const tree of trees) {
+    const metres = Math.hypot(
+      (tree.position[0] - here[0]) * perLng,
+      (tree.position[1] - here[1]) * 111_320,
+    );
+    if (metres > least) continue;
+    least = metres;
+    nearest = tree;
+  }
+  return nearest;
+}
+
+/** The dashes around a yellow tree go around once in this long, in ms. */
+export const RING_TURN_MS = 12_000;
+/**
+ * And it glows: a ring of light grows out to twice its width and fades.
+ * How long one takes, and how often, in ms.
+ */
+export const PULSE_MS = 900;
+export const PULSE_EVERY_MS = 4000;
+
 /** The kind of marker, which sets its picture and size. */
 export type VerifyMarkerKind = "tree" | "route" | "next" | "cluster";
 
@@ -290,6 +334,8 @@ export type VerifyFeatureProps = {
   count?: string;
   /** Drawing order: larger on top. */
   order: number;
+  /** A tree's crown's radius in metres: its badge is never smaller. */
+  crown?: number;
 };
 
 /**
@@ -352,6 +398,7 @@ export function verifyToGeoJSON(
         kind: isNext ? "next" : onRoute ? "route" : "tree",
         icon: isNext ? iconNames.next : iconNames.badge(colors),
         order: isNext ? 2 : 0,
+        crown: tree.crownM ?? MIN_CROWN_M,
       },
     });
   }

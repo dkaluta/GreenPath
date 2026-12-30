@@ -288,8 +288,8 @@
  */
 .selectedTree {
   /* MapLibre positions the marker (absolutely); its spans fill it. */
-  inline-size: 50px;
-  block-size: 50px;
+  inline-size: var(--size, 50px);
+  block-size: var(--size, 50px);
   pointer-events: none;
 }
 
@@ -346,6 +346,56 @@
   .selectedFrom,
   .selectedTo {
     animation-duration: 1ms;
+  }
+}
+
+/*
+ * Around a yellow tree: its dashes, turning, and every few seconds a glow
+ * from the disc's edge to twice its width. The glow is a shadow and the
+ * dashes a ring, so the disc and the location dot under them stay clear.
+ */
+.pulse {
+  inline-size: var(--size, 44px);
+  block-size: var(--size, 44px);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: pulse var(--every, 4000ms) ease-out infinite;
+}
+
+.pulse > span {
+  position: absolute;
+  inset: calc(var(--size, 44px) * (1 - var(--ring, 1)) / 2);
+  animation: turn var(--turn, 12000ms) linear infinite;
+}
+
+.pulse svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* 22% of four seconds: PULSE_MS (treesToVerify.ts). */
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--map-route) 60%, transparent);
+  }
+  22%,
+  to {
+    box-shadow: 0 0 0 calc(var(--size, 44px) / 2)
+      color-mix(in srgb, var(--map-route) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .pulse > span {
+    animation: none;
   }
 }
 

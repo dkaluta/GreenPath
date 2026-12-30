@@ -13,7 +13,6 @@ export const {
   formatMoment,
   formatShade,
   formatClimb,
-  formatSunny,
   formatTimeInShade,
   formatNewTrees,
   formatGentle,

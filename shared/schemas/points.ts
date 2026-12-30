@@ -53,3 +53,52 @@ export type AwardPart = z.infer<typeof awardPartSchema>;
 export type AwardPartKey = AwardPart["key"];
 export type AwardBlock = (typeof AWARD_BLOCKS)[number];
 export type Award = z.infer<typeof awardSchema>;
+
+/** Why points came off again (point_losses). */
+export const POINT_LOSSES = [
+  "photo_deleted",
+  "not_approved",
+  "tree_found",
+] as const;
+export type PointLoss = (typeof POINT_LOSSES)[number];
+
+/** What a line of the points' history is about. */
+export const HISTORY_KINDS = [
+  "check",
+  "new_tree",
+  "no_tree",
+  "no_shade",
+  "walk",
+  /** The difference given when stages began to follow points. */
+  "carried",
+  /** Points taken off: not part of the total. */
+  "lost",
+] as const;
+export type HistoryKind = (typeof HISTORY_KINDS)[number];
+
+/**
+ * One thing the person did, and what it earned: GET /api/collection/points.
+ * The points of every line but the "lost" ones add up to the total.
+ */
+export type PointsEntry = {
+  id: string;
+  kind: HistoryKind;
+  at: string;
+  species: string | null;
+  street: string | null;
+  /** All it earned until now; 0 when it was saved without points. */
+  points: number;
+  parts: AwardPart[];
+  rare: boolean;
+  box: number | null;
+  /** Of `points`, the ones that came once somebody confirmed it. */
+  confirmed: number;
+  /** Still to come, once somebody confirms it. */
+  later: number;
+  /** Why, on a "lost" line. */
+  loss: PointLoss | null;
+  /** The photo sent with it: a signed link, and its path to delete it. */
+  photo_url: string | null;
+  photo_path: string | null;
+};
+export type PointsHistory = { total: number; entries: PointsEntry[] };

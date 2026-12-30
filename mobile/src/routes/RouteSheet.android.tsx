@@ -164,11 +164,11 @@ export function RouteSheet({
           </View>
         ) : null}
         {details ? null : index === 0 ? null : state.kind === "loading" ? (
-          <View style={styles.center}>
+          <View style={[styles.center, styles.loading]}>
             <Host matchContents>
-              <LoadingIndicator color={m3.pane} modifiers={[size(64, 64)]} />
+              <LoadingIndicator color={m3.sun} modifiers={[size(64, 64)]} />
             </Host>
-            <Text style={styles.muted}>{state.text}</Text>
+            <Text style={styles.loadingText}>{state.text}</Text>
           </View>
         ) : state.kind === "error" ? (
           <View style={styles.center}>
@@ -305,13 +305,14 @@ function RouteList({
             };
         const shade = words.formatShade(o.route.shade, shadeHour);
         const time = words.formatDuration(o.route.duration_s);
+        const newTrees = words.formatNewTrees(o);
         return (
           <Pressable
             key={o.route.id}
             onPress={() => (chosen ? onOpen() : onChoose(o.route))}
             accessibilityRole="radio"
             accessibilityState={{ checked: chosen }}
-            accessibilityLabel={`${t.route.names[o.name]}, ${shade}, ${time}, ${words.formatSunny(o.route)}`}
+            accessibilityLabel={`${t.route.names[o.name]}, ${shade}, ${time}${newTrees ? `, ${newTrees}` : ""}`}
             android_ripple={{ color: "rgba(88, 69, 55, 0.12)" }}
             style={[
               styles.row,
@@ -322,12 +323,19 @@ function RouteList({
             <View style={styles.radio}>
               {chosen ? <View style={styles.radioDot} /> : null}
             </View>
-            <Text
-              style={[styles.rowName, chosen && styles.rowNameChosen]}
-              numberOfLines={1}
-            >
-              {t.route.names[o.name]}
-            </Text>
+            <View style={styles.rowWords}>
+              <Text
+                style={[styles.rowName, chosen && styles.rowNameChosen]}
+                numberOfLines={1}
+              >
+                {t.route.names[o.name]}
+              </Text>
+              {newTrees ? (
+                <Text style={styles.rowTrees} numberOfLines={1}>
+                  {newTrees}
+                </Text>
+              ) : null}
+            </View>
             <SymbolView name="clock.fill" size={16} tintColor={m3.onSurface} />
             <Text style={styles.rowValue}>{time}</Text>
             <SymbolView name="leaf.fill" size={16} tintColor={m3.onSurface} />
@@ -384,8 +392,6 @@ function Details({
             b: words.formatShade(route.shade, shadeHour),
           })}
         </Text>
-        {/* The amber stretches on the map, and the longest of them. */}
-        <Text style={styles.muted}>{words.formatSunny(route)}</Text>
       </View>
       <View style={styles.steps}>
         <View style={styles.step}>
@@ -504,6 +510,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // The yellow shapes on the app's brown.
+  loading: {
+    marginHorizontal: 16,
+    borderRadius: shape.card,
+    backgroundColor: m3.pane,
+  },
+  loadingText: { color: "#f5f5f5", fontSize: 15 },
   center: {
     alignItems: "center",
     justifyContent: "center",
@@ -544,8 +557,9 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: m3.onSurface,
   },
+  rowWords: { flex: 1 },
+  rowTrees: { color: m3.onSurface, fontSize: 13, textAlign: "left" },
   rowName: {
-    flex: 1,
     color: m3.onSurface,
     fontSize: 16,
     textAlign: "left",
