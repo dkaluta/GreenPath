@@ -48,7 +48,7 @@ they can save with an email and a passkey.
 - Signing in to another account from a temporary one brings everything along:
   its checks, trees, photos, walks, notes and points move to the account signed
   in to (`POST /api/me/merge`, `merge_accounts` in
-  `supabase/migrations/20261230150000_merge_accounts.sql`). The server moves
+  `supabase/migrations/20261230141405_merge_accounts.sql`). The server moves
   things only out of an anonymous account, and only for someone holding that
   account's own token. If both accounts earned points for the same tree within
   30 days, both checks stay and the better points count, once. Notes on the same
