@@ -1,6 +1,9 @@
 import type { Route, RouteRequest } from "@shared/schemas/route";
 import { directions, type Step } from "@client/features/routes/directions";
-import { verifyTreeFrom } from "@client/features/map/treesToVerify";
+import {
+  reachedTree,
+  verifyTreeFrom,
+} from "@client/features/map/treesToVerify";
 import { walkLines } from "@client/features/routes/lines";
 import { rerouteRequest } from "@client/features/routes/navigation";
 import {
@@ -125,7 +128,7 @@ export function useGuidance(
     [route, line, snap],
   );
 
-  // What is left is yellow with its sunny stretches amber, what is walked
+  // What is left is yellow, dashed where it is in the sun, what is walked
   // dotted (Figma 723:5958).
   const lines = useMemo<MapLine[]>(
     () => walkLines(route, line, snap),
@@ -231,8 +234,8 @@ export function useGuidance(
     // Only for a new prompt, not as its distance counts down.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promptId]);
-  // The trees to verify on the way: a stamp each, the next one ahead (the
-  // one prompted for, else the first not yet passed) large and yellow.
+  // The trees to verify on the way: a badge each, the one the person has
+  // reached large and yellow.
   const walkedTo = snap?.along ?? 0;
   const onRoute = useMemo(
     () =>
@@ -242,10 +245,11 @@ export function useGuidance(
       }),
     [trees.trees],
   );
-  const nextTree =
-    prompt?.tree.tree.id ??
-    onRoute.find((t) => t.along > walkedTo + PASSED_M)?.tree.id ??
-    null;
+  const yellow =
+    reachedTree(
+      onRoute.map((t) => t.tree),
+      here.status === "found" ? [here.point.lng, here.point.lat] : null,
+    )?.id ?? null;
   // One small line under the numbers (client/features/routes/moments.ts):
   // the next tree, a kilometre, halfway, the trees reported on this walk.
   const [reportedBefore] = useState(() => readReported().size);
@@ -265,12 +269,12 @@ export function useGuidance(
   const verify = useMemo(
     () => ({
       trees: onRoute.map((t) => t.tree),
-      next: nextTree,
+      next: yellow,
       onSelect: (tree: { id: string }) => photograph(tree.id),
     }),
     // photograph is made anew each render; it only reads `trees.dismiss`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [onRoute, nextTree],
+    [onRoute, yellow],
   );
   const promptDetail = prompt
     ? fill(t.verify.side[prompt.tree.side], {

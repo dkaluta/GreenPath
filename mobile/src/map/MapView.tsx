@@ -40,6 +40,7 @@ import {
 import {
   CLUSTER_ZOOM_TO,
   crownFilter,
+  findTree,
   SELECT_GROW_MS,
   tapVerify,
   verifyItemsAt,
@@ -53,6 +54,8 @@ import {
   TREE_TAP_LAYERS,
   TREES,
   glyphsUrl,
+  SHADOW_LAYERS,
+  treeShadowPaint,
   treeTilesUrl,
 } from "@client/features/map/style";
 import { useDemoMode } from "@client/features/demo/mode";
@@ -70,9 +73,13 @@ import { colors, radii } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { MARKER_IMAGES } from "./markerImages";
 import { MapCredit } from "./MapCredit";
-import { SelectedTree, UserLabel } from "./SelectedTree";
+import { SelectedTree, TreePulse, UserLabel } from "./SelectedTree";
 import { MAP_COLORS, splitStyle } from "./style";
 import { useVerifiedRareTrees } from "./useVerifiedRareTrees";
+import { crownWidthPx, MIN_CROWN_M } from "@client/features/map/crown";
+import { NEXT_PX, SELECTED_PX } from "@client/features/map/markerIcons";
+import { useTreeShadow } from "@client/features/map/useTreeShadow";
+import { useWeatherNow } from "@/lib/weather";
 
 /** The map's grain without the overlay blend (Android): 0.33 overlaid is about 0.06 plain. */
 const PLAIN_GRAIN = { blend: false, opacity: 0.06 } as const;
@@ -108,7 +115,7 @@ export type VerifyLayer = {
   trees: readonly VerifyTree[];
   /** Merge crowded trees into pills, as on the home screen; off on a walk. */
   cluster?: boolean;
-  /** On a walk: the next tree on the way, large and yellow. */
+  /** The tree the person has reached or is checking, large and yellow. */
   next?: string | null;
   /** A tapped tree, once it has grown into its yellow disc. */
   onSelect?: (tree: VerifyTree) => void;
@@ -276,8 +283,25 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     () => crownFilter(verifyItems) ?? ["literal", true],
     [verifyItems],
   );
+  // The yellow tree sends out a ring, but not while it is tapped.
+  const pulsing =
+    verify?.next && verify.next !== selected?.id
+      ? findTree(verifyItems, verify.next)
+      : null;
+  /** A tree's yellow disc, no smaller than its crown. */
+  const discSize = (tree: VerifyTree, least: number) =>
+    Math.max(
+      least,
+      crownWidthPx(tree.crownM ?? MIN_CROWN_M, (zoom ?? 0) + ZOOM_STEP / 2),
+    );
   // The rare trees they have verified, the only ones shown as rare.
   const rareTrees = useVerifiedRareTrees();
+  // The trees' shadows, where the sun is now and as dark as it is clear.
+  const shadow = useTreeShadow(useWeatherNow(lastPoint()));
+  const shadowPaint = useMemo(
+    () => treeShadowPaint(shadow.offset, shadow.strength),
+    [shadow],
+  );
   // Our own dot (`user`) is followed by moving the camera to it: the
   // system's tracking would bring back the system's dot.
   const userKey = user ? `${user[0]},${user[1]}` : null;
@@ -391,12 +415,12 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         // then snap into pills. setZoom only re-renders on a new step.
         onRegionIsChanging={(event) => {
           moveGrain(event.nativeEvent);
-          setZoom(Math.floor(event.nativeEvent.zoom * 4) / 4);
+          setZoom(Math.floor(event.nativeEvent.zoom / ZOOM_STEP) * ZOOM_STEP);
         }}
         onRegionDidChange={(event) => {
           moveGrain(event.nativeEvent);
           const { zoom, bounds } = event.nativeEvent;
-          setZoom(Math.floor(zoom * 4) / 4);
+          setZoom(Math.floor(zoom / ZOOM_STEP) * ZOOM_STEP);
           onViewChange?.({ bounds: [...bounds], zoom });
         }}
         onDidFinishLoadingMap={async () => {
@@ -404,7 +428,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           const zoom = await map.current?.getZoom().catch(() => undefined);
           const bounds = await map.current?.getBounds().catch(() => undefined);
           if (zoom === undefined || !bounds) return;
-          setZoom(Math.floor(zoom * 4) / 4);
+          setZoom(Math.floor(zoom / ZOOM_STEP) * ZOOM_STEP);
           onViewChange?.({ bounds: [...bounds], zoom });
         }}
         onPress={async (event) => {
@@ -453,11 +477,15 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             : layer.id === TREES.rare
               ? rareFilter(rareTrees)
               : null;
+          const paint = SHADOW_LAYERS.includes(layer.id)
+            ? { ...layer.paint, ...shadowPaint }
+            : null;
           return (
             <Layer
               key={layer.id}
               {...({
                 ...layer,
+                ...(paint ? { paint } : {}),
                 ...(filter ? { filter } : {}),
                 beforeId,
               } as LayerProps)}
@@ -524,13 +552,22 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             <Layer key={layer.id} {...(layer as LayerProps)} />
           ))}
         </GeoJSONSource>
+        {pulsing ? (
+          <ViewAnnotation
+            key={`pulse-${pulsing.id}`}
+            id="tree-pulse"
+            lngLat={pulsing.position}
+          >
+            <TreePulse size={discSize(pulsing, NEXT_PX)} />
+          </ViewAnnotation>
+        ) : null}
         {selected ? (
           <ViewAnnotation
             key={`selected-${selected.id}`}
             id="selected-tree"
             lngLat={selected.position}
           >
-            <SelectedTree />
+            <SelectedTree size={discSize(selected, SELECTED_PX)} />
           </ViewAnnotation>
         ) : null}
         {user && userLabel ? (
@@ -617,6 +654,9 @@ const TREE_IMAGES = {
   "tree-crown-c": { source: TreeCrownC, sdf: true },
   "tree-crown-d": { source: TreeCrownD, sdf: true },
 };
+
+/** The trees regroup, and `zoom` moves, in steps this large. */
+const ZOOM_STEP = 0.25;
 
 /** [west, south, east, north] around the points, or null. */
 function boundsOf(points: LngLat[]): [number, number, number, number] | null {

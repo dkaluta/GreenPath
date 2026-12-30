@@ -21,7 +21,6 @@ describe("splitStyle", () => {
       OVERLAY.lines,
       OVERLAY.walkedDots,
       OVERLAY.sunDashes,
-      OVERLAY.routeDashes,
     ]);
     expect(overlay.markers.length).toBeGreaterThan(0);
     expect(overlay.verify.map((l) => l.id)).toEqual([OVERLAY.verify]);
@@ -37,9 +36,11 @@ describe("splitStyle", () => {
     const ids = overlay.own.map((t) => t.layer.id);
     expect(ids).toEqual([
       "trees-density",
+      "trees-shadow",
       "trees-canopy",
       "trees-rare",
       // Demo mode's made-up trees, empty unless it is on.
+      "demo-trees-shadow",
       "demo-trees-canopy",
       PARK_MARKER,
     ]);
