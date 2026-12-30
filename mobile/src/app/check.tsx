@@ -1,6 +1,11 @@
 import { kindFor } from "@client/features/collection/kinds";
 import { identifiedTree } from "@client/features/verifications/candidates";
 import {
+  FOUND_MS,
+  FOUND_STILL_MS,
+} from "@client/features/verifications/collect";
+import { rankFor } from "@client/features/collection/progress";
+import {
   phoneFields,
   type StopTree,
 } from "@client/features/verifications/flow";
@@ -12,6 +17,7 @@ import * as Haptics from "expo-haptics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { grownBy } from "@/check/grown";
 import { LevelUp, type Grown } from "@/check/LevelUp";
@@ -52,8 +58,6 @@ import { Text } from "@/theme/type";
 
 /** The least time before the yellow tree settles, however quick the answer. */
 const SETTLE_MS = 1800;
-/** How long the settled tree shows before the comparison opens. */
-const SHOW_MS = 700;
 /** The longest wait for recognition; the comparison opens without it. */
 const MAX_WAIT_MS = 10_000;
 
@@ -83,6 +87,7 @@ export default function CheckScreen() {
 function Check({ id }: { id: string }) {
   const { session, failed: noAccount, retry } = useAccount();
   const queryClient = useQueryClient();
+  const still = useReducedMotion();
   const [step, setStep] = useState<Step>({ at: "camera" });
   const [chosen, setChosen] = useState<VerificationAnswer | null>(null);
   const [failed, setFailed] = useState(false);
@@ -168,7 +173,7 @@ function Check({ id }: { id: string }) {
     const tree = identifiedTree(asked, found);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setStep({ at: "checking", shot, tree, failed: false });
-    await wait(SHOW_MS);
+    await wait(session && !still ? FOUND_MS : FOUND_STILL_MS);
     if (controller.signal.aborted) return;
     setStep({ at: "match", shot, tree, photo });
   }
@@ -253,7 +258,12 @@ function Check({ id }: { id: string }) {
                 })
           }
           status={`${t.verify.checking.title} ${t.verify.checking.body}`}
-          // Figma 4005 (full flow): the tree alone, no logo.
+          // Figma 1841:4714: the tree and the person's avatar, no logo.
+          me={
+            session && !step.failed
+              ? rankFor(collection.data?.points ?? 0)
+              : null
+          }
           logo={false}
         >
           {step.failed ? (
