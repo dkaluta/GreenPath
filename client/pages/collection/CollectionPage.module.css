@@ -215,7 +215,6 @@ a.card:focus-visible {
 }
 
 /* Opens the rules of the points, under the rank. */
-.points,
 .how {
   align-self: flex-start;
   padding: 0.25rem 0;
@@ -229,7 +228,6 @@ a.card:focus-visible {
   cursor: pointer;
 }
 
-.points:focus-visible,
 .how:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);

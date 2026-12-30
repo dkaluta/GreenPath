@@ -20,7 +20,6 @@ import {
   formatDistance,
   formatDuration,
   formatMoment,
-  formatShade,
   formatStep,
 } from "../../features/routes/format";
 import { useRoutes } from "../../features/routes/hooks";
@@ -50,7 +49,9 @@ import {
 import actions from "../../features/verifications/actions.module.css";
 import type { StopTree } from "../../features/verifications/flow";
 import { readWalk } from "../../features/walks/session";
+import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
+import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import styles from "./NavigatePage.module.css";
 import { StopPrompt } from "./StopPrompt";
 import { recordFix, routeChanged } from "../../features/walks/session";
@@ -204,8 +205,7 @@ function Navigation({
     [route, line, snap],
   );
 
-  // What is left is yellow with its sunny stretches amber, what is walked
-  // dotted (Figma 723:5958).
+  // What is left is yellow, what is walked dotted.
   const lines = useMemo<MapLine[]>(
     () => walkLines(route, line, snap),
     [route, line, snap],
@@ -415,6 +415,8 @@ function Navigation({
     setReroute(rerouteRequest(state, { lat, lng }, progress.remaining));
   };
 
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const now = useNow();
   const remaining = ahead?.length ?? line.total;
   // One small line under the numbers: the next tree, a kilometre, halfway.
   const moment = snap
@@ -444,9 +446,7 @@ function Navigation({
         );
   const banner = (
     <div className={styles.banner} data-own-panes>
-      <span className={styles.turnBadge}>
-        <TurnIcon step={step} />
-      </span>
+      <TurnIcon step={step} />
       <div className={styles.instruction}>
         {above ? <p className={styles.countdown}>{above}</p> : null}
         {/* Only the instruction is announced, not every metre of the count. */}
@@ -481,7 +481,22 @@ function Navigation({
         verify={verify}
         onTreeCard={closeStop}
         follow={here.position}
-        banner={banner}
+        phone="card"
+        // Not over the tree's panel, which stands where they are.
+        report={stopTree ? undefined : "/navigate/report"}
+        banner={
+          isDesktop || progress.arrived ? (
+            banner
+          ) : (
+            <div className={styles.top}>
+              {banner}
+              <Link to="/summary" className={styles.stop}>
+                <span aria-hidden="true">{"<"}</span>
+                {t.screens.navigate.stop}
+              </Link>
+            </div>
+          )
+        }
       >
         {/* While the tree panel is open it covers the sheet. The sheet keeps
             its content, hidden and out of reach, so it does not shrink
@@ -491,9 +506,12 @@ function Navigation({
             {progress.arrived ? null : (
               <p className={styles.numbers}>
                 <span className={styles.time}>{formatDuration(seconds)}</span>
-                <span className={styles.detail}>
-                  {formatDistance(remaining)} ·{" "}
-                  {formatShade(ahead?.shade ?? route.shade)}
+                <span className={styles.arrival}>
+                  <span className={styles.visuallyHidden}>
+                    {t.screens.navigate.arrival}{" "}
+                  </span>
+                  {clock.format(now + seconds * 1000)} ·{" "}
+                  {formatDistance(remaining)}
                 </span>
                 {moment ? (
                   <span className={styles.moment}>{moment}</span>
@@ -531,8 +549,8 @@ function Navigation({
               </div>
             ) : null}
 
-            <nav className={styles.actions} aria-label={t.stub.next}>
-              {progress.arrived ? (
+            {progress.arrived ? (
+              <nav className={styles.actions} aria-label={t.stub.next}>
                 <Link
                   to="/summary"
                   state={{ arrived: state.route.kind !== "loop" }}
@@ -540,25 +558,42 @@ function Navigation({
                 >
                   {t.actions.finish}
                 </Link>
-              ) : (
-                <>
-                  {/* One way to tell about a tree here: photograph it, or
-                      a quick report without a photo (ReportPage). */}
-                  <Link to="/navigate/report" className={actions.secondary}>
-                    {t.actions.report}
-                  </Link>
-                  <Link to="/summary" className={actions.primary}>
-                    {t.actions.finish}
-                  </Link>
-                </>
-              )}
-            </nav>
+              </nav>
+            ) : isDesktop ? (
+              // On a phone: the round button over the box, and the pill
+              // under the turn.
+              <nav className={styles.actions} aria-label={t.stub.next}>
+                <Link to="/navigate/report" className={actions.secondary}>
+                  {t.actions.report}
+                </Link>
+                <Link to="/summary" className={actions.primary}>
+                  {t.actions.finish}
+                </Link>
+              </nav>
+            ) : null}
           </>
         </div>
       </MapScreen>
       {stopTree ? <StopPrompt tree={stopTree} onLater={closeStop} /> : null}
     </>
   );
+}
+
+/** "12:45", the phone's own time. */
+const clock = new Intl.DateTimeFormat(LANG, {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** The time now, looked at again every 15 s: standing still, arrival moves. */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
 }
 
 /** Keeps the screen on while `on`, where the browser can. */

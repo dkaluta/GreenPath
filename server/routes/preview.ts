@@ -3,14 +3,9 @@ import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { fail } from "../lib/errors";
 import { svgToPng } from "../lib/preview/png";
-import {
-  decodeTile,
-  drawRouteMap,
-  routeView,
-  tilesFor,
-  type TileId,
-} from "../lib/preview/routeMap";
+import { drawRouteMap, routeView, tilesFor } from "../lib/preview/routeMap";
 import { readSharedWalk } from "../lib/preview/share";
+import { loadMapTile } from "../lib/tiles/baseMap";
 import { routes } from "./routes";
 
 /*
@@ -22,23 +17,7 @@ import { routes } from "./routes";
  * Cloudflare's cache for a week.
  */
 
-const TILEJSON = "https://tiles.openfreemap.org/planet";
 const WEEK = 7 * 24 * 60 * 60;
-
-/** OpenFreeMap's tile URL template; it changes with each weekly build. */
-let tileTemplate: { url: string; until: number } | null = null;
-async function tileUrl({ z, x, y }: TileId) {
-  if (!tileTemplate || tileTemplate.until < Date.now()) {
-    const json = await fetch(TILEJSON).then(
-      (r) => r.json() as Promise<{ tiles: string[] }>,
-    );
-    tileTemplate = { url: json.tiles[0], until: Date.now() + 60 * 60 * 1000 };
-  }
-  return tileTemplate.url
-    .replace("{z}", String(z))
-    .replace("{x}", String(x))
-    .replace("{y}", String(y));
-}
 
 export const preview = new Hono<AppEnv>().get("/route.png", async (c) => {
   const url = new URL(c.req.url);
@@ -70,16 +49,7 @@ export const preview = new Hono<AppEnv>().get("/route.png", async (c) => {
     from: walk.request.from,
     to: walk.request.kind === "destination" ? walk.request.to : null,
   };
-  const tiles = await Promise.all(
-    tilesFor(routeView(input)).map(async (id) => {
-      const response = await fetch(await tileUrl(id), {
-        cf: { cacheTtl: WEEK, cacheEverything: true },
-      });
-      if (!response.ok)
-        throw new Error(`tile ${id.z}/${id.x}/${id.y}: ${response.status}`);
-      return decodeTile(id, await response.arrayBuffer());
-    }),
-  );
+  const tiles = await Promise.all(tilesFor(routeView(input)).map(loadMapTile));
 
   const png = await svgToPng(drawRouteMap({ ...input, tiles }));
   const response = new Response(png, {

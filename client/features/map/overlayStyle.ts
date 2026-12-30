@@ -83,7 +83,7 @@ const verifyFade: ExpressionSpecification = [
 const forRoute = (route: number, other: number): ExpressionSpecification => [
   "match",
   kind,
-  ["route", "chosen", "option", "exposed", "chosen-sun", "option-sun"],
+  ["route", "chosen", "option", "chosen-sun", "option-sun"],
   route,
   other,
 ];
@@ -104,10 +104,7 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
     [
       "in",
       kind,
-      [
-        "literal",
-        ["walked", "chosen", "option", "exposed", "chosen-sun", "option-sun"],
-      ],
+      ["literal", ["walked", "chosen", "option", "chosen-sun", "option-sun"]],
     ],
   ];
   return [
@@ -161,10 +158,6 @@ export function lineLayers(colors: MapColors): LayerSpecification[] {
             colors.option,
             "option-sun",
             colors["option-sun"],
-            // A sunny stretch: the map's sun amber, darker than the yellow
-            // under it, so it reads in light and dark alike.
-            "exposed",
-            colors.sun,
             colors.shade,
           ],
         ],

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import {
   MapControls,
   MapView,
+  RoundButtons,
   useLocate,
   type LngLat,
   type MapHandle,
@@ -17,7 +18,6 @@ import { usePlaceSearch } from "../../features/places/usePlaceSearch";
 import { useServerPlaces } from "../../features/places/useServerPlaces";
 import { useOrigin } from "../../features/routes/hooks";
 import { WalkSetup } from "../../features/routes/WalkSetup";
-import { ScanIcon } from "../../features/contributions/ScanIcon";
 import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
@@ -239,38 +239,14 @@ export default function HomePage() {
     );
   }
 
-  const locateButton = (
-    <button
-      type="button"
-      className={styles.locate}
-      aria-label={t.map.myLocation}
-      title={t.map.myLocation}
-      onClick={locate}
-    >
-      <svg width={18} height={18} viewBox="0 0 16 16" aria-hidden="true">
-        <circle
-          cx="8"
-          cy="8"
-          r="7"
-          fill="none"
-          strokeWidth="2"
-          stroke="currentColor"
-        />
-        <circle cx="8" cy="8" r="3" fill="currentColor" />
-      </svg>
-    </button>
-  );
-
-  // Report a tree (the phone app's button too): the live camera.
-  const reportLink = (
-    <Link
-      to="/contribute"
-      className={styles.report}
-      aria-label={t.contribute.button}
-      title={t.contribute.button}
-    >
-      <ScanIcon />
-    </Link>
+  // My location, and reporting a tree (the phone app's too): the live camera.
+  const roundButtons = (place: string) => (
+    <RoundButtons
+      className={place}
+      onLocate={locate}
+      report="/contribute"
+      reportLabel={t.contribute.button}
+    />
   );
 
   return (
@@ -319,20 +295,14 @@ export default function HomePage() {
 
       {walkOpen ? (
         <div className={styles.walkBottom}>
-          <div className={styles.walkButtons}>
-            {locateButton}
-            {reportLink}
-          </div>
+          {roundButtons(styles.walkButtons)}
           <div ref={walkPane} className={styles.walkPane}>
             <WalkSetup />
           </div>
         </div>
       ) : searching ? null : (
         <>
-          <div className={styles.mapButtons}>
-            {locateButton}
-            {reportLink}
-          </div>
+          {roundButtons(styles.mapButtons)}
           <Greeting />
         </>
       )}

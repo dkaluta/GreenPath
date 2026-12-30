@@ -1,13 +1,7 @@
 import type { Route } from "@shared/schemas/route";
 import { describe, expect, it } from "vitest";
 import { STRINGS } from "../../lib/i18n/strings";
-import {
-  exposedLines,
-  longestSunny,
-  routeLines,
-  sunnyStretches,
-  walkLines,
-} from "./lines";
+import { longestSunny, routeLines, sunnyStretches, walkLines } from "./lines";
 import { measureLine, snapToLine } from "./progress";
 import { routeWords } from "./words";
 
@@ -123,13 +117,13 @@ describe("routeLines", () => {
 });
 
 describe("walkLines", () => {
-  it("marks the whole route's sunny stretches before the first fix", () => {
+  it("leaves the whole route yellow before the first fix", () => {
     const line = measureLine(MOSTLY_SHADED.geometry.coordinates);
     const kinds = walkLines(MOSTLY_SHADED, line, null).map((l) => l.kind);
-    expect(kinds).toEqual(["route", "exposed"]);
+    expect(kinds).toEqual(["route"]);
   });
 
-  it("marks only what is still ahead once the sun is behind", () => {
+  it("dots what is walked, near the end too", () => {
     const line = measureLine(MOSTLY_SHADED.geometry.coordinates);
     const end = MOSTLY_SHADED.geometry.coordinates.at(-1)!;
     const snap = snapToLine(line, end, line.total - 5);
@@ -137,14 +131,15 @@ describe("walkLines", () => {
     expect(kinds).toEqual(["walked", "route"]);
   });
 
-  it("marks the sunny stretch ahead from the walker's place", () => {
+  it("stays one yellow line over a sunny stretch ahead", () => {
     const line = measureLine(MOSTLY_SHADED.geometry.coordinates);
     const middle = MOSTLY_SHADED.geometry.coordinates[20];
     const snap = snapToLine(line, middle, 190);
     const lines = walkLines(MOSTLY_SHADED, line, snap);
-    expect(lines.map((l) => l.kind)).toEqual(["walked", "route", "exposed"]);
-    expect(exposedLines(MOSTLY_SHADED)[0].coordinates).toEqual(
-      lines[2].coordinates,
+    expect(lines.map((l) => l.kind)).toEqual(["walked", "route"]);
+    expect(lines[1].coordinates[0]).toEqual(snap.point);
+    expect(lines[1].coordinates.at(-1)).toEqual(
+      MOSTLY_SHADED.geometry.coordinates.at(-1),
     );
   });
 });

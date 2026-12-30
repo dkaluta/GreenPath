@@ -37,7 +37,6 @@ const SummaryPage = lazy(() => import("./pages/summary/SummaryPage"));
 const CollectionPage = lazy(() => import("./pages/collection/CollectionPage"));
 const SpeciesPage = lazy(() => import("./pages/collection/SpeciesPage"));
 const NotesPage = lazy(() => import("./pages/collection/NotesPage"));
-const PointsPage = lazy(() => import("./pages/collection/PointsPage"));
 const ReviewPage = lazy(() => import("./pages/review/ReviewPage"));
 const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
 const SignInPage = lazy(() => import("./pages/signin/SignInPage"));
@@ -134,7 +133,6 @@ export function App() {
                       <Route path="/" element={<HomePage />} />
                       <Route path="/signin" element={<SignInPage />} />
                       <Route path="/notes" element={<NotesPage />} />
-                      <Route path="/points" element={<PointsPage />} />
                       <Route path="/settings" element={<SettingsPage />} />
                       <Route path="/walk" element={<HomePage />} />
                       <Route path="/route" element={<RouteChoicePage />} />

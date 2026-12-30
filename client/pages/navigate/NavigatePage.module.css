@@ -5,17 +5,51 @@
  * ways on, as pills.
  */
 
-/* The card (1762:29809): 357 x 87 on a 393px phone, 18px in from each side,
-   light with 14px corners. The turn sits in a yellow 67px circle at the
-   start; the words 16px after it. */
+/* The turn's card with the way out of the walk under its start. */
+.top {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+  min-inline-size: 0;
+  pointer-events: none; /* beside the pill the map shows through */
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+/* "< הפסק ניווט", as the app's other ways back: a sky pill. */
+.stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.625rem;
+  border-radius: 0.675rem;
+  background-color: var(--pane-sky);
+  color: var(--pane-ink);
+  font-size: 1rem;
+  line-height: 1.09;
+  text-decoration: none;
+}
+
+.stop:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The card (the full flow's "בדרך"): 87px tall, light with 14px corners,
+   the brown arrow at the start and the words after it. */
 .banner {
   display: flex;
   flex: 1;
+  align-self: stretch;
   align-items: center;
-  gap: 1rem;
+  gap: 1.5rem;
   min-block-size: 5.4375rem; /* 87px */
   padding-block: 0.625rem;
-  padding-inline: 0.5rem 1.125rem;
+  padding-inline: 1.75rem 1.125rem;
   border-radius: 0.875rem; /* 14px */
   background-color: var(--pane-light);
   box-shadow: 0 6px 18px rgb(88 69 51 / 0.14);
@@ -32,18 +66,6 @@
   }
 }
 
-/* The yellow circle the turn is drawn in. */
-.turnBadge {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 4.1875rem;
-  block-size: 4.1875rem;
-  border-radius: 50%;
-  background-color: var(--pane-sun);
-  color: var(--pane-ink);
-}
-
 .icon {
   inline-size: 2.5rem;
   block-size: 2.5rem;
@@ -54,7 +76,7 @@
 .turnLeft,
 .turnRight {
   flex: none;
-  inline-size: 1.97rem; /* the Figma's arrow in its 67px circle */
+  inline-size: 1.97rem; /* the Figma's arrow */
   block-size: 2.5rem; /* 40px */
   background-color: currentcolor;
   mask: url("./assets/turn-left.svg") no-repeat center / 100% 100%;
@@ -91,17 +113,36 @@
   line-height: 1.9375rem;
 }
 
+/* In the middle of the brown box, the time in its yellow. */
 .numbers {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  align-items: center;
+  text-align: center;
 }
 
-/* Figma "כותרת גדולה": 30/31, medium. */
+/* Figma "כותרת בינונית": 24/31, medium. */
 .time {
-  font-size: 1.875rem;
+  color: var(--pane-sun);
+  font-family: var(--font-titles);
+  font-size: 1.5rem;
   font-weight: 500;
   line-height: 1.9375rem;
+}
+
+/* Figma "טקסט רץ": 18/20: when you get there, and how far. */
+.arrival {
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .detail {
@@ -111,9 +152,9 @@
 
 /* The small moment under the numbers: the next tree, a kilometre walked. */
 .moment {
-  color: var(--color-text);
+  margin-block-start: 0.25rem;
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
-  font-weight: 500;
 }
 
 .notice {

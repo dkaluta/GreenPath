@@ -23,8 +23,6 @@ export type MapLine = {
    * "option" each other one (brown), with their sunny stretches dashed over
    * them: "chosen-sun" (brown on yellow) and "option-sun" (brown on sky),
    * as Ready for dev's routes (1841:3875).
-   * "exposed" is a sunny stretch of what is left of a walk, amber over its
-   * yellow, as wide (features/routes/lines.ts).
    */
   kind?:
     | "shade"
@@ -34,7 +32,6 @@ export type MapLine = {
     | "walked"
     | "chosen"
     | "option"
-    | "exposed"
     | "chosen-sun"
     | "option-sun";
   /** Faded, for a route that is not the selected one. */

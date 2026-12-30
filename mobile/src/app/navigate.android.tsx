@@ -28,7 +28,7 @@ import { ExpressiveShape } from "@/android/ExpressiveShape";
  * verify 1066:11). The guidance is the iOS screen's (useGuidance); the
  * layout is Material's: the turn on a light banner with the arrow in a
  * brown cookie, a brown floating toolbar (end, voice, settings)
- * over a brown bottom sheet that holds either the tree to verify, with
+ * over a brown box that holds either the tree to verify, with
  * the main button in yellow, or the time and distance left.
  */
 export default function NavigateScreen() {
@@ -121,7 +121,10 @@ function Navigation({
         openTree={prompt?.tree.tree.id ?? null}
         onTreeCard={dismissPrompt}
         follow={here.status === "found"}
-        padding={{ top: insets.top + 130, bottom: sheetHeight + 90 }}
+        padding={{
+          top: insets.top + 130,
+          bottom: insets.bottom + sheetHeight + 105,
+        }}
       />
 
       {/* The turn: a light banner, the arrow in a brown cookie. */}
@@ -160,17 +163,23 @@ function Navigation({
         onEnd={finish}
         style={{
           position: "absolute",
-          bottom: sheetHeight + 16,
+          bottom: insets.bottom + 15 + sheetHeight + 16,
           right: 16 + sides.right,
         }}
       />
 
-      {/* The brown sheet: the tree to verify, or the walk. */}
+      {/* The brown box: the tree to verify, or the walk. */}
       <View
-        style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}
+        style={[
+          styles.sheet,
+          {
+            bottom: insets.bottom + 15,
+            left: 18 + sides.left,
+            right: 18 + sides.right,
+          },
+        ]}
         onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
       >
-        <View style={styles.handle} />
         {here.status === "denied" || here.status === "unavailable" ? (
           <Text style={styles.alert}>
             {here.status === "denied"
@@ -303,24 +312,14 @@ const styles = StyleSheet.create({
   },
   then: { color: m3.onLightMuted, fontSize: 14, textAlign: "left" },
   sheet: {
+    // A box floating over the map, as the Figma's (1762:29809).
     position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
     backgroundColor: m3.pane,
-    borderTopLeftRadius: shape.sheet,
-    borderTopRightRadius: shape.sheet,
-    paddingHorizontal: 24,
+    borderRadius: 31,
+    paddingHorizontal: 22,
+    paddingVertical: 20,
     gap: 16,
     elevation: 4,
-  },
-  handle: {
-    alignSelf: "center",
-    width: 32,
-    height: 4,
-    borderRadius: 2,
-    marginTop: 10,
-    backgroundColor: "rgba(245, 245, 245, 0.4)",
   },
   alert: {
     color: "#ffb4ab",

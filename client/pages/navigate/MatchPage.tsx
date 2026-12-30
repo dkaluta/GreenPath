@@ -29,6 +29,7 @@ import { useAccount } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
+import enlarge from "./assets/enlarge.svg";
 import styles from "./MatchPage.module.css";
 import type { ThanksState } from "./ThanksPage";
 
@@ -58,7 +59,8 @@ export default function MatchPage() {
   // What they had before this tree, for the points and the stage after it.
   const collection = useCollection({ enabled: Boolean(user) });
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const back = useBack(afterCheck());
+  // The camera again, for another photo.
+  const back = useBack("/navigate/capture");
 
   // The species it could be, asked about one after the other.
   const candidates =
@@ -238,15 +240,12 @@ export default function MatchPage() {
                   })
                 : t.verify.match.guideLabel}
               {candidates.length > 1 ? (
-                <>
-                  {" · "}
-                  <span className={styles.option}>
-                    {fill(t.verify.match.option, {
-                      number: formatNumber(at + 1),
-                      total: formatNumber(candidates.length),
-                    })}
-                  </span>
-                </>
+                <span className={styles.option}>
+                  {fill(t.verify.match.option, {
+                    number: formatNumber(at + 1),
+                    total: formatNumber(candidates.length),
+                  })}
+                </span>
               ) : null}
             </p>
             <h2 id="match-name" className={styles.name}>
@@ -305,7 +304,7 @@ export default function MatchPage() {
 
   if (isDesktop) {
     return (
-      <MapScreen title={title} back={afterCheck()} phone="page">
+      <MapScreen title={title} back="/navigate/capture" phone="page">
         <div className={styles.desktop}>{body}</div>
       </MapScreen>
     );
@@ -341,13 +340,7 @@ function OwnPhoto({ src }: { src: string }) {
         >
           <img src={src} alt="" />
           <span className={styles.expand} aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path
-                d="M7 1h4v4M11 1 7.2 4.8M5 11H1V7M1 11l3.8-3.8"
-                stroke="currentColor"
-                strokeWidth="1.3"
-              />
-            </svg>
+            <img src={enlarge} width={32} height={32} alt="" />
           </span>
         </button>
       }

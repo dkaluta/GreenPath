@@ -226,15 +226,19 @@ as Hebrew.
     or longer), so a high share of shade cannot hide one long stretch in the
     sun; a key under the button gives the chosen one's longest. A card says how
     long the walk is and how many of its minutes are in the shade. Navigation
-    draws what is left of the walk in yellow, its sunny stretches amber
-    (`routeLines` and `walkLines` in `client/features/routes/lines.ts`).
+    draws what is left of the walk in yellow, sun and shade alike (`routeLines`
+    and `walkLines` in `client/features/routes/lines.ts`).
   - The summary's shade is the walk actually taken, not the plan: each location
     fix on the walk, snapped to the route, adds the metres since the last and,
-    along the route, their shade (`client/features/walks/walkShade.ts`). Under
-    it, the planned route's share, and when part of the walk was off the route
-    (no shade data there), how much of it the figure covers. The web keeps it in
-    the walk on the device and sends the walked share to `POST /api/walks`; the
-    iPhone's walk card shows the same.
+    along the route, their shade (`client/features/walks/walkShade.ts`). As in
+    the Figma nothing more is said of it, unless none was measured: then a line
+    says why. Once the walk is saved the person can rate how shaded it really
+    was (`PUT /api/walks/:id/rating`), and under the points stands how much of
+    the last tree's street people have checked, from one percent up
+    (`GET /api/challenges/street`; the street's name comes from the map's tiles,
+    `server/lib/street.ts`). The web keeps the walk's shade in the walk on the
+    device and sends the walked share to `POST /api/walks`; the iPhone's walk
+    card shows the same.
   - The short route (המסלול הקצר) is a card like the others, last. For a while
     in December 2026 it was only compared with, not offered; the screens of
     27.12 brought its card back.

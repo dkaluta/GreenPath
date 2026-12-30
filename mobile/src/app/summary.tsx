@@ -9,6 +9,7 @@ import {
   walkPoints,
 } from "@client/features/walks/session";
 import { shadeReportLines } from "@client/features/walks/shadeWords";
+import { streetLine, streetPath } from "@client/features/walks/street";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -21,9 +22,11 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GrainyTree } from "@/art/GrainyTree";
 import { TreeArt } from "@/art/TreeArt";
 import { PaneButton, QuietButton } from "@/check/PaneButton";
-import { createWalk, getCollection } from "@/lib/api";
+import { ShadeRating } from "@/check/ShadeRating";
+import { createWalk, getCollection, getStreetMapped } from "@/lib/api";
 import { useAccount } from "@/lib/auth";
 import { fill, LANG, t } from "@/lib/i18n";
 import { formatNumber, formatPercent, plural } from "@/lib/numbers";
@@ -33,8 +36,11 @@ import { Text } from "@/theme/type";
 /** The phone's clock and the database's may differ by this much. */
 const CLOCK_SLACK_MS = 2 * 60 * 1000;
 
-/** Up to three of the walk's trees, overlapping, as the Figma's group. */
-const GROUP = [66, 58, 52];
+/** How tall the Figma draws each of the walk's three trees. */
+const GROUP = [66, 70, 64];
+
+/** How far each stands over the one before it. */
+const OVERLAP = [0, 20, 13];
 
 const nameOf = (species: string | null) =>
   speciesNameIn(t.collection.species, species);
@@ -43,7 +49,9 @@ const kindOf = (species: string | null): TreeKind =>
 
 /**
  * The walk that just ended (Figma 1762:28994), the web's SummaryPage: its
- * shade in a yellow circle, the title, the points it and its trees earned,
+ * shade in a yellow circle, the title, the rating of the shade once the walk
+ * is saved, the points it and its trees earned, how much of the last tree's
+ * street is checked,
  * what was checked on it and the first kind it added to the garden. A walk
  * can end anywhere, so the title says "you arrived" only when it did reach
  * its destination.
@@ -51,8 +59,6 @@ const kindOf = (species: string | null): TreeKind =>
  * Opening this screen ends the walk kept on the phone
  * (client/features/walks/session.ts) and saves it with POST /api/walks. A
  * walk taken signed out is saved to a temporary account (lib/auth.tsx).
- *
- * The Figma's rating of the shade is not on the phone yet.
  */
 export default function SummaryScreen() {
   const insets = useSafeAreaInsets();
@@ -86,6 +92,17 @@ export default function SummaryScreen() {
     enabled: signedIn,
   });
 
+  // Once the walk is saved, so its own trees are counted.
+  const path =
+    walk && signedIn && !finish.isPending ? streetPath(walk.trees, LANG) : null;
+  const mapped = useQuery({
+    queryKey: ["street", path],
+    queryFn: ({ signal }) => getStreetMapped(path!, signal),
+    enabled: path !== null,
+    retry: 1,
+  });
+  const street = streetLine(mapped.data, LANG, t);
+
   function toMap() {
     if (router.canDismiss()) router.dismissAll();
     else router.replace("/");
@@ -105,7 +122,7 @@ export default function SummaryScreen() {
           router.push("/collection");
         }}
       />
-      <QuietButton medium label={t.actions.backToMap} onPress={toMap} />
+      <QuietButton label={t.actions.backToMap} onPress={toMap} />
     </View>
   );
 
@@ -123,17 +140,18 @@ export default function SummaryScreen() {
 
   const { distance_m, shade_share } = summarizeWalk(walk);
   const { trees } = walk;
-  const shadeLines = shadeReportLines(LANG, t, {
-    walked: shade_share,
-    ...shadeReport(walk),
-  });
+  // Why the circle has no number, when nothing was measured on the way.
+  const shadeLines =
+    shade_share === null
+      ? shadeReportLines(LANG, t, { walked: null, ...shadeReport(walk) })
+      : [];
+  const rated = finish.data;
   // Not until the walk is saved and the garden has its latest trees, or the
   // number would jump.
   const points =
     !collection.isFetching && !finish.isPending
       ? walkPoints(walk, collection.data?.points)
       : 0;
-  const finishing = finish.data?.award?.points;
   // The kinds first found on this walk, once the garden has loaded with them.
   const firsts = (collection.data?.species ?? []).filter(
     (entry) =>
@@ -172,9 +190,9 @@ export default function SummaryScreen() {
           <View style={styles.check}>
             <SymbolView
               name="checkmark"
-              size={22}
-              weight="semibold"
-              tintColor={paneColors.sun}
+              size={23}
+              weight="bold"
+              tintColor={paneColors.summarySun}
             />
           </View>
         </View>
@@ -191,32 +209,38 @@ export default function SummaryScreen() {
           </Text>
         ))}
 
+        {rated && rated.shade_rating !== undefined ? (
+          <ShadeRating walkId={rated.id} saved={rated.shade_rating} />
+        ) : null}
+
         {points > 0 ? (
           <View
-            style={{ marginTop: compact ? 12 : 24 }}
+            style={{ marginTop: compact ? 12 : 27 }}
             accessibilityLiveRegion="polite"
           >
             <Text style={styles.strong}>
               {fill(t.summary.points, { count: formatNumber(points) })}
             </Text>
-            {finishing ? (
-              <Text style={styles.finishing}>
-                {fill(t.points.finishing, { count: formatNumber(finishing) })}
-              </Text>
-            ) : null}
           </View>
+        ) : null}
+
+        {street ? (
+          <Text style={styles.street}>
+            {street[0]}
+            <Text style={styles.streetName}>{street[1]}</Text>
+            {street[2]}
+          </Text>
         ) : null}
 
         <View style={styles.tiles}>
           <View style={styles.tile}>
-            <View style={[styles.art, { height: 76 * small }]}>
+            <View style={[styles.art, { height: 70 * small }]}>
               {drawn.map((kind, i) => (
-                <TreeArt
+                <SummaryTree
                   key={i}
                   kind={kind}
                   height={GROUP[i]! * small}
-                  color={paneColors.brown}
-                  style={i > 0 && styles.overlapping}
+                  overlap={OVERLAP[i]! * small}
                 />
               ))}
             </View>
@@ -231,12 +255,8 @@ export default function SummaryScreen() {
           </View>
           {added ? (
             <View style={styles.tile}>
-              <View style={[styles.art, { height: 76 * small }]}>
-                <TreeArt
-                  kind={kindOf(added)}
-                  height={70 * small}
-                  color={paneColors.brown}
-                />
+              <View style={[styles.art, { height: 70 * small }]}>
+                <SummaryTree kind={kindOf(added)} height={70 * small} />
               </View>
               <Text style={styles.strong}>{nameOf(added)}</Text>
               {/* "New tree!" at the drawing's shoulder, toward the walk's
@@ -271,8 +291,39 @@ export default function SummaryScreen() {
   );
 }
 
+/** A tree of the summary, the page's light around it where two meet. */
+function SummaryTree({
+  kind,
+  height,
+  overlap = 0,
+}: {
+  kind: TreeKind;
+  height: number;
+  overlap?: number;
+}) {
+  return (
+    <View style={{ marginStart: -overlap }}>
+      {[-1.5, 1.5].map((by) => (
+        <TreeArt
+          key={by}
+          kind={kind}
+          height={height}
+          color={paneColors.summaryLight}
+          style={{ position: "absolute", top: by, left: by }}
+        />
+      ))}
+      <GrainyTree
+        kind={kind}
+        height={height}
+        grain={0.33}
+        color={paneColors.brown}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: paneColors.light },
+  page: { flex: 1, backgroundColor: paneColors.summaryLight },
   content: {
     flexGrow: 1,
     alignItems: "center",
@@ -286,25 +337,26 @@ const styles = StyleSheet.create({
     borderRadius: 80,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: paneColors.sun,
+    backgroundColor: paneColors.summarySun,
   },
   walked: {
     maxWidth: 128,
     color: paneColors.ink,
     fontSize: 14,
-    lineHeight: 17,
+    lineHeight: 16,
     textAlign: "center",
   },
   share: {
+    marginTop: 8,
     color: paneColors.ink,
     fontSize: 34,
-    lineHeight: 38,
+    lineHeight: 31,
     fontWeight: "500",
   },
   strong: {
     color: paneColors.ink,
     fontSize: 18,
-    lineHeight: 21,
+    lineHeight: 20,
     fontWeight: "500",
     textAlign: "center",
   },
@@ -320,17 +372,15 @@ const styles = StyleSheet.create({
     backgroundColor: paneColors.brown,
   },
   title: {
-    marginTop: 28,
-    marginBottom: 8,
+    marginTop: 33,
     color: paneColors.ink,
     fontSize: 34,
-    lineHeight: 38,
+    lineHeight: 31,
     fontWeight: "500",
     textAlign: "center",
   },
   titleCompact: {
     marginTop: 18,
-    marginBottom: 4,
     fontSize: 28,
     lineHeight: 32,
   },
@@ -341,12 +391,14 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: "center",
   },
-  finishing: {
+  street: {
+    marginTop: 4,
     color: paneColors.ink,
-    fontSize: 14,
+    fontSize: 18,
     lineHeight: 20,
     textAlign: "center",
   },
+  streetName: { color: paneColors.ink, fontSize: 18, fontWeight: "500" },
   // The trees checked and the kind first found, side by side.
   tiles: {
     alignSelf: "stretch",
@@ -354,8 +406,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
     marginVertical: "auto",
-    paddingTop: 28,
-    paddingBottom: 8,
+    paddingTop: 40,
+    paddingBottom: 28,
   },
   tile: { flex: 1, alignItems: "center", gap: 12 },
   art: {
@@ -363,18 +415,17 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     justifyContent: "center",
   },
-  overlapping: { marginStart: -12 },
   newTree: {
     position: "absolute",
-    top: -18,
-    right: "50%",
-    paddingHorizontal: 7,
-    paddingVertical: 4,
+    top: -19,
+    end: "50%",
+    marginEnd: 12,
+    padding: 5,
     borderRadius: 8,
     borderCurve: "continuous",
     backgroundColor: paneColors.sky,
   },
-  newTreeText: { color: paneColors.ink, fontSize: 14, lineHeight: 18 },
+  newTreeText: { color: paneColors.ink, fontSize: 14, lineHeight: 16 },
   note: {
     alignSelf: "stretch",
     marginTop: 12,

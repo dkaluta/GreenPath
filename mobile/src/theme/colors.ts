@@ -176,6 +176,9 @@ export const paneColors = {
   brown: "#584533",
   sun: "#f1f58d",
   sky: "#d9e7ff",
+  /** The summary's own light and yellow (Figma 1762:28994). */
+  summaryLight: "#f5f4f3",
+  summarySun: "#eff385",
   ink: "#584537",
   inkMuted: "#7a6a5c",
   /** Under a picture until it has loaded. */

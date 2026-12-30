@@ -33,6 +33,7 @@ import {
 } from "@/lib/api";
 import { useAccount } from "@/lib/auth";
 import { t } from "@/lib/i18n";
+import { useHardwareBack } from "@/lib/useHardwareBack";
 import { addReported } from "@/navigation/reported";
 import { paneColors } from "@/theme/colors";
 import { Text } from "@/theme/type";
@@ -129,6 +130,9 @@ function Check({ id }: { id: string }) {
     dropUpload();
     setStep({ at: "camera" });
   }
+
+  // Once a photo is taken, back is the camera again.
+  useHardwareBack(step.at === "checking" || step.at === "match", retake);
 
   /** Sends the photo, asks what it shows, and opens the comparison. */
   async function check(shot: Shot) {
@@ -284,7 +288,8 @@ function Check({ id }: { id: string }) {
           chosen={chosen}
           failed={failed}
           onAnswer={(value) => void answer(value)}
-          onBack={close}
+          // The camera again, for another photo.
+          onBack={retake}
         />
       );
     case "thanks":
