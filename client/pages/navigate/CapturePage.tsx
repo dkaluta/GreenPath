@@ -25,7 +25,7 @@ import { NoConnection } from "../../features/verifications/NoConnection";
 import { usePhotoStep } from "../../features/verifications/usePhotoStep";
 import { ApiRequestError } from "../../lib/api";
 import { afterCheck } from "../../features/routes/keptRoute";
-import { useAccount } from "../../lib/auth";
+import { useAccount, useAuth } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./CapturePage.module.css";
@@ -55,6 +55,7 @@ const MAX_FIX_AGE_MS = 30_000;
  */
 export default function CapturePage() {
   const navigate = useNavigate();
+  const { ensureAccount } = useAuth();
   const { user, failed, retry } = useAccount();
   const toast = useToast();
   const upload = useUploadPhoto();
@@ -152,7 +153,8 @@ export default function CapturePage() {
           accuracy: takenAt.accuracy_m,
         })
       : currentPosition(8000);
-    const done = upload.mutateAsync(file);
+    // A quick shutter can come before the temporary account.
+    const done = ensureAccount().then(() => upload.mutateAsync(file));
     done.catch(() => undefined);
     pending.current = done;
   }

@@ -47,7 +47,7 @@ import {
   type UploadedPhoto,
 } from "@/lib/api";
 import { useHardwareBack } from "@/lib/useHardwareBack";
-import { useAccount } from "@/lib/auth";
+import { ensureAccount, useAccount } from "@/lib/auth";
 import { fill, LANG, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
@@ -139,13 +139,16 @@ export default function ContributeScreen() {
     uploading.current?.controller.abort();
     const controller = new AbortController();
     setUpload({ state: "uploading", progress: 0 });
-    const done = uploadPhoto(
-      uri,
-      (progress) => {
-        if (!controller.signal.aborted)
-          setUpload({ state: "uploading", progress });
-      },
-      controller.signal,
+    // A quick shutter can come before the temporary account.
+    const done = ensureAccount().then(() =>
+      uploadPhoto(
+        uri,
+        (progress) => {
+          if (!controller.signal.aborted)
+            setUpload({ state: "uploading", progress });
+        },
+        controller.signal,
+      ),
     );
     uploading.current = { controller, done };
     done.then(

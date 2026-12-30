@@ -29,6 +29,7 @@ export async function uploadPhoto(
   signal: AbortSignal,
 ): Promise<UploadedPhoto> {
   const { data } = await supabase.auth.getSession();
+  signal.throwIfAborted();
   const token = data.session?.access_token;
   const form = new FormData();
   form.append("file", file);

@@ -1,10 +1,17 @@
 import type { Profile } from "@shared/schemas/profile";
 import { APP_AUTH_PATH } from "@shared/app";
+import {
+  forgetTemporary,
+  mergeTemporary,
+  rememberTemporary,
+} from "@client/lib/mergeAccounts";
 import { sameEmail } from "@client/lib/passkeys";
 import type { Session } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -12,7 +19,13 @@ import {
   type ReactNode,
 } from "react";
 import { ADDRESS, setAddress } from "./address";
-import { getMe, rerollUsername, saveAddress, API_URL } from "./api";
+import {
+  getMe,
+  mergeAccount,
+  rerollUsername,
+  saveAddress,
+  API_URL,
+} from "./api";
 import * as passkeys from "./passkeys";
 import { supabase, SUPABASE_ENABLED } from "./supabase";
 
@@ -28,7 +41,8 @@ import { supabase, SUPABASE_ENABLED } from "./supabase";
  *   (shared/app.ts) that opens the app with the session in it.
  * - Not signed up, which nobody has to be: the first thing that saves
  *   something makes a temporary account with a generated name, as on the web.
- *   "Save the account" adds an email and a passkey to that same user.
+ *   "Save the account" adds an email and a passkey to that same user, and
+ *   signing in to another account brings along everything done in it.
  *
  * The email is only used for those codes; it is never shown or stored here.
  */
@@ -72,6 +86,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [passkeyCount, setPasskeyCount] = useState<number | null>(null);
   const userId = session?.user.id ?? null;
   const isTemporary = session?.user.is_anonymous === true;
+
+  const queryClient = useQueryClient();
+  /** What a temporary account did moves to `id`, now signed in. */
+  const bringAlong = useCallback(
+    async (id: string) => {
+      const moved = await mergeTemporary(localStorage, id, mergeAccount);
+      if (moved) await queryClient.invalidateQueries();
+    },
+    [queryClient],
+  );
+  // Signed in from a link in an email, or a merge that failed before.
+  useEffect(() => {
+    if (userId && !isTemporary) void bringAlong(userId);
+  }, [userId, isTemporary, bringAlong]);
 
   useEffect(() => {
     if (!SUPABASE_ENABLED) return;
@@ -122,14 +150,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isTemporary,
 
       async signInWithPasskey(email) {
+        const before = (await supabase.auth.getSession()).data.session;
+        // Not until the passkey turns out to be the right account's.
+        forgetTemporary(localStorage);
         const data = await passkeys.signInWithPasskey();
         if (!sameEmail(data.user?.email, email)) {
           await supabase.auth.signOut();
+          // Back in the temporary account, with everything done in it.
+          if (before?.user.is_anonymous) await supabase.auth.setSession(before);
           throw new WrongAccountError();
         }
+        rememberTemporary(localStorage, before);
+        if (data.user) await bringAlong(data.user.id);
       },
 
       async sendEmailCode(email, create) {
+        const { data } = await supabase.auth.getSession();
+        rememberTemporary(localStorage, data.session);
         const { error } = await supabase.auth.signInWithOtp({
           email: email.trim(),
           options: {
@@ -183,7 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
       },
     }),
-    [ready, session, profile, passkeyCount, isTemporary],
+    [ready, session, profile, passkeyCount, isTemporary, bringAlong],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

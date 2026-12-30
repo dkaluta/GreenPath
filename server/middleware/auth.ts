@@ -47,6 +47,25 @@ function getJwks(supabaseUrl: string): JwkSet {
 }
 
 /**
+ * Who a login token belongs to, once its signature is checked. Throws a
+ * JOSEError for one that is forged, edited or expired. `expiredBy` lets one
+ * through that ran out up to that many seconds ago: only for proving who
+ * somebody just was (server/lib/mergeAccounts.ts), never for logging in.
+ */
+export async function readToken(
+  supabaseUrl: string,
+  token: string,
+  { expiredBy = 0 }: { expiredBy?: number } = {},
+): Promise<{ id: string; temporary: boolean } | null> {
+  const { payload } = await jwtVerify(token, getJwks(supabaseUrl), {
+    issuer: `${supabaseUrl}/auth/v1`,
+    clockTolerance: expiredBy,
+  });
+  if (typeof payload.sub !== "string") return null;
+  return { id: payload.sub, temporary: payload.is_anonymous === true };
+}
+
+/**
  * Rejects the request with 401 unless it carries a valid login token.
  * If it does, the user is available to handlers as `c.get("user")`.
  */
@@ -59,11 +78,12 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   const token = header.slice("Bearer ".length);
 
   try {
-    const { payload } = await jwtVerify(token, getJwks(c.env.SUPABASE_URL), {
-      issuer: `${c.env.SUPABASE_URL}/auth/v1`,
-    });
+    // Only the id. The token also carries the email, which is for account
+    // recovery only and must never reach a handler (docs/00-product.markdown).
+    // And whether it is a temporary account, not saved with an email yet.
+    const user = await readToken(c.env.SUPABASE_URL, token);
 
-    if (typeof payload.sub !== "string") {
+    if (!user) {
       return fail(
         c,
         401,
@@ -72,13 +92,7 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
       );
     }
 
-    // Only the id. The token also carries the email, which is for account
-    // recovery only and must never reach a handler (docs/00-product.markdown).
-    // And whether it is a temporary account, not saved with an email yet.
-    c.set("user", {
-      id: payload.sub,
-      temporary: payload.is_anonymous === true,
-    });
+    c.set("user", user);
   } catch (error) {
     // Expired, edited, or signed by someone who is not our Supabase project.
     if (error instanceof joseErrors.JOSEError) {

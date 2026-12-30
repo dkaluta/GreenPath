@@ -55,6 +55,7 @@ import {
 } from "@shared/schemas/contribution";
 import { isApiError } from "@shared/index";
 import Constants from "expo-constants";
+import { z } from "zod";
 import { ApiRequestError, createClient } from "./client";
 
 export { ApiRequestError } from "./client";
@@ -159,6 +160,15 @@ export async function rerollUsername(): Promise<Profile> {
   return profileSchema.parse(
     await request("/api/me/username/reroll", { method: "POST" }),
   );
+}
+
+/** POST /api/me/merge: moves a temporary account's things to this one. */
+export async function mergeAccount(
+  token: string,
+): Promise<{ merged: boolean }> {
+  return z
+    .object({ merged: z.boolean() })
+    .parse(await request("/api/me/merge", { method: "POST", body: { token } }));
 }
 
 /** GET /api/collection: the species collected and the streets helped. */

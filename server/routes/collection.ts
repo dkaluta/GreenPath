@@ -389,10 +389,10 @@ export const collection = new Hono<AppEnv>()
     validate("json", z.object({ path: photoPathSchema })),
     async (c) => {
       const { path } = c.req.valid("json");
+      // Whose it is follows from the rows below, not from its path: photos
+      // from a temporary account keep that account's folder after it is
+      // merged into this one (lib/mergeAccounts.ts).
       const userId = c.get("user").id;
-      if (!path.startsWith(`${userId}/`)) {
-        return fail(c, 404, "not_found", "There is no such photo.");
-      }
 
       const db = createAdminClient(c.env);
       // A report's other photos (another angle, from anyone) go with it:

@@ -57,7 +57,7 @@ import {
 } from "../../features/walks/format";
 import { ApiRequestError } from "../../lib/api";
 import { usePhotoStep } from "../../features/verifications/usePhotoStep";
-import { useAccount } from "../../lib/auth";
+import { useAccount, useAuth } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./ContributePage.module.css";
@@ -102,6 +102,7 @@ export default function ContributePage() {
   const preset = params.get("tree");
   const presetDemo = demo && isDemoTree(preset) ? preset : null;
   // A demo tree is never sent, so it needs no account.
+  const { ensureAccount } = useAuth();
   const account = useAccount({ enabled: !presetDemo });
 
   const [step, setStep] = useState<Step>("camera");
@@ -145,10 +146,13 @@ export default function ContributePage() {
     uploading.current?.controller.abort();
     const controller = new AbortController();
     setUpload({ state: "uploading", progress: 0 });
-    const done = uploadPhoto(
-      file,
-      (progress) => setUpload({ state: "uploading", progress }),
-      controller.signal,
+    // A quick shutter can come before the temporary account.
+    const done = ensureAccount().then(() =>
+      uploadPhoto(
+        file,
+        (progress) => setUpload({ state: "uploading", progress }),
+        controller.signal,
+      ),
     );
     uploading.current = { controller, done };
     done.then(
@@ -231,7 +235,9 @@ export default function ContributePage() {
   // Reports near the pin, for another angle of a tree already photographed.
   // Never in demo mode: nothing there leaves the device.
   const reports = useNearbyReports(
-    !demo && pin && (step === "place" || step === "details") ? pin : null,
+    account.user && !demo && pin && (step === "place" || step === "details")
+      ? pin
+      : null,
   );
   const around = useMemo(
     () =>

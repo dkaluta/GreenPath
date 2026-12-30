@@ -37,7 +37,7 @@ import {
   uploadPhoto,
   type UploadedPhoto,
 } from "@/lib/api";
-import { useAccount } from "@/lib/auth";
+import { ensureAccount, useAccount } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { useHardwareBack } from "@/lib/useHardwareBack";
 import { addReported } from "@/navigation/reported";
@@ -143,7 +143,10 @@ function Check({ id }: { id: string }) {
   async function check(shot: Shot) {
     dropUpload();
     const controller = new AbortController();
-    const done = uploadPhoto(shot.uri, () => undefined, controller.signal);
+    // A quick shutter can come before the temporary account.
+    const done = ensureAccount().then(() =>
+      uploadPhoto(shot.uri, () => undefined, controller.signal),
+    );
     upload.current = { controller, done };
     setStep({ at: "checking", shot, tree: null, failed: false });
     const settled = wait(SETTLE_MS);

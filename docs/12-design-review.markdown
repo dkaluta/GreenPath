@@ -38,12 +38,22 @@ they can save with an email and a passkey.
 
 - It is a Supabase anonymous user (`signInAnonymously`), made by
   `ensureAccount()` in `client/lib/auth.tsx` the first time something needs an
-  account. Just looking at the map, planning or walking makes none.
+  account: opening the camera to check or report a tree, sending a report, or
+  saving a walk. Just looking at the map, planning or walking makes none. The
+  phone apps do the same (`mobile/src/lib/auth.tsx`).
 - Saving it adds the email to the same user (`updateUser({ email })`, then the
   emailed link or code), then a passkey. The user id stays the same, so the
   name, the garden and the walks stay. An email that already has an account
-  cannot be added: they can sign in to that account instead, and the temporary
-  one stays behind.
+  cannot be added: they can sign in to that account instead.
+- Signing in to another account from a temporary one brings everything along:
+  its checks, trees, photos, walks, notes and points move to the account signed
+  in to (`POST /api/me/merge`, `merge_accounts` in
+  `supabase/migrations/20261230141405_merge_accounts.sql`). The server moves
+  things only out of an anonymous account, and only for someone holding that
+  account's own token. If both accounts earned points for the same tree within
+  30 days, both checks stay and the better points count, once. Notes on the same
+  tree are joined. If the move fails, the browser or phone keeps the token and
+  tries again the next time the app opens, for up to 7 days.
 - The menu shows "Temporary account as" with the name, and "Save the account" in
   place of signing out (signing out would lose it).
 - A temporary account that has not opened the app for 30 days leaves its name

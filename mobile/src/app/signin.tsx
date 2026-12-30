@@ -121,7 +121,7 @@ export default function SignIn() {
               <Text>{asked === "claim" ? t.auth.saveIntro : t.auth.intro}</Text>
               {asked === "claim" ? null : (
                 <Text>
-                  {auth.isTemporary ? t.auth.leaveTemporary : t.auth.optional}
+                  {auth.isTemporary ? t.auth.bringTemporary : t.auth.optional}
                 </Text>
               )}
               <TextField

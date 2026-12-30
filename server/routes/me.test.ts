@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
-import { describe, expect, it } from "vitest";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   usernameSchema,
   type Address,
@@ -308,5 +309,114 @@ describe("/api/me routes", () => {
       "/api/me/username/reroll",
     );
     expect(response.status).toBe(404);
+  });
+});
+
+describe("POST /api/me/merge", () => {
+  const SUPABASE_URL = "https://merge-project.supabase.co";
+  let privateKey: CryptoKey;
+  const realFetch = globalThis.fetch;
+
+  beforeAll(async () => {
+    const keys = await generateKeyPair("ES256", { extractable: true });
+    privateKey = keys.privateKey;
+    const jwk = {
+      ...(await exportJWK(keys.publicKey)),
+      kid: "k",
+      alg: "ES256",
+    };
+    globalThis.fetch = (async () =>
+      Response.json({ keys: [jwk] })) as typeof fetch;
+  });
+  afterAll(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  const tokenOf = (id: string, anonymous = true, expires = "1h") =>
+    new SignJWT({ is_anonymous: anonymous })
+      .setProtectedHeader({ alg: "ES256", kid: "k" })
+      .setIssuer(`${SUPABASE_URL}/auth/v1`)
+      .setSubject(id)
+      .setIssuedAt()
+      .setExpirationTime(expires)
+      .sign(privateKey);
+
+  /** ALICE asks; BOB is the temporary account unless `saved`. */
+  function setUp({ temporary = false, saved = false } = {}) {
+    const merges: [string, string][] = [];
+    const profiles = memoryStore();
+    const app = new Hono<AppEnv>();
+    app.use(
+      createMiddleware<AppEnv>(async (c, next) => {
+        c.set("user", { id: ALICE, temporary });
+        await next();
+      }),
+    );
+    app.route(
+      "/",
+      createMeRoutes(
+        () => profiles,
+        () => ({
+          isTemporary: async (id) => id === BOB && !saved,
+          merge: async (from, to) => void merges.push([from, to]),
+        }),
+      ),
+    );
+    const ask = (token: unknown) =>
+      app.request(
+        "/merge",
+        { method: "POST", body: JSON.stringify({ token }) },
+        { SUPABASE_URL, SUPABASE_SECRET_KEY: "" },
+      );
+    return { ask, merges, profiles };
+  }
+
+  it("moves a temporary account's things to the caller", async () => {
+    const { ask, merges, profiles } = setUp();
+    const response = await ask(await tokenOf(BOB));
+    expect(await response.json()).toEqual({ merged: true });
+    expect(merges).toEqual([[BOB, ALICE]]);
+    // The caller has a profile to move them to, even right after signing up.
+    expect(profiles.rows.has(ALICE)).toBe(true);
+  });
+
+  it("takes a token that ran out lately, but not long ago", async () => {
+    const { ask, merges } = setUp();
+    expect((await ask(await tokenOf(BOB, true, "-2 days"))).status).toBe(200);
+    expect((await ask(await tokenOf(BOB, true, "-8 days"))).status).toBe(400);
+    expect(merges).toHaveLength(1);
+  });
+
+  it("never takes a saved account apart", async () => {
+    const byToken = setUp();
+    expect((await byToken.ask(await tokenOf(BOB, false))).status).toBe(400);
+    // Saved with an email since the token was made.
+    const since = setUp({ saved: true });
+    const response = await since.ask(await tokenOf(BOB));
+    expect(await response.json()).toEqual({ merged: false });
+    expect([...byToken.merges, ...since.merges]).toEqual([]);
+  });
+
+  it("refuses a forged token, none, and a temporary caller", async () => {
+    const { ask, merges } = setUp();
+    const { privateKey: other } = await generateKeyPair("ES256");
+    const forged = await new SignJWT({ is_anonymous: true })
+      .setProtectedHeader({ alg: "ES256", kid: "k" })
+      .setIssuer(`${SUPABASE_URL}/auth/v1`)
+      .setSubject(BOB)
+      .setExpirationTime("1h")
+      .sign(other);
+    expect((await ask(forged)).status).toBe(400);
+    expect((await ask(undefined)).status).toBe(400);
+    const temporary = setUp({ temporary: true });
+    expect((await temporary.ask(await tokenOf(BOB))).status).toBe(409);
+    expect([...merges, ...temporary.merges]).toEqual([]);
+  });
+
+  it("does nothing for the caller's own token", async () => {
+    const { ask, merges } = setUp();
+    const response = await ask(await tokenOf(ALICE));
+    expect(await response.json()).toEqual({ merged: false });
+    expect(merges).toEqual([]);
   });
 });

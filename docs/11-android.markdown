@@ -63,7 +63,7 @@ with the panes and symbols above. They have not been looked at on Android yet,
 and there they lack:
 
 - **Sign-in.** Checks and walks are saved to a temporary account, so nobody has
-  to sign in. Saving that account, or signing in to another, does need the
+  to sign in. Saving that account, or moving it into another, does need the
   sign-in sheet, which is SwiftUI and has no Android side yet.
 - **The TreePhoto module's Kotlin side.** `treePhoto.android.ts` rejects every
   photo, so the match, thanks and level-up screens cannot be reached. It needs
