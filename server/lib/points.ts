@@ -14,7 +14,12 @@ import {
   sumParts,
 } from "@shared/points";
 import { boxAround, metresBetween } from "@shared/schemas/contribution";
-import type { Award, AwardBlock, AwardPart } from "@shared/schemas/points";
+import type {
+  Award,
+  AwardBlock,
+  AwardPart,
+  PointLoss,
+} from "@shared/schemas/points";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { startOfIsraelDay } from "./israelTime";
 
@@ -45,6 +50,9 @@ const SAME_PLACE_M: Record<ClaimKind, number> = {
   no_tree: 10,
   no_shade: 30,
 };
+
+/** The latest unconfirmed reports looked up for the history. */
+const OPEN_CLAIMS = 10;
 
 const daysAgo = (days: number) =>
   new Date(Date.now() - days * DAY_MS).toISOString();
@@ -127,6 +135,27 @@ async function write(
 ) {
   const { error } = await db.from("point_events").insert(event);
   if (error) throw error;
+}
+
+/**
+ * Writes down points that were taken off, for the person to see where they
+ * went. Only the number, the reason and the day. The points are off already,
+ * so when this fails it is only logged.
+ */
+export async function noteLoss(
+  db: SupabaseClient,
+  lost: { user_id: string; points: number }[],
+  reason: PointLoss,
+) {
+  const sums = new Map<string, number>();
+  for (const { user_id, points } of lost)
+    sums.set(user_id, (sums.get(user_id) ?? 0) + points);
+  const losses = [...sums]
+    .filter(([, points]) => points > 0)
+    .map(([user_id, points]) => ({ user_id, points, reason }));
+  if (!losses.length) return;
+  const { error } = await db.from("point_losses").insert(losses);
+  if (error) console.error("noting lost points failed:", error);
 }
 
 /** Whether they had points for this tree in the last SAME_TREE_DAYS. */
@@ -430,8 +459,15 @@ async function undoNoTree(db: SupabaseClient, userId: string, treeId: string) {
     .filter((row) => row.user_id !== userId)
     .map((row) => row.id);
   if (!wrong.length) return;
-  const { error } = await db.from("point_events").delete().in("id", wrong);
-  if (error) throw error;
+  const lost = rows(
+    await db
+      .from("point_events")
+      .delete()
+      .in("id", wrong)
+      .select("user_id, points")
+      .returns<{ user_id: string; points: number }[]>(),
+  );
+  await noteLoss(db, lost, "tree_found");
 }
 
 /** A finished walk. Two walks at the same time count once. */
@@ -490,11 +526,15 @@ export async function settleContribution(
 ) {
   try {
     if (status === "rejected") {
-      const { error } = await db
-        .from("point_events")
-        .delete()
-        .eq("contribution_id", id);
-      if (error) throw error;
+      const lost = rows(
+        await db
+          .from("point_events")
+          .delete()
+          .eq("contribution_id", id)
+          .select("user_id, points")
+          .returns<{ user_id: string; points: number }[]>(),
+      );
+      await noteLoss(db, lost, "not_approved");
       return;
     }
     const [claim] = rows(
@@ -510,4 +550,50 @@ export async function settleContribution(
   } catch (error) {
     console.error("settling points failed:", error);
   }
+}
+
+/**
+ * Of somebody's reports that nobody confirmed yet, the ones that would still
+ * earn the rest of their points: the first of their kind at that place, or a
+ * photographed new tree still waiting for a reviewer (`waiting`, by
+ * contribution id).
+ */
+export async function openClaims(
+  db: SupabaseClient,
+  userId: string,
+  waiting: Set<string>,
+): Promise<Set<string>> {
+  type Row = ClaimRow & { kind: ClaimKind | "confirmed" };
+  const mine = rows(
+    await db
+      .from("point_events")
+      .select(`${CLAIM_COLUMNS}, kind`)
+      .eq("user_id", userId)
+      .in("kind", [...Object.keys(CONFIRMED_POINTS), "confirmed"])
+      .order("created_at", { ascending: false })
+      .limit(OPEN_CLAIMS * 4)
+      .returns<Row[]>(),
+  );
+  const source = (row: ClaimRow) =>
+    row.verification_id ?? row.contribution_id ?? row.report_id;
+  const confirmed = new Set(
+    mine.filter((row) => row.kind === "confirmed").map(source),
+  );
+  const unsettled = mine
+    .filter((row) => row.kind !== "confirmed" && !confirmed.has(source(row)))
+    .slice(0, OPEN_CLAIMS);
+  const open = await Promise.all(
+    unsettled.map(async (row) => {
+      if (row.contribution_id && waiting.has(row.contribution_id)) return true;
+      const [first] = await claimsLike(db, row.kind as ClaimKind, {
+        treeId: row.tree_id,
+        point:
+          row.lat === null || row.lng === null
+            ? null
+            : { lat: row.lat, lng: row.lng },
+      });
+      return first?.id === row.id;
+    }),
+  );
+  return new Set(unsettled.filter((_, i) => open[i]).map((row) => row.id));
 }

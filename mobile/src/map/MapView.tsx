@@ -163,6 +163,10 @@ export type MapViewProps = {
    * card shows.
    */
   onWalkTo?: (point: LngLat, name: string) => void;
+  /** A tapped tree's card opened: a screen with a card of its own closes it. */
+  onTreeCard?: () => void;
+  /** The tree a card of the screen's is about; it closes the map's own. */
+  openTree?: string | null;
   /** Trees waiting to be verified: pills, badges, the next tree. */
   verify?: VerifyLayer;
   /**
@@ -202,6 +206,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     onPress,
     onMarkerPress,
     onWalkTo,
+    onTreeCard,
+    openTree = null,
     verify,
     user,
     userLabel,
@@ -239,6 +245,12 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const map = useRef<MapRef>(null);
   // The street tree last tapped, shown in a card over it.
   const [shown, setTapped] = useState<MapTree | null>(null);
+  // One card at a time: the screen's own opened, so this one closes.
+  const [lastOpen, setLastOpen] = useState(openTree);
+  if (openTree !== lastOpen) {
+    setLastOpen(openTree);
+    if (openTree) setTapped(null);
+  }
   // Demo mode off: its tree's card goes with it.
   const tapped = shown?.demo && !demo ? null : shown;
 
@@ -422,7 +434,9 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             ],
             { layers: [...TREE_TAP_LAYERS] },
           );
-          setTapped(pickTree(features));
+          const tree = pickTree(features);
+          setTapped(tree);
+          if (tree) onTreeCard?.();
         }}
       >
         <Camera

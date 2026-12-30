@@ -118,6 +118,8 @@ function Navigation({
             : null
         }
         verify={verify}
+        openTree={prompt?.tree.tree.id ?? null}
+        onTreeCard={dismissPrompt}
         follow={here.status === "found"}
         padding={{ top: insets.top + 130, bottom: sheetHeight + 90 }}
       />

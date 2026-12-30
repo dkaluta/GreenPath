@@ -1,30 +1,218 @@
-.heading {
-  margin: var(--space-4) 0 var(--space-2);
+/*
+ * The Figma's brown sheet over the garden (1841:3355): full width, its top
+ * corners round, 18px in from the sides, a yellow title, yellow labels over
+ * light words, and one yellow button 47px tall. Its words scroll; the button
+ * stays. Logical properties only, so it mirrors.
+ */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background-color: rgb(46 34 24 / 0.35);
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.sheet {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  /* A strip of the garden stays in sight over it. */
+  max-block-size: calc(100dvh - env(safe-area-inset-top, 0px) - 2rem);
+  max-inline-size: 32rem;
+  margin-inline: auto;
+  border-radius: 1.9375rem 1.9375rem 0 0;
+  background-color: var(--pane-brown);
+  color: var(--pane-on-brown);
+  outline: none;
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    translate var(--duration-base) var(--ease-out);
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.sheet[data-starting-style],
+.sheet[data-ending-style] {
+  opacity: 0;
+  translate: 0 1.5rem;
+}
+
+.scroll {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.75rem 1.125rem 1rem;
+  border-radius: inherit;
+}
+
+/* Figma "כותרת בינונית": 24/31, medium. */
+.title {
+  margin: 0;
+  color: var(--pane-sun);
   font-family: var(--font-titles);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.9375rem;
+}
+
+/* Figma "טקסט רץ": 18/20. */
+.intro {
+  margin: 0.375rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.375rem;
+}
+
+.heading {
+  margin: 1.5rem 0 0;
+  color: var(--pane-sun);
   font-size: 1.125rem;
   font-weight: 500;
+  line-height: 1.25rem;
 }
 
-.list {
-  margin: 0;
+/* The five stages side by side, from the sprout to the grown tree. */
+.stages {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.list div {
+.stage {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  text-align: center;
+}
+
+/* Still to come: dashed, as the garden's kinds to find. */
+.disc {
+  display: grid;
+  place-items: center;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border: 1.5px dashed var(--pane-on-brown-muted);
+  border-radius: 50%;
+  color: var(--pane-on-brown-muted);
+}
+
+.stage[data-reached] .disc {
+  border: 1.5px solid var(--pane-sun);
+  color: var(--pane-sun);
+}
+
+.stage[aria-current] .disc {
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+}
+
+/* Figma "הערות קטנות": 14/16. */
+.name {
+  margin-block-start: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1rem;
+}
+
+.from {
+  font-size: 1rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.375rem;
+}
+
+.stage[aria-current] :is(.name, .from) {
+  color: var(--pane-sun);
+}
+
+.acts {
+  margin: 0.375rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+}
+
+.acts > div {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: 0.75rem;
+  min-block-size: 2.75rem;
   padding-block: 0.375rem;
 }
 
-.list dd {
-  flex: none;
-  max-inline-size: 45%;
-  margin: 0;
-  font-weight: 500;
-  text-align: end;
+.acts > div + div {
+  border-block-start: 1px solid var(--pane-brown-raised);
 }
 
-.text {
-  margin: var(--space-3) 0 0;
-  font-size: 0.9375rem;
+.acts dd {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+}
+
+.worth {
+  color: var(--pane-sun);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.later {
+  font-size: 0.875rem;
+  line-height: 1rem;
+}
+
+/* The Figma's dashed box. */
+.surprise {
+  margin: 1rem 0 0;
+  padding: 0.75rem;
+  border: 1.5px dashed currentColor;
+  border-radius: 0.625rem;
+  font-size: 1rem;
+  line-height: 1.25rem;
+}
+
+.note {
+  margin: 0.875rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+}
+
+.close {
+  flex: none;
+  min-block-size: 2.9375rem;
+  margin: 0.5rem 1.125rem max(1.25rem, env(safe-area-inset-bottom));
+  padding: 0.625rem;
+  border: 0;
+  border-radius: 0.675rem;
+  background-color: var(--pane-sun);
+  color: var(--pane-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.close:focus-visible {
+  outline: var(--focus-ring-width) solid var(--pane-on-brown);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .sheet {
+    transition-duration: 1ms;
+  }
 }
