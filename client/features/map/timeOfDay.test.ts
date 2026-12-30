@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { FALLBACK_MAP_COLORS } from "./colors";
 import type { LngLat } from "./overlays";
-import { dayPhase, mixHex, PHASE_STYLES, tintMapColors } from "./timeOfDay";
+import {
+  dayPhase,
+  mixHex,
+  PHASE_STYLES,
+  tintMapColors,
+  underGrain,
+} from "./timeOfDay";
 
 const GIVATAYIM: LngLat = [34.81, 32.07];
 // Israel in July is UTC+3: these are local times.
@@ -58,5 +64,22 @@ describe("mixHex", () => {
     expect(mixHex("#000000", "#ffffff", 0.5)).toBe("#808080");
     expect(mixHex("#fff", "#000", 0)).toBe("#ffffff");
     expect(mixHex("not a colour", "#000", 0.5)).toBe("not a colour");
+  });
+});
+
+describe("underGrain", () => {
+  it("darkens the land as the grain on the map does", () => {
+    // Night's land, and the same land read off a picture of the map.
+    const seen = [131, 154, 119];
+    const hex = underGrain("#9aab91").slice(1);
+    seen.forEach((channel, i) =>
+      expect(
+        Math.abs(parseInt(hex.slice(i * 2, i * 2 + 2), 16) - channel),
+      ).toBeLessThanOrEqual(3),
+    );
+  });
+
+  it("leaves a colour it cannot read", () => {
+    expect(underGrain("var(--x)")).toBe("var(--x)");
   });
 });

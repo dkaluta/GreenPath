@@ -92,6 +92,31 @@ export function tintMapColors(colors: MapColors, phase: DayPhase): MapColors {
   return tinted;
 }
 
+/** How light the paper's grain is on average, and how much of it shows. */
+const GRAIN = { light: 0.154, opacity: 0.33 };
+
+/**
+ * A map colour as it looks under the paper's grain, which darkens it: the
+ * overlay blend of .grain in MapView.module.css, with the grain's average.
+ */
+export function underGrain(color: string): string {
+  const channels = parseHex(color);
+  if (!channels) return color;
+  return (
+    "#" +
+    channels
+      .map((channel) => {
+        const c = channel / 255;
+        const overlaid =
+          c < 0.5 ? 2 * c * GRAIN.light : 1 - 2 * (1 - c) * (1 - GRAIN.light);
+        return Math.round((c + (overlaid - c) * GRAIN.opacity) * 255)
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("")
+  );
+}
+
 /** `from` with `amount` (0 to 1) of `to` mixed in, as #rrggbb. */
 export function mixHex(from: string, to: string, amount: number): string {
   const a = parseHex(from);

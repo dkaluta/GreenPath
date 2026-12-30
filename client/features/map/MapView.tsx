@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router";
 import { DIRECTION, LANG } from "../../lib/config";
+import { LAND_CHANGED } from "../../lib/useStatusBarColor";
 import { cx } from "../../lib/cx";
 import { t } from "../../lib/i18n";
 import { isDemoMode, subscribeDemoMode } from "../demo/mode";
@@ -33,7 +34,12 @@ import { lastView, rememberView } from "./startView";
 import { useVerifiedRareTrees } from "../collection/hooks";
 import { DEFAULT_CENTER, DEFAULT_ZOOM, type MapInsets } from "./defaults";
 import { liveShadowTime } from "./shadows";
-import { dayPhase, tintMapColors, type DayPhase } from "./timeOfDay";
+import {
+  dayPhase,
+  tintMapColors,
+  underGrain,
+  type DayPhase,
+} from "./timeOfDay";
 import {
   buildMapStyle,
   OVERLAY,
@@ -631,6 +637,13 @@ export function MapView({
   const firstPhase = useRef(true);
   useEffect(() => {
     const map = mapRef.current;
+    // The strip behind an installed iPhone's clock is the map's land, as it
+    // looks at this hour (client/lib/useStatusBarColor.ts).
+    if (containerRef.current)
+      containerRef.current.dataset.statusBar = underGrain(
+        tintMapColors(readMapColors(), phase).land,
+      );
+    window.dispatchEvent(new Event(LAND_CHANGED));
     if (firstPhase.current) {
       firstPhase.current = false;
       return;
@@ -703,6 +716,7 @@ export function MapView({
     <div
       ref={containerRef}
       className={cx(styles.map, className)}
+      data-credit={credit}
       role="region"
       aria-label={t.map.label}
       // The (i) stays clear of the panels at the bottom.

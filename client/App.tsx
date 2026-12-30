@@ -17,6 +17,7 @@ import { DIRECTION } from "./lib/config";
 import { isComputer, readDeviceSignals } from "./lib/device";
 import { PhoneOnly } from "./lib/PhoneOnly";
 import { RequireMobile } from "./lib/RequireMobile";
+import { useStatusBarColor } from "./lib/useStatusBarColor";
 import { MapLayout } from "./pages/Layout";
 
 // One line per page. Each page is downloaded the first time someone visits
@@ -88,6 +89,12 @@ const queryClient = new QueryClient({
   },
 });
 
+/** In the router, to follow the screens. */
+function StatusBarColor() {
+  useStatusBarColor();
+  return null;
+}
+
 /**
  * The top of the browser app.
  *
@@ -107,6 +114,7 @@ export function App() {
           {/* The yellow opening with the logo, once per page load. */}
           <LaunchIntro />
           <BrowserRouter>
+            <StatusBarColor />
             <AuthProvider>
               {/* Shows a spinner while a page downloads. Pages inside
                 <Layout> or <MapLayout> get their own. */}

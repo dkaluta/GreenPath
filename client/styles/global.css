@@ -122,6 +122,38 @@ body {
   }
 }
 
+/* Installed on an iPhone (client/index.html). Added while the bar was
+   see-through, the app starts one clock too short, with a white strip at
+   the bottom: 100% and 100dvh are short with it, and 100vh is not. A page
+   that tall makes iOS give the app the whole screen. Where the bar is not
+   see-through the inset is 0, and this is 100dvh. */
+html[data-installed] {
+  block-size: min(100vh, calc(100dvh + env(safe-area-inset-top)));
+}
+
+/* Behind the clock: iOS 26 and later blur the top of the page unless a
+   solid box is fixed there, over 10px tall and as wide as the screen. */
+.statusBar {
+  display: none;
+}
+
+html[data-installed] .statusBar {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: calc(var(--z-toast) + 2);
+  display: block;
+  block-size: max(env(safe-area-inset-top), 12px);
+  /* The screen's under it (client/lib/useStatusBarColor.ts). */
+  background-color: var(--status-bar, var(--map-land));
+  pointer-events: none;
+}
+
+/* The opening is yellow to the top. */
+html[data-installed]:not([data-launched]) .statusBar {
+  background-color: var(--color-sun);
+}
+
 main {
   max-width: var(--content-width);
   margin-inline: auto;
