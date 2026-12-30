@@ -70,6 +70,8 @@ export type MapScreenProps = {
   userLabel?: string | null;
   /** Trees waiting to be verified: see MapView. */
   verify?: VerifyLayer;
+  /** A street tree's card opened: see MapView. */
+  onTreeCard?: () => void;
   /** The map keeps this point in view, moving whenever it changes. */
   follow?: LngLat | null;
   /**
@@ -114,6 +116,7 @@ export function MapScreen({
   userLocation,
   userLabel,
   verify,
+  onTreeCard,
   follow,
   banner,
   mapRef: outerMapRef,
@@ -130,6 +133,13 @@ export function MapScreen({
   const [peek, setPeek] = useState(300);
   const floatTop = useRef<HTMLDivElement>(null);
   const topSize = useBlockSize(floatTop, 129, isDesktop);
+  // How tall the sheet really is: a short one leaves more of the map.
+  const sheet = useRef<HTMLElement>(null);
+  const sheetSize = useBlockSize(
+    sheet,
+    Math.round(window.innerHeight * 0.45),
+    isDesktop,
+  );
   useImperativeHandle(
     outerMapRef,
     () => ({
@@ -192,6 +202,9 @@ export function MapScreen({
       userLocation={userLocation === undefined ? position : userLocation}
       userLabel={userLabel}
       verify={verify}
+      onTreeCard={(change) => {
+        if (change === "opened") onTreeCard?.();
+      }}
       credit={isDesktop ? "end" : "start"}
       insets={
         isDesktop
@@ -201,7 +214,7 @@ export function MapScreen({
               bottom:
                 phone === "float"
                   ? Math.min(peek, window.innerHeight - 260)
-                  : Math.round(window.innerHeight * (expanded ? 0.6 : 0.45)),
+                  : Math.min(sheetSize, Math.round(window.innerHeight * 0.6)),
             }
       }
     />
@@ -302,6 +315,7 @@ export function MapScreen({
         )}
       </div>
       <BottomSheet
+        ref={sheet}
         title={title}
         heading="h1"
         tone={desktop === "brown" ? "brown" : "light"}

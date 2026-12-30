@@ -479,6 +479,7 @@ function Navigation({
               )
         }
         verify={verify}
+        onTreeCard={closeStop}
         follow={here.position}
         banner={banner}
       >

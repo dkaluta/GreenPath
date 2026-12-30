@@ -1,12 +1,22 @@
 import { rarityFrom, type Rarity } from "@shared/rarity";
 import { pointsFor } from "@shared/points";
 import { type Collection, photoPathSchema } from "@shared/schemas/verification";
+import type { PointsHistory } from "@shared/schemas/points";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
 import { fail, validate } from "../lib/errors";
 import { IMAGE_BUCKET, IMAGE_URL_TTL_SECONDS } from "../lib/storage";
-import { pointsTotal } from "../lib/points";
+import { noteLoss, openClaims, pointsTotal } from "../lib/points";
+import {
+  buildHistory,
+  type CheckRow,
+  type EventRow,
+  HISTORY_LIMIT,
+  type LossRow,
+  type PhotographedRow,
+} from "../lib/pointsHistory";
 import { createAdminClient } from "../lib/supabase";
 
 /*
@@ -47,6 +57,8 @@ type ContributionRow = {
 
 /** Plenty for one person; keeps a runaway account from costing a lot. */
 const ROW_LIMIT = 5000;
+/** The most rows the API gives at once. */
+const EVENT_LIMIT = 1000;
 
 /** The latest confirmations kept per species, for its page in the guide. */
 const VERIFICATIONS_PER_SPECIES = 50;
@@ -66,7 +78,8 @@ export function buildCollection(
     {
       count: number;
       first: string;
-      latest: string;
+      /** When the photo shown was taken: the latest check that has one. */
+      photo_at: string;
       photo_path: string | null;
       verifications: {
         at: string;
@@ -106,7 +119,7 @@ export function buildCollection(
       bySpecies.set(row.species, {
         count: 1,
         first: row.created_at,
-        latest: row.created_at,
+        photo_at: row.tree_photo_path ? row.created_at : "",
         photo_path: row.tree_photo_path,
         verifications: [check],
       });
@@ -115,8 +128,8 @@ export function buildCollection(
     entry.count += 1;
     entry.verifications.push(check);
     if (row.created_at < entry.first) entry.first = row.created_at;
-    if (row.created_at > entry.latest && row.tree_photo_path) {
-      entry.latest = row.created_at;
+    if (row.tree_photo_path && row.created_at > entry.photo_at) {
+      entry.photo_at = row.created_at;
       entry.photo_path = row.tree_photo_path;
     }
   }
@@ -164,6 +177,40 @@ export function buildCollection(
       ),
     ],
   };
+}
+
+/** The points earned with a photo: with its check, or its reports. */
+async function pointsWith(
+  db: SupabaseClient,
+  userId: string,
+  path: string,
+  reports: string[],
+): Promise<{ user_id: string; points: number }[]> {
+  const checks = await db
+    .from("tree_verifications")
+    .select("id")
+    .eq("user_id", userId)
+    .or(`tree_photo_path.eq.${path},leaves_photo_path.eq.${path}`)
+    .returns<{ id: string }[]>();
+  const events = (column: string, ids: string[]) =>
+    ids.length
+      ? db
+          .from("point_events")
+          .select("user_id, points")
+          .eq("user_id", userId)
+          .in(column, ids)
+          .returns<{ user_id: string; points: number }[]>()
+      : { data: [], error: null };
+  const found = await Promise.all([
+    events(
+      "verification_id",
+      (checks.data ?? []).map((row) => row.id),
+    ),
+    events("contribution_id", reports),
+  ]);
+  const error = checks.error ?? found[0].error ?? found[1].error;
+  if (error) console.error("reading a photo's points failed:", error);
+  return found.flatMap((result) => result.data ?? []);
 }
 
 export const collection = new Hono<AppEnv>()
@@ -241,6 +288,95 @@ export const collection = new Hono<AppEnv>()
   })
 
   /*
+   * GET /api/collection/points - where the person's points came from: each
+   * check, report and walk with what it earned and its photo, and the
+   * points taken off, the latest first.
+   */
+  .get("/points", async (c) => {
+    const db = createAdminClient(c.env);
+    const userId = c.get("user").id;
+    const newest = { ascending: false };
+
+    const [total, events, checks, photographed, losses] = await Promise.all([
+      pointsTotal(db, userId),
+      db
+        .from("point_events")
+        .select(
+          "id, kind, points, parts, rare, created_at, verification_id, contribution_id, report_id, walk_id",
+        )
+        .eq("user_id", userId)
+        .order("created_at", newest)
+        .limit(EVENT_LIMIT)
+        .returns<EventRow[]>(),
+      db
+        .from("tree_verifications")
+        .select("id, species, street, answer, tree_photo_path, created_at")
+        .eq("user_id", userId)
+        .order("created_at", newest)
+        .limit(EVENT_LIMIT)
+        .returns<CheckRow[]>(),
+      db
+        .from("tree_contributions")
+        .select(
+          "id, kind, status, dataset_species, ai_species, photo_path, created_at",
+        )
+        .eq("user_id", userId)
+        .order("created_at", newest)
+        .limit(EVENT_LIMIT)
+        .returns<PhotographedRow[]>(),
+      db
+        .from("point_losses")
+        .select("id, points, reason, created_at")
+        .eq("user_id", userId)
+        .order("created_at", newest)
+        .limit(HISTORY_LIMIT)
+        .returns<LossRow[]>(),
+    ]);
+    const error = events.error ?? checks.error ?? photographed.error;
+    if (total === null || error) {
+      console.error("load points history failed:", error);
+      return fail(c, 500, "database_error", "Could not load your points.");
+    }
+    // The table may not be there yet: the rest still says where they are from.
+    if (losses.error) console.error("load lost points failed:", losses.error);
+
+    const waiting = new Set(
+      (photographed.data ?? [])
+        .filter((row) => row.status === "pending")
+        .map((row) => row.id),
+    );
+    const open = await openClaims(db, userId, waiting).catch((e: unknown) => {
+      console.error("load open reports failed:", e);
+      return new Set<string>();
+    });
+
+    const entries = buildHistory({
+      events: events.data ?? [],
+      checks: checks.data ?? [],
+      photographed: photographed.data ?? [],
+      losses: losses.data ?? [],
+      open,
+    });
+    const paths = entries.flatMap((entry) => entry.photo_path ?? []);
+    const signed = paths.length
+      ? await db.storage
+          .from(IMAGE_BUCKET)
+          .createSignedUrls(paths, IMAGE_URL_TTL_SECONDS)
+      : null;
+    const urls = new Map(
+      signed?.data?.map((item) => [item.path, item.signedUrl]) ?? [],
+    );
+    c.header("Cache-Control", "no-store");
+    return c.json({
+      total,
+      entries: entries.map((entry) => ({
+        ...entry,
+        photo_url: urls.get(entry.photo_path) || null,
+      })),
+    } satisfies PointsHistory);
+  })
+
+  /*
    * DELETE /api/collection/photos { path } - deletes one of the person's
    * own photos after it was sent, and the check or report it was sent
    * with: neither means anything without the photo, and a report's photo
@@ -284,6 +420,10 @@ export const collection = new Hono<AppEnv>()
         return fail(c, 500, "database_error", "Could not delete the photo.");
       }
 
+      // What it earned, read before it goes with the rows (on delete
+      // cascade), to say afterwards where the points went.
+      const worth = await pointsWith(db, userId, path, ids);
+
       const [checks, reports, angles] = await Promise.all([
         db
           .from("tree_verifications")
@@ -323,6 +463,8 @@ export const collection = new Hono<AppEnv>()
       if (!checks.data.length && !reports.data.length && !angles.data.length) {
         return fail(c, 404, "not_found", "There is no such photo.");
       }
+
+      await noteLoss(db, worth, "photo_deleted");
 
       // The photo, a leaves photo sent with the same check, and the other
       // angles of a deleted report.

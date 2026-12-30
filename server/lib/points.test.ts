@@ -5,6 +5,7 @@ import {
   awardClaim,
   awardWalk,
   awayFrom,
+  openClaims,
   settleContribution,
 } from "./points";
 
@@ -68,8 +69,8 @@ function query(name: string) {
       limit = n;
       return api;
     },
-    insert: (row: Row) => {
-      act = () => put(row);
+    insert: (row: Row | Row[]) => {
+      act = () => [row].flat().forEach(put);
       return api;
     },
     upsert: (row: Row) => {
@@ -326,6 +327,18 @@ describe("settleContribution", () => {
     expect(pointsOf(ME)).toBe(75);
     await settleContribution(db, "c1", "rejected");
     expect(pointsOf(ME)).toBe(0);
+    expect(tables.point_losses).toMatchObject([
+      { user_id: ME, points: 75, reason: "not_approved" },
+    ]);
+  });
+});
+
+describe("openClaims", () => {
+  it("is a report nobody confirmed yet, and not one already confirmed", async () => {
+    await claim(ME, "r1");
+    expect((await openClaims(db, ME, new Set())).size).toBe(1);
+    await claim(OTHER, "r2");
+    expect((await openClaims(db, ME, new Set())).size).toBe(0);
   });
 });
 

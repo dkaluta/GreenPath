@@ -36,7 +36,10 @@ function query(table: string) {
         }
         return (...args: unknown[]) => {
           if (prop === "delete") call.op = "delete";
-          else if (!["select", "returns", "limit"].includes(String(prop))) {
+          else if (prop === "insert") {
+            call.op = "insert";
+            call.filters.push([prop, ...args]);
+          } else if (!["select", "returns", "limit"].includes(String(prop))) {
             call.filters.push([prop, ...args]);
           }
           return builder;
@@ -137,6 +140,26 @@ describe("DELETE /api/collection/photos", () => {
       expect(call?.op).toBe("delete");
       expect(call?.filters).toContainEqual(["eq", "user_id", USER]);
     }
+  });
+
+  it("notes how many points went with it, and not which photo", async () => {
+    results["tree_verifications.select"] = {
+      data: [{ id: "v1" }],
+      error: null,
+    };
+    results["point_events.select"] = {
+      data: [{ user_id: USER, points: 20 }],
+      error: null,
+    };
+    results["tree_verifications.delete"] = {
+      data: [{ tree_photo_path: PHOTO, leaves_photo_path: null }],
+      error: null,
+    };
+    expect((await del("/api/collection/photos", PHOTO)).status).toBe(204);
+    const noted = calls.find((c) => c.table === "point_losses");
+    expect(noted?.filters).toEqual([
+      ["insert", [{ user_id: USER, points: 20, reason: "photo_deleted" }]],
+    ]);
   });
 
   it("deletes a report's photo with the report", async () => {
