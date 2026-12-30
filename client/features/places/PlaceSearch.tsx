@@ -56,7 +56,8 @@ export function PlaceSearch({
    * is what is chosen now.
    */
   here?: "offered" | "chosen";
-  onChoose: (place: ChosenPlace | null) => void;
+  /** `found` is the place as the search knows it, to keep in the recents. */
+  onChoose: (place: ChosenPlace | null, found?: Place) => void;
   onClosed: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -126,7 +127,10 @@ export function PlaceSearch({
 
   const choose = (place: Place) => {
     if (closing.current) return;
-    onChoose({ lat: place.lat, lng: place.lng, name: placeName(place, LANG) });
+    onChoose(
+      { lat: place.lat, lng: place.lng, name: placeName(place, LANG) },
+      place,
+    );
     close();
   };
 
