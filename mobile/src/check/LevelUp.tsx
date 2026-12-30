@@ -73,7 +73,7 @@ export function LevelUp({
 }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const compact = height < 704;
+  const compact = height < 640;
   const rank = rankFor(points);
   const total = RANKS.length;
   // In the middle of a sentence, so in small letters.
@@ -91,21 +91,13 @@ export function LevelUp({
     <View style={styles.page}>
       <StatusBar style="dark" />
       <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          {
-            // The Figma's 76 under the status bar, less on a short phone.
-            paddingTop:
-              insets.top + Math.min(76, Math.max(16, height * 0.14 - 72)),
-          },
-        ]}
+        contentContainerStyle={styles.content}
         alwaysBounceVertical={false}
       >
-        <Ring
-          level={rank.level}
-          side={Math.min(230, height * (compact ? 0.24 : 0.27))}
-        />
-        <View style={[styles.stage, { marginTop: compact ? 12 : 22 }]}>
+        <Gap full={123} least={insets.top + 12} />
+        <Ring level={rank.level} side={Math.min(230, height * 0.27)} />
+        <Gap full={42} />
+        <View style={styles.stage}>
           <Text style={styles.stageText}>
             {fill(t.levelUp.stage, {
               level: formatNumber(rank.level),
@@ -113,24 +105,18 @@ export function LevelUp({
             })}
           </Text>
         </View>
-        <Text
-          style={[styles.title, compact && styles.titleCompact]}
-          accessibilityRole="header"
-        >
+        <Gap full={29} />
+        <Text style={styles.title} accessibilityRole="header">
           {t.levelUp.title}
         </Text>
         <Text style={styles.now}>
           {before}
-          <Text style={[styles.now, styles.medium]}>{name}</Text>
+          <Text style={styles.medium}>{name}</Text>
           {after}
         </Text>
 
-        <View
-          style={[
-            styles.columns,
-            { marginTop: compact ? 14 : 28, marginBottom: compact ? 8 : 24 },
-          ]}
-        >
+        <Gap full={42} />
+        <View style={styles.columns}>
           <Figure
             value={rank.next?.checks ?? points}
             label={
@@ -138,20 +124,16 @@ export function LevelUp({
                 ? plural(t.levelUp.toNext, rank.next.checks)
                 : t.levelUp.total
             }
-            compact={compact}
           />
-          <Figure
-            value={trees}
-            label={plural(t.levelUp.added, trees)}
-            compact={compact}
-          />
+          <Figure value={trees} label={plural(t.levelUp.added, trees)} />
         </View>
+        <Gap full={53} least={4} />
       </ScrollView>
 
       <View
         style={[
           styles.actions,
-          { paddingBottom: Math.max(compact ? 10 : 28, insets.bottom) },
+          { paddingBottom: Math.max(compact ? 10 : 27, insets.bottom) },
         ]}
       >
         <Text style={styles.why}>{t.levelUp.why}</Text>
@@ -177,21 +159,23 @@ export function LevelUp({
   );
 }
 
+/**
+ * A gap, `full` on the Figma's phone. The height left over is shared among
+ * them by what each has over its `least`, so a taller or shorter phone keeps
+ * the same balance.
+ */
+function Gap({ full, least = 10 }: { full: number; least?: number }) {
+  return (
+    // Yoga adds the share to minHeight, and leaves out flexBasis.
+    <View style={{ flexGrow: full - least, minHeight: least }} />
+  );
+}
+
 /** A number over what it counts, read out as one. */
-function Figure({
-  value,
-  label,
-  compact,
-}: {
-  value: number;
-  label: string;
-  compact: boolean;
-}) {
+function Figure({ value, label }: { value: number; label: string }) {
   return (
     <View style={styles.column} accessible>
-      <Text style={[styles.number, compact && styles.numberCompact]}>
-        {formatNumber(value)}
-      </Text>
+      <Text style={styles.number}>{formatNumber(value)}</Text>
       <Text style={styles.line}>{label}</Text>
     </View>
   );
@@ -238,13 +222,18 @@ function Ring({ level, side }: { level: number; side: number }) {
   );
 }
 
+/**
+ * The Figma's 31 for its 34px type. iPhones cut a letter to its line, so the
+ * line is 38, and the 7 more come off the margins.
+ */
+const BIG_LINE = { lineHeight: 38, marginVertical: -3.5 };
+
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: paneColors.sky },
   content: {
     flexGrow: 1,
     alignItems: "center",
     paddingHorizontal: 18,
-    paddingBottom: 12,
   },
   disc: { backgroundColor: paneColors.disc, borderColor: paneColors.light },
   stage: {
@@ -256,18 +245,17 @@ const styles = StyleSheet.create({
   },
   stageText: { color: paneColors.sun, fontSize: 18, lineHeight: 22 },
   title: {
-    marginTop: 24,
     color: paneColors.ink,
     fontSize: 34,
-    lineHeight: 38,
+    ...BIG_LINE,
     fontWeight: "500",
     textAlign: "center",
   },
-  titleCompact: { marginTop: 10, fontSize: 28, lineHeight: 32 },
   now: {
+    marginTop: 4,
     color: paneColors.ink,
     fontSize: 18,
-    lineHeight: 22,
+    lineHeight: 20,
     textAlign: "center",
   },
   medium: { fontWeight: "500" },
@@ -278,27 +266,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
   },
-  column: { flex: 1, maxWidth: 166, alignItems: "center", gap: 6 },
+  column: { flex: 1, maxWidth: 166, alignItems: "center", gap: 5 },
   number: {
     color: paneColors.ink,
     fontSize: 34,
-    lineHeight: 38,
+    ...BIG_LINE,
     fontWeight: "500",
   },
-  numberCompact: { fontSize: 28, lineHeight: 32 },
   line: {
     color: paneColors.ink,
     fontSize: 18,
-    lineHeight: 21,
+    lineHeight: 20,
     textAlign: "center",
   },
   why: {
     alignSelf: "center",
     marginBottom: 10,
-    maxWidth: 264,
+    maxWidth: 250,
     color: paneColors.ink,
     fontSize: 14,
-    lineHeight: 17,
+    lineHeight: 16,
     textAlign: "center",
   },
   actions: { gap: 6, paddingTop: 12, paddingHorizontal: 18 },
