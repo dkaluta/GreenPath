@@ -18,6 +18,8 @@ import {
   Toggle,
   VStack,
 } from "@expo/ui/swift-ui";
+import type { SheetTop } from "@/components/AboveSheet";
+import { evenCorners, SheetEdge } from "@/components/SheetEdge";
 import { TreeMorph } from "./TreeMorph";
 import {
   accessibilityLabel,
@@ -32,7 +34,6 @@ import {
   lineLimit,
   onTapGesture,
   padding,
-  onGeometryChange,
   presentationBackgroundInteraction,
   presentationDetents,
   presentationDragIndicator,
@@ -44,6 +45,7 @@ import {
 import { font } from "@/theme/type";
 import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fill, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { turnSymbol } from "@/navigation/symbols";
@@ -105,7 +107,7 @@ export function RouteSheet({
   onShare,
   gentle,
   onDetentChange,
-  onTopChange,
+  sheet,
 }: {
   title: string;
   ends: Ends;
@@ -122,8 +124,8 @@ export function RouteSheet({
    */
   gentle?: { on: boolean; onChange: (on: boolean) => void };
   onDetentChange?: (detent: PresentationDetent) => void;
-  /** The sheet's top edge on screen, on every frame of a drag. */
-  onTopChange?: (y: number) => void;
+  /** What rides on the sheet's top edge (useSheetTop). */
+  sheet: SheetTop;
 }) {
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   const [details, setDetails] = useState(false);
@@ -135,6 +137,7 @@ export function RouteSheet({
     setDetent(next);
     onDetentChange?.(next);
   };
+  const { bottom } = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
   const large = fontScale >= LARGE_TEXT;
   const selected = state.kind === "routes" ? state.selected : undefined;
@@ -144,157 +147,160 @@ export function RouteSheet({
       : undefined;
 
   return (
-    <Host style={styles.anchor} pointerEvents="none">
-      <BottomSheet
-        isPresented={presented}
-        onIsPresentedChange={() => {}}
-        onDismiss={onDismiss}
-      >
-        <Group
-          modifiers={[
-            presentationDetents(DETENTS, {
-              selection: detent,
-              onSelectionChange: changeDetent,
-            }),
-            presentationBackgroundInteraction({
-              type: "enabledUpThrough",
-              detent: LOW,
-            }),
-            onGeometryChange((frame) => onTopChange?.(frame.y)),
-            presentationDragIndicator("visible"),
-            interactiveDismissDisabled(),
-            tint(brand.tint),
-            // Text without a font of its own: TheBasics, not SF.
-            font({ textStyle: "body" }),
-          ]}
+    <>
+      <SheetEdge presented={presented} sheet={sheet} />
+      <Host style={styles.anchor} pointerEvents="none">
+        <BottomSheet
+          isPresented={presented}
+          onIsPresentedChange={() => {}}
+          onDismiss={onDismiss}
         >
-          {details && selected && option ? (
-            <Details
-              option={option}
-              shadeHour={state.kind === "routes" ? state.shadeHour : null}
-              ends={ends}
-              onBack={() => {
-                setDetails(false);
-                changeDetent(LOW);
-              }}
-              onClose={onClose}
-            />
-          ) : (
-            <ScrollsWhenLarge on={large}>
-              <VStack
-                spacing={14}
-                modifiers={[
-                  padding({ horizontal: 16, top: 18 }),
-                  // Pinned to the top: pulled down, the sheet shows the title
-                  // row, and the buttons above follow the sheet's own edge.
-                  frame({
-                    maxWidth: Infinity,
-                    minHeight: 0,
-                    maxHeight: Infinity,
-                    alignment: "top",
-                  }),
-                ]}
-              >
-                <Header
-                  title={title}
-                  chip={option ? t.route.names[option.name] : undefined}
-                  start={
-                    onShare ? (
-                      <RoundButton
-                        icon="square.and.arrow.up"
-                        label={t.route.share}
-                        onPress={onShare}
-                      />
-                    ) : undefined
-                  }
-                  onClose={onClose}
-                />
-                {/* Folded, only the title row, as Apple Maps' directions. */}
-                {folded ? null : (
-                  <>
-                    <EndsCard ends={ends} />
-                    {gentle ? (
-                      <VStack alignment="leading" spacing={4}>
-                        <Toggle
-                          isOn={gentle.on}
-                          label={t.hills.gentle}
-                          systemImage="figure.and.child.holdinghands"
-                          onIsOnChange={gentle.onChange}
+          <Group
+            modifiers={[
+              presentationDetents(DETENTS, {
+                selection: detent,
+                onSelectionChange: changeDetent,
+              }),
+              presentationBackgroundInteraction({
+                type: "enabledUpThrough",
+                detent: LOW,
+              }),
+              presentationDragIndicator("visible"),
+              ...evenCorners(bottom),
+              interactiveDismissDisabled(),
+              tint(brand.tint),
+              // Text without a font of its own: TheBasics, not SF.
+              font({ textStyle: "body" }),
+            ]}
+          >
+            {details && selected && option ? (
+              <Details
+                option={option}
+                shadeHour={state.kind === "routes" ? state.shadeHour : null}
+                ends={ends}
+                onBack={() => {
+                  setDetails(false);
+                  changeDetent(LOW);
+                }}
+                onClose={onClose}
+              />
+            ) : (
+              <ScrollsWhenLarge on={large}>
+                <VStack
+                  spacing={14}
+                  modifiers={[
+                    padding({ horizontal: 16, top: 18 }),
+                    // Pinned to the top: pulled down, the sheet shows the title
+                    // row, and the buttons above follow the sheet's own edge.
+                    frame({
+                      maxWidth: Infinity,
+                      minHeight: 0,
+                      maxHeight: Infinity,
+                      alignment: "top",
+                    }),
+                  ]}
+                >
+                  <Header
+                    title={title}
+                    chip={option ? t.route.names[option.name] : undefined}
+                    start={
+                      onShare ? (
+                        <RoundButton
+                          icon="square.and.arrow.up"
+                          label={t.route.share}
+                          onPress={onShare}
                         />
-                        {gentle.on ? (
+                      ) : undefined
+                    }
+                    onClose={onClose}
+                  />
+                  {/* Folded, only the title row, as Apple Maps' directions. */}
+                  {folded ? null : (
+                    <>
+                      <EndsCard ends={ends} />
+                      {gentle ? (
+                        <VStack alignment="leading" spacing={4}>
+                          <Toggle
+                            isOn={gentle.on}
+                            label={t.hills.gentle}
+                            systemImage="figure.and.child.holdinghands"
+                            onIsOnChange={gentle.onChange}
+                          />
+                          {gentle.on ? (
+                            <Text
+                              modifiers={[
+                                font({ textStyle: "footnote" }),
+                                foregroundStyle({
+                                  type: "hierarchical",
+                                  style: "secondary",
+                                }),
+                              ]}
+                            >
+                              {t.hills.gentleHint}
+                            </Text>
+                          ) : null}
+                        </VStack>
+                      ) : null}
+                      {state.kind === "loading" ? (
+                        <VStack
+                          spacing={10}
+                          modifiers={[
+                            frame({ maxWidth: Infinity, minHeight: 150 }),
+                          ]}
+                        >
+                          <RNHostView matchContents>
+                            <TreeMorph />
+                          </RNHostView>
                           <Text
                             modifiers={[
-                              font({ textStyle: "footnote" }),
                               foregroundStyle({
                                 type: "hierarchical",
                                 style: "secondary",
                               }),
                             ]}
                           >
-                            {t.hills.gentleHint}
+                            {state.text}
                           </Text>
-                        ) : null}
-                      </VStack>
-                    ) : null}
-                    {state.kind === "loading" ? (
-                      <VStack
-                        spacing={10}
-                        modifiers={[
-                          frame({ maxWidth: Infinity, minHeight: 150 }),
-                        ]}
-                      >
-                        <RNHostView matchContents>
-                          <TreeMorph />
-                        </RNHostView>
-                        <Text
-                          modifiers={[
-                            foregroundStyle({
-                              type: "hierarchical",
-                              style: "secondary",
-                            }),
-                          ]}
-                        >
-                          {state.text}
-                        </Text>
-                      </VStack>
-                    ) : state.kind === "error" ? (
-                      <ContentUnavailableView
-                        title={state.text}
-                        systemImage="sun.max"
-                        actions={
-                          state.onRetry ? (
-                            <Button
-                              label={t.route.retry}
-                              onPress={state.onRetry}
-                            />
-                          ) : undefined
-                        }
-                      />
-                    ) : (
-                      // The Figma's route options (Ready for dev 1058:525):
-                      // stacked rows, the chosen one in the route's yellow,
-                      // then one prominent glass Go for it.
-                      <RouteList
-                        options={state.options}
-                        selected={state.selected}
-                        shadeHour={state.shadeHour}
-                        onChoose={state.onChoose}
-                        onGo={onGo}
-                        onOpen={() => {
-                          setDetails(true);
-                          changeDetent("large");
-                        }}
-                      />
-                    )}
-                  </>
-                )}
-                <Spacer />
-              </VStack>
-            </ScrollsWhenLarge>
-          )}
-        </Group>
-      </BottomSheet>
-    </Host>
+                        </VStack>
+                      ) : state.kind === "error" ? (
+                        <ContentUnavailableView
+                          title={state.text}
+                          systemImage="sun.max"
+                          actions={
+                            state.onRetry ? (
+                              <Button
+                                label={t.route.retry}
+                                onPress={state.onRetry}
+                              />
+                            ) : undefined
+                          }
+                        />
+                      ) : (
+                        // The Figma's route options (Ready for dev 1058:525):
+                        // stacked rows, the chosen one in the route's yellow,
+                        // then one prominent glass Go for it.
+                        <RouteList
+                          options={state.options}
+                          selected={state.selected}
+                          shadeHour={state.shadeHour}
+                          onChoose={state.onChoose}
+                          onGo={onGo}
+                          onOpen={() => {
+                            setDetails(true);
+                            changeDetent("large");
+                          }}
+                        />
+                      )}
+                    </>
+                  )}
+                  <Spacer />
+                </VStack>
+              </ScrollsWhenLarge>
+            )}
+          </Group>
+        </BottomSheet>
+      </Host>
+    </>
   );
 }
 

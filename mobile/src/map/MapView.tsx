@@ -70,6 +70,7 @@ import { colors, radii } from "@/theme/colors";
 import { lastPoint } from "./lastView";
 import { MARKER_IMAGES } from "./markerImages";
 import { MapCredit } from "./MapCredit";
+import { raised } from "./raise";
 import { SelectedTree, UserLabel } from "./SelectedTree";
 import { MAP_COLORS, splitStyle } from "./style";
 import { useVerifiedRareTrees } from "./useVerifiedRareTrees";
@@ -147,6 +148,13 @@ export type MapViewProps = {
   markers?: MapMarker[];
   fit?: LngLat[];
   padding?: MapPadding;
+  /**
+   * How far above the screen's middle the middle of the visible map is, in
+   * points, with a sheet over its lower part. Points flown to are drawn
+   * there, and as the sheet settles higher or lower the map slides along,
+   * at the same zoom.
+   */
+  raise?: number;
   start?: LngLat;
   showsUser?: boolean;
   credit?: boolean;
@@ -180,6 +188,9 @@ export type MapViewProps = {
   children?: ReactNode;
 };
 
+/** As long as the sheet takes to settle. */
+const SLIDE_MS = 450;
+
 /** Following our own dot: how far in, as walking turn by turn wants. */
 const FOLLOW_ZOOM = 17;
 
@@ -192,6 +203,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     markers = NO_MARKERS,
     fit,
     padding,
+    raise = 0,
     start,
     showsUser = false,
     credit = true,
@@ -237,6 +249,27 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     }
   };
   const map = useRef<MapRef>(null);
+  // Where the map is, where a move of ours under way will end, and whether
+  // a finger is moving it instead.
+  const now = useRef<{
+    center: LngLat;
+    zoom: number;
+    bearing: number;
+  } | null>(null);
+  const going = useRef<{ center: LngLat; zoom: number } | null>(null);
+  const touched = useRef(false);
+  const look = ({
+    center: [lng, lat],
+    zoom,
+    bearing,
+  }: {
+    center: readonly number[];
+    zoom: number;
+    bearing: number;
+  }) => {
+    if (lng !== undefined && lat !== undefined)
+      now.current = { center: [lng, lat], zoom, bearing };
+  };
   // The street tree last tapped, shown in a card over it.
   const [shown, setTapped] = useState<MapTree | null>(null);
   // Demo mode off: its tree's card goes with it.
@@ -266,6 +299,30 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   );
   // The rare trees they have verified, the only ones shown as rare.
   const rareTrees = useVerifiedRareTrees();
+  // Kept between renders: handed over anew, even unchanged, each filter
+  // makes the map go through its trees again, which holds up the sheet and
+  // the buttons on it as they settle.
+  const ownLayers = useMemo(
+    () =>
+      overlay.own.map(({ layer, beforeId }) => {
+        const filter = CROWN_LAYERS.includes(layer.id)
+          ? crowns
+          : layer.id === TREES.rare
+            ? rareFilter(rareTrees)
+            : null;
+        return (
+          <Layer
+            key={layer.id}
+            {...({
+              ...layer,
+              ...(filter ? { filter } : {}),
+              beforeId,
+            } as LayerProps)}
+          />
+        );
+      }),
+    [overlay, crowns, rareTrees],
+  );
   // Our own dot (`user`) is followed by moving the camera to it: the
   // system's tracking would bring back the system's dot.
   const userKey = user ? `${user[0]},${user[1]}` : null;
@@ -331,10 +388,36 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     camera.current?.fitBounds(bounds, { padding: inset, duration: 600 });
   };
 
+  const raisedBy = useRef(raise);
+  const flyTo = (center: LngLat, zoom: number, duration: number) => {
+    const to = {
+      center: raised(center, raise, zoom, now.current?.bearing),
+      zoom,
+    };
+    going.current = to;
+    raisedBy.current = raise;
+    camera.current?.flyTo({ ...to, duration });
+  };
+
+  // The sheet settles at another height: slide along with it. A sheet that
+  // turns back halfway counts from where the map was going, so it ends
+  // where it started. Nothing moves under a finger on the map.
+  useEffect(() => {
+    const by = raise - raisedBy.current;
+    if (by === 0 || !now.current || touched.current) return;
+    raisedBy.current = raise;
+    const { center, zoom } = going.current ?? now.current;
+    const to = {
+      center: raised(center, by, zoom, now.current.bearing),
+      zoom,
+    };
+    going.current = to;
+    camera.current?.easeTo({ ...to, duration: SLIDE_MS });
+  }, [raise]);
+
   useImperativeHandle(ref, () => ({
     showCredits: () => void map.current?.showAttribution(),
-    flyTo: (center, zoom = 16) =>
-      camera.current?.flyTo({ center, zoom, duration: 800 }),
+    flyTo: (center, zoom = 16) => flyTo(center, zoom, 800),
     fitTo,
     showBounds: (bounds) =>
       camera.current?.fitBounds(bounds, {
@@ -350,7 +433,11 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     const here = lastPoint();
     const center: LngLat =
       start ?? (here ? [here.lng, here.lat] : DEFAULT_CENTER);
-    return { center, zoom: DEFAULT_ZOOM, pitch: 0 };
+    return {
+      center: raised(center, raise, DEFAULT_ZOOM),
+      zoom: DEFAULT_ZOOM,
+      pitch: 0,
+    };
   });
 
   // Move when the points to show change, not on every render.
@@ -377,11 +464,20 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         // The trees to verify regroup while the map zooms, not only once
         // it stops: otherwise they keep their size over a shrinking map,
         // then snap into pills. setZoom only re-renders on a new step.
+        onRegionWillChange={(event) => {
+          if (!event.nativeEvent.userInteraction) return;
+          touched.current = true;
+          going.current = null;
+        }}
         onRegionIsChanging={(event) => {
+          look(event.nativeEvent);
           moveGrain(event.nativeEvent);
           setZoom(Math.floor(event.nativeEvent.zoom * 4) / 4);
         }}
         onRegionDidChange={(event) => {
+          look(event.nativeEvent);
+          touched.current = false;
+          going.current = null;
           moveGrain(event.nativeEvent);
           const { zoom, bounds } = event.nativeEvent;
           setZoom(Math.floor(zoom * 4) / 4);
@@ -433,23 +529,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           }
         />
         <Images images={TREE_IMAGES} />
-        {overlay.own.map(({ layer, beforeId }) => {
-          const filter = CROWN_LAYERS.includes(layer.id)
-            ? crowns
-            : layer.id === TREES.rare
-              ? rareFilter(rareTrees)
-              : null;
-          return (
-            <Layer
-              key={layer.id}
-              {...({
-                ...layer,
-                ...(filter ? { filter } : {}),
-                beforeId,
-              } as LayerProps)}
-            />
-          );
-        })}
+        {ownLayers}
         <GeoJSONSource
           id={OVERLAY.linesSource}
           data={linesToGeoJSON(lines)}
@@ -495,11 +575,11 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             const tap = tapVerify(verifyItems, id);
             if (tap?.type === "zoom") {
               const [west, south, east, north] = tap.bounds;
-              camera.current?.flyTo({
-                center: [(west + east) / 2, (south + north) / 2],
-                zoom: CLUSTER_ZOOM_TO,
-                duration: 600,
-              });
+              flyTo(
+                [(west + east) / 2, (south + north) / 2],
+                CLUSTER_ZOOM_TO,
+                600,
+              );
             } else if (tap?.type === "select" && verify?.onSelect) {
               setTapped(null);
               setSelected(tap.tree);

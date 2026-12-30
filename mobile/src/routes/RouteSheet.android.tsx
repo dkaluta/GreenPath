@@ -21,6 +21,7 @@ import { words } from "@/lib/words";
 import { turnSymbol } from "@/navigation/symbols";
 import { m3, shape } from "@/android/m3";
 import { MapSheet } from "@/android/MapSheet";
+import type { SheetTop } from "@/components/AboveSheet";
 
 /*
  * Android's RouteSheet (Figma "Android · M3 Expressive", route choice
@@ -64,7 +65,7 @@ export function RouteSheet({
   onShare,
   gentle,
   onDetentChange,
-  onTopChange,
+  sheet,
 }: {
   title: string;
   ends: Ends;
@@ -80,7 +81,8 @@ export function RouteSheet({
    */
   gentle?: { on: boolean; onChange: (on: boolean) => void };
   onDetentChange?: (detent: PresentationDetent) => void;
-  onTopChange?: (y: number) => void;
+  /** What rides on the sheet's top edge (useSheetTop). */
+  sheet: SheetTop;
 }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -110,7 +112,7 @@ export function RouteSheet({
         onIndexChange={change}
         presented={presented}
         onDismiss={onDismiss}
-        onTopChange={onTopChange}
+        onTopChange={sheet.onTopChange}
         color={m3.surface}
         handleColor={m3.outline}
       >

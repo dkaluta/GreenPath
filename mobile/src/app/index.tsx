@@ -5,7 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Text } from "@/theme/type";
 import { SymbolView } from "expo-symbols";
 import { BrandGlass } from "@/components/Brand";
@@ -177,6 +183,15 @@ export default function Home() {
         // The (i) is above the free walk pill instead, clear of the sheet.
         credit={false}
         padding={{ bottom: sheetHeight }}
+        // As in Apple Maps: with the sheet at half height the map slides up
+        // to keep its middle in view, and goes no further under a full one.
+        // On iOS only; Android's map stays as it was.
+        raise={
+          Platform.OS === "ios"
+            ? (Math.min(sheetHeight + insets.bottom, height / 2) - insets.top) /
+              2
+            : 0
+        }
         onWalkTo={(point, name) =>
           leave({ to: "point", point: { lat: point[1], lng: point[0] }, name })
         }
@@ -264,7 +279,7 @@ export default function Home() {
         point={found ?? roughPoint}
         recents={recents}
         onLeave={leave}
-        onTopChange={sheetTop.onTopChange}
+        sheet={sheetTop}
         onDismiss={() => {
           if (leaving) go(leaving);
         }}
