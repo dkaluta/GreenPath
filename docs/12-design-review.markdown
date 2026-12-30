@@ -63,10 +63,14 @@ they can save with an email and a passkey.
   `supabase/migrations/20261223171117_profiles_temporary.sql`). Everything an
   account did is kept under its user id (a UUID), not its name, so a new name
   loses nothing.
+- Nothing asks for an account: reporting, checking and saving a walk start the
+  temporary one by themselves (`useAccount()`), on the web and in the phone apps
+  (`mobile/src/lib/auth.tsx`). The garden, the points and the notes open empty
+  before it. When it cannot be made (no connection), those screens offer to try
+  again, never to sign up. Signing in is a choice, in the menu and the garden.
 - Anonymous sign-ins must be turned on in Supabase (Authentication → Sign In /
-  Providers → Allow anonymous sign-ins). Until they are, the app falls back to
-  the sign-in page as before. Supabase advises a captcha with them, since anyone
-  can make accounts.
+  Providers → Allow anonymous sign-ins). Supabase advises a captcha with them,
+  since anyone can make accounts.
 
 ## The work table
 

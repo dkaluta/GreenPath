@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TreeArt } from "@/art/TreeArt";
 import { PaneButton, QuietButton } from "@/check/PaneButton";
 import { createWalk, getCollection } from "@/lib/api";
-import { useStartAccount } from "@/lib/auth";
+import { useAccount } from "@/lib/auth";
 import { fill, LANG, t } from "@/lib/i18n";
 import { formatNumber, formatPercent, plural } from "@/lib/numbers";
 import { paneColors } from "@/theme/colors";
@@ -50,7 +50,7 @@ const kindOf = (species: string | null): TreeKind =>
  *
  * Opening this screen ends the walk kept on the phone
  * (client/features/walks/session.ts) and saves it with POST /api/walks. A
- * walk taken signed out is kept until they sign in from here.
+ * walk taken signed out is saved to a temporary account (lib/auth.tsx).
  *
  * The Figma's rating of the shade is not on the phone yet.
  */
@@ -61,8 +61,7 @@ export default function SummaryScreen() {
   const { arrived } = useLocalSearchParams<{ arrived?: string }>();
   const queryClient = useQueryClient();
   const [walk] = useState(readWalk);
-  // A walk to save and nobody signed in: a temporary account keeps it.
-  const { session, signedOut } = useStartAccount({ enabled: walk !== null });
+  const { session, failed, retry } = useAccount({ enabled: walk !== null });
 
   const finish = useMutation({
     mutationFn: createWalk,
@@ -254,7 +253,7 @@ export default function SummaryScreen() {
             {t.summary.saving}
           </Text>
         ) : null}
-        {finish.isError ? (
+        {finish.isError || failed ? (
           <View style={styles.note}>
             <Text style={styles.noteText} accessibilityRole="alert">
               {t.summary.saveFailed}
@@ -262,17 +261,7 @@ export default function SummaryScreen() {
             <QuietButton
               medium
               label={t.summary.retry}
-              onPress={() => mutate(toWalkInput(walk))}
-            />
-          </View>
-        ) : null}
-        {signedOut ? (
-          <View style={styles.note}>
-            <Text style={styles.noteText}>{t.summary.signIn}</Text>
-            <QuietButton
-              medium
-              label={t.verify.signIn}
-              onPress={() => router.push("/signin")}
+              onPress={() => (failed ? retry() : mutate(toWalkInput(walk)))}
             />
           </View>
         ) : null}

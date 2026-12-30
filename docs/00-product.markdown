@@ -287,8 +287,8 @@ as Hebrew.
   are gone from it. The phone apps have the same set: their tree stories screen
   (and its marks on the map) and the access notes said from it are gone too, and
   so are the server's routes for them.
-- The garden opens signed out too: every kind still to find drawn dashed, and a
-  way in to start growing it (`CollectionPage`).
+- The garden opens signed out too: every kind still to find drawn dashed, and
+  the way to the first tree (`CollectionPage`). So do the points and the notes.
 - No sign-in wall: the first thing that needs an account makes a temporary one,
   with a generated name, which can be saved later with an email and a passkey.
   Signing in to an account you already have moves everything into it. An unsaved

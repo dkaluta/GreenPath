@@ -21,10 +21,10 @@ import { BackIcon, TrashIcon } from "../../features/verifications/icons";
 import { fileToJpeg, frameToJpeg } from "../../features/verifications/photo";
 import { currentPosition } from "../../features/reports/hooks";
 import { awardLine } from "../../features/points/words";
-import { SignInPrompt } from "../../features/verifications/SignInPrompt";
+import { NoConnection } from "../../features/verifications/NoConnection";
 import { ApiRequestError } from "../../lib/api";
 import { afterCheck } from "../../features/routes/keptRoute";
-import { useAuth, useStartAccount } from "../../lib/auth";
+import { useAccount, useAuth } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./CapturePage.module.css";
@@ -55,8 +55,7 @@ const MAX_FIX_AGE_MS = 30_000;
 export default function CapturePage() {
   const navigate = useNavigate();
   const { ensureAccount } = useAuth();
-  // Nobody has to sign up to photograph a tree: a temporary account will do.
-  const { user, signedOut } = useStartAccount();
+  const { user, failed, retry } = useAccount();
   const toast = useToast();
   const upload = useUploadPhoto();
   const verify = useCreateVerification();
@@ -237,10 +236,10 @@ export default function CapturePage() {
     );
   }
 
-  if (signedOut) {
+  if (failed) {
     return (
       <MapScreen title={t.screens.capture.title} back="/navigate/stop">
-        <SignInPrompt />
+        <NoConnection onRetry={retry} />
       </MapScreen>
     );
   }

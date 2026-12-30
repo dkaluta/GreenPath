@@ -112,14 +112,6 @@
   outline-offset: 2px;
 }
 
-/* The sign-in note is a light card of its own: dark words on it. */
-.signIn {
-  --color-text: var(--pane-ink);
-  --color-text-muted: #6b5a4c;
-
-  color: var(--pane-ink);
-}
-
 .status:empty {
   display: none;
 }

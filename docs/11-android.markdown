@@ -61,11 +61,12 @@ The match, thanks, level-up and summary screens are shared: plain React Native
 with the panes and symbols above. They have not been looked at on Android yet,
 and there they lack:
 
-- **Sign-in.** There is no passkey sign-in, so a temporary account made by a
-  check or a walk cannot be saved or moved to another account there.
-- **The TreePhoto module's Kotlin side.** Signed in or not,
-  `treePhoto.android.ts` rejects every photo, so the match, thanks and level-up
-  screens cannot be reached. It needs the `normalize` the Swift module has.
+- **Sign-in.** Checks and walks are saved to a temporary account, so nobody has
+  to sign in. Saving that account, or moving it into another, does need the
+  sign-in sheet, which is SwiftUI and has no Android side yet.
+- **The TreePhoto module's Kotlin side.** `treePhoto.android.ts` rejects every
+  photo, so the match, thanks and level-up screens cannot be reached. It needs
+  the `normalize` the Swift module has.
 - **The camera's own design** (Figma `1066:12`).
 
 ## Configuration

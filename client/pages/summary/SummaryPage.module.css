@@ -180,14 +180,6 @@
   display: none;
 }
 
-/* The sign-in note is a light card of its own. */
-.signIn {
-  inline-size: 100%;
-  margin-block-start: 1rem;
-  color: var(--pane-ink);
-  text-align: start;
-}
-
 .error {
   margin: 1rem 0 0;
   color: var(--color-danger);

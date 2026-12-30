@@ -17,7 +17,6 @@ import { takeHandOff, type WalkState } from "@/navigation/handoff";
 import { turnSymbol } from "@/navigation/symbols";
 import { openSummary } from "@/navigation/openSummary";
 import { useGuidance } from "@/navigation/useGuidance";
-import { useAuth } from "@/lib/auth";
 import { openReportSheet } from "@/navigation/reportSheet";
 import { WalkPanel } from "@/navigation/WalkPanel";
 import { colors, radii } from "@/theme/colors";
@@ -69,7 +68,6 @@ function Navigation({
   state: WalkState;
   onNewRoute: (state: WalkState) => void;
 }) {
-  const { ensureAccount } = useAuth();
   const insets = useSafeAreaInsets();
   const sides = sideInsets(insets);
   const [panelHeight, setPanelHeight] = useState(120);
@@ -275,10 +273,7 @@ function Navigation({
             openSummary(progress.arrived);
           }}
           onReport={() =>
-            openReportSheet(
-              here.status === "found" ? here.point : null,
-              ensureAccount,
-            )
+            openReportSheet(here.status === "found" ? here.point : null)
           }
         />
       </BrandGlass>

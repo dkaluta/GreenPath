@@ -325,3 +325,12 @@ a.card:focus-visible {
     grid-column: 1 / -1;
   }
 }
+
+.haveAccount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}

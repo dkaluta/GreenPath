@@ -42,8 +42,8 @@ import { supabase } from "./supabase";
  * - Sign in: the email, then the passkey.
  * - Lost the passkey, or on a new device: the email and a link again, then
  *   a new passkey.
- * - Not signed up: the first thing that needs an account (verifying a tree,
- *   a report, saving a walk) makes a temporary one, a Supabase anonymous
+ * - Not signed up, which nobody has to be: the first thing that saves
+ *   something (verifying a tree, a report, a walk) makes a temporary one, a Supabase anonymous
  *   user with a generated username like everyone's. "Save the account" adds
  *   an email and a passkey to that same user, so what they did stays theirs.
  *   Signing in to another account instead brings along everything done in
@@ -121,16 +121,6 @@ type Account = {
 };
 
 const AuthContext = createContext<AuthState | null>(null);
-
-/** One being made: two screens asking at once must not make two accounts. */
-let making: Promise<void> | null = null;
-
-async function makeTemporary() {
-  const { data } = await supabase.auth.getSession();
-  if (data.session) return;
-  const { error } = await supabase.auth.signInAnonymously();
-  if (error) throw error;
-}
 
 /** Thrown when the passkey chosen belongs to a different email. */
 export class WrongAccountError extends Error {
@@ -237,13 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isTemporary,
       loading,
 
-      async ensureAccount() {
-        if (!SUPABASE_ENABLED) return;
-        making ??= makeTemporary().finally(() => {
-          making = null;
-        });
-        await making;
-      },
+      ensureAccount,
 
       async claimWithEmail(email, from) {
         saveEmailFlow(localStorage, { mode: "claim", from });
@@ -351,6 +335,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext value={value}>{children}</AuthContext>;
 }
 
+/** The temporary account being made, so two askers do not make two. */
+let making: Promise<void> | null = null;
+
+function ensureAccount(): Promise<void> {
+  if (!SUPABASE_ENABLED) return Promise.resolve();
+  making ??= makeAccount().finally(() => {
+    making = null;
+  });
+  return making;
+}
+
+async function makeAccount() {
+  const { data } = await supabase.auth.getSession();
+  if (data.session) return;
+  const { error } = await supabase.auth.signInAnonymously();
+  if (error) throw error;
+}
+
 /**
  * supabase.auth.registerPasskey(), in its three steps, so the new passkey's
  * AAGUID can be read on the way (Supabase does not keep it) and saved for
@@ -421,27 +423,31 @@ export function useAuth(): AuthState {
 }
 
 /**
- * For a screen that needs an account, such as the cameras: makes a temporary
- * one if nobody is signed in. `signedOut` is true only if that failed (say,
- * anonymous sign-ins are off), and the screen should ask to sign in.
+ * For a screen that saves something: starts a temporary account when nobody
+ * is signed in, while the person gets on with it. `failed` when that could
+ * not be done (no connection): show <NoConnection onRetry={retry} />.
  */
-export function useStartAccount({
-  enabled = true,
-}: { enabled?: boolean } = {}) {
+export function useAccount({ enabled = true }: { enabled?: boolean } = {}) {
   const { user, loading, ensureAccount } = useAuth();
-  const [failed, setFailed] = useState(false);
-  const nobody = !loading && !user;
-  const starting = SUPABASE_ENABLED && enabled && nobody && !failed;
+  const [gaveUp, setGaveUp] = useState(false);
+  const missing = enabled && !loading && !user;
+  const starting = missing && SUPABASE_ENABLED && !gaveUp;
 
   useEffect(() => {
     if (!starting) return;
     ensureAccount().catch((error: unknown) => {
       console.error("Could not start a temporary account:", error);
-      setFailed(true);
+      setGaveUp(true);
     });
   }, [starting, ensureAccount]);
 
-  return { user, starting, signedOut: nobody && !starting };
+  return {
+    user,
+    loading,
+    starting,
+    failed: missing && !starting,
+    retry: () => setGaveUp(false),
+  };
 }
 
 /**
@@ -456,10 +462,9 @@ export function useStartAccount({
  * yet is sent to make one first.
  */
 export function RequireAuth() {
-  const { user, loading, needsPasskey } = useAuth();
+  const { needsPasskey } = useAuth();
+  const { user, loading, starting } = useAccount();
   const location = useLocation();
-  // Nobody signed in: a temporary account, rather than a sign-in wall.
-  const { starting } = useStartAccount();
 
   if (loading || starting) return <main>{t.auth.loading}</main>;
 

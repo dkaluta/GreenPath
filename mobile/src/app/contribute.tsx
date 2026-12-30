@@ -46,7 +46,7 @@ import {
   uploadPhoto,
   type UploadedPhoto,
 } from "@/lib/api";
-import { useAuth, useStartAccount } from "@/lib/auth";
+import { ensureAccount, useAccount } from "@/lib/auth";
 import { fill, LANG, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
 import { MapView, type LngLat, type MapMarker } from "@/map/MapView";
@@ -105,10 +105,8 @@ export default function ContributeScreen() {
   const presetDemo = demo && isDemoTree(preset) ? preset : null;
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { ensureAccount } = useAuth();
-  // Nobody has to sign up to photograph a tree: a temporary account will do.
-  // A demo tree's report stays on the phone, so it needs none.
-  const { session, signedOut } = useStartAccount({ enabled: !presetDemo });
+  // A demo tree is never sent, so it needs no account.
+  const { failed, retry } = useAccount({ enabled: !presetDemo });
   const queryClient = useQueryClient();
 
   const [step, setStep] = useState<Step>("camera");
@@ -237,11 +235,7 @@ export default function ContributeScreen() {
   const reports = useQuery({
     queryKey: ["contributions", "near", pin],
     queryFn: ({ signal }) => getNearbyReports(pin!, signal),
-    enabled:
-      session !== null &&
-      !demo &&
-      pin !== null &&
-      (step === "place" || step === "details"),
+    enabled: !demo && pin !== null && (step === "place" || step === "details"),
     staleTime: 60 * 1000,
   });
   const around = useMemo(
@@ -407,20 +401,13 @@ export default function ContributeScreen() {
     </View>
   ) : null;
 
-  if (signedOut && !presetDemo) {
+  if (failed) {
     return (
-      <View style={[styles.signIn, { paddingTop: insets.top + 24 }]}>
+      <View style={[styles.noConnection, { paddingTop: insets.top + 24 }]}>
         <Stack.Screen options={{ headerShown: false }} />
         <TreeBadge size="large" />
-        <Text style={styles.heading}>{t.verify.signInTitle}</Text>
-        <Text style={styles.muted}>{t.verify.signInBody}</Text>
-        <Button
-          label={t.verify.signIn}
-          onPress={() => {
-            router.back();
-            router.push("/signin");
-          }}
-        />
+        <Text style={styles.heading}>{t.verify.noConnection}</Text>
+        <Button label={t.collection.retry} onPress={retry} />
         <Button label={t.contribute.cancel} variant="ghost" onPress={cancel} />
       </View>
     );
@@ -1062,7 +1049,7 @@ const styles = StyleSheet.create({
   identifiedName: { color: colors.label, fontSize: 20, fontWeight: "700" },
   latin: { fontStyle: "italic" },
   // The route's yellow, behind the brown, as the waiting trees are drawn.
-  signIn: {
+  noConnection: {
     flex: 1,
     alignItems: "center",
     padding: 24,

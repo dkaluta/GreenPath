@@ -11,6 +11,7 @@ import {
   useSaveNote,
 } from "../../features/notes/hooks";
 import actions from "../../features/verifications/actions.module.css";
+import { useAuth } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
 import styles from "./NotesPage.module.css";
@@ -22,21 +23,24 @@ const day = new Intl.DateTimeFormat(LANG, { dateStyle: "medium" });
  * delete. From the garden. Nobody else is shown them.
  */
 export default function NotesPage() {
+  const { user, loading } = useAuth();
   const notes = useNotes();
+  // With no account yet there are none, and nothing to load.
+  const list = notes.data?.notes ?? [];
   return (
     <MapScreen title={t.notes.mine} back="/garden" phone="page">
       <p className={styles.private}>{t.notes.private}</p>
-      {notes.isPending ? (
+      {loading || (user && notes.isPending) ? (
         <Spinner />
       ) : notes.isError ? (
         <p role="alert" className={actions.error}>
           {t.notes.loadFailed}
         </p>
-      ) : notes.data.notes.length === 0 ? (
+      ) : list.length === 0 ? (
         <p>{t.notes.empty}</p>
       ) : (
         <ul className={styles.list}>
-          {notes.data.notes.map((note) => (
+          {list.map((note) => (
             <Note key={note.tree_id} note={note} />
           ))}
         </ul>

@@ -37,23 +37,27 @@ import { font } from "@/theme/type";
  * time, with the web's steps and words (client/pages/signin/). Signing in
  * is the email and then a passkey, from the system passkey sheet; signing
  * up and recovery go through a link or code sent to the email, then make a
- * passkey on this phone. A temporary account is saved the same way, keeping
- * everything in it (`mode=claim` opens on that).
+ * passkey on this phone. Saving a temporary account (?mode=claim) is the
+ * same, with the email added to that account.
  */
 
 type Step = "email" | "code" | "username" | "passkey";
 
 export default function SignIn() {
   const auth = useAuth();
-  const params = useLocalSearchParams<{ mode?: string }>();
-  const [step, setStep] = useState<Step>(
+  const { mode: asked } = useLocalSearchParams<{ mode?: string }>();
+  const [asking, setStep] = useState<Step>(
     auth.needsPasskey ? "passkey" : "email",
   );
-  const [mode, setMode] = useState<"signUp" | "recover" | "claim">(
-    params.mode === "claim" ? "claim" : "signUp",
+  const [chosen, setMode] = useState<"signUp" | "recover" | "claim">(
+    asked === "claim" ? "claim" : "signUp",
   );
-  /** Opened to save the temporary account, not to sign in to another. */
-  const saving = params.mode === "claim" && auth.isTemporary;
+  // A temporary account is saved, not replaced by a new one.
+  const mode = chosen === "signUp" && auth.isTemporary ? "claim" : chosen;
+  const afterCode = mode === "signUp" ? "username" : "passkey";
+  // The emailed link was followed, which opens the app signed in: no code.
+  const step =
+    asking === "code" && auth.session && !auth.isTemporary ? afterCode : asking;
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,24 +76,10 @@ export default function SignIn() {
       setBusy(false);
     }
   };
-  // The link in the email was opened instead of typing its code.
-  const at: Step =
-    step === "code" && auth.needsPasskey
-      ? mode === "signUp"
-        ? "username"
-        : "passkey"
-      : step;
-  /** Sends the email of `next`: a temporary account is saved, not replaced. */
-  const send = (next: typeof mode) =>
-    next === "claim"
+  const send = (how: typeof mode) =>
+    how === "claim"
       ? auth.claimWithEmail(email)
-      : auth.sendEmailCode(email, next === "signUp");
-  const start = (next: typeof mode) =>
-    void run(async () => {
-      await send(next);
-      setMode(next);
-      setStep("code");
-    });
+      : auth.sendEmailCode(email, how === "signUp");
   const done = () => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
@@ -122,16 +112,18 @@ export default function SignIn() {
             <Text modifiers={[foregroundStyle("#c0362c")]}>{error}</Text>
           </Section>
         ) : null}
-        {at === "email" ? (
+        {step === "email" ? (
           <>
             <Section
-              title={saving ? t.auth.saveTitle : t.auth.title}
+              title={asked === "claim" ? t.auth.saveTitle : t.auth.title}
               footer={<Text>{t.auth.emailHelp}</Text>}
             >
-              <Text>{saving ? t.auth.saveIntro : t.auth.intro}</Text>
-              {auth.isTemporary && !saving ? (
-                <Text>{t.auth.bringTemporary}</Text>
-              ) : null}
+              <Text>{asked === "claim" ? t.auth.saveIntro : t.auth.intro}</Text>
+              {asked === "claim" ? null : (
+                <Text>
+                  {auth.isTemporary ? t.auth.bringTemporary : t.auth.optional}
+                </Text>
+              )}
               <TextField
                 placeholder={t.auth.emailLabel}
                 autoFocus
@@ -144,50 +136,57 @@ export default function SignIn() {
                 ]}
               />
             </Section>
-            {saving ? (
+            {asked === "claim" ? null : (
               <Section>
                 <Button
-                  label={t.auth.sendCode}
-                  systemImage="envelope.fill"
+                  label={t.auth.signIn}
+                  systemImage="person.badge.key.fill"
                   modifiers={[...primary, disabled(!validEmail || busy)]}
-                  onPress={() => start("claim")}
+                  onPress={() =>
+                    void run(async () => {
+                      await auth.signInWithPasskey(email);
+                      done();
+                    })
+                  }
                 />
               </Section>
-            ) : null}
-            <Section>
+            )}
+            <Section title={asked === "claim" ? undefined : t.auth.noAccount}>
               <Button
-                label={t.auth.signIn}
-                systemImage="person.badge.key.fill"
-                modifiers={[...primary, disabled(!validEmail || busy)]}
+                label={
+                  asked === "claim" ? t.auth.saveAccount : t.auth.createAccount
+                }
+                modifiers={[disabled(!validEmail || busy)]}
                 onPress={() =>
                   void run(async () => {
-                    await auth.signInWithPasskey(email);
-                    done();
+                    const how = auth.isTemporary ? "claim" : "signUp";
+                    await send(how);
+                    setMode(how);
+                    setStep("code");
                   })
                 }
               />
             </Section>
-            <Section title={t.auth.noAccount}>
-              <Button
-                label={t.auth.createAccount}
-                modifiers={[disabled(!validEmail || busy)]}
-                onPress={() => start(auth.isTemporary ? "claim" : "signUp")}
-              />
-            </Section>
-            <Section title={t.auth.lostPasskey}>
-              <Button
-                label={t.auth.recover}
-                modifiers={[disabled(!validEmail || busy)]}
-                onPress={() => start("recover")}
-              />
-            </Section>
+            {asked === "claim" ? null : (
+              <Section title={t.auth.lostPasskey}>
+                <Button
+                  label={t.auth.recover}
+                  modifiers={[disabled(!validEmail || busy)]}
+                  onPress={() =>
+                    void run(async () => {
+                      await send("recover");
+                      setMode("recover");
+                      setStep("code");
+                    })
+                  }
+                />
+              </Section>
+            )}
           </>
-        ) : at === "code" ? (
+        ) : step === "code" ? (
           <>
             <Section title={t.auth.codeTitle}>
-              <Text>
-                {mode === "claim" ? t.auth.saveCodeSent : t.auth.codeSent}
-              </Text>
+              <Text>{t.auth.codeSent}</Text>
               <TextField
                 placeholder={t.auth.codeLabel}
                 onTextChange={(text) => setCode(cleanCode(text))}
@@ -209,7 +208,7 @@ export default function SignIn() {
                     if (mode === "claim")
                       await auth.verifyClaimCode(email, code);
                     else await auth.verifyEmailCode(email, code);
-                    setStep(mode === "signUp" ? "username" : "passkey");
+                    setStep(afterCode);
                   })
                 }
               />
@@ -220,7 +219,7 @@ export default function SignIn() {
               />
             </Section>
           </>
-        ) : at === "username" ? (
+        ) : step === "username" ? (
           <>
             <Section
               title={t.auth.usernameTitle}
