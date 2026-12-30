@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getTrees } from "@/lib/api";
 import { readReported } from "./reported";
+import { playTreeSound } from "./useVoice";
 import {
   cornersAlong,
   DISCOVERY_RULES,
@@ -20,9 +21,9 @@ import {
 /**
  * The tree to photograph just ahead, while walking: the rules are in
  * ./treePrompts.ts. The trees come from GET /api/trees along the route,
- * once per walk. A new prompt taps the phone twice, lightly, unless it is
- * spoken (`quiet`, while the voice is on: useVoice.ts); the turn taps are
- * single and heavier.
+ * once per walk. A new prompt plays the tree's sound and taps the phone
+ * twice, lightly, unless it is spoken (`quiet`, while the voice is on:
+ * useVoice.ts); the turn taps are single and heavier, with no sound.
  *
  * `along` is where the person is on the line, or null while there is no
  * fix or they are off the route: then nothing is prompted. `now` is the
@@ -41,7 +42,7 @@ export function useTreePrompts({
   along: number | null;
   now: number;
   discovery: boolean;
-  /** The prompt is spoken: no taps. */
+  /** The prompt is spoken: no sound or taps. */
   quiet?: boolean;
 }) {
   const tiles = useMemo(() => tilesAlong(route.geometry.coordinates), [route]);
@@ -113,10 +114,12 @@ export function useTreePrompts({
   }
   const { prompt } = tracked;
 
-  // Two light taps for each new prompt, when it is not spoken.
+  // The sound and two light taps for each new prompt, when it is not spoken.
   const promptId = prompt?.tree.tree.id ?? null;
   useEffect(() => {
-    if (promptId && !quiet) void tapTwice();
+    if (!promptId || quiet) return;
+    playTreeSound();
+    void tapTwice();
     // Only for a new prompt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promptId]);

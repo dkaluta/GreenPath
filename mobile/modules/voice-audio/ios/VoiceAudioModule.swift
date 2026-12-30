@@ -11,6 +11,8 @@ import ExpoModulesCore
 /// is the one it plays in.
 public class VoiceAudioModule: Module {
   private var routeObserver: NSObjectProtocol?
+  /// Kept while it plays: a player nobody holds stops at once.
+  private var treePlayer: AVAudioPlayer?
 
   public func definition() -> ModuleDefinition {
     Name("VoiceAudio")
@@ -53,6 +55,17 @@ public class VoiceAudioModule: Module {
         false,
         options: .notifyOthersOnDeactivation
       )
+    }
+
+    /// The sound of a tree to check just ahead (useTreePrompts.ts), when it
+    /// is not spoken: over other apps' audio, and silent when the phone is.
+    AsyncFunction("playTree") {
+      guard let url = Bundle.main.url(forResource: "tree_ahead", withExtension: "wav")
+      else { return }
+      try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
+      let player = try AVAudioPlayer(contentsOf: url)
+      self.treePlayer = player
+      player.play()
     }
   }
 
