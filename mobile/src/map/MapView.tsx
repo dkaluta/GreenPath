@@ -377,7 +377,11 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
   const fitTo = (points: LngLat[]) => {
     const bounds = boundsOf(points);
     if (!bounds) return;
-    camera.current?.fitBounds(bounds, { padding: inset, duration: 600 });
+    camera.current
+      ?.setStop({ bounds, padding: inset, duration: 600, easing: "fly" })
+      // Refused while the map is still being put up, which it is at these
+      // same bounds (initialView).
+      .catch(() => {});
   };
 
   useImperativeHandle(ref, () => ({
@@ -570,6 +574,9 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             key={`pulse-${pulsing.id}`}
             id="tree-pulse"
             lngLat={pulsing.position}
+            // Under the other views, the distance left above all: the
+            // iPhone's map would stack them by latitude, from 0 to 180.
+            style={{ zIndex: -1 }}
           >
             <TreePulse size={discSize(pulsing, NEXT_PX)} />
           </ViewAnnotation>
@@ -585,6 +592,8 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         ) : null}
         {user && userLabel ? (
           <ViewAnnotation
+            // Put up again after a new pulse: Android stacks by age.
+            key={`user-label-${pulsing?.id ?? ""}`}
             id="user-label"
             lngLat={user}
             anchor="left"

@@ -111,6 +111,8 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     const marker = new maplibregl.Marker({ element })
       .setLngLat(tree.position)
       .addTo(map);
+    // Right over the map, under the distance beside the location dot.
+    map.getCanvas().after(element);
     pulse = { tree, marker };
     sizeMarkers();
   };
