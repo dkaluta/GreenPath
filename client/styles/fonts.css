@@ -1,9 +1,9 @@
 /*
   GreenPath Trilingual: one font family for Hebrew, Arabic and Latin.
 
-  It is IBM Plex, the fallback for TheBasics (declared first, below) and
-  the font of the map labels: IBM Plex Sans for Latin, IBM Plex Sans Hebrew and IBM Plex Sans Arabic for
-  their scripts. The files in client/public/fonts/greenpath-trilingual are
+  It is IBM Plex, the fallback for TheBasics (declared first, below): IBM
+  Plex Sans for Latin, IBM Plex Sans Hebrew and IBM Plex Sans Arabic for their
+  scripts. The files in client/public/fonts/greenpath-trilingual are
   IBM's own, unmodified (from the @ibm/plex-sans, @ibm/plex-sans-hebrew and
   @ibm/plex-sans-arabic npm packages); licence (OFL) beside them. They are
   only grouped here under a name of our own, because "Plex" is a Reserved
@@ -14,7 +14,8 @@
   tries the last matching face first). So a page downloads only the scripts
   it shows.
 
-  The map labels use the same font as glyphs (scripts/map-glyphs.py).
+  The map labels are TheBasics too, as glyphs (scripts/map-glyphs.py), with
+  this one for the characters it lacks.
 */
 
 /*

@@ -146,7 +146,7 @@
   /* TheBasics (HaGilda), the Figma's font, covers Hebrew, Arabic and Latin;
      its files are locked in the repo and unlocked by the Worker
      (client/styles/fonts.css). GreenPath Trilingual, our name for IBM Plex,
-     stands in where TheBasics can't load, and still draws the map labels.
+     stands in where TheBasics can't load.
      Headings use the same family. */
   --font-titles: var(--font-body);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
