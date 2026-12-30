@@ -51,6 +51,11 @@ select {
   font: inherit;
 }
 
+/* An iPhone makes a button's words and icons blue unless told otherwise. */
+:where(button) {
+  color: inherit;
+}
+
 /*
   7. Avoid text overflows
 */
