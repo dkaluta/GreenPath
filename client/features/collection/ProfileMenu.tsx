@@ -10,9 +10,16 @@ import styles from "./ProfileMenu.module.css";
 /**
  * The one way into the menu, everywhere: "me" as the Figma's home draws it
  * (1058:955), the brown rock in the progress ring with their points under it.
- * Opens the menu (AppMenu): the garden, settings.
+ * Opens the menu (AppMenu): the garden, the points, settings. In the garden
+ * the ring is yellow inside and its tag names the stage (1841:4743).
  */
-export function ProfileMenu({ className }: { className?: string }) {
+export function ProfileMenu({
+  className,
+  look = "home",
+}: {
+  className?: string;
+  look?: "home" | "garden";
+}) {
   const { user } = useAuth();
   const collection = useCollection({ enabled: Boolean(user) });
   const rank = rankFor(collection.data?.points ?? 0);
@@ -30,7 +37,11 @@ export function ProfileMenu({ className }: { className?: string }) {
             points,
           })}
         >
-          <Avatar rank={rank} tag={points} />
+          <Avatar
+            rank={rank}
+            look={look}
+            tag={look === "garden" ? t.progress.ranks[rank.key] : points}
+          />
         </button>
       }
     />

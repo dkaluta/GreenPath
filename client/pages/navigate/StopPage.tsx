@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import type { TreeCardChange } from "../../features/map/MapView";
 import { CheckMap } from "../../features/routes/CheckMap";
 import { FIXTURE_TREE } from "../../features/verifications/fixture";
 import {
@@ -48,11 +49,27 @@ export default function StopPage() {
     else navigate(-1);
   }, [opened, navigate]);
 
+  // One card at a time: a street tree's card hides this one. Closing that
+  // leaves nothing open, so back to the map they came from.
+  const [covered, setCovered] = useState(false);
+  const onTreeCard = useCallback(
+    (change: TreeCardChange) => {
+      setCovered(change === "opened");
+      if (change === "closed") later();
+    },
+    [later],
+  );
+
   return (
     <main className={styles.screen}>
       {/* The map they came from stays behind the panel, around the tree. */}
-      <CheckMap tree={tree} bottom={256} onSelect={select} />
-      <StopPrompt tree={tree} onLater={later} />
+      <CheckMap
+        tree={tree}
+        bottom={256}
+        onSelect={select}
+        onTreeCard={onTreeCard}
+      />
+      {covered ? null : <StopPrompt tree={tree} onLater={later} />}
     </main>
   );
 }

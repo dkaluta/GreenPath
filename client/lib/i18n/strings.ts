@@ -169,6 +169,34 @@ const he = {
       other: "עוד {count} אימותים בערך לשלב הבא: {rank}",
     },
     finishing: "כולל {count} על סיום ההליכה",
+    history: {
+      title: "הנקודות שלי",
+      total: "סך הכול",
+      waiting: "ועוד {count} מחכות לאישור של מישהו נוסף",
+      from: "מאיפה הגיעו",
+      empty: "עוד אין נקודות. אמת/י/ו עץ בהליכה הבאה, והוא יופיע כאן.",
+      failed: "לא הצלחנו לטעון את הנקודות. נסה/י/ו שוב.",
+      kinds: {
+        check: "אימות עץ",
+        new_tree: "עץ חדש במפה",
+        no_tree: "דיווח: אין כאן עץ",
+        no_shade: "דיווח: אין כאן צל",
+        walk: "סיום הליכה",
+        carried: "השלמה מהשיטה הקודמת",
+      },
+      lost: {
+        photo_deleted: "צילום שנמחק",
+        not_approved: "דיווח שלא אושר",
+        tree_found: "דיווח על עץ חסר, והעץ נמצא",
+      },
+      lostNote: "הנקודות ירדו מהסך",
+      none: "נשמר בלי נקודות",
+      noneNote:
+        "נקודות מקבלים רק ליד העץ, ועל אותו עץ פעם ב־30 יום. האימות עצמו נשמר ועוזר למפה.",
+      confirmed: "אישור של מישהו נוסף",
+      later: "ועוד {count} באישור",
+      photo: "הצילום [ששלחת|ששלחת|ששלחתם]",
+    },
     how: {
       title: "איך צוברים נקודות?",
       intro: "כל פעולה שמשפרת את המפה שווה נקודות, והן מגדלות את העץ בגינה.",
@@ -180,7 +208,7 @@ const he = {
       noTree: "עץ שבמפה אבל לא קיים",
       noShade: "אין צל במקום שמסומן",
       walk: "סיום הליכה",
-      confirmed: "{now}, ועוד {later} באישור",
+      confirmed: "ועוד {later} באישור",
       stages: "שלבי הצמיחה",
       note: "דיווח על עץ פגוע חשוב לעירייה, אבל לא מזכה בנקודות. על אותו עץ מקבלים נקודות פעם ב־30 יום, ודיווח שהתברר כשגוי מאבד אותן.",
       close: "הבנתי",
@@ -600,10 +628,22 @@ const he = {
     retry: "נסה/י/ו שוב",
     found: "{count} מתוך {total} סוגים בעיר",
     yourPhoto: "הצילום שלך(ם) · {date}",
+    yourPhotos: "הצילומים שלך(ם)",
     deletePhoto: {
       label: "מחיקת הצילום",
       title: "למחוק את הצילום?",
       body: "גם האימות שנשלח איתו יימחק, והנקודות עליו יורדו. אי אפשר לבטל.",
+      bodyPoints: {
+        one: "גם האימות שנשלח איתו יימחק, והנקודה עליו תרד. אי אפשר לבטל.",
+        other:
+          "גם האימות שנשלח איתו יימחק, ו־{count} הנקודות עליו יורדו. אי אפשר לבטל.",
+      },
+      bodyFree:
+        "גם האימות שנשלח איתו יימחק. לא היו עליו נקודות, אז הסך לא משתנה. אי אפשר לבטל.",
+      donePoints: {
+        one: "הצילום נמחק, וירדה נקודה אחת",
+        other: "הצילום נמחק, וירדו {count} נקודות",
+      },
       confirm: "מחיקה",
       done: "הצילום נמחק",
       failed: "לא הצלחנו למחוק את הצילום. נסה/י/ו שוב.",
@@ -1241,6 +1281,34 @@ const ar: Strings = {
       other: "حوالي {count} تحققات للمرحلة التالية: {rank}",
     },
     finishing: "منها {count} لإنهاء النزهة",
+    history: {
+      title: "نقاطي",
+      total: "المجموع",
+      waiting: "و{count} أخرى تنتظر تأكيد شخص آخر",
+      from: "من أين أتت",
+      empty: "لا نقاط بعد. تحقق(وا) من شجرة في النزهة القادمة، وستظهر هنا.",
+      failed: "تعذّر تحميل النقاط. حاول(وا) مرة أخرى.",
+      kinds: {
+        check: "التحقق من شجرة",
+        new_tree: "شجرة جديدة على الخريطة",
+        no_tree: "بلاغ: لا شجرة هنا",
+        no_shade: "بلاغ: لا ظل هنا",
+        walk: "إنهاء النزهة",
+        carried: "تكملة من الطريقة السابقة",
+      },
+      lost: {
+        photo_deleted: "صورة حُذفت",
+        not_approved: "بلاغ لم يُقبل",
+        tree_found: "بلاغ عن شجرة مفقودة، وقد وُجدت",
+      },
+      lostNote: "خُصمت النقاط من المجموع",
+      none: "حُفظ بلا نقاط",
+      noneNote:
+        "تُمنح النقاط بجانب الشجرة فقط، وعن الشجرة نفسها مرة كل 30 يومًا. التحقق نفسه محفوظ ويفيد الخريطة.",
+      confirmed: "تأكيد من شخص آخر",
+      later: "و{count} أخرى عند التأكيد",
+      photo: "الصورة المرسلة",
+    },
     how: {
       title: "كيف تُجمع النقاط؟",
       intro:
@@ -1253,7 +1321,7 @@ const ar: Strings = {
       noTree: "شجرة على الخريطة لكنها غير موجودة",
       noShade: "لا ظل في مكان محدد كمظلل",
       walk: "إنهاء النزهة",
-      confirmed: "{now}، و{later} أخرى عند التأكيد",
+      confirmed: "و{later} أخرى عند التأكيد",
       stages: "مراحل النمو",
       note: "البلاغ عن شجرة متضررة مهم للبلدية، لكنه لا يمنح نقاطًا. تُمنح النقاط عن الشجرة نفسها مرة كل 30 يومًا، والبلاغ الذي يتبيّن أنه خاطئ يفقدها.",
       close: "فهمت",
@@ -1670,10 +1738,22 @@ const ar: Strings = {
     retry: "حاول/ي/وا مرة أخرى",
     found: "{count} من {total} نوعًا في المدينة",
     yourPhoto: "صورتك(م) · {date}",
+    yourPhotos: "صورك(م)",
     deletePhoto: {
       label: "حذف الصورة",
       title: "حذف الصورة؟",
       body: "سيُحذف أيضًا التحقق الذي أُرسل معها، وتُخصم نقاطه. لا يمكن التراجع.",
+      bodyPoints: {
+        one: "سيُحذف أيضًا التحقق الذي أُرسل معها، وتُخصم نقطته. لا يمكن التراجع.",
+        other:
+          "سيُحذف أيضًا التحقق الذي أُرسل معها، وتُخصم نقاطه ({count}). لا يمكن التراجع.",
+      },
+      bodyFree:
+        "سيُحذف أيضًا التحقق الذي أُرسل معها. لم تكن له نقاط، فلا يتغير المجموع. لا يمكن التراجع.",
+      donePoints: {
+        one: "حُذفت الصورة وخُصمت نقطة واحدة",
+        other: "حُذفت الصورة، والنقاط المخصومة: {count}",
+      },
       confirm: "حذف",
       done: "حُذفت الصورة",
       failed: "تعذّر حذف الصورة. حاول(وا) مرة أخرى.",
@@ -2307,6 +2387,34 @@ const en: Strings = {
       other: "About {count} more checks to the next stage: {rank}",
     },
     finishing: "{count} of them for finishing the walk",
+    history: {
+      title: "My points",
+      total: "Total",
+      waiting: "and {count} more waiting for someone else to confirm",
+      from: "Where they came from",
+      empty: "No points yet. Check a tree on your next walk and it shows here.",
+      failed: "Couldn't load your points. Please try again.",
+      kinds: {
+        check: "Checked a tree",
+        new_tree: "New tree on the map",
+        no_tree: "Report: no tree here",
+        no_shade: "Report: no shade here",
+        walk: "Finished a walk",
+        carried: "Carried over from before",
+      },
+      lost: {
+        photo_deleted: "Deleted photo",
+        not_approved: "Report not approved",
+        tree_found: "Missing tree report: the tree was found",
+      },
+      lostNote: "These points came off the total",
+      none: "Saved without points",
+      noneNote:
+        "Points are given only next to the tree, and once in 30 days for the same tree. The check itself is saved and helps the map.",
+      confirmed: "Someone else confirmed it",
+      later: "and {count} once confirmed",
+      photo: "The photo you sent",
+    },
     how: {
       title: "How do points work?",
       intro:
@@ -2319,7 +2427,7 @@ const en: Strings = {
       noTree: "A tree on the map that is not there",
       noShade: "No shade where the map shows it",
       walk: "Finishing a walk",
-      confirmed: "{now}, and {later} once confirmed",
+      confirmed: "and {later} once confirmed",
       stages: "Stages of growth",
       note: "Reporting a damaged tree matters to the city but earns no points. The same tree gives points once in 30 days, and a report found to be wrong loses them.",
       close: "Got it",
@@ -2746,10 +2854,22 @@ const en: Strings = {
     retry: "Try again",
     found: "{count} of {total} kinds in the city",
     yourPhoto: "Your photo · {date}",
+    yourPhotos: "Your photos",
     deletePhoto: {
       label: "Delete photo",
       title: "Delete this photo?",
       body: "The check sent with it is deleted too, and its points come off. This can't be undone.",
+      bodyPoints: {
+        one: "The check sent with it is deleted too, and its point comes off. This can't be undone.",
+        other:
+          "The check sent with it is deleted too, and its {count} points come off. This can't be undone.",
+      },
+      bodyFree:
+        "The check sent with it is deleted too. It had no points, so your total stays the same. This can't be undone.",
+      donePoints: {
+        one: "Photo deleted, 1 point came off",
+        other: "Photo deleted, {count} points came off",
+      },
       confirm: "Delete",
       done: "Photo deleted",
       failed: "Couldn't delete the photo. Please try again.",

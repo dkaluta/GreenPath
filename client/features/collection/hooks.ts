@@ -1,3 +1,4 @@
+import type { PointsHistory } from "@shared/schemas/points";
 import type { Collection } from "@shared/schemas/verification";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
@@ -11,6 +12,18 @@ export function useCollection({ enabled = true }: { enabled?: boolean } = {}) {
     queryKey: collectionKeys.all,
     queryFn: () => api<Collection>("/api/collection"),
     enabled,
+  });
+}
+
+/** Where the person's points came from, and their photos, latest first. */
+export function usePointsHistory() {
+  const { user } = useAuth();
+  return useQuery({
+    // Under the collection's key: whatever changes that changes this.
+    queryKey: [...collectionKeys.all, "points", user?.id],
+    queryFn: ({ signal }) =>
+      api<PointsHistory>("/api/collection/points", { signal }),
+    enabled: Boolean(user),
   });
 }
 

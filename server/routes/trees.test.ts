@@ -431,6 +431,24 @@ describe("buildCollection", () => {
     ...over,
   });
 
+  it("shows an older photo when the newest check has none", () => {
+    const old = row({
+      tree_photo_path: "me/old.jpg",
+      created_at: "2026-01-01T00:00:00Z",
+    });
+    const none = row({
+      tree_photo_path: null,
+      created_at: "2026-02-01T00:00:00Z",
+    });
+    for (const rows of [
+      [old, none],
+      [none, old],
+    ])
+      expect(buildCollection(rows, []).species[0].photo_path).toBe(
+        "me/old.jpg",
+      );
+  });
+
   it("collects only species confirmed with 'same'", () => {
     const built = buildCollection(
       [
