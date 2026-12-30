@@ -1,7 +1,7 @@
 import type { Route } from "@shared/schemas/route";
 import { describe, expect, it } from "vitest";
 import { STRINGS } from "../../lib/i18n/strings";
-import { routeWords } from "./words";
+import { newTrees, routeWords } from "./words";
 
 const loop = (over: Partial<Route>): Route => ({
   id: "w",
@@ -92,5 +92,29 @@ describe("a step-free route's line", () => {
 
   it("is nothing for a route that is not step-free", () => {
     expect(gentle("he", {})).toBeNull();
+  });
+});
+
+describe("newTrees", () => {
+  const count = (name: "discovery" | "shadiest" | "green" | "fastest") => ({
+    of: (over: Partial<Route>) => newTrees({ name, route: loop(over) }),
+  });
+
+  it("goes by time: 4 in half an hour of discovery, 2 on the shaded and green", () => {
+    const half = { duration_s: 1800, trees: 60 };
+    expect(count("discovery").of(half)).toBe(4);
+    expect(count("shadiest").of(half)).toBe(2);
+    expect(count("green").of(half)).toBe(2);
+    expect(count("discovery").of({ ...half, duration_s: 3600 })).toBe(8);
+  });
+
+  it("promises none on the shortest route", () => {
+    expect(count("fastest").of({ trees: 60 })).toBe(0);
+  });
+
+  it("says one on a short walk, and never more than there are trees", () => {
+    expect(count("green").of({ duration_s: 240 })).toBe(1);
+    expect(count("discovery").of({ trees: 3 })).toBe(3);
+    expect(count("discovery").of({ trees: 0 })).toBe(0);
   });
 });
