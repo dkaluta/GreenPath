@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { kindFor } from "../../features/collection/kinds";
 import { currentFlow, writeFlow } from "../../features/verifications/flow";
+import { FOUND_MS, FOUND_STILL_MS } from "../../features/verifications/collect";
 import {
   identifiedTree,
   identifyPhoto,
@@ -11,8 +12,6 @@ import { t } from "../../lib/i18n";
 
 /** The least time before the yellow tree settles, however quick the answer. */
 const SETTLE_MS = 1800;
-/** How long the settled tree shows before the comparison opens. */
-const SHOW_MS = 700;
 /** The longest wait for an answer; the comparison opens without one. */
 const MAX_WAIT_MS = 10_000;
 
@@ -20,7 +19,8 @@ const MAX_WAIT_MS = 10_000;
  * Figma 4005 (full flow), after "Ready for dev" 1058:1179 ("אנימציית טעינת תמונה מאומתת"): after
  * the photo, the photo darkened with a yellow tree over it that changes
  * from kind to kind while it is compared with the trees nearby, then
- * settles on the kind of tree it found. Then the comparison (MatchPage).
+ * stops on the kind of tree it found, which shrinks into the person's
+ * avatar. Then the comparison (MatchPage).
  * Meanwhile the photo is identified (features/verifications/identify.ts),
  * and the species to ask about follow the answer; without one in time it is
  * the one the data expects.
@@ -46,7 +46,11 @@ export default function CheckingPage() {
       writeFlow(next);
       setFlow(next);
       setSettled(true);
-      await wait(SHOW_MS);
+      await wait(
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? FOUND_STILL_MS
+          : FOUND_MS,
+      );
       if (!stopped) navigate("/navigate/match", { replace: true });
     })();
     return () => {
@@ -69,6 +73,7 @@ export default function CheckingPage() {
       status={`${t.verify.checking.title} ${t.verify.checking.body}`}
       // Figma 4005 (full flow): the tree and the avatar, no logo.
       logo={false}
+      collect
     />
   );
 }

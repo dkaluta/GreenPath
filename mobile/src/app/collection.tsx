@@ -7,17 +7,10 @@ import {
 import { rankFor } from "@client/features/collection/progress";
 import type { Rarity } from "@shared/rarity";
 import type { Collection } from "@shared/schemas/verification";
-import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import {
-  useMemo,
-  useState,
-  type ComponentType,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -27,22 +20,15 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  type ViewProps,
 } from "react-native";
 import { Text } from "@/theme/type";
-import MaskedViewClass from "@react-native-masked-view/masked-view";
-import { artWidth, TreeArt } from "@/art/TreeArt";
-import { PaperGrain } from "@/components/PaperGrain";
-import { deletePhoto, getCollection } from "@/lib/api";
+import { GrainyTree } from "@/art/GrainyTree";
+import { TreeArt } from "@/art/TreeArt";
+import { deletePhoto } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useShownCollection } from "@/lib/collection";
 import { fill, LANG, LANGUAGES, t } from "@/lib/i18n";
 import { colors, radii } from "@/theme/colors";
-
-// Its types are written against another copy of React's, which this
-// workspace's React does not take as a component; the props are these.
-const MaskedView = MaskedViewClass as unknown as ComponentType<
-  ViewProps & { maskElement: ReactElement }
->;
 
 const count = new Intl.NumberFormat(LANG);
 const percent = new Intl.NumberFormat(LANG, { style: "percent" });
@@ -106,11 +92,7 @@ function foundTrees(data: Collection): Found[] {
 export default function CollectionScreen() {
   const auth = useAuth();
   const signedIn = auth.session !== null;
-  const collection = useQuery({
-    queryKey: ["collection", auth.session?.user.id],
-    queryFn: ({ signal }) => getCollection(signal),
-    enabled: signedIn,
-  });
+  const collection = useShownCollection();
   const [kind, setKind] = useState<TreeKind | null>(null);
   const trees = useMemo(
     () => (collection.data ? foundTrees(collection.data) : []),
@@ -154,7 +136,7 @@ export default function CollectionScreen() {
         ) : null}
       </View>
 
-      {signedIn && collection.isPending ? (
+      {collection.isLoading ? (
         <ActivityIndicator style={styles.loading} />
       ) : collection.isError ? (
         <View style={styles.message}>
@@ -303,6 +285,7 @@ function Garden({
       >
         {trees.map((tree, index) => (
           <GrainyTree
+            color={colors.tint}
             key={tree.key}
             kind={tree.kind}
             height={gardenHeight(index)}
@@ -321,36 +304,6 @@ function Garden({
       </ScrollView>
       <View style={styles.ground} />
     </View>
-  );
-}
-
-/**
- * A found tree with Ready for dev's grain (Figma 1058:1178) printed on it
- * and nowhere else: the brown and the grain inside the tree's shape. The
- * grain's overlay blend needs the brown under it in the same mask, or iOS
- * blends it with nothing and it shows as plain grey. Fainter at night, as
- * the web's (client/features/collection/TreeArt.module.css).
- */
-function GrainyTree({
-  kind,
-  height,
-  grain,
-}: {
-  kind: TreeKind;
-  height: number;
-  grain: number;
-}) {
-  const width = artWidth(`tree-${kind}`, height);
-  return (
-    <MaskedView
-      style={{ width, height }}
-      maskElement={<TreeArt kind={kind} height={height} color="#000" />}
-    >
-      <View
-        style={[StyleSheet.absoluteFill, { backgroundColor: colors.tint }]}
-      />
-      <PaperGrain opacity={grain} />
-    </MaskedView>
   );
 }
 

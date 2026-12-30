@@ -88,6 +88,7 @@ function benchSvg(badge: number, fill: string) {
 export const iconNames = {
   badge: (c: MarkerColors) => `gp-badge-${tag(c.badge)}`,
   next: "gp-next",
+  ring: "gp-ring",
   pill: (digits: 1 | 2 | 3, c: MarkerColors) =>
     `gp-pill-${digits}-${tag(c.badge)}`,
   pin: "gp-pin",
@@ -145,6 +146,40 @@ export function nextIcon(c: MarkerColors): MarkerIcon {
       d,
       `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2 - edge / 2}" fill="${c.route}" stroke="${c.marker}" stroke-width="${round(edge)}" stroke-dasharray="${round(edge * 2.5)} ${round(edge * 1.5)}"/>` +
         treeSvg(d * 0.576, d / 2, d / 2, c.marker),
+    ),
+  };
+}
+
+/** The turning ring's width, next to the disc it goes around. */
+export const RING_SCALE = 1.08;
+
+/**
+ * The dashes that turn around the yellow tree once the person is by it:
+ * bolder than the disc's own, on a yellow band that covers those.
+ */
+export function ringIcon(c: MarkerColors): MarkerIcon {
+  const disc = SELECTED_PX;
+  const d = disc * RING_SCALE;
+  const edge = disc * 0.05;
+  const r = d / 2 - edge / 2;
+  // 24 dashes, each a little longer than the gap after it.
+  const step = (2 * Math.PI * r) / 24;
+  const circle = (radius: number, color: string, width: number, dash = "") =>
+    `<circle cx="${d / 2}" cy="${d / 2}" r="${round(radius)}" fill="none" stroke="${color}" stroke-width="${round(width)}"${dash}/>`;
+  return {
+    name: iconNames.ring,
+    width: d,
+    height: d,
+    svg: svg(
+      d,
+      d,
+      circle(disc / 2 - edge / 2, c.route, edge) +
+        circle(
+          r,
+          c.marker,
+          edge,
+          ` stroke-dasharray="${round(step * 0.56)} ${round(step * 0.44)}"`,
+        ),
     ),
   };
 }
@@ -252,6 +287,7 @@ export function allIcons(c: MarkerColors): MarkerIcon[] {
   return [
     badgeIcon(c),
     nextIcon(c),
+    ringIcon(c),
     ...([1, 2, 3] as const).map((digits) => pillIcon(digits, c)),
     parkBadgeIcon(c),
     pinIcon(c),

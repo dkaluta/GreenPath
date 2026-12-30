@@ -35,17 +35,22 @@ export type RouteTree = {
   side: "left" | "right" | "ahead";
 };
 
-/** The trees worth asking about: a species in the data, near the line. */
+/**
+ * The trees near the line, in walking order. The ones worth asking about have
+ * a species in the data; with `anySpecies`, every one, as the map shows them:
+ * few trees in the data have a species.
+ */
 export function treesAlong(
   line: Line,
   trees: readonly Tree[],
-  maxOffset = NEAR_LINE_M,
+  { anySpecies = false }: { anySpecies?: boolean } = {},
 ): RouteTree[] {
   const found = new Map<string, RouteTree>();
   for (const tree of trees) {
-    if (!(tree.species_he ?? tree.species_en ?? tree.genus)) continue;
+    if (!anySpecies && !(tree.species_he ?? tree.species_en ?? tree.genus))
+      continue;
     const near = nearestOnLine(line, [tree.lng, tree.lat]);
-    if (!near || near.offset > maxOffset) continue;
+    if (!near || near.offset > NEAR_LINE_M) continue;
     const seen = found.get(tree.id);
     if (!seen || near.offset < seen.offset)
       found.set(tree.id, { tree, ...near });

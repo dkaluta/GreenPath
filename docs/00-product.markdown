@@ -57,7 +57,7 @@ in `client/App.tsx` and a page in `client/pages/`.
 | 6   | Photograph   | צילום        | `/navigate/capture` | `100:255`    |
 | 7   | Match        | התאמה        | `/navigate/match`   | `100:275`    |
 | 7a  | Thanks       | תודה         | `/navigate/thanks`  | `1860:2421`  |
-| 7b  | Level up     | עליית שלב    | `/navigate/level`   | `1762:30416` |
+| 7b  | Level up     | עליית שלב    | `/navigate/level`   | `1762:27980` |
 | 8   | Summary      | סיכום        | `/summary`          | `100:297`    |
 | 9   | Collection   | אוסף ופרופיל | `/garden`           | `100:321`    |
 
@@ -224,17 +224,21 @@ as Hebrew.
     the chosen one yellow, the others brown; tapping one chooses it. Each is
     dashed where it is in the sun (a run of pieces less than half shaded, 20 m
     or longer), so a high share of shade cannot hide one long stretch in the
-    sun; a key under the button gives the chosen one's longest. A card says how
-    long the walk is and how many of its minutes are in the shade. Navigation
-    draws what is left of the walk in yellow, its sunny stretches amber
-    (`routeLines` and `walkLines` in `client/features/routes/lines.ts`).
+    sun. A card says how long the walk is and how many of its minutes are in the
+    shade. Navigation draws what is left of the walk in yellow, dashed where it
+    is in the sun (`routeLines` and `walkLines` in
+    `client/features/routes/lines.ts`).
   - The summary's shade is the walk actually taken, not the plan: each location
     fix on the walk, snapped to the route, adds the metres since the last and,
-    along the route, their shade (`client/features/walks/walkShade.ts`). Under
-    it, the planned route's share, and when part of the walk was off the route
-    (no shade data there), how much of it the figure covers. The web keeps it in
-    the walk on the device and sends the walked share to `POST /api/walks`; the
-    iPhone's walk card shows the same.
+    along the route, their shade (`client/features/walks/walkShade.ts`). As in
+    the Figma nothing more is said of it, unless none was measured: then a line
+    says why. Once the walk is saved the person can rate how shaded it really
+    was (`PUT /api/walks/:id/rating`), and under the points stands how much of
+    the last tree's street people have checked, from one percent up
+    (`GET /api/challenges/street`; the street's name comes from the map's tiles,
+    `server/lib/street.ts`). The web keeps the walk's shade in the walk on the
+    device and sends the walked share to `POST /api/walks`; the iPhone's walk
+    card shows the same.
   - The short route (המסלול הקצר) is a card like the others, last. For a while
     in December 2026 it was only compared with, not offered; the screens of
     27.12 brought its card back.
@@ -257,9 +261,11 @@ as Hebrew.
   a box for a private note on it (docs/08, Tree notes). The map behind the cards
   keeps the route and the other trees to verify
   (`client/features/routes/CheckMap.tsx`). The first tree, and each one that
-  reaches a stage, opens the level-up screen; its turning trees are the outlines
-  of the Figma's GIF frames (`client/features/collection/growth/`), still under
-  reduced motion.
+  reaches a stage, opens the level-up screen. Its turning trees are the
+  designers' 3D models, still under reduced motion: `scripts/growing-tree.ts`
+  makes `client/features/collection/growth/` from their OBJ files, and they are
+  drawn live with a soil grain, on a canvas on the web (`GrowingTree.tsx`) and
+  by a small native view on the phones (`mobile/modules/turning-tree`).
 - In the garden every tree can be tapped: it turns yellow and opens a sheet with
   how to know it, where to look and "navigate to one nearby", brown for a kind
   still to find and light blue for a tree already found
@@ -331,13 +337,13 @@ dark map.
 
 Streets keep the Figma's four widths (main 7.5, residential 4.6, service 2.2,
 footpaths 1.6 px at zoom 15) and grow to scale as the map zooms in. The trees
-cast no shadows on the map, on the web or the phones (the style can still draw
-them, `treeShadows` in `client/features/map/style.ts`). The crowns are plain, as
-Ready for dev draws them; their icons are drawn by `scripts/map-icons.py` into
-`client/public/map/`. Over the drawn map lies Ready for dev's "Noise & Texture"
-grain (`client/public/map/paper-grain.png`, black at 33% in overlay blend; the
-garden has it too), in place of the old land speckles. The Figma's faint yellow
-grid and the hatching in parks are not drawn.
+cast shadows where the sun is now, on the web and the phones (`useTreeShadow`);
+buildings cast none on the map. The crowns are plain, as Ready for dev draws
+them; their icons are drawn by `scripts/map-icons.py` into `client/public/map/`.
+Over the drawn map lies Ready for dev's "Noise & Texture" grain
+(`client/public/map/paper-grain.png`, black at 33% in overlay blend; the garden
+has it too), in place of the old land speckles. The Figma's faint yellow grid
+and the hatching in parks are not drawn.
 
 The values are the `--map-*` tokens in `client/styles/tokens.css`. The map style
 (`client/features/map/style.ts`) reads them while the app runs, so the map and

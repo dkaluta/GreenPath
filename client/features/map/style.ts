@@ -9,6 +9,7 @@ import { RARITIES } from "@shared/rarity";
 import type { Lang } from "../../lib/i18n/languages";
 import { markerColors, type MapColors } from "./colors";
 import { iconNames } from "./markerIcons";
+import { DEFAULT_CANOPY_M2, metresPerPixel, MIN_CROWN_M } from "./crown";
 import { lineLayers, markerLayers, OVERLAY_SOURCES } from "./overlayStyle";
 
 /**
@@ -69,6 +70,7 @@ export const TREES = {
   rare: "trees-rare",
   /** Demo mode's made-up trees (shared/demo.ts), drawn as the real ones. */
   demoSource: "demo-trees",
+  demoShadow: "demo-trees-shadow",
   demoCanopy: "demo-trees-canopy",
 } as const;
 
@@ -102,7 +104,14 @@ export { OVERLAY } from "./overlayStyle";
 export const CROWN_LAYERS: readonly string[] = [
   TREES.shadow,
   TREES.canopy,
+  TREES.demoShadow,
   TREES.demoCanopy,
+];
+
+/** The trees' shadows, real and demo: what treeShadowPaint is set on. */
+export const SHADOW_LAYERS: readonly string[] = [
+  TREES.shadow,
+  TREES.demoShadow,
 ];
 
 /**
@@ -232,11 +241,6 @@ export type BuildStyleOptions = {
    */
   treeShadow?: [number, number] | null;
   /**
-   * Whether to draw the trees' shadows (TREES.shadow). On unless turned
-   * off: the web turns them off, the phone apps still draw them.
-   */
-  treeShadows?: boolean;
-  /**
    * Demo mode: add the made-up trees of shared/demo.ts, from the device
    * itself, never from the tiles. Only with treeTiles.
    */
@@ -249,7 +253,6 @@ export function buildMapStyle({
   glyphs = "/glyphs/{fontstack}/{range}.pbf",
   treeTiles,
   treeShadow = FIGMA_TREE_SHADOW,
-  treeShadows = true,
   demoTrees = false,
 }: BuildStyleOptions): StyleSpecification {
   const name = nameExpression(lang);
@@ -403,13 +406,7 @@ export function buildMapStyle({
       },
 
       // Street trees, over the streets their crowns shade.
-      ...(treeTiles
-        ? withDemoTrees(
-            treeLayers(colors, treeShadow).filter(
-              (layer) => treeShadows || layer.id !== TREES.shadow,
-            ),
-          )
-        : []),
+      ...(treeTiles ? withDemoTrees(treeLayers(colors, treeShadow)) : []),
 
       // Our data, drawn above the streets and under the labels.
       ...lineLayers(colors),
@@ -534,11 +531,6 @@ const FIGMA_TREE_SHADOW: [number, number] = [
   -4 * metresPerPixel(DESIGN_ZOOM),
 ];
 
-/** Metres a pixel at Israel's latitude: 4.05 at zoom 15, halving after. */
-function metresPerPixel(zoom: number) {
-  return 4.05 / 2 ** (zoom - 15);
-}
-
 /**
  * The last stop of the trees' zoom curves: past the map's deepest zoom
  * (MapLibre's 22), so no tile is ever at or beyond it.
@@ -547,16 +539,26 @@ const TREE_TOP_ZOOM = 24;
 
 /**
  * Zoomed out, how dense the trees must be (0 to 1, as the heatmap counts
- * it) for the map to draw shade there. Above it, the shade is one flat
- * colour, however many trees overlap.
+ * it) for the map to begin to draw shade there, and for the full shade.
+ * Between them it fades in, so the wash has no hard edges around roads and
+ * squares; above, it is one flat colour, however many trees overlap.
  */
-const SHADE_DENSITY = 0.15;
+const SHADE_FROM = 0.02;
+const SHADE_FULL = 0.35;
+
+/** A #rrggbb colour with nothing of it showing, to fade in from. */
+function clear(color: string) {
+  const rgb = /^#[0-9a-f]{6}$/i.test(color)
+    ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
+    : [0, 0, 0];
+  return `rgba(${rgb.join(", ")}, 0)`;
+}
 
 /**
  * The paint that puts the trees' shadows `shadow` metres [east, north]
  * from their crowns (shadows.ts, treeShadowAt), or hides them for null;
  * `strength` (shadows.ts, shadowStrength) fades them under clouds.
- * MapView sets it on TREES.shadow when the hour changes.
+ * MapView sets it on SHADOW_LAYERS as the sun moves (useTreeShadow).
  */
 export function treeShadowPaint(shadow: [number, number] | null, strength = 1) {
   const [east, north] = shadow ?? [0, 0];
@@ -608,16 +610,14 @@ function treeLayers(
   colors: MapColors,
   treeShadow: [number, number] | null,
 ): LayerSpecification[] {
-  // The crown's radius in metres, from its area; 2.5 m if it is not known.
-  // Drawn at least 3 px at zoom 15 (to scale after), as the Figma's
-  // crowns are: bigger than most trees' measured crowns.
+  // The crown's radius in metres, from its area (crown.ts, crownRadiusM).
   const radiusM: ExpressionSpecification = [
     "sqrt",
-    ["/", ["coalesce", ["get", "canopy"], 20], Math.PI],
+    ["/", ["coalesce", ["get", "canopy"], DEFAULT_CANOPY_M2], Math.PI],
   ];
   const crownSize = (zoom: number): ExpressionSpecification => [
     "/",
-    ["max", 3 * 2 ** (zoom - 15), ["*", radiusM, 1 / metresPerPixel(zoom)]],
+    ["/", ["max", MIN_CROWN_M, radiusM], metresPerPixel(zoom)],
     ICON_CROWN_PX,
   ];
   // Each tree's shape and turn, from the last two characters of its id
@@ -697,13 +697,16 @@ function treeLayers(
           64,
         ],
         "heatmap-intensity": 0.5,
-        // Shade is shade: one flat colour wherever there is some, never
-        // darker where more trees overlap.
+        // Shade is shade: soft at its edges, then one flat colour, never
+        // darker where more trees overlap. Faded by its own colour's
+        // alpha, not from black, so the edges stay green.
         "heatmap-color": [
-          "step",
+          "interpolate",
+          ["linear"],
           ["heatmap-density"],
-          "rgba(0, 0, 0, 0)",
-          SHADE_DENSITY,
+          SHADE_FROM,
+          clear(colors["tree-shadow"]),
+          SHADE_FULL,
           colors["tree-shadow"],
         ],
         "heatmap-opacity": [
@@ -793,12 +796,17 @@ function parkMarkerLayer(colors: MapColors): LayerSpecification {
 }
 
 /**
- * The tree layers, then the crown layer again for the demo trees: a copy,
+ * The tree layers, then the crowns and shadows again for the demo trees: a copy,
  * so the demo trees always look like the real ones.
  */
 function withDemoTrees(layers: LayerSpecification[]): LayerSpecification[] {
   const copies = layers.flatMap((layer): LayerSpecification[] => {
-    const id = layer.id === TREES.canopy ? TREES.demoCanopy : null;
+    const id =
+      layer.id === TREES.canopy
+        ? TREES.demoCanopy
+        : layer.id === TREES.shadow
+          ? TREES.demoShadow
+          : null;
     if (!id || layer.type !== "symbol") return [];
     const copy = { ...layer, id, source: TREES.demoSource };
     delete copy["source-layer"];

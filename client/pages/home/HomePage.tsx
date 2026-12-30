@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
 import {
   MapControls,
   MapView,
+  RoundButtons,
   useLocate,
   type LngLat,
   type MapHandle,
@@ -12,12 +13,12 @@ import { viewBounds, type VerifyTree } from "../../features/map/treesToVerify";
 import { useTreesInView } from "../../features/map/useTreesInView";
 import { stopTreeFrom } from "../../features/map/useTreesToVerify";
 import { useOpenNearby } from "../../features/map/startView";
+import { PlaceSearch } from "../../features/places/PlaceSearch";
 import { placeName, type Place } from "../../features/places/search";
 import { usePlaceSearch } from "../../features/places/usePlaceSearch";
 import { useServerPlaces } from "../../features/places/useServerPlaces";
 import { useOrigin } from "../../features/routes/hooks";
 import { WalkSetup } from "../../features/routes/WalkSetup";
-import { ScanIcon } from "../../features/contributions/ScanIcon";
 import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { LANG } from "../../lib/config";
 import { cx } from "../../lib/cx";
@@ -30,6 +31,7 @@ import {
   Legend,
   Recents,
   SearchBox,
+  SearchField,
   SearchResults,
 } from "./controls";
 import styles from "./HomePage.module.css";
@@ -57,7 +59,7 @@ export default function HomePage() {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const navigate = useNavigate();
   const mapRef = useRef<MapHandle>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLButtonElement>(null);
 
   const location = useLocation();
   const walkOpen = location.pathname === "/walk";
@@ -68,15 +70,8 @@ export default function HomePage() {
   useEffect(() => clearKeptRoute(), []);
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState(readRecents);
-  /** Phone only: searching, with the recents or results dropped down under
-      the field (the Figma's light card), not in a sheet the keyboard
-      would cover. */
+  /** Phone only: the card the search field grows into is open. */
   const [searching, setSearching] = useState(false);
-  const stopSearching = () => {
-    setSearching(false);
-    setQuery("");
-    searchRef.current?.blur();
-  };
 
   const { position, locate } = useLocate(mapRef);
 
@@ -112,7 +107,7 @@ export default function HomePage() {
   // Search the streets as the person types, the ones near where the walk
   // will start first: the person's location (or the middle of Givatayim
   // when they are outside the cities we cover, as /route does).
-  const typing = query.trim() !== "";
+  const typing = searching || query.trim() !== "";
   const origin = useOrigin(null, typing && !position);
   const near = useMemo(
     () =>
@@ -130,30 +125,20 @@ export default function HomePage() {
   const choose = (place: Place) => {
     setRecents(addRecent(place));
     setQuery("");
-    setSearching(false);
     const to = `${place.lat},${place.lng}`;
     const name = encodeURIComponent(placeName(place, LANG));
     navigate(`/route?to=${to}&name=${name}`);
   };
 
-  const openWalk = () => {
-    setSearching(false);
-    navigate("/walk");
-  };
+  const openWalk = () => navigate("/walk");
   const closeWalk = () => navigate("/", { replace: true });
 
   const searchBox = (
     <SearchBox
-      inputRef={searchRef}
       value={query}
       onChange={setQuery}
       onSubmit={() => {
         if (results[0]) choose(results[0]);
-      }}
-      onFocus={() => {
-        if (isDesktop) return;
-        if (walkOpen) closeWalk();
-        setSearching(true);
       }}
     />
   );
@@ -239,38 +224,14 @@ export default function HomePage() {
     );
   }
 
-  const locateButton = (
-    <button
-      type="button"
-      className={styles.locate}
-      aria-label={t.map.myLocation}
-      title={t.map.myLocation}
-      onClick={locate}
-    >
-      <svg width={18} height={18} viewBox="0 0 16 16" aria-hidden="true">
-        <circle
-          cx="8"
-          cy="8"
-          r="7"
-          fill="none"
-          strokeWidth="2"
-          stroke="currentColor"
-        />
-        <circle cx="8" cy="8" r="3" fill="currentColor" />
-      </svg>
-    </button>
-  );
-
-  // Report a tree (the phone app's button too): the live camera.
-  const reportLink = (
-    <Link
-      to="/contribute"
-      className={styles.report}
-      aria-label={t.contribute.button}
-      title={t.contribute.button}
-    >
-      <ScanIcon />
-    </Link>
+  // My location, and reporting a tree (the phone app's too): the live camera.
+  const roundButtons = (place: string) => (
+    <RoundButtons
+      className={place}
+      onLocate={locate}
+      report="/contribute"
+      reportLabel={t.contribute.button}
+    />
   );
 
   return (
@@ -295,47 +256,40 @@ export default function HomePage() {
         ) : (
           <>
             <div className={styles.searchRow}>
-              {searchBox}
-              {searching ? (
-                <button
-                  type="button"
-                  className={styles.cancelSearch}
-                  onClick={stopSearching}
-                >
-                  {t.places.cancel}
-                </button>
-              ) : (
-                profileButton
-              )}
+              <SearchField ref={searchRef} onOpen={() => setSearching(true)} />
+              {profileButton}
             </div>
-            {searching ? (
-              <div className={styles.dropdown}>{destinationContent}</div>
-            ) : (
-              pills
-            )}
+            {pills}
           </>
         )}
       </div>
 
       {walkOpen ? (
         <div className={styles.walkBottom}>
-          <div className={styles.walkButtons}>
-            {locateButton}
-            {reportLink}
-          </div>
+          {roundButtons(styles.walkButtons)}
           <div ref={walkPane} className={styles.walkPane}>
             <WalkSetup />
           </div>
         </div>
-      ) : searching ? null : (
+      ) : (
         <>
-          <div className={styles.mapButtons}>
-            {locateButton}
-            {reportLink}
-          </div>
+          {roundButtons(styles.mapButtons)}
           <Greeting />
         </>
       )}
+
+      {searching ? (
+        <PlaceSearch
+          field={searchRef}
+          label={t.home.searchLabel}
+          placeholder={t.home.searchPlaceholder}
+          near={near}
+          onChoose={(_, found) => {
+            if (found) choose(found);
+          }}
+          onClosed={() => setSearching(false)}
+        />
+      ) : null}
     </div>
   );
 }

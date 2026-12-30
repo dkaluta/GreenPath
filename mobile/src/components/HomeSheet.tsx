@@ -24,7 +24,7 @@ import {
   glassEffect,
   interactiveDismissDisabled,
   lineLimit,
-  onGeometryChange,
+  onScrollPhaseChange,
   onTapGesture,
   padding,
   presentationBackgroundInteraction,
@@ -35,19 +35,18 @@ import {
   type PresentationDetent,
   preferredColorScheme,
   environment,
-  opacity,
-  offset,
-  animation,
-  Animation,
 } from "@expo/ui/swift-ui/modifiers";
 import { font } from "@/theme/type";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LANG, t } from "@/lib/i18n";
 import { greetingFor, greetingLineFor } from "@client/lib/i18n/greetings";
 import { useWeatherNow } from "@/lib/weather";
 import { GLASS_SCHEME, glassPalette, radii } from "@/theme/colors";
+import type { SheetTop } from "./AboveSheet";
 import { ProfileAvatar } from "./ProfileAvatar";
+import { evenCorners, revealWithSheet, SheetEdge } from "./SheetEdge";
 import type { Rank } from "@client/features/collection/progress";
 import type { LatLng } from "@shared/schemas/route";
 
@@ -78,6 +77,14 @@ const SEARCH_GAP = 9;
 const LOW: PresentationDetent = { height: HOME_SHEET_LOW };
 const DETENTS: PresentationDetent[] = [LOW, "medium", "large"];
 
+const isLow = (detent: PresentationDetent) =>
+  typeof detent === "object" &&
+  "height" in detent &&
+  detent.height === HOME_SHEET_LOW;
+
+/** How far the sheet rises, in points, while the recents come into view. */
+const REVEAL = 40;
+
 const card = background(
   { type: "hierarchical", style: "quinary" },
   shapes.roundedRectangle({
@@ -103,7 +110,7 @@ export function HomeSheet({
   onLeave,
   onDismiss,
   onDetentChange,
-  onTopChange,
+  sheet,
 }: {
   presented: boolean;
   /** The signed-in person's rank, or null when signed out. */
@@ -115,213 +122,233 @@ export function HomeSheet({
   /** After the sheet is down, so the next screen can open. */
   onDismiss: () => void;
   onDetentChange?: (detent: PresentationDetent) => void;
-  /** The sheet's top edge on screen, on every frame of a drag. */
-  onTopChange?: (y: number) => void;
+  /** What rides on the sheet's top edge (useSheetTop). */
+  sheet: SheetTop;
 }) {
   const brand = glassPalette;
   const [detent, setDetent] = useState<PresentationDetent>(LOW);
   // How it is outside, for the greeting; null until known.
   const weather = useWeatherNow(point);
   const mood = weather?.mood ?? null;
-  const low =
-    typeof detent === "object" &&
-    "height" in detent &&
-    detent.height === HOME_SHEET_LOW;
+  const { bottom } = useSafeAreaInsets();
+  const atLow = HOME_SHEET_LOW + bottom;
+  // Whether the list is scrolled, and how often it was put back.
+  const [scrolled, setScrolled] = useState(false);
+  const [lowered, setLowered] = useState(0);
+  const watchScroll = onScrollPhaseChange((phase, { contentOffsetY }) => {
+    if (phase === "idle") setScrolled(contentOffsetY > 1);
+  });
   // The off-white at 85% rather than the system's secondary, which on the
   // brown glass falls under 4.5:1 without HDR.
   const secondary = foregroundStyle(brand.muted);
 
   return (
-    <Host style={styles.anchor} pointerEvents="none">
-      <BottomSheet
-        isPresented={presented}
-        onIsPresentedChange={() => {}}
-        onDismiss={onDismiss}
-      >
-        <Group
-          modifiers={[
-            presentationDetents(DETENTS, {
-              selection: detent,
-              onSelectionChange: (next) => {
-                setDetent(next);
-                onDetentChange?.(next);
-              },
-            }),
-            // As Apple Maps: the map stays bright and usable up to half
-            // height, and dims only behind the full sheet.
-            presentationBackgroundInteraction({
-              type: "enabledUpThrough",
-              detent: "medium",
-            }),
-            onGeometryChange((frame) => onTopChange?.(frame.y)),
-            presentationDragIndicator("visible"),
-            interactiveDismissDisabled(),
-            // Dark glass, as every pane over the map (glassPalette).
-            preferredColorScheme(GLASS_SCHEME),
-            foregroundStyle(brand.text),
-            frame({
-              maxWidth: Infinity,
-              maxHeight: Infinity,
-              alignment: "top",
-            }),
-            background(brand.sheet),
-            tint(brand.tint),
-            // Text without a font of its own: TheBasics, not SF.
-            font({ textStyle: "body" }),
-          ]}
+    <>
+      <SheetEdge presented={presented} sheet={sheet} />
+      <Host style={styles.anchor} pointerEvents="none">
+        <BottomSheet
+          isPresented={presented}
+          onIsPresentedChange={() => {}}
+          onDismiss={onDismiss}
         >
-          {/* Back at the search bar, the list starts again from the top, as
-              Apple Maps' does: a scroll from full height stays out. */}
-          <ScrollView key={low ? "low" : "up"}>
-            <VStack
-              alignment="leading"
-              spacing={18}
-              modifiers={[padding({ horizontal: 18, top: 22, bottom: 24 })]}
-            >
-              {/* The greeting: the Figma's brown panel along the bottom of
+          <Group
+            modifiers={[
+              presentationDetents(DETENTS, {
+                selection: detent,
+                onSelectionChange: (next) => {
+                  if (isLow(next)) {
+                    if (scrolled) setLowered((times) => times + 1);
+                    setScrolled(false);
+                  }
+                  setDetent(next);
+                  onDetentChange?.(next);
+                },
+              }),
+              // As Apple Maps: the map stays bright and usable up to half
+              // height, and dims only behind the full sheet.
+              presentationBackgroundInteraction({
+                type: "enabledUpThrough",
+                detent: "medium",
+              }),
+              presentationDragIndicator("visible"),
+              ...evenCorners(bottom),
+              interactiveDismissDisabled(),
+              // Dark glass, as every pane over the map (glassPalette).
+              preferredColorScheme(GLASS_SCHEME),
+              foregroundStyle(brand.text),
+              frame({
+                maxWidth: Infinity,
+                maxHeight: Infinity,
+                alignment: "top",
+              }),
+              background(brand.sheet),
+              tint(brand.tint),
+              // Text without a font of its own: TheBasics, not SF.
+              font({ textStyle: "body" }),
+            ]}
+          >
+            {/* Back at the search bar, a list left scrolled starts again from
+              the top, as Apple Maps' does. */}
+            <ScrollView key={lowered} modifiers={[watchScroll]}>
+              <VStack
+                alignment="leading"
+                spacing={18}
+                modifiers={[padding({ horizontal: 18, top: 22, bottom: 24 })]}
+              >
+                {/* The greeting: the Figma's brown panel along the bottom of
                   home (Ready for dev 1058:926), as brown glass, in its
                   yellow and sizes (1058:931). No name: usernames run
                   long. */}
-              <VStack alignment="leading" spacing={9}>
-                <Text
-                  modifiers={[
-                    font({ size: 34, weight: "medium" }),
-                    foregroundStyle(brand.tint),
-                    lineLimit(1),
-                  ]}
-                >
-                  {greetingFor(t.home, mood)}
-                </Text>
-                <Text
-                  modifiers={[foregroundStyle(brand.tint), font({ size: 18 })]}
-                >
-                  {greetingLineFor(t.home, weather, undefined, point)}
-                </Text>
-              </VStack>
+                <VStack alignment="leading" spacing={9}>
+                  <Text
+                    modifiers={[
+                      font({ size: 34, weight: "medium" }),
+                      foregroundStyle(brand.tint),
+                      lineLimit(1),
+                    ]}
+                  >
+                    {greetingFor(t.home, mood)}
+                  </Text>
+                  <Text
+                    modifiers={[
+                      foregroundStyle(brand.tint),
+                      font({ size: 18 }),
+                    ]}
+                  >
+                    {greetingLineFor(t.home, weather, undefined, point)}
+                  </Text>
+                </VStack>
 
-              {/* The search bar, which opens the search sheet, and the person.
+                {/* The search bar, which opens the search sheet, and the person.
                   The bar is the Figma's light pane (1058:968), as light
                   glass: a brown magnifying glass and "לאן?", in full rather
                   than the Figma's 60%, which fades out without HDR. No drawn
                   edge: the light field stands out from the brown by itself,
                   and a line over the glass's own rim looks off in HDR. */}
-              <HStack spacing={SEARCH_GAP}>
-                <HStack
-                  spacing={8}
-                  modifiers={[
-                    padding({ horizontal: 14 }),
-                    frame({
-                      maxWidth: Infinity,
-                      minHeight: SEARCH_ROW,
-                      maxHeight: SEARCH_ROW,
-                      alignment: "leading",
-                    }),
-                    environment({ key: "colorScheme", value: "light" }),
-                    foregroundStyle(brand.ink),
-                    glassEffect({
-                      glass: {
-                        variant: "regular",
-                        interactive: true,
-                        tint: brand.pane,
-                      },
-                      shape: "capsule",
-                    }),
-                    onTapGesture(() => onLeave({ to: "search" })),
-                    accessibilityLabel(t.home.searchLabel),
-                  ]}
-                >
-                  <Image
-                    systemName="magnifyingglass"
-                    size={18}
-                    color={brand.ink}
-                  />
-                  <Text
-                    modifiers={[foregroundStyle(brand.ink), font({ size: 18 })]}
+                <HStack spacing={SEARCH_GAP}>
+                  <HStack
+                    spacing={8}
+                    modifiers={[
+                      padding({ horizontal: 14 }),
+                      frame({
+                        maxWidth: Infinity,
+                        minHeight: SEARCH_ROW,
+                        maxHeight: SEARCH_ROW,
+                        alignment: "leading",
+                      }),
+                      environment({ key: "colorScheme", value: "light" }),
+                      foregroundStyle(brand.ink),
+                      glassEffect({
+                        glass: {
+                          variant: "regular",
+                          interactive: true,
+                          tint: brand.pane,
+                        },
+                        shape: "capsule",
+                      }),
+                      onTapGesture(() => onLeave({ to: "search" })),
+                      accessibilityLabel(t.home.searchLabel),
+                    ]}
                   >
-                    {t.home.searchPlaceholder}
-                  </Text>
-                  <Spacer />
+                    <Image
+                      systemName="magnifyingglass"
+                      size={18}
+                      color={brand.ink}
+                    />
+                    <Text
+                      modifiers={[
+                        foregroundStyle(brand.ink),
+                        font({ size: 18 }),
+                      ]}
+                    >
+                      {t.home.searchPlaceholder}
+                    </Text>
+                    <Spacer />
+                  </HStack>
+                  <Button
+                    onPress={() => onLeave({ to: "collection" })}
+                    modifiers={[
+                      buttonStyle("plain"),
+                      accessibilityLabel(t.nav.collection),
+                    ]}
+                  >
+                    <ProfileAvatar rank={rank} size={SEARCH_ROW} />
+                  </Button>
                 </HStack>
-                <Button
-                  onPress={() => onLeave({ to: "collection" })}
+
+                {/* Always there, and uncovered by the sheet's edge, as Apple
+                  Maps' list is. Only at the search bar alone is it unseen,
+                  so that nothing peeks out below it. */}
+                <VStack
+                  alignment="leading"
+                  spacing={18}
                   modifiers={[
-                    buttonStyle("plain"),
-                    accessibilityLabel(t.nav.collection),
+                    revealWithSheet({ from: atLow, to: atLow + REVEAL }),
                   ]}
                 >
-                  <ProfileAvatar rank={rank} size={SEARCH_ROW} />
-                </Button>
-              </HStack>
-
-              {/* At the search bar alone, nothing else peeks out below it;
-                  pulled up, the recents fade and rise in rather than pop. */}
-              <VStack
-                alignment="leading"
-                spacing={18}
-                modifiers={[
-                  opacity(low ? 0 : 1),
-                  offset({ y: low ? 16 : 0 }),
-                  animation(Animation.easeOut({ duration: 0.3 }), low),
-                ]}
-              >
-                <VStack alignment="leading" spacing={10}>
-                  <Text
-                    modifiers={[font({ textStyle: "title2", weight: "bold" })]}
-                  >
-                    {t.home.recents}
-                  </Text>
-                  {recents.length === 0 ? (
-                    <Text modifiers={[secondary]}>{t.home.recentsEmpty}</Text>
-                  ) : (
-                    <VStack spacing={0} modifiers={[card]}>
-                      {recents.map((place) => (
-                        <HStack
-                          key={place.id}
-                          spacing={12}
-                          modifiers={[
-                            padding({ horizontal: 14, vertical: 12 }),
-                            frame({
-                              maxWidth: Infinity,
-                              alignment: "leading",
-                            }),
-                            onTapGesture(() => onLeave({ to: "place", place })),
-                          ]}
-                        >
-                          <Image
-                            systemName="mappin.circle.fill"
-                            size={34}
-                            color={brand.tint}
-                          />
-                          <VStack alignment="leading" spacing={2}>
-                            <Text
-                              modifiers={[
-                                font({ weight: "semibold" }),
-                                lineLimit(1),
-                              ]}
-                            >
-                              {placeName(place, LANG)}
-                            </Text>
-                            <Text
-                              modifiers={[
-                                secondary,
-                                font({ textStyle: "subheadline" }),
-                              ]}
-                            >
-                              {cityName(place.city, LANG)}
-                            </Text>
-                          </VStack>
-                          <Spacer />
-                        </HStack>
-                      ))}
-                    </VStack>
-                  )}
+                  <VStack alignment="leading" spacing={10}>
+                    <Text
+                      modifiers={[
+                        font({ textStyle: "title2", weight: "bold" }),
+                      ]}
+                    >
+                      {t.home.recents}
+                    </Text>
+                    {recents.length === 0 ? (
+                      <Text modifiers={[secondary]}>{t.home.recentsEmpty}</Text>
+                    ) : (
+                      <VStack spacing={0} modifiers={[card]}>
+                        {recents.map((place) => (
+                          <HStack
+                            key={place.id}
+                            spacing={12}
+                            modifiers={[
+                              padding({ horizontal: 14, vertical: 12 }),
+                              frame({
+                                maxWidth: Infinity,
+                                alignment: "leading",
+                              }),
+                              onTapGesture(() =>
+                                onLeave({ to: "place", place }),
+                              ),
+                            ]}
+                          >
+                            <Image
+                              systemName="mappin.circle.fill"
+                              size={34}
+                              color={brand.tint}
+                            />
+                            <VStack alignment="leading" spacing={2}>
+                              <Text
+                                modifiers={[
+                                  font({ weight: "semibold" }),
+                                  lineLimit(1),
+                                ]}
+                              >
+                                {placeName(place, LANG)}
+                              </Text>
+                              <Text
+                                modifiers={[
+                                  secondary,
+                                  font({ textStyle: "subheadline" }),
+                                ]}
+                              >
+                                {cityName(place.city, LANG)}
+                              </Text>
+                            </VStack>
+                            <Spacer />
+                          </HStack>
+                        ))}
+                      </VStack>
+                    )}
+                  </VStack>
                 </VStack>
               </VStack>
-            </VStack>
-          </ScrollView>
-        </Group>
-      </BottomSheet>
-    </Host>
+            </ScrollView>
+          </Group>
+        </BottomSheet>
+      </Host>
+    </>
   );
 }
 

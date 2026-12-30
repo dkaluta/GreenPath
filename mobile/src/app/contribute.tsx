@@ -46,6 +46,7 @@ import {
   uploadPhoto,
   type UploadedPhoto,
 } from "@/lib/api";
+import { useHardwareBack } from "@/lib/useHardwareBack";
 import { ensureAccount, useAccount } from "@/lib/auth";
 import { fill, LANG, t } from "@/lib/i18n";
 import { words } from "@/lib/words";
@@ -195,6 +196,9 @@ export default function ContributeScreen() {
     setShot(null);
     setStep("camera");
   }
+
+  // Once a photo is taken, back is the camera again.
+  useHardwareBack(step === "place" || step === "details", retake);
 
   // The יע"ד trees near the pin, nearest first.
   const box = pin ? boxAround(pin, MATCH_RADIUS_M) : null;

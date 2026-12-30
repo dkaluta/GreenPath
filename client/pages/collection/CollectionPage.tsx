@@ -8,11 +8,12 @@ import {
 } from "../../features/collection/gardenTrees";
 import { Garden, KindTabs, TreeList } from "../../features/collection/Garden";
 import { TreeSheet } from "../../features/collection/TreeSheet";
-import { useCollection } from "../../features/collection/hooks";
+import { useShownCollection } from "../../features/collection/hooks";
 import { KINDS, type TreeKind } from "../../features/collection/kinds";
 import { challengeFor, rankFor } from "../../features/collection/progress";
 import { RankIcon } from "../../features/collection/RankIcon";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
+import { useDemoMode } from "../../features/demo/mode";
 import { useBack } from "../../features/map";
 import { HowPoints } from "../../features/points/HowPoints";
 import { useNotes } from "../../features/notes/hooks";
@@ -44,6 +45,9 @@ import styles from "./CollectionPage.module.css";
  */
 export default function CollectionPage() {
   const { user, loading, needsPasskey } = useAuth();
+  const demo = useDemoMode();
+  // Demo mode's garden is made up, so it needs no account.
+  if (demo) return <FullGarden />;
   if (loading) {
     return (
       <Frame>
@@ -56,7 +60,7 @@ export default function CollectionPage() {
   // Signed in, but the account still needs its passkey: that first.
   if (user && needsPasskey)
     return <Navigate to="/signin" state={{ from: "/garden" }} replace />;
-  return user ? <SignedInGarden /> : <SignedOutGarden />;
+  return user ? <FullGarden /> : <SignedOutGarden />;
 }
 
 /**
@@ -91,9 +95,9 @@ function SignedOutGarden() {
   );
 }
 
-function SignedInGarden() {
+function FullGarden() {
   const { isTemporary } = useAuth();
-  const collection = useCollection();
+  const collection = useShownCollection();
   const notes = useNotes().data?.notes.length ?? 0;
   // The tab chosen, and the tree tapped in the garden: a found one's key, or
   // a kind to find. Tapping a tree leaves the tab as it is (1938:1759).
@@ -232,11 +236,9 @@ function SignedInGarden() {
               value={rank.progress}
               aria-label={plural(t.progress.points, data.points)}
             />
-            <Link to="/points" className={styles.points}>
+            <p className={styles.cardDetail}>
               {plural(t.progress.points, data.points)}
-              <span aria-hidden="true"> · </span>
-              {t.points.history.from}
-            </Link>
+            </p>
             <HowPoints className={styles.how} rank={rank} />
           </div>
         </div>

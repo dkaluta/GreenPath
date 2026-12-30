@@ -27,6 +27,22 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Fingers scroll the pages but do not zoom them; the map does its own
+   pinching. client/lib/pinch.ts does the same for trackpads and Safari. */
+html {
+  touch-action: pan-x pan-y;
+}
+
+/* No scroll bars anywhere; everything still scrolls. */
+* {
+  scrollbar-width: none;
+}
+
+/* Safari before 18.2. */
+*::-webkit-scrollbar {
+  display: none;
+}
+
 :where(
   button,
   a[href],
@@ -37,6 +53,29 @@ html {
   summary
 ) {
   transition: scale 260ms var(--ease-spring);
+}
+
+/* Nor a green or blue selection where a finger rests: on a phone or tablet
+   a long press selects no text and opens no menu, except where one types. */
+@media (pointer: coarse) {
+  html {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* Text that is selected is on the design's yellow, not the system's colour. */
+::selection {
+  background-color: var(--color-sun);
+  color: var(--pane-brown);
 }
 
 [data-pressed] {
@@ -57,6 +96,50 @@ body {
   font-size: var(--text-base);
   /* Native checkboxes, radios and sliders pick up the accent colour too. */
   accent-color: var(--color-accent);
+}
+
+/* Installed on the home screen, the page itself never scrolls or bounces, as
+   an app's does not: each screen scrolls what is long inside it, and #root
+   whatever does not. */
+.statusBar {
+  display: none;
+}
+
+@media (display-mode: standalone) {
+  html,
+  body {
+    block-size: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  #root {
+    block-size: 100%;
+    overflow-y: auto;
+    overscroll-behavior: none;
+  }
+
+  /* iPhone only (Android colours its own bar from theme-color): iOS 26 takes
+     the bar's colour from what is fixed at the top of the page, and with
+     nothing solid there draws a gradient over the page instead. It has to
+     be at least 12px tall for that. */
+  @supports (-webkit-touch-callout: none) {
+    .statusBar {
+      position: fixed;
+      inset-block-start: 0;
+      inset-inline: 0;
+      z-index: calc(var(--z-toast) + 2);
+      display: block;
+      block-size: max(env(safe-area-inset-top), 12px);
+      background-color: var(--map-land);
+      pointer-events: none;
+    }
+
+    /* The opening is yellow to the top. */
+    html:not([data-launched]) .statusBar {
+      background-color: var(--color-sun);
+    }
+  }
 }
 
 main {

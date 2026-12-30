@@ -42,39 +42,6 @@
   min-inline-size: 0;
 }
 
-/* While searching, "ביטול" stands where the avatar was. */
-.cancelSearch {
-  flex: none;
-  padding: var(--space-2) 0;
-  border: 0;
-  background: none;
-  color: var(--pane-ink);
-  font: inherit;
-  font-size: 1.125rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-/* The recents or results under the search: a light card as the Figma's
-   fields (#f5f5f5, 14px corners), ending above the keyboard
-   (--visible-height, client/lib/useKeyboardSafeArea.ts). */
-.dropdown {
-  --color-text: var(--pane-ink);
-  --color-text-muted: var(--pane-ink-muted);
-  --color-surface-hover: #ebe8e4;
-
-  inline-size: 100%;
-  max-block-size: calc(var(--visible-height, 100dvh) - env(safe-area-inset-top) - 7.5rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--space-4);
-  border-radius: 0.875rem;
-  background-color: var(--pane-light);
-  box-shadow: var(--pane-shadow);
-  color: var(--pane-ink);
-  color-scheme: light;
-}
-
 /* Figma Ready for dev, home (1058:951): the avatar at the end, bare. */
 .profile {
   display: inline-flex;
@@ -144,11 +111,8 @@
 /* The pair runs down the end side, over the map: it takes no room of its
    own from the pane on a short screen. */
 .walkButtons {
-  display: flex;
   flex: none;
-  flex-direction: column;
   align-self: flex-end;
-  gap: 0.625rem;
 }
 
 /* Over the greeting, at the end side (1841:3736): my location on top,
@@ -158,32 +122,6 @@
   inset-block-end: calc(max(1.9375rem, env(safe-area-inset-bottom)) + 8.5625rem);
   inset-inline-end: 1.0625rem;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-
-/* A brown 48px circle, the yellow icon in it. */
-.locate,
-.report {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 3rem;
-  block-size: 3rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background-color: var(--color-text);
-  color: var(--color-sun);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.1);
-  cursor: pointer;
-}
-
-.locate:focus-visible,
-.report:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-accent);
-  outline-offset: var(--focus-ring-offset);
 }
 
 /* The greeting (1841:3736): a brown card floating 18px in from the
@@ -406,6 +344,14 @@
   background-color: var(--color-bg);
 }
 
+/* The phone's, a button that opens the search. */
+.searchField {
+  border: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 .search:focus-within {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
@@ -434,6 +380,16 @@
 
 .searchInput::placeholder {
   color: var(--color-text);
+  opacity: 0.6;
+}
+
+/* The same words where the field is a button. */
+.searchWords {
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--color-text);
+  font-size: 1.125rem;
+  line-height: 1.25rem;
   opacity: 0.6;
 }
 
@@ -551,9 +507,8 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The panes and the search's dropdown come in softly, not at once. */
+/* The panes come in softly, not at once. */
 .column,
-.dropdown,
 .panelBody {
   animation: soft-in 200ms var(--ease-out) both;
 }
@@ -567,7 +522,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .column,
-  .dropdown,
   .panelBody {
     animation: none;
   }

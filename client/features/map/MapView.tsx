@@ -36,14 +36,18 @@ import {
   buildMapStyle,
   OVERLAY,
   rareFilter,
+  SHADOW_LAYERS,
   TREE_ICON_PIXEL_RATIO,
   TREE_TAP_LAYERS,
   TREE_ICONS,
   TREES,
   treeIconUrl,
   glyphsUrl,
+  treeShadowPaint,
   treeTilesUrl,
 } from "./style";
+import { useTreeShadow, type TreeShadow } from "./useTreeShadow";
+import { useWeather } from "../weather/useWeather";
 import { pickTree } from "./tapped";
 import { describeTree, type MapTree } from "./trees";
 import { addMarkerImages } from "./mapImages";
@@ -187,6 +191,7 @@ export function MapView({
   // The rare trees they have verified, the only ones shown as rare.
   const rare = useVerifiedRareTrees();
 
+  const shadow = useTreeShadow(useWeather());
   // The latest props, for event handlers and for redrawing after a style
   // change. Refs, so the map is not rebuilt whenever a parent re-renders.
   const closeCardRef = useRef<(() => void) | null>(null);
@@ -197,6 +202,7 @@ export function MapView({
     userLabel,
     verify,
     phase,
+    shadow,
     rare,
     insets,
     onMarkerClick,
@@ -214,6 +220,7 @@ export function MapView({
       userLabel,
       verify,
       phase,
+      shadow,
       rare,
       insets,
       onMarkerClick,
@@ -287,6 +294,7 @@ export function MapView({
     const redraw = () => {
       syncOverlays(map, latest.current);
       showRare(map, latest.current.rare);
+      castShadows(map, latest.current.shadow);
       verifyLayer.update();
       placeUserLabel(latest.current.userLocation, latest.current.userLabel);
       // The badges, pills and pin; symbols waiting for them show once in.
@@ -557,6 +565,9 @@ export function MapView({
     if (mapRef.current) showRare(mapRef.current, rare);
   }, [rare]);
   useEffect(() => {
+    if (mapRef.current) castShadows(mapRef.current, shadow);
+  }, [shadow]);
+  useEffect(() => {
     labelRef.current?.(userLocation, userLabel);
   }, [userLocation, userLabel]);
 
@@ -693,17 +704,15 @@ function useDayPhase(): DayPhase {
 
 /**
  * The live map's style: the Figma's colours in the light of this part of
- * the day (timeOfDay.ts), and the street trees.
+ * the day (timeOfDay.ts), and the street trees with their shadows.
  */
-function liveStyle({ phase }: { phase: DayPhase }) {
+function liveStyle({ phase, shadow }: { phase: DayPhase; shadow: TreeShadow }) {
   return buildMapStyle({
     colors: tintMapColors(readMapColors(), phase),
     lang: LANG,
     glyphs: glyphsUrl(window.location.origin),
     treeTiles: treeTilesUrl(window.location.origin),
-    // Set aside on the web: the trees' shadows (the phone apps still draw
-    // them).
-    treeShadows: false,
+    treeShadow: shadow.offset,
     demoTrees: isDemoMode(),
   });
 }
@@ -736,6 +745,16 @@ function cardBuilder() {
     button.addEventListener("click", () => walk(name));
   };
   return { card, add, link, walkButton };
+}
+
+/** The trees' shadows where the sun puts them now, as dark as it is clear. */
+function castShadows(map: maplibregl.Map, { offset, strength }: TreeShadow) {
+  const paint = treeShadowPaint(offset, strength);
+  for (const layer of SHADOW_LAYERS) {
+    if (!map.getLayer(layer)) continue;
+    map.setPaintProperty(layer, "icon-translate", paint["icon-translate"]);
+    map.setPaintProperty(layer, "icon-opacity", paint["icon-opacity"]);
+  }
 }
 
 /** Sparkles on the rare trees the person has verified (style.ts). */

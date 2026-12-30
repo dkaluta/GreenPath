@@ -22,6 +22,7 @@ import { useWeatherNow } from "@/lib/weather";
 import { greetingFor, greetingLineFor } from "@client/lib/i18n/greetings";
 import { m3, shape } from "@/android/m3";
 import { MapSheet } from "@/android/MapSheet";
+import type { SheetTop } from "./AboveSheet";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 /*
@@ -53,7 +54,7 @@ export function HomeSheet({
   onLeave,
   onDismiss,
   onDetentChange,
-  onTopChange,
+  sheet,
 }: {
   presented: boolean;
   rank: Rank | null;
@@ -63,7 +64,8 @@ export function HomeSheet({
   onLeave: (exit: HomeExit) => void;
   onDismiss: () => void;
   onDetentChange?: (detent: PresentationDetent) => void;
-  onTopChange?: (y: number) => void;
+  /** What rides on the sheet's top edge (useSheetTop). */
+  sheet: SheetTop;
 }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -88,7 +90,7 @@ export function HomeSheet({
       }}
       presented={presented}
       onDismiss={onDismiss}
-      onTopChange={onTopChange}
+      onTopChange={sheet.onTopChange}
       color={m3.pane}
       handleColor="rgba(245, 245, 245, 0.4)"
     >

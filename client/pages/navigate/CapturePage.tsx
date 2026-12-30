@@ -22,6 +22,7 @@ import { fileToJpeg, frameToJpeg } from "../../features/verifications/photo";
 import { currentPosition } from "../../features/reports/hooks";
 import { awardLine } from "../../features/points/words";
 import { NoConnection } from "../../features/verifications/NoConnection";
+import { usePhotoStep } from "../../features/verifications/usePhotoStep";
 import { ApiRequestError } from "../../lib/api";
 import { afterCheck } from "../../features/routes/keptRoute";
 import { useAccount, useAuth } from "../../lib/auth";
@@ -83,6 +84,14 @@ export default function CapturePage() {
     if (user) locate();
   }, [user, locate]);
 
+  // Back here from the match: that photo is not used, a new one is taken.
+  useEffect(() => {
+    const before = currentFlow();
+    if (!before.treePhoto) return;
+    void discardUpload(before.treePhoto.path);
+    writeFlow({ ...before, treePhoto: null });
+  }, []);
+
   useEffect(
     () => () => {
       if (taken) URL.revokeObjectURL(taken);
@@ -135,6 +144,7 @@ export default function CapturePage() {
     geotag.current = takenAt;
     setError(null);
     setTaken(URL.createObjectURL(file));
+    step.taken();
     // The fix of the shutter itself, when there was one.
     phone.current = takenAt
       ? Promise.resolve({
@@ -164,7 +174,8 @@ export default function CapturePage() {
       writeFlow(next);
       void identifyPhoto(next);
       setFlow(next);
-      navigate("/navigate/checking");
+      // In the photo's place: back from the match is the camera again.
+      navigate("/navigate/checking", { replace: true });
     } catch (err) {
       pending.current = null;
       setTaken(null);
@@ -178,8 +189,8 @@ export default function CapturePage() {
     }
   }
 
-  /** Back to the camera; the uploaded copy is deleted, not kept. */
-  function deletePhoto() {
+  /** The photo gone, its uploaded copy too: the camera again. */
+  function dropPhoto() {
     const done = pending.current;
     pending.current = null;
     setTaken(null);
@@ -188,6 +199,14 @@ export default function CapturePage() {
       (photo) => discardUpload(photo.path),
       () => undefined,
     );
+  }
+
+  const step = usePhotoStep(dropPhoto);
+
+  function retake() {
+    step.back();
+    // Without a live camera here, the phone's own camera app.
+    if (camera === "unavailable") fileInput.current?.click();
   }
 
   /** Where the phone is now, if a fix is fresh. */
@@ -276,7 +295,9 @@ export default function CapturePage() {
         type="button"
         className={styles.back}
         aria-label={t.nav.back}
-        onClick={() => navigate("/navigate/stop")}
+        disabled={sending}
+        // From the photo, back is the camera again.
+        onClick={taken ? retake : () => navigate("/navigate/stop")}
       >
         <BackIcon size={26} strokeWidth={2.2} className={styles.flipInRtl} />
       </button>
@@ -323,7 +344,7 @@ export default function CapturePage() {
             type="button"
             className={styles.deletePhoto}
             disabled={sending}
-            onClick={deletePhoto}
+            onClick={retake}
           >
             <TrashIcon />
             {t.verify.capture.deletePhoto}

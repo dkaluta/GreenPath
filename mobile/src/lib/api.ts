@@ -35,6 +35,7 @@ import {
   coverageResponseSchema,
   type CoverageResponse,
 } from "@shared/schemas/coverage";
+import { streetMappedSchema, type StreetMapped } from "@shared/schemas/street";
 import type { CreateReportInput } from "@shared/schemas/report";
 import { whereResponseSchema, type WhereResponse } from "@shared/schemas/where";
 import {
@@ -375,4 +376,20 @@ export async function createWalk(body: CreateWalkInput): Promise<Walk> {
   return walkSchema.parse(
     await request("/api/walks", { method: "POST", body }),
   );
+}
+
+/** PUT /api/walks/:id/rating: how shaded the walk really was, 1 to 5. */
+export async function rateWalk(id: string, rating: number): Promise<void> {
+  await request(`/api/walks/${id}/rating`, { method: "PUT", body: { rating } });
+}
+
+/**
+ * How much of a street is checked, at a path from streetPath
+ * (client/features/walks/street.ts).
+ */
+export async function getStreetMapped(
+  path: string,
+  signal?: AbortSignal,
+): Promise<StreetMapped> {
+  return streetMappedSchema.parse(await request(path, { signal }));
 }

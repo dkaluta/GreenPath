@@ -28,7 +28,7 @@ docs/08, Reviewing), which has no design in the Figma. The leaderboard, the tree
 stories page (פתקים על עצים) and the starter kit's own pages are gone from it;
 the card after a check takes a private note instead (docs/08, Tree notes). The
 phone apps now have the same set: their tree stories screen went too, and, as on
-the web, their map draws the tree crowns without shadows.
+the web, their map draws the tree crowns with the sun's shadows.
 
 ## Temporary accounts
 

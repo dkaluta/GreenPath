@@ -22,8 +22,7 @@ PMTiles file in R2, served by the Worker.
   [Rare trees](#rare-trees) below). A check or report of one keeps the mark, and
   the collection shows it with a "rare" badge.
 - Nothing switches them off, on the web or the phones: the map has no toggles.
-  The trees' own shadows are not drawn, on the web or the phones
-  (`treeShadows: false`).
+  The trees' own shadows follow the sun (docs/11, Shadows on the map).
 - The file also carries **drinking fountains and benches** from OpenStreetMap
   (the `amenities` layer below), but the apps no longer draw or read them:
   fountains and benches are gone as a feature. The parks are marked instead,

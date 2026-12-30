@@ -56,6 +56,11 @@ describe("treesAlong", () => {
     expect(found[0].along).toBeCloseTo(50, 0);
     expect(found[0].offset).toBeCloseTo(6, 0);
   });
+
+  it("has the ones without a species too, for the map", () => {
+    const all = treesAlong(line, TREES, { anySpecies: true });
+    expect(all.length).toBeGreaterThan(treesAlong(line, TREES).length);
+  });
 });
 
 describe("cornersAlong", () => {

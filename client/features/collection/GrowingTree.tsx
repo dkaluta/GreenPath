@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "../../lib/useMediaQuery";
+import { cornersAt, soilGrain, type TreeMesh } from "./turningTree";
 
-/** One turn: 80 frames of 50 ms, as the Figma's GIFs have. */
-const FRAME_MS = 50;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
-/** Each stage's outlines, loaded only when that stage is shown. */
-const STAGES: Record<number, () => Promise<{ default: string[] }>> = {
+/** Each stage's 3D model, loaded only when that stage is shown. */
+const STAGES: Record<number, () => Promise<{ default: TreeMesh }>> = {
   1: () => import("./growth/stage-1.json"),
   2: () => import("./growth/stage-2.json"),
   3: () => import("./growth/stage-3.json"),
@@ -15,11 +14,11 @@ const STAGES: Record<number, () => Promise<{ default: string[] }>> = {
 };
 
 /**
- * The tree of a stage of growth turning on its trunk, in the text colour
- * (Figma 1762:30416 to 1762:30531, "עץ תלת ממד"). The Figma plays a GIF;
- * here it is the outline of each of its frames, drawn one after another, so
- * it is sharp at any size and a small fraction of the weight. Under reduced
- * motion it stands still.
+ * The tree of a stage of growth turning on its trunk, in the text colour with
+ * a soil grain on it (in the Figma's full flow, 1762:27980, "עץ תלת ממד"): the
+ * designers' 3D model, drawn anew for each frame (turningTree.ts), so it is
+ * sharp at any size and a small fraction of a video's weight. A plain canvas:
+ * one flat colour needs no WebGL. Under reduced motion it stands still.
  */
 export function GrowingTree({
   level,
@@ -29,15 +28,15 @@ export function GrowingTree({
   level: number;
   className?: string;
 }) {
-  const [frames, setFrames] = useState<string[] | null>(null);
-  const path = useRef<SVGPathElement>(null);
+  const [mesh, setMesh] = useState<TreeMesh | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const still = useMediaQuery(REDUCED_MOTION);
 
   useEffect(() => {
     let gone = false;
     STAGES[level]?.()
       .then((stage) => {
-        if (!gone) setFrames(stage.default);
+        if (!gone) setMesh(stage.default);
       })
       // Without it the ring and the words still say it all.
       .catch(() => undefined);
@@ -47,28 +46,75 @@ export function GrowingTree({
   }, [level]);
 
   useEffect(() => {
-    if (!frames || still) return;
-    let request = 0;
-    let shown = 0;
-    const start = performance.now();
-    const draw = (now: number) => {
-      const frame =
-        Math.floor(Math.max(0, now - start) / FRAME_MS) % frames.length;
-      if (frame !== shown) {
-        path.current?.setAttribute("d", frames[frame]!);
-        shown = frame;
-      }
-      request = requestAnimationFrame(draw);
-    };
-    request = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(request);
-  }, [frames, still]);
+    const element = canvas.current;
+    const context = element?.getContext("2d");
+    if (!mesh || !element || !context) return;
+    const color = getComputedStyle(element).color;
+    let grain: HTMLCanvasElement | null = null;
+    let corners: Float32Array<ArrayBuffer> | undefined;
 
-  return (
-    <svg className={className} viewBox="0 0 621 621" aria-hidden="true">
-      {frames ? (
-        <path ref={path} d={frames[0]} fill="currentColor" fillRule="evenodd" />
-      ) : null}
-    </svg>
-  );
+    const draw = (seconds: number) => {
+      const side = Math.round(
+        element.clientWidth * Math.min(window.devicePixelRatio || 1, 2),
+      );
+      if (!side) return;
+      if (element.width !== side || !grain) {
+        element.width = element.height = side;
+        grain = grainPicture(side);
+      }
+      corners = cornersAt(mesh, seconds, side, corners);
+      context.clearRect(0, 0, side, side);
+      context.fillStyle = color;
+      context.fill(outline(mesh.f, corners));
+      // Printed on the tree and nowhere else.
+      context.globalCompositeOperation = "source-atop";
+      context.drawImage(grain, 0, 0);
+      context.globalCompositeOperation = "source-over";
+    };
+
+    if (still) {
+      draw(0);
+      return;
+    }
+    let request = 0;
+    let start: number | null = null;
+    const step = (now: number) => {
+      start ??= now;
+      draw((now - start) / 1000);
+      request = requestAnimationFrame(step);
+    };
+    request = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(request);
+  }, [mesh, still]);
+
+  return <canvas ref={canvas} className={className} aria-hidden="true" />;
+}
+
+/** Every triangle as one shape, so no seam shows between them. */
+function outline(triangles: number[], at: Float32Array) {
+  const path = new Path2D();
+  for (let i = 0; i < triangles.length; i += 3) {
+    const a = triangles[i]! * 2;
+    let b = triangles[i + 1]! * 2;
+    let c = triangles[i + 2]! * 2;
+    // All wound one way, or a front and a back one would cancel out.
+    const area =
+      (at[b]! - at[a]!) * (at[c + 1]! - at[a + 1]!) -
+      (at[b + 1]! - at[a + 1]!) * (at[c]! - at[a]!);
+    if (area < 0) [b, c] = [c, b];
+    path.moveTo(at[a]!, at[a + 1]!);
+    path.lineTo(at[b]!, at[b + 1]!);
+    path.lineTo(at[c]!, at[c + 1]!);
+    path.closePath();
+  }
+  return path;
+}
+
+function grainPicture(side: number) {
+  const picture = document.createElement("canvas");
+  picture.width = picture.height = side;
+  picture
+    .getContext("2d")
+    ?.putImageData(new ImageData(soilGrain(side), side, side), 0, 0);
+  return picture;
 }

@@ -8,8 +8,8 @@
  * - tree-<kind>: the kind's tree drawing, filled (the garden, its tabs and
  *   rows, the verified-photo animation).
  * - tree-<kind>-dashed: the same tree as a dashed outline, a tree still to
- *   find in the garden. Each piece of the drawing is outlined on its own;
- *   the pieces are drawn apart, so the outlines do not cross.
+ *   find in the garden. One outline around the whole tree: where its
+ *   pieces overlap, the lines inside are left out, as in the Figma.
  * - camera-guide: the dashed tree laid over a photo just taken.
  * - splash-crown and splash-crown-dashed: the logo's crown, which flies into
  *   its outline on the launch screen.
@@ -70,15 +70,46 @@ function filled(svg: string) {
 
 /**
  * Every filled path becomes a dashed outline, in proportion to the height
- * it is drawn at: a 1.5 pt line in 5 pt dashes at `points` tall.
+ * it is drawn at: by default a 1.5 pt line in 4.5 pt dashes at `points` tall.
  */
-function dashed(svg: string, points: number) {
+function dashed(
+  svg: string,
+  points: number,
+  [line, dash, gap] = [1.5, 4.5, 3],
+) {
   const unit = viewBoxHeight(svg) / points;
-  const width = 1.5 * unit;
   return svg.replace(
     /fill="#[0-9a-fA-F]{3,8}"/g,
-    `fill="none" stroke="#000" stroke-width="${width}" stroke-dasharray="${4.5 * unit} ${3 * unit}" stroke-linejoin="round"`,
+    `fill="none" stroke="#000" stroke-width="${line! * unit}" stroke-dasharray="${dash! * unit} ${gap! * unit}" stroke-linejoin="round"`,
   );
+}
+
+/** The garden's trees still to find (Figma 1841:3185). */
+const TREE_DASH = [2, 6, 6];
+
+/**
+ * One outline for a drawing of several overlapping pieces: each piece's
+ * line shows only where it is not inside another piece.
+ */
+function outlined(svg: string) {
+  const paths = svg.match(/<path\b[^>]*\/>/g) ?? [];
+  if (paths.length < 2) return svg;
+  const [x, y, width, height] = /viewBox="([\d.\s-]+)"/
+    .exec(svg)![1]!
+    .trim()
+    .split(/\s+/);
+  const box = `x="${x}" y="${y}" width="${width}" height="${height}"`;
+  const shapes = paths.map((path) => /\bd="([^"]+)"/.exec(path)![1]!);
+  const masks = shapes.map((_, index) => {
+    const others = shapes
+      .filter((_, other) => other !== index)
+      .map((d) => `<path fill="#000" d="${d}"/>`);
+    return `<mask id="m${index}" maskUnits="userSpaceOnUse" ${box}><rect ${box} fill="#fff"/>${others.join("")}</mask>`;
+  });
+  let index = 0;
+  return svg
+    .replace(/<path\b(?=[^>]*\/>)/g, () => `<path mask="url(#m${index++})"`)
+    .replace(/<svg[^>]*>/, (tag) => `${tag}<defs>${masks.join("")}</defs>`);
 }
 
 // Clear the old PNGs, keep the sources.
@@ -116,7 +147,13 @@ for (const file of readdirSync(src).sort()) {
   await write(name, filled(svg), points);
   // "Me" and the ranks are never drawn as outlines.
   if (!name.startsWith("profile-") && !name.startsWith("rank-"))
-    await write(`${name}-dashed`, dashed(svg, points), points);
+    await write(
+      `${name}-dashed`,
+      name.startsWith("tree-")
+        ? outlined(dashed(svg, points, TREE_DASH))
+        : dashed(svg, points),
+      points,
+    );
 }
 
 /*

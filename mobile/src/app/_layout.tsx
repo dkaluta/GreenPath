@@ -14,7 +14,7 @@ import { directionReady, fixDirection } from "@/lib/direction";
 // Supabase Auth, and the token on every API call.
 import "@/lib/supabase";
 import { t } from "@/lib/i18n";
-import { colors, palette } from "@/theme/colors";
+import { colors, palette, paneColors } from "@/theme/colors";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1 } },
@@ -101,6 +101,18 @@ export default function RootLayout() {
                 sheetAllowedDetents: "fitToContents",
                 // The sheet's own colour under the home indicator too.
                 contentStyle: { backgroundColor: colors.paper },
+                sheetGrabberVisible: true,
+                headerShown: false,
+              }}
+            />
+            {/* "עדכון חדש" on the walk: the Figma's brown card. */}
+            <Stack.Screen
+              name="report"
+              options={{
+                title: t.report.title,
+                presentation: "formSheet",
+                sheetAllowedDetents: "fitToContents",
+                contentStyle: { backgroundColor: paneColors.brown },
                 sheetGrabberVisible: true,
                 headerShown: false,
               }}

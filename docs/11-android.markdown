@@ -38,22 +38,23 @@ Android-only helpers are in `src/android/`:
 
 ## The survey: what is iOS-only
 
-| Piece                                                | Where                                    | Android                                                                |
-| ---------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------- |
-| SwiftUI sheets (`BottomSheet`, detents)              | `HomeSheet.tsx`, `routes/RouteSheet.tsx` | `*.android.tsx` on `MapSheet`                                          |
-| SwiftUI map buttons and menu                         | `MapControls.tsx`                        | `MapControls.android.tsx`: brown toolbar, cookie FAB, M3 menu          |
-| SwiftUI avatar (`Gauge`)                             | `ProfileAvatar.tsx`                      | cookie-9 avatar in a wavy progress ring (Compose)                      |
-| SwiftUI forms                                        | `app/walk.tsx`, `app/search.tsx`         | `walk.android.tsx`, `search.android.tsx`                               |
-| SwiftUI screens                                      | `app/signin.tsx`, `app/collection.tsx`   | not yet                                                                |
-| Liquid Glass (`expo-glass-effect`)                   | `components/Brand.tsx` `BrandGlass`      | solid M3 panes (`Brand.android.tsx`)                                   |
-| Glass buttons                                        | `GlassButton.tsx`                        | M3 buttons (`GlassButton.android.tsx`)                                 |
-| SF Symbols (`expo-symbols`)                          | everywhere                               | Material Symbols through `src/android/symbols.tsx`                     |
-| Navigation layout                                    | `app/navigate.tsx`                       | `navigate.android.tsx` over `useGuidance`                              |
-| Live Activity (`expo-widgets`)                       | `navigation/WalkActivity.tsx`            | skipped (`Platform.OS` check); a foreground-service notification later |
-| Match, thanks, level-up, summary                     | `src/check/`, `app/summary.tsx`          | the same files; see "The check and the summary" below                  |
-| Photo normalising, Swift module                      | `modules/tree-photo`                     | `treePhoto.android.ts` rejects for now                                 |
-| Passkeys (Associated Domains)                        | `lib/passkeys.ts`, `app.json`            | needs `assetlinks.json` on the site; not yet                           |
-| Dynamic colours (`DynamicColorIOS`, `PlatformColor`) | `theme/colors.ts`                        | already falls back to the light values                                 |
+| Piece                                                | Where                                            | Android                                                                |
+| ---------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------- |
+| SwiftUI sheets (`BottomSheet`, detents)              | `HomeSheet.tsx`, `routes/RouteSheet.tsx`         | `*.android.tsx` on `MapSheet`                                          |
+| SwiftUI map buttons and menu                         | `MapControls.tsx`                                | `MapControls.android.tsx`: brown toolbar, cookie FAB, M3 menu          |
+| SwiftUI avatar (`Gauge`)                             | `ProfileAvatar.tsx`                              | cookie-9 avatar in a wavy progress ring (Compose)                      |
+| SwiftUI forms                                        | `app/walk.tsx`, `app/search.tsx`                 | `walk.android.tsx`, `search.android.tsx`                               |
+| SwiftUI screens                                      | `app/signin.tsx`, `app/collection.tsx`           | not yet                                                                |
+| Liquid Glass (`expo-glass-effect`)                   | `components/Brand.tsx` `BrandGlass`              | solid M3 panes (`Brand.android.tsx`)                                   |
+| Glass buttons                                        | `GlassButton.tsx`                                | M3 buttons (`GlassButton.android.tsx`)                                 |
+| SF Symbols (`expo-symbols`)                          | everywhere                                       | Material Symbols through `src/android/symbols.tsx`                     |
+| Navigation layout                                    | `app/navigate.tsx`                               | `navigate.android.tsx` over `useGuidance`                              |
+| Live Activity (`expo-widgets`)                       | `navigation/WalkActivity.tsx`                    | skipped (`Platform.OS` check); a foreground-service notification later |
+| Match, thanks, level-up, summary                     | `src/check/`, `app/summary.tsx`                  | the same files; see "The check and the summary" below                  |
+| Photo normalising, Swift module                      | `modules/tree-photo`                             | `treePhoto.android.ts` rejects for now                                 |
+| The sheet's edge as drawn, Swift module              | `modules/sheet-edge`, `components/SheetEdge.tsx` | the sheet reports it itself (`android/MapSheet.tsx`)                   |
+| Passkeys (Associated Domains)                        | `lib/passkeys.ts`, `app.json`                    | needs `assetlinks.json` on the site; not yet                           |
+| Dynamic colours (`DynamicColorIOS`, `PlatformColor`) | `theme/colors.ts`                                | already falls back to the light values                                 |
 
 ## The check and the summary
 

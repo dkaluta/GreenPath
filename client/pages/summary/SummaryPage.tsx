@@ -9,14 +9,17 @@ import { speciesName } from "../../features/collection/species";
 import { TreeArt } from "../../features/collection/TreeArt";
 import { MapScreen } from "../../features/map";
 import actions from "../../features/verifications/actions.module.css";
-import { CheckIcon } from "../../features/verifications/icons";
 import {
   fill,
   formatNumber,
   formatPercent,
   plural,
 } from "../../features/walks/format";
-import { useFinishWalk, useWalks } from "../../features/walks/hooks";
+import {
+  useFinishWalk,
+  useStreetMapped,
+  useWalks,
+} from "../../features/walks/hooks";
 import {
   clearWalk,
   readWalk,
@@ -26,6 +29,7 @@ import {
   walkPoints,
 } from "../../features/walks/session";
 import { shadeReportLines } from "../../features/walks/shadeWords";
+import { streetLine, streetPath } from "../../features/walks/street";
 import { clearKeptRoute } from "../../features/routes/keptRoute";
 import { useAccount } from "../../lib/auth";
 import { LANG } from "../../lib/config";
@@ -36,8 +40,16 @@ import styles from "./SummaryPage.module.css";
 /** The phone's clock and the database's may differ by this much. */
 const CLOCK_SLACK_MS = 2 * 60 * 1000;
 
+/** How tall the Figma draws each of the walk's three trees. */
+const GROUP = [66, 70, 64];
+
 type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
-  trees: { species: string | null; answer: VerificationAnswer }[];
+  trees: {
+    treeId?: string | null;
+    tree_id?: string | null;
+    species: string | null;
+    answer: VerificationAnswer;
+  }[];
 };
 
 /**
@@ -45,12 +57,12 @@ type Shown = Pick<Walk, "distance_m" | "steps" | "shade_share"> & {
  * the title, the points it and its trees earned, what was checked on it and the
  * first kind it added to the garden, then "my garden" and back to the map.
  * A walk can end anywhere, so the title says "you arrived" only when it did
- * reach its destination. Left out, as nothing knows it yet: how much of the
- * street is mapped. The rating of the shade shows once the walk is saved.
+ * reach its destination. Under the points, how much of the last tree's street
+ * is checked. The rating of the shade shows once the walk is saved.
  *
  * Its shade is the walk actually taken, measured along the route on the
- * way (features/walks/walkShade.ts), with the planned route's share under
- * it: a walk that left the shaded route shows it.
+ * way (features/walks/walkShade.ts). As in the Figma nothing else is said of
+ * it, unless none was measured: then a line says why.
  *
  * Opening this screen ends the walk on the phone (features/walks/session)
  * and records it with POST /api/walks. Without a walk in progress it shows
@@ -92,6 +104,15 @@ export default function SummaryPage() {
     walks.data?.[0] ??
     null;
 
+  // Once the walk is saved, so its own trees are counted.
+  const street = streetLine(
+    useStreetMapped(
+      shown && user && !finish.isPending ? streetPath(shown.trees, LANG) : null,
+    ).data,
+    LANG,
+    t,
+  );
+
   if (loading || (walks.isLoading && !shown)) {
     return (
       <MapScreen
@@ -124,15 +145,14 @@ export default function SummaryPage() {
   const trees = shown.trees;
   // The walk as the server has it, to rate.
   const recorded = finish.data ?? (local ? undefined : walks.data?.[0]);
-  // The walk's own shade is the number above; under it, the plan's, and
-  // how much of the walk was measured. Only for the walk on this device:
-  // a walk from the server keeps no plan.
-  const shadeLines = local
-    ? shadeReportLines(LANG, t, {
-        walked: shown.shade_share,
-        ...shadeReport(local),
-      })
-    : [];
+  // Why the circle has no number, when nothing was measured on the way.
+  const shadeLines =
+    local && shown.shade_share === null
+      ? shadeReportLines(LANG, t, {
+          walked: shown.shade_share,
+          ...shadeReport(local),
+        })
+      : [];
   // Not until the walk is saved and the garden has its latest trees, or the
   // number would jump.
   const points =
@@ -171,7 +191,14 @@ export default function SummaryPage() {
         </p>
         <p className={styles.inShade}>{t.summary.shade}</p>
         <span className={styles.check} aria-hidden="true">
-          <CheckIcon size={34} strokeWidth={2.6} />
+          <svg viewBox="0 0 40 40" width="40" height="40" fill="none">
+            <path
+              d="M9 21L17 29L31 12"
+              stroke="currentColor"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+          </svg>
         </span>
       </div>
 
@@ -197,13 +224,14 @@ export default function SummaryPage() {
       {points > 0 ? (
         <p className={styles.points}>
           {fill(t.summary.points, { count: formatNumber(points) })}
-          {finish.data?.award?.points ? (
-            <span className={styles.finishing}>
-              {fill(t.points.finishing, {
-                count: formatNumber(finish.data.award.points),
-              })}
-            </span>
-          ) : null}
+        </p>
+      ) : null}
+
+      {street ? (
+        <p className={styles.street}>
+          {street[0]}
+          <strong>{street[1]}</strong>
+          {street[2]}
         </p>
       ) : null}
 
@@ -211,7 +239,7 @@ export default function SummaryPage() {
         <section className={styles.tile}>
           <span className={styles.art}>
             {(drawn.length ? drawn : (["broad"] as const)).map((kind, n) => (
-              <TreeArt key={n} kind={kind} height={[66, 58, 52][n] ?? 52} />
+              <TreeArt key={n} kind={kind} height={GROUP[n] ?? 64} grain />
             ))}
           </span>
           <p className={styles.tileText}>
@@ -233,6 +261,7 @@ export default function SummaryPage() {
               <TreeArt
                 kind={kindFor({ latin: added, hebrew: speciesName(added) })}
                 height={70}
+                grain
               />
             </span>
             <p className={styles.newTree}>{t.summary.newTree}</p>
