@@ -16,8 +16,7 @@ import {
 import { Text } from "@/theme/type";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Art } from "@/art/TreeArt";
-import { fill, t } from "@/lib/i18n";
-import { words } from "@/lib/words";
+import { t } from "@/lib/i18n";
 import { normalizePhoto } from "./treePhoto";
 
 /** A photo taken just now, with where and when. */
@@ -243,12 +242,8 @@ export function TreeCamera({
   }
 
   let status: string | null = null;
-  if (phase === "locating" || phase === "late")
-    status = precise(fix)
-      ? fill(t.contribute.camera.accuracy, {
-          distance: words.formatDistance(Math.round(fix.accuracy)),
-        })
-      : t.contribute.camera.locating;
+  if ((phase === "locating" || phase === "late") && !precise(fix))
+    status = t.contribute.camera.locating;
 
   return (
     <View style={styles.screen}>

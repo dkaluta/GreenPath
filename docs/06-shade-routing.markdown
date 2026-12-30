@@ -283,6 +283,10 @@ to a graph's gzipped size.
   service without `trees.bin` sends no list, and its loops come back without the
   counts. See
   [7. Shade routing for the whole country](07-country-routing.markdown).
+- **New trees**: the cards promise trees for the garden by time: 4 in half an
+  hour on מסלול הגילוי, 2 on the shaded and green routes, none on the shortest,
+  and never more than the trees on the way (`newTrees` in
+  `client/features/routes/words.ts`).
 - Each route has a GeoJSON LineString, distance, time (at 1.33 m/s), shade share
   (length-weighted), shade per piece of the line, the number of trees within 15
   m, and `ascent_m` / `descent_m`: the metres climbed and descended. Changes are

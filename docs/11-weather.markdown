@@ -112,6 +112,7 @@ been modified. The notice sits under the credits in every settings screen
 The trees' shadows on the map follow the weather too
 (`client/features/map/shadows.ts`, `shadowStrength`): full in clear sun, fading
 as the cloud cover grows to a fifth of their darkness under a full overcast, and
-none in rain. Unknown weather draws them full; printed maps always do. Away from
-a route, the shadows are the real sun's now, to five minutes (`liveShadowTime`);
-on a route's screens, the routing's hour, so the map matches the route's shade.
+none in rain. Unknown weather draws them full; printed maps always do. On every
+map the shadows are the real sun's now, to five minutes
+(`client/features/map/useTreeShadow.ts`), and there are none at night. Only
+trees cast them: buildings do not.

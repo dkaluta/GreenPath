@@ -1,6 +1,11 @@
 import { kindFor } from "@client/features/collection/kinds";
 import { identifiedTree } from "@client/features/verifications/candidates";
 import {
+  FOUND_MS,
+  FOUND_STILL_MS,
+} from "@client/features/verifications/collect";
+import { rankFor } from "@client/features/collection/progress";
+import {
   phoneFields,
   type StopTree,
 } from "@client/features/verifications/flow";
@@ -12,6 +17,7 @@ import * as Haptics from "expo-haptics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { grownBy } from "@/check/grown";
 import { LevelUp, type Grown } from "@/check/LevelUp";
@@ -31,7 +37,7 @@ import {
   uploadPhoto,
   type UploadedPhoto,
 } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useAccount } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { addReported } from "@/navigation/reported";
 import { paneColors } from "@/theme/colors";
@@ -52,8 +58,6 @@ import { Text } from "@/theme/type";
 
 /** The least time before the yellow tree settles, however quick the answer. */
 const SETTLE_MS = 1800;
-/** How long the settled tree shows before the comparison opens. */
-const SHOW_MS = 700;
 /** The longest wait for recognition; the comparison opens without it. */
 const MAX_WAIT_MS = 10_000;
 
@@ -81,8 +85,9 @@ export default function CheckScreen() {
 }
 
 function Check({ id }: { id: string }) {
-  const { session, ready } = useAuth();
+  const { session, failed: noAccount, retry } = useAccount();
   const queryClient = useQueryClient();
+  const still = useReducedMotion();
   const [step, setStep] = useState<Step>({ at: "camera" });
   const [chosen, setChosen] = useState<VerificationAnswer | null>(null);
   const [failed, setFailed] = useState(false);
@@ -168,7 +173,7 @@ function Check({ id }: { id: string }) {
     const tree = identifiedTree(asked, found);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setStep({ at: "checking", shot, tree, failed: false });
-    await wait(SHOW_MS);
+    await wait(session && !still ? FOUND_MS : FOUND_STILL_MS);
     if (controller.signal.aborted) return;
     setStep({ at: "match", shot, tree, photo });
   }
@@ -232,7 +237,7 @@ function Check({ id }: { id: string }) {
     }
   }
 
-  if (ready && !session) return <SignIn onClose={close} />;
+  if (noAccount) return <NoConnection onRetry={retry} onClose={close} />;
 
   switch (step.at) {
     case "camera":
@@ -253,7 +258,12 @@ function Check({ id }: { id: string }) {
                 })
           }
           status={`${t.verify.checking.title} ${t.verify.checking.body}`}
-          // Figma 4005 (full flow): the tree alone, no logo.
+          // Figma 1841:4714: the tree and the person's avatar, no logo.
+          me={
+            session && !step.failed
+              ? rankFor(collection.data?.points ?? 0)
+              : null
+          }
           logo={false}
         >
           {step.failed ? (
@@ -309,23 +319,25 @@ function Check({ id }: { id: string }) {
   }
 }
 
-/** Checks are saved under the person's username, so they need to be in. */
-function SignIn({ onClose }: { onClose: () => void }) {
+/** Not even a temporary account could be started: only trying again. */
+function NoConnection({
+  onRetry,
+  onClose,
+}: {
+  onRetry: () => void;
+  onClose: () => void;
+}) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.signIn, { paddingTop: insets.top + 24 }]}>
+    <View style={[styles.noConnection, { paddingTop: insets.top + 24 }]}>
       <TreeBadge size="large" />
-      <Text style={styles.signInTitle} accessibilityRole="header">
-        {t.verify.signInTitle}
+      <Text style={styles.noConnectionTitle} accessibilityRole="header">
+        {t.verify.noConnection}
       </Text>
-      <Text style={styles.signInBody}>{t.verify.signInBody}</Text>
       <PaneButton
-        label={t.verify.signIn}
+        label={t.collection.retry}
         style={styles.wide}
-        onPress={() => {
-          onClose();
-          router.push("/signin");
-        }}
+        onPress={onRetry}
       />
       <QuietButton label={t.contribute.cancel} onPress={onClose} />
     </View>
@@ -340,7 +352,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: "center",
   },
-  signIn: {
+  noConnection: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -348,18 +360,11 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: paneColors.light,
   },
-  signInTitle: {
+  noConnectionTitle: {
     color: paneColors.ink,
     fontSize: 24,
     lineHeight: 30,
     fontWeight: "500",
-    textAlign: "center",
-  },
-  signInBody: {
-    marginBottom: 12,
-    color: paneColors.inkMuted,
-    fontSize: 16,
-    lineHeight: 21,
     textAlign: "center",
   },
   wide: { alignSelf: "stretch" },

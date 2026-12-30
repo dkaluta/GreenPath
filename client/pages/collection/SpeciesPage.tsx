@@ -4,8 +4,8 @@ import { Spinner } from "../../components";
 import { CATALOGUE } from "../../features/collection/catalogue";
 import { DeletePhoto } from "../../features/collection/DeletePhoto";
 import {
-  useCollection,
-  usePointsHistory,
+  useShownCollection,
+  useShownPoints,
 } from "../../features/collection/hooks";
 import { kindGuide } from "../../features/collection/kindGuide";
 import { kindFor, type TreeKind } from "../../features/collection/kinds";
@@ -172,7 +172,7 @@ function BloomYear({ kind, months }: { kind: TreeKind; months: number[] }) {
 
 /** The brown panel: the person's own trees of this species, and notes. */
 function Mine({ scientific }: { scientific: string }) {
-  const collection = useCollection();
+  const collection = useShownCollection();
   const notes = useNotes();
   // The same species may be there under more than one spelling.
   const entries =
@@ -186,7 +186,7 @@ function Mine({ scientific }: { scientific: string }) {
   const count = entries.reduce((sum, entry) => sum + entry.count, 0);
   // Every photo they sent of it, the latest first. Until those load, or if
   // they do not, the latest alone, which comes with the garden.
-  const history = usePointsHistory();
+  const history = useShownPoints();
   const latest = entries.find((entry) => entry.photo_url);
   const photos: PhotoProps[] = history.data
     ? history.data.entries.flatMap((entry) =>

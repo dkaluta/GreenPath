@@ -1,8 +1,8 @@
-import type { PointsEntry } from "@shared/schemas/points";
-import { Link, Navigate } from "react-router";
+import type { PointsEntry, PointsHistory } from "@shared/schemas/points";
+import { Link } from "react-router";
 import { Spinner } from "../../components";
 import { DeletePhoto } from "../../features/collection/DeletePhoto";
-import { usePointsHistory } from "../../features/collection/hooks";
+import { useShownPoints } from "../../features/collection/hooks";
 import { kindFor } from "../../features/collection/kinds";
 import { rankFor } from "../../features/collection/progress";
 import { RankIcon } from "../../features/collection/RankIcon";
@@ -20,6 +20,9 @@ import styles from "./PointsPage.module.css";
 
 const day = new Intl.DateTimeFormat(LANG, { dateStyle: "medium" });
 
+/** Before the first check, with no account yet. */
+const NOTHING: PointsHistory = { total: 0, entries: [] };
+
 /**
  * "My points": the total and the stage it reached, then every check, report
  * and walk with what it earned. Opening one shows how its points add up and
@@ -29,9 +32,6 @@ const day = new Intl.DateTimeFormat(LANG, { dateStyle: "medium" });
  * card (1860:2421). From the garden and the menu.
  */
 export default function PointsPage() {
-  const { user, loading } = useAuth();
-  if (!loading && !user)
-    return <Navigate to="/signin" state={{ from: "/points" }} replace />;
   return (
     <MapScreen title={t.points.history.title} back="/garden" phone="page">
       <History />
@@ -41,8 +41,9 @@ export default function PointsPage() {
 
 function History() {
   const words = t.points.history;
-  const history = usePointsHistory();
-  if (history.isPending) return <Spinner />;
+  const { user, loading } = useAuth();
+  const history = useShownPoints();
+  if (loading || (user && history.isPending)) return <Spinner />;
   if (history.isError)
     return (
       <>
@@ -59,7 +60,7 @@ function History() {
       </>
     );
 
-  const { total, entries } = history.data;
+  const { total, entries } = history.data ?? NOTHING;
   const rank = rankFor(total);
   const waiting = entries.reduce((sum, entry) => sum + entry.later, 0);
   return (

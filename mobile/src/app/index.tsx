@@ -1,7 +1,6 @@
-import { readRecents } from "@client/pages/home/recents";
+import { readRecents } from "@client/features/places/recents";
 import { placeName } from "@client/features/places/search";
 import { rankFor } from "@client/features/collection/progress";
-import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -28,8 +27,7 @@ import {
   RoundMapButton,
 } from "@/components/MapControls";
 import { useLaunched } from "@/components/LaunchIntro";
-import { getCollection } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useShownCollection } from "@/lib/collection";
 import { LANG, t } from "@/lib/i18n";
 import { sideInsets } from "@/lib/insets";
 import { pointParam } from "@/lib/params";
@@ -83,7 +81,6 @@ export default function Home() {
     }),
     [verifyTrees],
   );
-  const { session } = useAuth();
   // Demo mode (shared/demo.ts): greenpath://?demo=1 or ?demo=0, or holding
   // the "report a tree" button.
   const demo = useDemoMode();
@@ -94,11 +91,7 @@ export default function Home() {
     if (wanted !== null) setDemoMode(wanted);
     router.setParams({ demo: undefined });
   }, [demoLink]);
-  const collection = useQuery({
-    queryKey: ["collection", session?.user.id],
-    queryFn: ({ signal }) => getCollection(signal),
-    enabled: session !== null,
-  });
+  const collection = useShownCollection();
 
   // Without permission the map opens roughly where the IP address is, the
   // first time; after that it opens where the person last was (lastView).

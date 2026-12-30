@@ -15,6 +15,7 @@ import {
   type MapLine,
   type MapMarker,
 } from "../../features/map";
+import { reachedTree } from "../../features/map/treesToVerify";
 import { directions, type Step } from "../../features/routes/directions";
 import {
   formatDistance,
@@ -204,7 +205,7 @@ function Navigation({
     [route, line, snap],
   );
 
-  // What is left is yellow with its sunny stretches amber, what is walked
+  // What is left is yellow, dashed where it is in the sun, what is walked
   // dotted (Figma 723:5958).
   const lines = useMemo<MapLine[]>(
     () => walkLines(route, line, snap),
@@ -225,7 +226,8 @@ function Navigation({
         ];
   }, [route]);
 
-  // The trees to verify on the way, the next one ahead large and yellow.
+  // The trees to verify on the way, the one the person has reached large
+  // and yellow.
   const toVerify = useTreesAlong(route.geometry.coordinates);
   const { onRoute } = toVerify;
   const along = reached;
@@ -287,10 +289,15 @@ function Navigation({
       tag: `verify-${alert.id}`,
     });
   }, [alert]);
+  const yellow =
+    reachedTree(
+      onRoute.map(({ tree }) => tree),
+      here.position,
+    )?.id ?? null;
   const verify = useMemo(
     () => ({
       trees: onRoute.map(({ tree }) => tree),
-      next: nextTree?.tree.id ?? null,
+      next: yellow,
       open: stopTree?.id ?? null,
       onSelect: (tree: { id: string }) => {
         const record = toVerify.byId.get(tree.id);
@@ -308,7 +315,7 @@ function Navigation({
         );
       },
     }),
-    [onRoute, nextTree, toVerify, along, stopTree],
+    [onRoute, yellow, toVerify, along, stopTree],
   );
   const fit = useMemo<LngLat[]>(() => route.geometry.coordinates, [route]);
 

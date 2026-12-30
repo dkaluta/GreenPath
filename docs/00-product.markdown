@@ -224,10 +224,10 @@ as Hebrew.
     the chosen one yellow, the others brown; tapping one chooses it. Each is
     dashed where it is in the sun (a run of pieces less than half shaded, 20 m
     or longer), so a high share of shade cannot hide one long stretch in the
-    sun; a key under the button gives the chosen one's longest. A card says how
-    long the walk is and how many of its minutes are in the shade. Navigation
-    draws what is left of the walk in yellow, its sunny stretches amber
-    (`routeLines` and `walkLines` in `client/features/routes/lines.ts`).
+    sun. A card says how long the walk is and how many of its minutes are in the
+    shade. Navigation draws what is left of the walk in yellow, dashed where it
+    is in the sun (`routeLines` and `walkLines` in
+    `client/features/routes/lines.ts`).
   - The summary's shade is the walk actually taken, not the plan: each location
     fix on the walk, snapped to the route, adds the metres since the last and,
     along the route, their shade (`client/features/walks/walkShade.ts`). Under
@@ -289,8 +289,8 @@ as Hebrew.
   are gone from it. The phone apps have the same set: their tree stories screen
   (and its marks on the map) and the access notes said from it are gone too, and
   so are the server's routes for them.
-- The garden opens signed out too: every kind still to find drawn dashed, and a
-  way in to start growing it (`CollectionPage`).
+- The garden opens signed out too: every kind still to find drawn dashed, and
+  the way to the first tree (`CollectionPage`). So do the points and the notes.
 - No sign-in wall: the first thing that needs an account makes a temporary one,
   with a generated name, which can be saved later with an email and a passkey.
   An unsaved account away for 30 days can lose its name to someone new, and then
@@ -332,13 +332,13 @@ dark map.
 
 Streets keep the Figma's four widths (main 7.5, residential 4.6, service 2.2,
 footpaths 1.6 px at zoom 15) and grow to scale as the map zooms in. The trees
-cast no shadows on the map, on the web or the phones (the style can still draw
-them, `treeShadows` in `client/features/map/style.ts`). The crowns are plain, as
-Ready for dev draws them; their icons are drawn by `scripts/map-icons.py` into
-`client/public/map/`. Over the drawn map lies Ready for dev's "Noise & Texture"
-grain (`client/public/map/paper-grain.png`, black at 33% in overlay blend; the
-garden has it too), in place of the old land speckles. The Figma's faint yellow
-grid and the hatching in parks are not drawn.
+cast shadows where the sun is now, on the web and the phones (`useTreeShadow`);
+buildings cast none on the map. The crowns are plain, as Ready for dev draws
+them; their icons are drawn by `scripts/map-icons.py` into `client/public/map/`.
+Over the drawn map lies Ready for dev's "Noise & Texture" grain
+(`client/public/map/paper-grain.png`, black at 33% in overlay blend; the garden
+has it too), in place of the old land speckles. The Figma's faint yellow grid
+and the hatching in parks are not drawn.
 
 The values are the `--map-*` tokens in `client/styles/tokens.css`. The map style
 (`client/features/map/style.ts`) reads them while the app runs, so the map and

@@ -8,16 +8,16 @@ import {
 } from "../../features/collection/gardenTrees";
 import { Garden, KindTabs, TreeList } from "../../features/collection/Garden";
 import { TreeSheet } from "../../features/collection/TreeSheet";
-import { useCollection } from "../../features/collection/hooks";
+import { useShownCollection } from "../../features/collection/hooks";
 import { KINDS, type TreeKind } from "../../features/collection/kinds";
 import { challengeFor, rankFor } from "../../features/collection/progress";
 import { RankIcon } from "../../features/collection/RankIcon";
 import { ProfileMenu } from "../../features/collection/ProfileMenu";
+import { useDemoMode } from "../../features/demo/mode";
 import { useBack } from "../../features/map";
 import { HowPoints } from "../../features/points/HowPoints";
 import { useNotes } from "../../features/notes/hooks";
 import actions from "../../features/verifications/actions.module.css";
-import { SignInPrompt } from "../../features/verifications/SignInPrompt";
 import { useAuth } from "../../lib/auth";
 import {
   fill,
@@ -45,6 +45,9 @@ import styles from "./CollectionPage.module.css";
  */
 export default function CollectionPage() {
   const { user, loading, needsPasskey } = useAuth();
+  const demo = useDemoMode();
+  // Demo mode's garden is made up, so it needs no account.
+  if (demo) return <FullGarden />;
   if (loading) {
     return (
       <Frame>
@@ -57,12 +60,13 @@ export default function CollectionPage() {
   // Signed in, but the account still needs its passkey: that first.
   if (user && needsPasskey)
     return <Navigate to="/signin" state={{ from: "/garden" }} replace />;
-  return user ? <SignedInGarden /> : <SignedOutGarden />;
+  return user ? <FullGarden /> : <SignedOutGarden />;
 }
 
 /**
- * Signed out, the garden is still there to see: every kind to find drawn
- * dashed, and a way in to start growing it. Signing in comes back here.
+ * Before the first tree the garden is still there to see: every kind to
+ * find drawn dashed, and the way to the first one, which needs no account.
+ * Those who have one can sign in, and come back here.
  */
 function SignedOutGarden() {
   return (
@@ -74,16 +78,26 @@ function SignedOutGarden() {
           label={plural(t.collection.garden.count, 0)}
         />
         <div className={styles.message}>
-          <SignInPrompt message={t.collection.signIn} />
+          <p className={styles.muted}>{t.collection.empty}</p>
+          <Link to="/" className={actions.primary}>
+            {t.actions.backToMap}
+          </Link>
+          <Link
+            to="/signin"
+            state={{ from: "/garden" }}
+            className={styles.haveAccount}
+          >
+            {t.auth.haveAccount}
+          </Link>
         </div>
       </div>
     </Frame>
   );
 }
 
-function SignedInGarden() {
+function FullGarden() {
   const { isTemporary } = useAuth();
-  const collection = useCollection();
+  const collection = useShownCollection();
   const notes = useNotes().data?.notes.length ?? 0;
   // The tab chosen, and the tree tapped in the garden: a found one's key, or
   // a kind to find. Tapping a tree leaves the tab as it is (1938:1759).

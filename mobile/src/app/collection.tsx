@@ -5,10 +5,8 @@ import {
   type TreeKind,
 } from "@client/features/collection/kinds";
 import { rankFor } from "@client/features/collection/progress";
-import { Button, ContentUnavailableView, Host } from "@expo/ui/swift-ui";
 import type { Rarity } from "@shared/rarity";
 import type { Collection } from "@shared/schemas/verification";
-import { useQuery } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
@@ -24,22 +22,21 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
   type ViewProps,
 } from "react-native";
-import { font, Text } from "@/theme/type";
+import { Text } from "@/theme/type";
 import MaskedViewClass from "@react-native-masked-view/masked-view";
 import { artWidth, TreeArt } from "@/art/TreeArt";
 import { PaperGrain } from "@/components/PaperGrain";
-import { deletePhoto, getCollection } from "@/lib/api";
+import { deletePhoto } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useShownCollection } from "@/lib/collection";
 import { fill, LANG, LANGUAGES, t } from "@/lib/i18n";
 import { colors, radii } from "@/theme/colors";
-import { m3 } from "@/android/m3";
 
 // Its types are written against another copy of React's, which this
 // workspace's React does not take as a component; the props are these.
@@ -103,16 +100,13 @@ function foundTrees(data: Collection): Found[] {
  * with how many of it they have; and one row per tree, newest first. Below,
  * the account: the pseudonymous username, a passkey, the language and
  * signing out. A system modal with an inline title, its list in the
- * system's inset grouped style. Signed out, it asks to sign in.
+ * system's inset grouped style. Before the first tree it
+ * is all still to find; it needs no account.
  */
 export default function CollectionScreen() {
   const auth = useAuth();
   const signedIn = auth.session !== null;
-  const collection = useQuery({
-    queryKey: ["collection", auth.session?.user.id],
-    queryFn: ({ signal }) => getCollection(signal),
-    enabled: signedIn,
-  });
+  const collection = useShownCollection();
   const [kind, setKind] = useState<TreeKind | null>(null);
   const trees = useMemo(
     () => (collection.data ? foundTrees(collection.data) : []),
@@ -124,48 +118,6 @@ export default function CollectionScreen() {
       byKind.set(tree.kind, (byKind.get(tree.kind) ?? 0) + 1);
     return byKind;
   }, [trees]);
-
-  // SwiftUI's ContentUnavailableView has no Android side: it crashed the
-  // screen there. The same empty state, in React Native and M3's colours.
-  if (!signedIn && Platform.OS === "android") {
-    return (
-      <View style={styles.signedOut}>
-        <SymbolView name="leaf" size={48} tintColor={m3.onSurfaceVariant} />
-        <Text style={styles.signedOutTitle} accessibilityRole="header">
-          {t.collection.title}
-        </Text>
-        <Text style={styles.signedOutBody}>{t.verify.signInBody}</Text>
-        <Pressable
-          onPress={() => router.push("/signin")}
-          accessibilityRole="button"
-          android_ripple={{ color: "rgba(241, 245, 141, 0.16)" }}
-          style={styles.signedOutButton}
-        >
-          <Text style={styles.signedOutButtonText}>{t.nav.signIn}</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (!signedIn) {
-    return (
-      <Host style={{ flex: 1 }}>
-        <ContentUnavailableView
-          // Text without a font of its own: TheBasics, not SF.
-          modifiers={[font({ textStyle: "body" })]}
-          title={t.collection.title}
-          systemImage="leaf"
-          description={t.verify.signInBody}
-          actions={
-            <Button
-              label={t.nav.signIn}
-              onPress={() => router.push("/signin")}
-            />
-          }
-        />
-      </Host>
-    );
-  }
 
   const shown = kind ? trees.filter((tree) => tree.kind === kind) : trees;
 
@@ -198,7 +150,7 @@ export default function CollectionScreen() {
         ) : null}
       </View>
 
-      {collection.isPending ? (
+      {collection.isLoading ? (
         <ActivityIndicator style={styles.loading} />
       ) : collection.isError ? (
         <View style={styles.message}>
@@ -256,36 +208,61 @@ export default function CollectionScreen() {
         {t.collection.garden.account}
       </Text>
       <View style={styles.group}>
-        <View style={[styles.row, styles.cell]}>
-          <SymbolView
-            name="person.crop.circle"
-            size={22}
-            tintColor={colors.tint}
+        {signedIn ? (
+          <View style={[styles.row, styles.cell]}>
+            <SymbolView
+              name="person.crop.circle"
+              size={22}
+              tintColor={colors.tint}
+            />
+            <Text style={styles.cellLabel}>
+              {auth.isTemporary ? t.auth.temporaryAs : t.auth.signedInAs}
+            </Text>
+            {/* Usernames are English words; shown as they are. */}
+            <Text style={styles.username} numberOfLines={1}>
+              {auth.profile?.username ?? ""}
+            </Text>
+          </View>
+        ) : null}
+        {signedIn && !auth.isTemporary ? (
+          <ActionRow
+            icon="person.badge.key"
+            label={t.auth.addPasskey}
+            onPress={() => void auth.registerPasskey().catch(() => {})}
           />
-          <Text style={styles.cellLabel}>{t.auth.signedInAs}</Text>
-          {/* Usernames are English words; shown as they are. */}
-          <Text style={styles.username} numberOfLines={1}>
-            {auth.profile?.username ?? ""}
-          </Text>
-        </View>
-        <ActionRow
-          icon="person.badge.key"
-          label={t.auth.addPasskey}
-          onPress={() => void auth.registerPasskey().catch(() => {})}
-        />
+        ) : null}
+        {auth.isTemporary ? (
+          <ActionRow
+            icon="person.badge.key"
+            label={t.auth.saveAccount}
+            onPress={() =>
+              router.push({ pathname: "/signin", params: { mode: "claim" } })
+            }
+          />
+        ) : null}
         <ActionRow
           icon="globe"
+          first={!signedIn}
           label={`${t.language}: ${LANGUAGES[LANG].name}`}
           onPress={() => void Linking.openSettings()}
         />
       </View>
       <View style={styles.group}>
-        <ActionRow
-          label={t.nav.signOut}
-          destructive
-          first
-          onPress={() => void auth.signOut()}
-        />
+        {/* Signing out of a temporary account would lose it. */}
+        {signedIn && !auth.isTemporary ? (
+          <ActionRow
+            label={t.nav.signOut}
+            destructive
+            first
+            onPress={() => void auth.signOut()}
+          />
+        ) : (
+          <ActionRow
+            label={t.auth.haveAccount}
+            first
+            onPress={() => router.push("/signin")}
+          />
+        )}
       </View>
     </ScrollView>
   );
@@ -603,35 +580,6 @@ function ActionRow({
 }
 
 const styles = StyleSheet.create({
-  signedOut: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-    paddingHorizontal: 32,
-    backgroundColor: m3.surface,
-  },
-  signedOutTitle: { color: m3.onSurface, fontSize: 22, fontWeight: "600" },
-  signedOutBody: {
-    color: m3.onSurfaceVariant,
-    fontSize: 16,
-    textAlign: "center",
-  },
-  signedOutButton: {
-    marginTop: 8,
-    minHeight: 48,
-    paddingHorizontal: 24,
-    borderRadius: 999,
-    backgroundColor: m3.pane,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  signedOutButtonText: {
-    color: m3.onPaneAccent,
-    fontSize: 16,
-    fontWeight: "600",
-  },
   screen: { flex: 1, backgroundColor: colors.paper },
   content: { paddingBottom: 40 },
   inset: { marginHorizontal: 36 },

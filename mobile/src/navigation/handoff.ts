@@ -7,11 +7,19 @@ import { startWalk } from "@client/features/walks/session";
  * the web passes the same NavigationState as location state.
  */
 
-/**
- * The web's NavigationState, and whether the route is מסלול הגילוי (the
- * free walk's last loop), which prompts for trees much more often.
- */
-export type WalkState = NavigationState & { discovery?: boolean };
+export type WalkState = NavigationState & {
+  /**
+   * The route is מסלול הגילוי (the free walk's last loop), which prompts for
+   * trees much more often.
+   */
+  discovery?: boolean;
+  /**
+   * The route was already asked for from where the person is. It can still
+   * begin far from them, at the nearest street, and asking again would only
+   * bring the same one.
+   */
+  fromHere?: boolean;
+};
 
 let pending: WalkState | null = null;
 

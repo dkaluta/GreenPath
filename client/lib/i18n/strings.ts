@@ -266,11 +266,11 @@ const he = {
       hint: "מצלמים את העץ, והוא נבדק מול המפה",
     },
     kinds: {
-      missing_from_map: { title: "עץ חדש", hint: "העץ לא מופיע במפה" },
+      missing_from_map: { title: "עץ חדש", hint: "עץ שלא מופיע בכלל במפה" },
       gone: { title: "עץ חסר", hint: "במפה יש עץ, אבל כאן אין" },
       no_shade: {
         title: "צל חסר",
-        hint: "מסומן קטע מוצל, אבל הוא לא",
+        hint: "מסומן קטע מוצל אך הוא לא",
       },
       damaged: {
         title: "עץ פגוע או חולה",
@@ -304,7 +304,6 @@ const he = {
       noCamera:
         "אין גישה למצלמה. כדי לדווח על עץ צריך לצלם אותו כאן ועכשיו. אפשר/י/ו גישה למצלמה ונסה/י/ו שוב.",
       locating: "מחכים למיקום מדויק…",
-      accuracy: "המיקום מדויק עד {distance}",
       locationDenied:
         "בלי גישה למיקום אי אפשר לדווח על עץ. אפשר/י/ו גישה למיקום ונסה/י/ו שוב.",
     },
@@ -385,9 +384,8 @@ const he = {
         "כבר צילמו את העץ הזה, ועוד לא יודעים מה המין שלו. צילום נוסף יעזור לזהות אותו.",
       identify: "לזהות את העץ",
     },
-    signInTitle: "כדי לעזור למפה צריך להיכנס",
-    signInBody: "הדיווחים והאימותים נשמרים בשם המשתמש הבדוי שלך(ם).",
-    signIn: "כניסה",
+    noConnection:
+      "אין חיבור לשרת כרגע. [בדוק|בדקי|בדקו] את האינטרנט, ונסה/י/ו שוב.",
     side: {
       left: "משמאלך(ם), {distance}",
       right: "מימינך(ם), {distance}",
@@ -526,7 +524,6 @@ const he = {
     saving: "שומרים את ההליכה…",
     saveFailed: "לא הצלחנו לשמור את ההליכה.",
     retry: "נסה/י/ו שוב",
-    signIn: "היכנס/י/ו כדי לשמור את ההליכה ואת העצים באוסף שלך(ם).",
     empty: "עוד לא [סיימת|סיימת|סיימתם] הליכה. צא/י/ו לדרך, והסיכום יופיע כאן.",
   },
   collection: {
@@ -538,7 +535,6 @@ const he = {
     },
     empty:
       "עוד לא [אספת|אספת|אספתם] עצים. אמת/י/ו עץ בהליכה הבאה, והוא יופיע כאן.",
-    signIn: "כדי לגדל את הגינה צריך להיכנס",
     garden: {
       count: {
         one: "יש לך(ם) עד כה עץ אחד",
@@ -746,6 +742,9 @@ const he = {
     emailLabel: "אימייל",
     emailHelp: "משמש רק לשחזור החשבון. לא מוצג לאף אחד.",
     signIn: "כניסה עם מפתח גישה",
+    optional:
+      "זה לא חובה: כל האפליקציה עובדת גם בלי חשבון. חשבון שומר את הגינה, ופותח אותה גם במכשיר אחר.",
+    haveAccount: "כבר יש לך(ם) חשבון?",
     noAccount: "אין לך(ם) חשבון?",
     createAccount: "יצירת חשבון",
     lostPasskey: "[איבדת|איבדת|איבדתם] את מפתח הגישה, או נכנסים ממכשיר חדש?",
@@ -1011,11 +1010,6 @@ const he = {
       forChallenge: "נחשב לאתגר",
     },
     lowShade: "מעט צל באזור",
-    /** The chosen route's sunny stretches, amber on the map. */
-    sunny: {
-      longest: "הקטע הארוך ביותר בשמש: {distance}",
-      none: "בלי קטעים ארוכים בשמש",
-    },
     destinationHeading: "ליעד",
     toPlace: "אל {name}",
     freeHeading: "הליכה חופשית · סיבוב של {length}",
@@ -1029,7 +1023,7 @@ const he = {
     /** A free walk, across the top of the map. */
     freeTitle: "{length} הליכה חופשית",
     accessible: "מסלול נגיש",
-    /** On מסלול הגילוי: the trees nobody has checked yet on the way. */
+    /** The new trees a walk is likely to find (newTrees in words.ts). */
     newTrees: {
       one: "+ עץ חדש לגינה שלך(ם)!",
       other: "+ {count} עצים חדשים לגינה שלך(ם)!",
@@ -1377,7 +1371,7 @@ const ar: Strings = {
     kinds: {
       missing_from_map: {
         title: "شجرة جديدة",
-        hint: "الشجرة غير موجودة على الخريطة",
+        hint: "شجرة لا تظهر على الخريطة إطلاقًا",
       },
       gone: { title: "شجرة مفقودة", hint: "على الخريطة شجرة، لكن لا شجرة هنا" },
       no_shade: {
@@ -1416,7 +1410,6 @@ const ar: Strings = {
       noCamera:
         "لا وصول إلى الكاميرا. للإبلاغ عن شجرة يجب تصويرها هنا والآن. اسمح/ي/وا بالوصول إلى الكاميرا وحاول/ي/وا مرة أخرى.",
       locating: "ننتظر موقعًا دقيقًا…",
-      accuracy: "الموقع دقيق حتى {distance}",
       locationDenied:
         "لا يمكن الإبلاغ عن شجرة دون الوصول إلى الموقع. اسمح/ي/وا بالوصول إلى الموقع وحاول/ي/وا مرة أخرى.",
     },
@@ -1496,9 +1489,8 @@ const ar: Strings = {
         "صُوّرت هذه الشجرة من قبل، ولم يُعرف نوعها بعد. صورة أخرى تساعد على التعرّف عليها.",
       identify: "التعرّف على الشجرة",
     },
-    signInTitle: "سجّل/ي/وا الدخول لتساعد/ي/وا الخريطة",
-    signInBody: "تُحفظ البلاغات والتحققات باسم المستخدم المستعار الخاص بك(م).",
-    signIn: "تسجيل الدخول",
+    noConnection:
+      "لا يوجد اتصال بالخادم الآن. تحقق(وا) من الإنترنت، ثم حاول/ي/وا مرة أخرى.",
     side: {
       left: "على يسارك(م)، {distance}",
       right: "على يمينك(م)، {distance}",
@@ -1640,7 +1632,6 @@ const ar: Strings = {
     saving: "نحفظ النزهة…",
     saveFailed: "لم نتمكن من حفظ النزهة.",
     retry: "حاول/ي/وا مرة أخرى",
-    signIn: "سجّل/ي/وا الدخول لحفظ النزهة والأشجار في مجموعتك(م).",
     empty: "لم [تُنهِ|تُنهي|تُنهوا] نزهة بعد. انطلق/ي/وا، وسيظهر الملخص هنا.",
   },
   collection: {
@@ -1652,7 +1643,6 @@ const ar: Strings = {
     },
     empty:
       "لم تجمع/ي/وا أشجارًا بعد. تحقق/ي/وا من شجرة في نزهتك(م) القادمة وستظهر هنا.",
-    signIn: "لكي تنمو حديقتك(م) يجب تسجيل الدخول",
     garden: {
       count: {
         one: "لديك(م) حتى الآن شجرة واحدة",
@@ -1864,6 +1854,9 @@ const ar: Strings = {
     emailLabel: "البريد الإلكتروني",
     emailHelp: "يُستخدم فقط لاستعادة الحساب. لا يظهر لأحد.",
     signIn: "الدخول بمفتاح مرور",
+    optional:
+      "هذا ليس إلزاميًا: التطبيق كله يعمل بلا حساب. الحساب يحفظ الحديقة ويفتحها على جهاز آخر أيضًا.",
+    haveAccount: "لديك(م) حساب بالفعل؟",
     noAccount: "ليس لديك(م) حساب؟",
     createAccount: "إنشاء حساب",
     lostPasskey: "فقدت(م) مفتاح المرور، أو تدخل/ين/ون من جهاز جديد؟",
@@ -2122,10 +2115,6 @@ const ar: Strings = {
       forChallenge: "يُحتسب للتحدي",
     },
     lowShade: "ظل قليل في المنطقة",
-    sunny: {
-      longest: "أطول مقطع في الشمس: {distance}",
-      none: "لا مقاطع طويلة في الشمس",
-    },
     destinationHeading: "إلى الوجهة",
     toPlace: "إلى {name}",
     freeHeading: "مشي حر · جولة {length}",
@@ -2484,7 +2473,7 @@ const en: Strings = {
     kinds: {
       missing_from_map: {
         title: "A new tree",
-        hint: "The tree isn't on the map",
+        hint: "A tree that isn't on the map at all",
       },
       gone: {
         title: "A missing tree",
@@ -2526,7 +2515,6 @@ const en: Strings = {
       noCamera:
         "No access to the camera. To report a tree, photograph it here and now. Allow camera access and try again.",
       locating: "Waiting for a precise location…",
-      accuracy: "Location accurate to {distance}",
       locationDenied:
         "A tree can't be reported without your location. Allow location access and try again.",
     },
@@ -2609,10 +2597,8 @@ const en: Strings = {
         "Someone photographed this tree, but nobody knows its species yet. Another photo will help identify it.",
       identify: "Identify the tree",
     },
-    signInTitle: "Sign in to help the map",
-    signInBody:
-      "Reports and checks are saved under your pseudonymous username.",
-    signIn: "Sign in",
+    noConnection:
+      "Can't reach the server right now. Check your internet connection and try again.",
     side: {
       left: "On your left, {distance}",
       right: "On your right, {distance}",
@@ -2754,7 +2740,6 @@ const en: Strings = {
     saving: "Saving your walk…",
     saveFailed: "We couldn't save your walk.",
     retry: "Try again",
-    signIn: "Sign in to save the walk and its trees to your collection.",
     empty:
       "You haven't finished a walk yet. Set off, and your summary shows up here.",
   },
@@ -2766,7 +2751,6 @@ const en: Strings = {
       other: "you helped check trees on {count} streets",
     },
     empty: "No trees yet. Check a tree on your next walk and it shows up here.",
-    signIn: "Sign in to grow your garden",
     garden: {
       count: {
         one: "So far you have 1 tree",
@@ -2975,6 +2959,9 @@ const en: Strings = {
     emailLabel: "Email",
     emailHelp: "Used only to recover your account. Never shown to anyone.",
     signIn: "Sign in with a passkey",
+    optional:
+      "You don't have to: the whole app works without an account. An account keeps your garden, and opens it on another device too.",
+    haveAccount: "Already have an account?",
     noAccount: "No account yet?",
     createAccount: "Create an account",
     lostPasskey: "Lost your passkey, or on a new device?",
@@ -3232,10 +3219,6 @@ const en: Strings = {
       forChallenge: "Counts for the challenge",
     },
     lowShade: "Little shade around here",
-    sunny: {
-      longest: "Longest stretch in the sun: {distance}",
-      none: "No long stretches in the sun",
-    },
     destinationHeading: "To your destination",
     toPlace: "To {name}",
     freeHeading: "Free walk · a {length} loop",

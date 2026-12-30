@@ -16,18 +16,14 @@ import styles from "./HomePage.module.css";
  */
 
 export function SearchBox({
-  inputRef,
   value,
   onChange,
   onSubmit,
-  onFocus,
   className,
 }: {
-  inputRef?: Ref<HTMLInputElement>;
   value: string;
   onChange: (value: string) => void;
   onSubmit: (value: string) => void;
-  onFocus?: () => void;
   className?: string;
 }) {
   return (
@@ -41,32 +37,10 @@ export function SearchBox({
       }}
     >
       <button type="submit" className={styles.searchButton}>
-        {/* Figma Ready for dev, home (1058:970) */}
-        <svg
-          width={22}
-          height={22}
-          viewBox="0 0 22 22"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle
-            cx="9"
-            cy="9"
-            r="5.7"
-            strokeWidth="2.6"
-            stroke="currentColor"
-          />
-          <path
-            d="M14.5 14.5L19.5 19.5"
-            strokeWidth="3"
-            strokeLinecap="round"
-            stroke="currentColor"
-          />
-        </svg>
+        <SearchIcon />
         <span className={styles.visuallyHidden}>{t.home.search}</span>
       </button>
       <input
-        ref={inputRef}
         type="search"
         // Typed text picks its own direction, but an empty field with
         // dir="auto" is left to right, which pushed the placeholder to the
@@ -79,9 +53,56 @@ export function SearchBox({
         autoComplete="off"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        onFocus={onFocus}
       />
     </form>
+  );
+}
+
+/**
+ * The same field on a phone, where it only opens the search: typing is in
+ * the card that grows out of it (features/places/PlaceSearch.tsx), so
+ * nothing on the home screen moves for the keyboard.
+ */
+export function SearchField({
+  ref,
+  onOpen,
+}: {
+  ref: Ref<HTMLButtonElement>;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={cx(styles.search, styles.searchField)}
+      aria-label={t.home.searchLabel}
+      aria-haspopup="dialog"
+      onClick={onOpen}
+    >
+      <SearchIcon />
+      <span className={styles.searchWords}>{t.home.searchPlaceholder}</span>
+    </button>
+  );
+}
+
+/** Figma Ready for dev, home (1058:970). */
+function SearchIcon() {
+  return (
+    <svg
+      width={22}
+      height={22}
+      viewBox="0 0 22 22"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="9" cy="9" r="5.7" strokeWidth="2.6" stroke="currentColor" />
+      <path
+        d="M14.5 14.5L19.5 19.5"
+        strokeWidth="3"
+        strokeLinecap="round"
+        stroke="currentColor"
+      />
+    </svg>
   );
 }
 
