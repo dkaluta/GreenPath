@@ -484,6 +484,7 @@ function Navigation({
         }
         verify={verify}
         onTreeCard={closeStop}
+        onEmptyTap={closeStop}
         // Not away from a tree they tapped, until its box closes.
         follow={stopTree && stopTree.id === lookedAt ? null : here.position}
         covered={Boolean(stopTree)}
@@ -496,7 +497,9 @@ function Navigation({
           ) : (
             <div className={styles.top}>
               {banner}
-              <Link to="/summary" className={styles.stop}>
+              {/* In the walk's place: back from the summary is not
+                  walking again. */}
+              <Link to="/summary" replace className={styles.stop}>
                 <span aria-hidden="true">{"<"}</span>
                 {t.screens.navigate.stop}
               </Link>
@@ -559,6 +562,7 @@ function Navigation({
               <nav className={styles.actions} aria-label={t.stub.next}>
                 <Link
                   to="/summary"
+                  replace
                   state={{ arrived: state.route.kind !== "loop" }}
                   className={actions.primary}
                 >
@@ -572,7 +576,7 @@ function Navigation({
                 <Link to="/navigate/report" className={actions.secondary}>
                   {t.actions.report}
                 </Link>
-                <Link to="/summary" className={actions.primary}>
+                <Link to="/summary" replace className={actions.primary}>
                   {t.actions.finish}
                 </Link>
               </nav>

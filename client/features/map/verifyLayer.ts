@@ -61,6 +61,8 @@ type State = {
   verify: VerifyLayer | undefined;
   colors: MapColors;
   padding: Padding;
+  /** Not while a tap on the map is only to close the box over it. */
+  tappable: boolean;
 };
 
 type Padding = { top: number; bottom: number; left: number; right: number };
@@ -194,6 +196,7 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
   };
 
   const onClick = (event: MapLayerMouseEvent) => {
+    if (!read().tappable) return;
     const id = event.features?.[0]?.properties?.id;
     if (typeof id !== "string") return;
     const tap = tapVerify(items, id);

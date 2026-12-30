@@ -71,6 +71,10 @@ export type MapScreenProps = {
   onMarkerClick?: (id: string) => void;
   /** A tap on the map itself, not on a marker or line. */
   onMapClick?: (point: LngLat) => void;
+  /** The screen is a box over the map, and a tap outside closes it. */
+  onTapOutside?: () => void;
+  /** A tap on the map where nothing opens: see MapView. */
+  onEmptyTap?: () => void;
   /**
    * The location dot. Leave out for the person's own location (shown once
    * they press "my location"); a screen that follows them passes its own.
@@ -129,6 +133,8 @@ export function MapScreen({
   onLineClick,
   onMarkerClick,
   onMapClick,
+  onTapOutside,
+  onEmptyTap,
   userLocation,
   userLabel,
   verify,
@@ -222,6 +228,8 @@ export function MapScreen({
       onLineClick={onLineClick}
       onMarkerClick={onMarkerClick}
       onMapClick={onMapClick}
+      onTapOutside={onTapOutside}
+      onEmptyTap={onEmptyTap}
       userLocation={userLocation === undefined ? position : userLocation}
       userLabel={userLabel}
       verify={verify}

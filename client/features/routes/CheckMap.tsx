@@ -26,6 +26,8 @@ type CheckMapProps = {
   onSelect?: (tree: StopTree) => void;
   /** A street tree's own card opened or closed: see MapView. */
   onTreeCard?: MapViewProps["onTreeCard"];
+  /** A tap on the map where nothing opens: see MapView. */
+  onEmptyTap?: () => void;
 };
 
 /**
@@ -52,7 +54,41 @@ function HomeCheckMap(props: CheckMapProps) {
   );
 }
 
-function WalkCheckMap({ walk, ...props }: CheckMapProps & { walk: KeptRoute }) {
+/**
+ * The map behind a box that is not about one tree (reporting): the walk's
+ * route, its trees and where the person is stay in sight. Not tappable.
+ */
+export function BehindMap({ className }: { className?: string }) {
+  const [walk] = useState(readKeptRoute);
+  return walk ? (
+    <BehindWalkMap className={className} walk={walk} />
+  ) : (
+    <MapView className={className} />
+  );
+}
+
+function BehindWalkMap({
+  walk,
+  className,
+}: {
+  walk: KeptRoute;
+  className?: string;
+}) {
+  const { trees, lines } = useKeptWalk(walk);
+  const { position } = useUserLocation();
+  const verify = useMemo(() => ({ trees, next: null }), [trees]);
+  return (
+    <MapView
+      className={className}
+      lines={lines}
+      verify={verify}
+      userLocation={position}
+    />
+  );
+}
+
+/** The walk's trees, and its route walked and left, as the walk draws them. */
+function useKeptWalk(walk: KeptRoute) {
   const { route, along = 0 } = walk;
   const { onRoute, byId } = useTreesAlong(route.geometry.coordinates);
   const trees = useMemo(() => onRoute.map(({ tree }) => tree), [onRoute]);
@@ -60,7 +96,11 @@ function WalkCheckMap({ walk, ...props }: CheckMapProps & { walk: KeptRoute }) {
     const line = measureLine(route.geometry.coordinates);
     return walkLines(route, line, along > 0 ? pointAlong(line, along) : null);
   }, [route, along]);
-  return <TreesMap {...props} trees={trees} byId={byId} lines={lines} />;
+  return { trees, byId, lines };
+}
+
+function WalkCheckMap({ walk, ...props }: CheckMapProps & { walk: KeptRoute }) {
+  return <TreesMap {...props} {...useKeptWalk(walk)} />;
 }
 
 function TreesMap({
@@ -68,6 +108,7 @@ function TreesMap({
   bottom,
   onSelect,
   onTreeCard,
+  onEmptyTap,
   trees,
   byId,
   cluster = false,
@@ -121,6 +162,7 @@ function TreesMap({
       userLocation={position}
       verify={verify}
       onTreeCard={onTreeCard}
+      onEmptyTap={onEmptyTap}
       onMoveEnd={(_, zoom) => {
         const bounds = map.current?.getMap()?.getBounds();
         if (!bounds) return;

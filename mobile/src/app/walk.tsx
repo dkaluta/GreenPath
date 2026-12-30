@@ -37,7 +37,11 @@ import {
 import { font } from "@/theme/type";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  keepWalkChoices,
+  readWalkChoices,
+} from "@client/features/routes/walkChoices";
 import { t } from "@/lib/i18n";
 import { walkParam } from "@/lib/params";
 import { useAreaChallenges } from "@/routes/useAreaChallenges";
@@ -61,9 +65,16 @@ const UNITS: WalkUnit[] = ["minutes", "meters"];
  */
 export default function WalkSetup() {
   const sky = skyPalette;
-  const [unit, setUnit] = useState<WalkUnit>("minutes");
-  const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
-  const [stepFree, setStepFree] = useState(false);
+  // As they left it, each unit with its own length.
+  const [kept] = useState(readWalkChoices);
+  const [unit, setUnit] = useState(kept.unit);
+  const [values, setValues] = useState(kept.values);
+  const [stepFree, setStepFree] = useState(kept.stepFree);
+  useEffect(
+    () => keepWalkChoices({ unit, values, stepFree }),
+    [unit, values, stepFree],
+  );
+  const value = values[unit];
   const limits = WALK_LIMITS[unit];
   const shown = words.formatWalkValue(unit, value);
   // An area already mapped: a reason to walk it again.
@@ -75,7 +86,7 @@ export default function WalkSetup() {
     const next = value + direction * limits.step;
     if (next < limits.min || next > limits.max) return;
     void Haptics.selectionAsync();
-    setValue(next);
+    setValues({ ...values, [unit]: next });
   };
 
   return (
@@ -112,7 +123,6 @@ export default function WalkSetup() {
               onSelectionChange={(u: WalkUnit) => {
                 void Haptics.selectionAsync();
                 setUnit(u);
-                setValue(WALK_LIMITS[u].initial);
               }}
               modifiers={[
                 pickerStyle("segmented"),

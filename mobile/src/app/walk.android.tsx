@@ -2,7 +2,11 @@ import { WALK_LIMITS, type WalkUnit } from "@shared/schemas/route";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { SymbolView, type SFSymbol } from "expo-symbols";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  keepWalkChoices,
+  readWalkChoices,
+} from "@client/features/routes/walkChoices";
 import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/theme/type";
@@ -30,9 +34,16 @@ const UNITS: WalkUnit[] = ["minutes", "meters"];
  */
 export default function WalkSetup() {
   const insets = useSafeAreaInsets();
-  const [unit, setUnit] = useState<WalkUnit>("minutes");
-  const [value, setValue] = useState<number>(WALK_LIMITS.minutes.initial);
-  const [stepFree, setStepFree] = useState(false);
+  // As they left it, each unit with its own length.
+  const [kept] = useState(readWalkChoices);
+  const [unit, setUnit] = useState(kept.unit);
+  const [values, setValues] = useState(kept.values);
+  const [stepFree, setStepFree] = useState(kept.stepFree);
+  useEffect(
+    () => keepWalkChoices({ unit, values, stepFree }),
+    [unit, values, stepFree],
+  );
+  const value = values[unit];
   const toggleStepFree = (on: boolean) => {
     void Haptics.selectionAsync();
     setStepFree(on);
@@ -48,7 +59,7 @@ export default function WalkSetup() {
     const next = value + direction * limits.step;
     if (next < limits.min || next > limits.max) return;
     void Haptics.selectionAsync();
-    setValue(next);
+    setValues({ ...values, [unit]: next });
   };
 
   return (
@@ -77,7 +88,6 @@ export default function WalkSetup() {
                 onPress={() => {
                   void Haptics.selectionAsync();
                   setUnit(u);
-                  setValue(WALK_LIMITS[u].initial);
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: chosen }}

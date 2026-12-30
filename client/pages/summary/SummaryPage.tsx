@@ -135,7 +135,7 @@ export default function SummaryPage() {
         back={false}
       >
         <p className={styles.empty}>{t.summary.empty}</p>
-        <Link to="/" className={actions.secondary}>
+        <Link to="/" replace className={actions.secondary}>
           {t.actions.backToMap}
         </Link>
       </MapScreen>
@@ -290,7 +290,7 @@ export default function SummaryPage() {
         <Link to="/garden" className={styles.primary}>
           {t.summary.toCollection}
         </Link>
-        <Link to="/" className={styles.quiet}>
+        <Link to="/" replace className={styles.quiet}>
           {t.actions.backToMap}
           <span aria-hidden="true"> &gt;</span>
         </Link>

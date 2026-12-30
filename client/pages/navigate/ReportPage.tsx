@@ -36,12 +36,20 @@ export default function ReportPage() {
   const [error, setError] = useState<string | null>(null);
 
   const tree = (location.state as { tree?: StopTree } | null)?.tree ?? null;
-  const close = useCallback(() => navigate(afterCheck()), [navigate]);
+  // Back to the walk it opened over, not to another one on top of it.
+  const direct = location.key === "default";
+  const close = useCallback(() => {
+    if (direct) navigate(afterCheck(), { replace: true });
+    else navigate(-1);
+  }, [direct, navigate]);
 
   // Photograph a tree here: the camera, then the tree is matched to the map
   // (ContributePage), and back to the walk.
   const photograph = () =>
-    navigate("/contribute", { state: { back: afterCheck() } });
+    navigate("/contribute", {
+      replace: true,
+      state: { back: afterCheck() },
+    });
 
   async function send() {
     setError(null);

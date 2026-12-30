@@ -187,6 +187,8 @@ export type MapViewProps = {
   onWalkTo?: (point: LngLat, name: string) => void;
   /** A tapped tree's card opened: a screen with a card of its own closes it. */
   onTreeCard?: () => void;
+  /** A tap where nothing opens: closes a box of the screen's own. */
+  onEmptyPress?: () => void;
   /** The tree a card of the screen's is about; it closes the map's own. */
   openTree?: string | null;
   /** Trees waiting to be verified: pills, badges, the next tree. */
@@ -233,6 +235,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     onMarkerPress,
     onWalkTo,
     onTreeCard,
+    onEmptyPress,
     openTree = null,
     verify,
     user,
@@ -605,6 +608,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
             glideTo(tree.position);
             return;
           }
+          onEmptyPress?.();
           // A park comes to the middle, near enough to see its trees.
           const [park] =
             (await map.current?.queryRenderedFeatures(

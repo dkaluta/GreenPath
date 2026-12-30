@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { MapView } from "../map";
+import { BehindMap } from "../routes/CheckMap";
 import styles from "./BottomSheet.module.css";
 
 /**
@@ -32,8 +32,8 @@ export function BottomSheet({
 
   return (
     <div className={styles.backdrop}>
-      {/* The map stays behind the sheet, as in the wireframes. */}
-      <MapView className={styles.map} />
+      {/* The map stays behind the sheet, with the walk on it. */}
+      <BehindMap className={styles.map} />
       <button
         type="button"
         className={styles.scrim}

@@ -139,7 +139,7 @@ export default function MatchPage() {
     return (
       <MapScreen title={t.verify.match.title} back={afterCheck()} phone="page">
         <p>{t.verify.match.noPhoto}</p>
-        <Link to="/navigate/capture" className={actions.primary}>
+        <Link to="/navigate/capture" replace className={actions.primary}>
           {t.verify.match.retake}
         </Link>
       </MapScreen>
