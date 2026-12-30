@@ -1,4 +1,4 @@
-import { demoTreesGeoJSON, PLASTIC_CHAIR_TREE } from "@shared/demo";
+import { DEMO_TREES, demoTreesGeoJSON, PLASTIC_CHAIR_TREE } from "@shared/demo";
 import { describe, expect, it } from "vitest";
 import { FALLBACK_MAP_COLORS, markerColors, type MapColors } from "./colors";
 import { allIcons, iconFor } from "./markerIcons";
@@ -301,7 +301,7 @@ describe("demo mode's trees", () => {
 
   it("come from the device, not the tiles, when it is on", () => {
     expect(source(on).type).toBe("geojson");
-    expect(source(on).data.features).toHaveLength(1);
+    expect(source(on).data.features).toHaveLength(DEMO_TREES.length);
     expect(source(on).data.features[0].properties).toMatchObject({
       id: PLASTIC_CHAIR_TREE.code,
       demo: true,
@@ -323,8 +323,22 @@ describe("demo mode's trees", () => {
     }
   });
 
-  it("are tapped like real trees", () => {
-    expect(TREE_TAP_LAYERS).toEqual(expect.arrayContaining([TREES.demoCanopy]));
+  it("are tapped like real trees, by their badges too", () => {
+    expect(TREE_TAP_LAYERS).toEqual(
+      expect.arrayContaining([TREES.demoCanopy, TREES.demoMark]),
+    );
+  });
+
+  it("each have a badge of their own", () => {
+    const mark = on.layers.find((layer) => layer.id === TREES.demoMark);
+    const image = JSON.stringify(mark?.layout);
+    const icons = source(on).data.features.map((f) => f.properties.icon);
+    expect(new Set(icons).size).toBe(DEMO_TREES.length);
+    for (const icon of icons) {
+      const name = `gp-demo-${String(icon)}`;
+      expect(image).toContain(name);
+      expect(iconFor(name, markerColors(colors))).not.toBeNull();
+    }
   });
 
   it("are not on maps without trees (print, tests)", () => {

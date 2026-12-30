@@ -10,6 +10,7 @@ import {
   type StopTree,
 } from "@client/features/verifications/flow";
 import { recordTree } from "@client/features/walks/session";
+import { isDemoMode } from "@client/features/demo/mode";
 import { isDemoTree } from "@shared/demo";
 import type { VerificationAnswer } from "@shared/schemas/verification";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -170,6 +171,7 @@ function Check({ id }: { id: string }) {
           tree_id: asked.id,
           location: { lat: asked.lat, lng: asked.lng },
           geotag: { ...shot.photoLocation, accuracy_m: shot.accuracyM },
+          demo: isDemoMode(),
         },
         controller.signal,
       ).catch(() => null),

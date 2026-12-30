@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
+import { ClassLevelUpCard } from "../../features/demo/ClassLevelUpCard";
 import { useReviewAccess } from "../../features/review/hooks";
 import { VerifiedTreesDownload } from "../../features/export/VerifiedTreesDownload";
 import { BackChevron, MapScreen, useBack } from "../../features/map";
@@ -25,7 +26,8 @@ import styles from "./SettingsPage.module.css";
  * passkeys (each with its provider's icon, to add, rename or remove), the
  * map's credits (not on the map itself), and the source code (the AGPL
  * licence asks for a link). The Hasadna's team also gets the verified
- * trees to download here, and reviewers the way to the reports (/review).
+ * trees to download here, and reviewers the way to the reports (/review)
+ * and, in demo mode, a level-up for the whole class.
  * Open to everyone: the language needs no account. There is one look, the
  * Figma's light one, so no theme to choose.
  *
@@ -120,6 +122,7 @@ export default function SettingsPage() {
             <Forward />
           </Link>
         ) : null}
+        {user && !loading ? <ClassLevelUpCard /> : null}
         {user && !loading ? <VerifiedTreesDownload /> : null}
         <div className={styles.card}>
           <p className={styles.label}>{t.map.attribution}</p>

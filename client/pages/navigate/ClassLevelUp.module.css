@@ -1,0 +1,28 @@
+/* The whole screen, over everything, as the level-up's own page is. */
+.over {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  /* Installed on an iPhone, 100% stops a status bar short of the bottom. */
+  block-size: min(100vh, calc(100dvh + env(safe-area-inset-top, 0px)));
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: var(--pane-sky);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .over {
+    animation: rise 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+}

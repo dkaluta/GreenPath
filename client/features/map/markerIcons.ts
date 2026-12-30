@@ -94,6 +94,8 @@ export const iconNames = {
   pin: "gp-pin",
   sparkle: "gp-sparkle",
   park: (c: MarkerColors) => `gp-park-${tag(c.badge)}`,
+  chair: "gp-demo-chair",
+  christmas: "gp-demo-christmas",
 };
 
 function treeSvg(height: number, cx: number, cy: number, fill: string) {
@@ -222,6 +224,36 @@ export function parkBadgeIcon(c: MarkerColors): MarkerIcon {
   };
 }
 
+/**
+ * Demo mode's trees (shared/demo.ts): a badge as the park's, with a plastic
+ * chair, slots in its back and all, or a Christmas tree with a yellow star.
+ */
+export function demoIcon(
+  kind: "chair" | "christmas",
+  c: MarkerColors,
+): MarkerIcon {
+  const d = BADGE_PX;
+  const edge = d * 0.06;
+  const glyph =
+    kind === "chair"
+      ? `<path fill-rule="evenodd" d="M7 1H13C14.4 1 15.2 1.9 15.3 3.2L15.8 10H4.2L4.7 3.2C4.8 1.9 5.6 1 7 1ZM7 3.2L6.7 8.3H8L8.2 3.2ZM9.4 3.2V8.3H10.6V3.2ZM11.8 3.2L12 8.3H13.3L13 3.2Z"/>` +
+        `<path d="M1.6 6.6H3.6V10.6H16.4V6.6H18.4V12.2C18.4 12.9 17.9 13.4 17.2 13.4H16.7L17.6 19.4H15.4L14.2 13.4H5.8L4.6 19.4H2.4L3.3 13.4H2.8C2.1 13.4 1.6 12.9 1.6 12.2Z"/>`
+      : `<path d="M10 3.4L13.8 8.2H12.3L15.6 12.4H13.8L17.4 17H11.2V19.6H8.8V17H2.6L6.2 12.4H4.4L7.7 8.2H6.2Z"/>` +
+        `<path fill="${c.route}" stroke="${c.badgeStamp}" stroke-width="0.6" stroke-linejoin="round" d="M10 0.2L10.9 2.2L13 2.4L11.4 3.8L11.9 5.9L10 4.8L8.1 5.9L8.6 3.8L7 2.4L9.1 2.2Z"/>` +
+        `<g fill="${c.route}"><circle cx="9" cy="10" r="0.9"/><circle cx="11.6" cy="12.6" r="0.9"/><circle cx="7.4" cy="14.6" r="0.9"/><circle cx="12.6" cy="15.4" r="0.9"/></g>`;
+  return {
+    name: iconNames[kind],
+    width: d,
+    height: d,
+    svg: svg(
+      d,
+      d,
+      `<circle cx="${d / 2}" cy="${d / 2}" r="${round(d / 2 - edge / 2)}" fill="${c.badge}" stroke="${c.badgeStamp}" stroke-width="${round(edge)}"/>` +
+        `<g transform="translate(7 ${kind === "chair" ? 6.6 : 6})" fill="${c.badgeStamp}">${glyph}</g>`,
+    ),
+  };
+}
+
 /** The sparkle's size; the map scales it with the zoom (style.ts). */
 export const SPARKLE_PX = 24;
 
@@ -279,6 +311,9 @@ export function iconFor(name: string, c: MarkerColors): MarkerIcon | null {
     if (name === iconNames.pill(digits, c)) return pillIcon(digits, c);
   }
   if (name === iconNames.park(c)) return parkBadgeIcon(c);
+  for (const kind of ["chair", "christmas"] as const) {
+    if (name === iconNames[kind]) return demoIcon(kind, c);
+  }
   return name === iconNames.pin ? pinIcon(c) : null;
 }
 
@@ -290,6 +325,8 @@ export function allIcons(c: MarkerColors): MarkerIcon[] {
     ringIcon(c),
     ...([1, 2, 3] as const).map((digits) => pillIcon(digits, c)),
     parkBadgeIcon(c),
+    demoIcon("chair", c),
+    demoIcon("christmas", c),
     pinIcon(c),
     sparkleIcon(c),
   ];

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHRISTMAS_TREE,
   DEMO_TREES,
   demoContribution,
   demoIdentification,
@@ -22,9 +23,28 @@ const HESHIN = [
   { lat: 31.781265, lng: 35.223174 },
 ];
 
+describe("the Christmas tree", () => {
+  it("stands at Bezalel, well apart from the chair", () => {
+    expect(CHRISTMAS_TREE.he).toBe("עץ חג המולד");
+    expect(metresBetween(CHRISTMAS_TREE, BEZALEL)).toBeLessThan(120);
+    expect(metresBetween(CHRISTMAS_TREE, PLASTIC_CHAIR_TREE)).toBeGreaterThan(
+      40,
+    );
+    expect(CHRISTMAS_TREE.code).not.toBe(PLASTIC_CHAIR_TREE.code);
+  });
+
+  it("is what its own photo shows", () => {
+    expect(isDemoTree(CHRISTMAS_TREE.code)).toBe(true);
+    expect(demoIdentification(CHRISTMAS_TREE.code)).toEqual({
+      he: "עץ חג המולד",
+      la: "Abies natalis",
+    });
+  });
+});
+
 describe("the demo tree", () => {
-  it("is the plastic chair tree, alone", () => {
-    expect(DEMO_TREES).toEqual([PLASTIC_CHAIR_TREE]);
+  it("is the plastic chair tree, beside the Christmas tree", () => {
+    expect(DEMO_TREES).toEqual([PLASTIC_CHAIR_TREE, CHRISTMAS_TREE]);
     expect(PLASTIC_CHAIR_TREE.he).toBe("עץ כיסא פלסטיק");
   });
 

@@ -6,6 +6,8 @@ import type { ImageRequireSource } from "react-native";
 /** The marker pictures by the names the map style uses (markerIcons.ts). */
 export const MARKER_IMAGES: Record<string, ImageRequireSource> = {
   "gp-badge-f5f5f5": require("../../assets/map/gp-badge-f5f5f5.png"),
+  "gp-demo-chair": require("../../assets/map/gp-demo-chair.png"),
+  "gp-demo-christmas": require("../../assets/map/gp-demo-christmas.png"),
   "gp-next": require("../../assets/map/gp-next.png"),
   "gp-park-f5f5f5": require("../../assets/map/gp-park-f5f5f5.png"),
   "gp-pill-1-f5f5f5": require("../../assets/map/gp-pill-1-f5f5f5.png"),

@@ -90,7 +90,11 @@ export default function Home() {
   // Demo mode (shared/demo.ts): greenpath://?demo=1 or ?demo=0, or holding
   // the "report a tree" button.
   const demo = useDemoMode();
-  const { demo: demoLink } = useLocalSearchParams<{ demo?: string }>();
+  const { demo: demoLink, open } = useLocalSearchParams<{
+    demo?: string;
+    /** "garden": opened from over this screen (check/ClassLevelUp.tsx). */
+    open?: string;
+  }>();
   useEffect(() => {
     if (typeof demoLink !== "string") return;
     const wanted = demoParam(`?demo=${demoLink}`);
@@ -142,6 +146,16 @@ export default function Home() {
     void Haptics.selectionAsync();
     setLeaving(exit);
   };
+  // The sheet has to be up to be taken down, which is what opens the garden.
+  const presented = focused && settled && launched;
+  useEffect(() => {
+    if (open !== "garden" || !presented) return;
+    const timer = setTimeout(() => {
+      router.setParams({ open: undefined });
+      setLeaving({ to: "collection" });
+    });
+    return () => clearTimeout(timer);
+  }, [open, presented]);
   const go = (exit: HomeExit) => {
     switch (exit.to) {
       case "search":
@@ -267,7 +281,7 @@ export default function Home() {
       </AboveSheet>
 
       <HomeSheet
-        presented={focused && settled && !leaving && launched}
+        presented={presented && !leaving}
         rank={collection.data ? rankFor(collection.data.points) : null}
         point={found ?? roughPoint}
         recents={recents}

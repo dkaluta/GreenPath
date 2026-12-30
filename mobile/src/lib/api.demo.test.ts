@@ -7,7 +7,8 @@ vi.mock("expo-constants", () => ({ default: { expoConfig: null } }));
 // The API client keeps the fetch it finds when it loads.
 const fetch = vi.fn<typeof globalThis.fetch>();
 vi.stubGlobal("fetch", fetch);
-const { createContribution } = await import("./api");
+const { createContribution, createVerification, saveNote } =
+  await import("./api");
 
 const report = (tree_id: string): CreateContributionInput => ({
   kind: "confirm",
@@ -33,5 +34,24 @@ describe("createContribution on the phone", () => {
     await expect(createContribution(report("8G4P3QMF+MV8Q"))).rejects.toThrow();
     expect(fetch).toHaveBeenCalledOnce();
     expect(String(fetch.mock.calls[0][0])).toMatch(/\/api\/contributions$/);
+  });
+});
+
+describe("a check of a demo tree on the phone", () => {
+  it("is answered here, note and all; only its photo is deleted", async () => {
+    fetch.mockResolvedValue(new Response(null, { status: 204 }));
+    const photo =
+      "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.jpg";
+    const saved = await createVerification({
+      tree_id: PLASTIC_CHAIR_TREE.code,
+      species: PLASTIC_CHAIR_TREE.la,
+      answer: "same",
+      tree_photo_path: photo,
+    });
+    expect(saved).toMatchObject({ species: "Sella monoblocca", award: null });
+    await saveNote(PLASTIC_CHAIR_TREE.code, { text: "x" });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(String(fetch.mock.calls[0][0])).toMatch(/\/api\/uploads$/);
+    expect(fetch.mock.calls[0][1]?.method).toBe("DELETE");
   });
 });

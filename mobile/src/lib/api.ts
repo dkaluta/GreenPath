@@ -2,7 +2,11 @@ import {
   areaChallengesSchema,
   type AreaChallenges,
 } from "@shared/schemas/areaChallenge";
-import { demoContribution, isDemoTree } from "@shared/demo";
+import { demoContribution, demoVerification, isDemoTree } from "@shared/demo";
+import {
+  classLevelUpSchema,
+  type ClassLevelUp,
+} from "@shared/schemas/classLevelUp";
 import type { Identification, IdentifyInput } from "@shared/schemas/identify";
 import type { SaveNoteInput, TreeNote, TreeNotes } from "@shared/schemas/note";
 import {
@@ -129,6 +133,15 @@ export async function getWeather(
   signal?: AbortSignal,
 ): Promise<WeatherResponse> {
   return weatherResponseSchema.parse(await request("/api/weather", { signal }));
+}
+
+/** GET /api/demo/level-up: the last level-up sent to the class in demo mode. */
+export async function getClassLevelUp(
+  signal?: AbortSignal,
+): Promise<ClassLevelUp> {
+  return classLevelUpSchema.parse(
+    await request("/api/demo/level-up", { signal }),
+  );
 }
 
 /** GET /api/me: the signed-in person's username, made on the first call. */
@@ -346,10 +359,17 @@ export async function identifyTree(
   });
 }
 
-/** POST /api/verifications: the answer to "is it this tree?". */
+/**
+ * POST /api/verifications: the answer to "is it this tree?". One about a
+ * demo tree is answered here and never sent, and its photo is deleted.
+ */
 export async function createVerification(
   body: CreateVerificationInput,
 ): Promise<Verification> {
+  if (isDemoTree(body.tree_id)) {
+    if (body.tree_photo_path) void discardUpload(body.tree_photo_path);
+    return demoVerification(body);
+  }
   return verificationSchema.parse(
     await request("/api/verifications", { method: "POST", body }),
   );
@@ -364,7 +384,9 @@ export async function getNotes(signal?: AbortSignal): Promise<TreeNotes> {
 export async function saveNote(
   treeId: string,
   body: SaveNoteInput,
-): Promise<TreeNote> {
+): Promise<TreeNote | null> {
+  // Nothing about a demo tree is kept.
+  if (isDemoTree(treeId)) return null;
   return request<TreeNote>(`/api/notes/${encodeURIComponent(treeId)}`, {
     method: "PUT",
     body,
