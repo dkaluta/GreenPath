@@ -1,51 +1,96 @@
 /* The street lists (search results, recents) and the start picker. */
 
 .list {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.item {
+.list li {
+  margin: 0;
+  animation: row-in 180ms ease both;
+}
+
+.row {
   display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
+  align-items: center;
+  gap: 0.75rem;
   inline-size: 100%;
-  padding: var(--space-2) var(--space-1);
+  min-block-size: 3.75rem;
+  padding: 0.375rem 0.5rem;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 0.875rem;
   background: none;
-  color: var(--color-text);
+  color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
 }
 
-.item:hover {
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background-color: var(--pane-sky);
+}
+
+.sun {
+  background-color: var(--pane-sun);
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 1.125rem;
+  line-height: 1.375rem;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  overflow: hidden;
+  color: var(--pane-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row:hover {
   background-color: var(--color-surface-hover);
 }
 
-.item:focus-visible,
+.row:focus-visible {
+  outline: var(--focus-ring-width) solid var(--pane-ink);
+  outline-offset: -2px;
+}
+
 .start:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset);
 }
 
-.name {
-  font-weight: 600;
+@keyframes row-in {
+  from {
+    opacity: 0;
+  }
 }
 
-.city,
-.muted {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.muted {
-  margin: 0;
-  padding: var(--space-2) var(--space-1);
+@media (prefers-reduced-motion: reduce) {
+  .list li {
+    animation: none;
+  }
 }
 
 /* --- Start picker ----------------------------------------------------------- */
@@ -91,4 +136,53 @@
   color: var(--color-accent);
   font-size: var(--text-sm);
   font-weight: 600;
+}
+
+/* Nothing searched for yet: the greeting's type (24/31 and 18/20, 22px in)
+   with two trees standing on the card's bottom edge. */
+.invite {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-block-end: -0.75rem;
+}
+
+.inviteWords {
+  flex: 1;
+  align-self: center;
+  min-inline-size: 0;
+  padding-block: 0.625rem 1.375rem;
+  padding-inline-start: 0.625rem;
+}
+
+.inviteTitle {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.9375rem;
+}
+
+.inviteHint {
+  margin: 0.125rem 0 0;
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+  text-wrap: pretty;
+}
+
+.inviteTrees {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  padding-inline-end: 0.375rem;
+  color: var(--pane-brown);
+}
+
+.inviteTrees > * + * {
+  margin-inline-start: 0.125rem;
+}
+
+/* The narrowest phones: one tree, and room for the words. */
+@media (width < 23rem) {
+  .inviteTrees > * + * {
+    display: none;
+  }
 }

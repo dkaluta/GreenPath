@@ -3,6 +3,7 @@ import type { GeoJSONSource, MapLayerMouseEvent } from "maplibre-gl";
 import type { MapColors } from "./colors";
 import { markerColors } from "./colors";
 import { crownWidthPx, MIN_CROWN_M } from "./crown";
+import { PLACE_GLIDE } from "./glide";
 import {
   badgeIcon,
   nextIcon,
@@ -48,6 +49,12 @@ export type VerifyLayer = {
    * others once the card has closed.
    */
   open?: string | null;
+  /**
+   * Where the tapped tree's card shows it: how near, and how much of the
+   * bottom the card covers. The map glides there before the card opens, so
+   * a card on a screen of its own finds the tree in place.
+   */
+  focus?: { zoom?: number; bottom: number };
 };
 
 type State = {
@@ -168,10 +175,22 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     selected = chosen;
     sizeMarkers();
     update(true);
+    const { verify, padding } = read();
+    const focus = verify?.focus;
+    map.easeTo({
+      ...PLACE_GLIDE,
+      center: tree.position,
+      zoom: focus?.zoom ?? Math.max(map.getZoom(), 16),
+      padding: focus
+        ? { top: 0, left: 0, right: 0, bottom: focus.bottom }
+        : padding,
+    });
+    // Reduced motion: it is there already.
+    const wait = map.isMoving() ? PLACE_GLIDE.duration + 40 : SELECT_GROW_MS;
     timer = setTimeout(() => {
       chosen.opened = true;
       read().verify?.onSelect?.(tree);
-    }, SELECT_GROW_MS);
+    }, wait);
   };
 
   const onClick = (event: MapLayerMouseEvent) => {
@@ -181,6 +200,8 @@ export function attachVerifyLayer(map: maplibregl.Map, read: () => State) {
     if (tap?.type === "zoom") {
       map.fitBounds(tap.bounds, {
         padding: addMargin(read().padding, 64),
+        absolutePadding: true,
+        ...PLACE_GLIDE,
         maxZoom: tap.maxZoom,
       });
     } else if (tap?.type === "select" && read().verify?.onSelect) {

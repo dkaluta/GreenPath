@@ -5,16 +5,17 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ReactNode,
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { DIRECTION, LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
-import { CheckIcon, ClockIcon, LocateIcon } from "../map/icons";
+import { ClockIcon, LocateIcon } from "../map/icons";
 import { PinIcon } from "../routes/RouteIcons";
+import { Invite } from "./Invite";
+import { PlaceList, PlaceRow } from "./PlaceList";
 import { readRecents } from "./recents";
-import { placeDetail, placeName, type Place } from "./search";
+import { placeName, type Place } from "./search";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { useServerPlaces } from "./useServerPlaces";
 import styles from "./PlaceSearch.module.css";
@@ -184,7 +185,7 @@ export function PlaceSearch({
           onTouchMove={() => input.current?.blur()}
         >
           {here && !typed ? (
-            <Row
+            <PlaceRow
               icon={<LocateIcon />}
               sun
               name={t.walk.yourLocation}
@@ -201,11 +202,16 @@ export function PlaceSearch({
               <h2 id={recentsId} className={styles.heading}>
                 {t.home.recents}
               </h2>
-              <Places places={recents} icon={<ClockIcon />} onPick={choose} />
+              <PlaceList
+                places={recents}
+                icon={<ClockIcon />}
+                onPick={choose}
+              />
             </section>
           ) : null}
+          {!typed && !here && !recents.length ? <Invite /> : null}
           {typed && results.length ? (
-            <Places places={results} icon={<PinIcon />} onPick={choose} />
+            <PlaceList places={results} icon={<PinIcon />} onPick={choose} />
           ) : null}
           {typed && !results.length ? (
             // After a moment: most searches answer before it would show.
@@ -217,68 +223,6 @@ export function PlaceSearch({
       </div>
     </div>,
     document.body,
-  );
-}
-
-function Places({
-  places,
-  icon,
-  onPick,
-}: {
-  places: readonly Place[];
-  icon: ReactNode;
-  onPick: (place: Place) => void;
-}) {
-  return (
-    <ul className={styles.list}>
-      {places.map((place) => (
-        <li key={place.id}>
-          <Row
-            icon={icon}
-            name={placeName(place, LANG)}
-            detail={placeDetail(place, LANG, t.places.kinds)}
-            onClick={() => onPick(place)}
-          />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Row({
-  icon,
-  name,
-  detail,
-  sun = false,
-  chosen = false,
-  onClick,
-}: {
-  icon: ReactNode;
-  name: string;
-  detail?: string;
-  /** On the Figma's yellow, not its light blue. */
-  sun?: boolean;
-  chosen?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={styles.row}
-      aria-current={chosen || undefined}
-      onClick={onClick}
-    >
-      <span className={sun ? `${styles.icon} ${styles.sun}` : styles.icon}>
-        {icon}
-      </span>
-      <span className={styles.words}>
-        <span className={styles.name} dir="auto">
-          {name}
-        </span>
-        {detail ? <span className={styles.detail}>{detail}</span> : null}
-      </span>
-      {chosen ? <CheckIcon /> : null}
-    </button>
   );
 }
 

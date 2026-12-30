@@ -170,6 +170,16 @@ export default function RouteChoicePage() {
       ? cityRef.name[LANG] || cityRef.name.he
       : null;
   const [chosenId, setChosenId] = useState(() => params.get("route"));
+  // The route tapped, and how many taps so far: each brings the map back
+  // to it, also a tap on the one already chosen after moving the map.
+  const [shown, setShown] = useState<{ id: string | null; taps: number }>({
+    id: null,
+    taps: 0,
+  });
+  const choose = (id: string) => {
+    setChosenId(id);
+    setShown(({ taps }) => ({ id, taps: taps + 1 }));
+  };
 
   /** Changes the ends of the walk: a new start, destination or both. */
   const changeEnds = (next: {
@@ -178,6 +188,7 @@ export default function RouteChoicePage() {
     toHere?: boolean;
   }) => {
     setChosenId(null);
+    setShown({ id: null, taps: 0 });
     setParams(
       (current) => {
         const updated = new URLSearchParams(current);
@@ -339,8 +350,13 @@ export default function RouteChoicePage() {
     };
   }, [onRoute, length]);
   const fit = useMemo<LngLat[]>(
-    () => routes.flatMap((route) => route.geometry.coordinates),
-    [routes],
+    () =>
+      // All of them, until one is tapped.
+      (routes.some((route) => route.id === shown.id)
+        ? routes.filter((route) => route.id === shown.id)
+        : routes
+      ).flatMap((route) => route.geometry.coordinates),
+    [routes, shown.id],
   );
 
   // The start and destination: across the top of the map on phones.
@@ -378,10 +394,11 @@ export default function RouteChoicePage() {
       // The dot with its yellow halo where the chosen route starts.
       userLocation={selected?.geometry.coordinates[0] ?? null}
       fit={fit}
+      fitAgain={shown.taps}
       banner={ends}
       onLineClick={(id) => {
         const route = routes.find((r) => id.startsWith(`${r.id}:`));
-        if (route) setChosenId(route.id);
+        if (route) choose(route.id);
       }}
     >
       {!wanted ? (
@@ -451,7 +468,7 @@ export default function RouteChoicePage() {
                 option={option}
                 shadeHour={shadeHour}
                 checked={option.route === selected}
-                onChoose={() => setChosenId(option.route.id)}
+                onChoose={() => choose(option.route.id)}
               />
             ))}
           </fieldset>
@@ -566,7 +583,10 @@ function RouteOption({
         name="route"
         value={route.id}
         checked={checked}
-        onChange={onChoose}
+        // Not onChange: tapping the chosen one shows it again. Arrow keys
+        // click too.
+        onClick={onChoose}
+        readOnly
       />
       <span className={styles.kindRow}>
         <span className={styles.kind}>{t.route.names[option.name]}</span>

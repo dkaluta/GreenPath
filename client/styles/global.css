@@ -27,6 +27,12 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Nothing behind the screens to pull into sight. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
 /* Fingers scroll the pages but do not zoom them; the map does its own
    pinching. client/lib/pinch.ts does the same for trackpads and Safari. */
 html {

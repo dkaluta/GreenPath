@@ -35,8 +35,15 @@ export function ShadeRating({
   }
 
   return (
-    <fieldset className={styles.card}>
-      <legend className={styles.question}>{words.question}</legend>
+    <div
+      className={styles.card}
+      role="radiogroup"
+      aria-labelledby="shade-question"
+    >
+      {/* Not a <legend>: browsers set that across the card's top edge. */}
+      <p id="shade-question" className={styles.question}>
+        {words.question}
+      </p>
       <div className={styles.scale}>
         {SHADE_RATINGS.map((rating) => (
           <label key={rating} className={styles.choice}>
@@ -75,6 +82,6 @@ export function ShadeRating({
       <p className={styles.note} role="status">
         {rate.isError ? words.failed : kept ? words.thanks : words.why}
       </p>
-    </fieldset>
+    </div>
   );
 }

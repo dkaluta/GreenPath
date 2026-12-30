@@ -9,7 +9,7 @@
 
 .phone {
   position: relative;
-  block-size: 100dvh;
+  block-size: 100%;
   overflow: hidden;
 }
 
@@ -197,7 +197,7 @@
 
 .desktop {
   position: relative;
-  block-size: 100dvh;
+  block-size: 100%;
   overflow: hidden;
 }
 
@@ -285,8 +285,8 @@
   flex: 0 1 auto;
   min-block-size: 0;
   overflow-y: auto;
-  padding: var(--space-4);
-  border-radius: var(--pane-radius);
+  padding: 0.75rem;
+  border-radius: 1.6209rem;
   background-color: var(--pane-light);
   box-shadow: var(--pane-shadow);
 }
@@ -352,9 +352,10 @@
   cursor: pointer;
 }
 
+/* One line on the field's own edge while typing, as the start's field. */
 .search:focus-within {
-  outline: var(--focus-ring-width) solid var(--color-accent);
-  outline-offset: var(--focus-ring-offset);
+  outline: 1.5px solid var(--pane-brown);
+  outline-offset: -1.5px;
 }
 
 .searchButton {
@@ -426,20 +427,18 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.hint {
-  margin-block-end: var(--space-3);
-  color: var(--color-text-muted);
-}
-
 .muted {
+  margin: 0;
+  padding: 0.5rem;
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: 1.125rem;
+  line-height: 1.25rem;
 }
 
 .sectionTitle {
-  margin-block-end: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 700;
+  margin: 0.25rem 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
 }
 
 .visuallyHidden {

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { TreeCardChange } from "../../features/map/MapView";
 import { CheckMap } from "../../features/routes/CheckMap";
+import { CHECK_VIEW } from "../../features/routes/checkView";
 import { FIXTURE_TREE } from "../../features/verifications/fixture";
 import {
   clearFlow,
@@ -65,7 +66,7 @@ export default function StopPage() {
       {/* The map they came from stays behind the panel, around the tree. */}
       <CheckMap
         tree={tree}
-        bottom={256}
+        bottom={CHECK_VIEW.bottom}
         onSelect={select}
         onTreeCard={onTreeCard}
       />

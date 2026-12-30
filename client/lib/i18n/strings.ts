@@ -109,8 +109,8 @@ const he = {
     menu: "תפריט",
     recents: "אחרונים",
     recentsEmpty: "עוד לא [חיפשת|חיפשת|חיפשתם] יעדים.",
-    destinationHint:
-      "חפש/י/ו כתובת, מקום או נ״צ, ונמצא את הדרך המוצלת ביותר אליו.",
+    destinationTitle: "לאן הולכים?",
+    destinationHint: "חפש/י/ו כתובת, מקום או נ״צ, ונמצא את הדרך המוצלת ביותר.",
     results: "תוצאות החיפוש",
     searching: "מחפשים…",
     noResults: "לא מצאנו מקום כזה בערים שבהן יש לנו נתוני צל.",
@@ -832,7 +832,6 @@ const he = {
     navigate: {
       title: "ניווט",
       stop: "[הפסק|הפסיקי|הפסיקו] ניווט",
-      noRoute: "עוד לא נבחר מסלול. בחר/י/ו יעד במפה.",
       inDistance: "בעוד {distance}",
       /** Beside the location dot on the map: the distance left. */
       left: "עוד {distance}",
@@ -1192,6 +1191,7 @@ const ar: Strings = {
     menu: "القائمة",
     recents: "الأخيرة",
     recentsEmpty: "لم تبحث/ي/وا عن وجهات بعد.",
+    destinationTitle: "إلى أين نمشي؟",
     destinationHint:
       "ابحث/ي/وا عن عنوان أو مكان أو إحداثيات، وسنجد الطريق الأكثر ظلًا إليه.",
     results: "نتائج البحث",
@@ -1926,8 +1926,6 @@ const ar: Strings = {
     navigate: {
       title: "الملاحة",
       stop: "إيقاف الملاحة",
-      noRoute:
-        "لم [تختر|تختاري|تختاروا] مسارًا بعد. [اختر|اختاري|اختاروا] وجهة على الخريطة.",
       inDistance: "بعد {distance}",
       left: "باقٍ {distance}",
       then: "بعدها: {step}",
@@ -2272,6 +2270,7 @@ const en: Strings = {
     menu: "Menu",
     recents: "Recents",
     recentsEmpty: "You have not searched for anywhere yet.",
+    destinationTitle: "Where are we walking?",
     destinationHint:
       "Search for an address, a place or coordinates, and we will find the shadiest way there.",
     results: "Search results",
@@ -3009,7 +3008,6 @@ const en: Strings = {
     navigate: {
       title: "Navigation",
       stop: "Stop navigation",
-      noRoute: "No route chosen yet. Pick a destination on the map.",
       inDistance: "In {distance}",
       left: "{distance} to go",
       then: "Then: {step}",

@@ -2,7 +2,7 @@ import { rerouteRequest } from "@client/features/routes/navigation";
 import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
 import { size } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
-import { router, Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -35,19 +35,8 @@ export default function NavigateScreen() {
   const [state, setState] = useState<WalkState | null>(takeHandOff);
   const [generation, setGeneration] = useState(0);
 
-  if (!state) {
-    return (
-      <View style={[styles.screen, styles.empty]}>
-        <Stack.Screen options={{ headerShown: false }} />
-        <Text style={styles.emptyText}>{t.screens.navigate.noRoute}</Text>
-        <GlassButton
-          tone="sun"
-          label={t.actions.backToMap}
-          onPress={() => router.dismissAll()}
-        />
-      </View>
-    );
-  }
+  // No walk going on: the opening screen, as on the web.
+  if (!state) return <Redirect href="/" />;
   return (
     <Navigation
       key={generation}
@@ -281,14 +270,6 @@ function Busy({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  empty: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-    padding: 24,
-    backgroundColor: m3.pane,
-  },
-  emptyText: { color: m3.onPane, fontSize: 16, textAlign: "center" },
   banner: {
     position: "absolute",
     borderRadius: shape.sheet,

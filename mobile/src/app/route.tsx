@@ -135,6 +135,12 @@ export default function RouteScreen() {
       chosen: o.route === selected,
     }));
   }, [routes, described, selected]);
+  /** Chooses a route and glides the map to it, wherever it was moved. */
+  const choose = (route: (typeof routes)[number]) => {
+    void Haptics.selectionAsync();
+    setChosenId(route.id);
+    map.current?.fitTo(route.geometry.coordinates);
+  };
   const lines = useMemo(() => routeLines(routes, selected), [routes, selected]);
   const markers = useMemo<MapMarker[]>(() => {
     const end = selected?.geometry.coordinates.at(-1);
@@ -183,10 +189,7 @@ export default function RouteScreen() {
             options: described,
             selected,
             shadeHour: query.data?.shade_hour ?? null,
-            onChoose: (route) => {
-              void Haptics.selectionAsync();
-              setChosenId(route.id);
-            },
+            onChoose: choose,
           };
 
   return (
@@ -203,8 +206,8 @@ export default function RouteScreen() {
         padding={{ top: insets.top, bottom: SHEET_LOW }}
         callouts={callouts}
         onCalloutPress={(id) => {
-          void Haptics.selectionAsync();
-          setChosenId(id);
+          const route = routes.find((r) => r.id === id);
+          if (route) choose(route);
         }}
         showsUser={location.status === "found"}
         onViewChange={(view) => {
@@ -212,10 +215,7 @@ export default function RouteScreen() {
         }}
         onLinePress={(id) => {
           const route = routes.find((r) => id.startsWith(`${r.id}:`));
-          if (route) {
-            void Haptics.selectionAsync();
-            setChosenId(route.id);
-          }
+          if (route) choose(route);
         }}
       />
       <AboveSheet top={sheetTop.top} interactive={sheetHeight < height * 0.6}>

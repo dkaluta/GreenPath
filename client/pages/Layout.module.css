@@ -1,9 +1,11 @@
 /* === MAP SCREENS ======================================================== */
 
-/* The page is the whole screen, and does not scroll. */
+/* The page is the whole screen, and does not scroll. Held to the screen's
+   edges, and the screens fill it: in the iPhone's home-screen app 100dvh
+   comes out short, which left a white strip under the map. */
 .fullBleed {
-  position: relative;
-  block-size: 100dvh;
+  position: fixed;
+  inset: 0;
   overflow: hidden;
   background-color: var(--map-land);
 }

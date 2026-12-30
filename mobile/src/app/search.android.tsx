@@ -109,7 +109,7 @@ export default function SearchScreen() {
         />
       ) : shown.length === 0 ? (
         <Empty
-          title={t.home.searchPlaceholder}
+          title={t.home.destinationTitle}
           detail={t.home.destinationHint}
         />
       ) : (

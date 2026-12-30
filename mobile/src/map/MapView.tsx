@@ -28,6 +28,7 @@ import { cameraGrainMap, followGrain } from "@client/features/map/grain";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from "@client/features/map/defaults";
+import { PLACE_GLIDE, ROUTE_GLIDE } from "@client/features/map/glide";
 import { markerColors } from "@client/features/map/colors";
 import {
   linesToGeoJSON,
@@ -41,7 +42,6 @@ import {
   CLUSTER_ZOOM_TO,
   crownFilter,
   findTree,
-  SELECT_GROW_MS,
   tapVerify,
   verifyItemsAt,
   verifyToGeoJSON,
@@ -50,6 +50,7 @@ import {
 import {
   CROWN_LAYERS,
   OVERLAY,
+  PARK_MARKER,
   rareFilter,
   TREE_TAP_LAYERS,
   TREES,
@@ -394,17 +395,6 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     following.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [follow, userKey]);
-  // Open the card once the tree has grown, and let the tree go: the card
-  // covers the map, and coming back finds it as it was.
-  useEffect(() => {
-    if (!selected) return;
-    const timer = setTimeout(() => {
-      verify?.onSelect?.(selected);
-      setSelected(null);
-    }, SELECT_GROW_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
   // Screens pass the room their own bars and sheets take; the side safe
   // areas are added here, since on the iPhone Duo the status bar can run
   // down a side. Both are physical sides, as MapLibre wants them.
@@ -435,7 +425,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
         }
       : undefined;
 
-  const fitTo = (points: LngLat[], duration = 600) => {
+  const fitTo = (points: LngLat[], duration: number = ROUTE_GLIDE.duration) => {
     const bounds = boundsOf(points);
     if (!bounds) return;
     camera.current
@@ -444,7 +434,6 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
       // does it then.
       .catch(() => {});
   };
-
   const raisedBy = useRef(raise);
   const flyTo = (center: LngLat, zoom: number, duration: number) => {
     const to = {
@@ -455,6 +444,35 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
     raisedBy.current = raise;
     camera.current?.flyTo({ ...to, duration });
   };
+
+  /** Glides a tapped tree or park to the middle of what is free. */
+  const glideTo = (center: LngLat, atLeast = 0) => {
+    if (!now.current) return;
+    const zoom = Math.max(now.current.zoom, atLeast);
+    // What a screen raises its map by, else the middle of its padding.
+    const by = raise || (inset.bottom - inset.top) / 2;
+    const to = { center: raised(center, by, zoom, now.current.bearing), zoom };
+    going.current = to;
+    raisedBy.current = raise;
+    camera.current?.easeTo({
+      ...to,
+      duration: PLACE_GLIDE.duration,
+      easing: "ease",
+    });
+  };
+
+  // Open the card once the tree has grown, and let the tree go: the card
+  // covers the map, and coming back finds it as it was.
+  useEffect(() => {
+    if (!selected) return;
+    glideTo(selected.position, 16);
+    const timer = setTimeout(() => {
+      verify?.onSelect?.(selected);
+      setSelected(null);
+    }, PLACE_GLIDE.duration);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
 
   // The sheet settles at another height: slide along with it. A sheet that
   // turns back halfway counts from where the map was going, so it ends
@@ -582,7 +600,22 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
           );
           const tree = pickTree(features);
           setTapped(tree);
-          if (tree) onTreeCard?.();
+          if (tree) {
+            onTreeCard?.();
+            glideTo(tree.position);
+            return;
+          }
+          // A park comes to the middle, near enough to see its trees.
+          const [park] =
+            (await map.current?.queryRenderedFeatures(
+              [
+                [x - 14, y - 14],
+                [x + 14, y + 14],
+              ],
+              { layers: [PARK_MARKER] },
+            )) ?? [];
+          if (park?.geometry.type === "Point")
+            glideTo(park.geometry.coordinates as LngLat, 16.5);
         }}
       >
         <Camera
@@ -642,7 +675,7 @@ export const MapView = forwardRef<MapHandle, MapViewProps>(function MapView(
               flyTo(
                 [(west + east) / 2, (south + north) / 2],
                 CLUSTER_ZOOM_TO,
-                600,
+                PLACE_GLIDE.duration,
               );
             } else if (tap?.type === "select" && verify?.onSelect) {
               setTapped(null);

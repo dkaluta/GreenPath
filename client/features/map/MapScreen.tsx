@@ -23,6 +23,11 @@ import type { VerifyLayer } from "./verifyLayer";
 import styles from "./MapScreen.module.css";
 
 export type MapScreenProps = {
+  /**
+   * A box of the screen's own is where the phone's sheet is: the sheet
+   * goes, so there is one box at a time.
+   */
+  covered?: boolean;
   /** The screen's name: the panel's or sheet's heading (an h1). */
   title: ReactNode;
   /**
@@ -58,6 +63,8 @@ export type MapScreenProps = {
   markers?: readonly MapMarker[];
   /** The map moves to show all of these whenever they change. */
   fit?: readonly LngLat[];
+  /** Shows `fit` again when this changes: a tap on what is already shown. */
+  fitAgain?: number;
   /** Says which line was tapped, by its id. */
   onLineClick?: (id: string) => void;
   /** Says which marker was tapped, by its id. */
@@ -118,6 +125,7 @@ export function MapScreen({
   lines,
   markers,
   fit,
+  fitAgain = 0,
   onLineClick,
   onMarkerClick,
   onMapClick,
@@ -128,6 +136,7 @@ export function MapScreen({
   follow,
   banner,
   report,
+  covered = false,
   mapRef: outerMapRef,
   children,
 }: MapScreenProps) {
@@ -167,8 +176,13 @@ export function MapScreen({
   });
   useEffect(() => {
     const points = latestFit.current;
-    if (points && points.length > 0) mapRef.current?.fitTo([...points]);
-  }, [fitKey, isDesktop, peek]);
+    if (!points || points.length === 0) return;
+    // Next frame, so new points and the panel they resize are one glide.
+    const frame = requestAnimationFrame(() =>
+      mapRef.current?.fitTo([...points]),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [fitKey, fitAgain, isDesktop, peek]);
 
   const [followLng, followLat] = follow ?? [];
   useEffect(() => {
@@ -332,6 +346,7 @@ export function MapScreen({
         heading="h1"
         tone={desktop === "brown" ? "brown" : "light"}
         plain={phone === "card"}
+        className={covered ? styles.covered : styles.uncovered}
         above={
           report ? (
             <RoundButtons

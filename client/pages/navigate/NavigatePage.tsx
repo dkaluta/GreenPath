@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import {
   MapScreen,
   useUserLocation,
@@ -84,16 +84,8 @@ export default function NavigatePage() {
   const passed = readNavigationState(location.state);
   const state = passed ?? kept;
 
-  if (!state) {
-    return (
-      <MapScreen title={t.screens.navigate.title} back="/route">
-        <p className={styles.detail}>{t.screens.navigate.noRoute}</p>
-        <Link to="/" className={actions.primary}>
-          {t.actions.backToMap}
-        </Link>
-      </MapScreen>
-    );
-  }
+  // No walk going on (the app opened here, say): the opening screen.
+  if (!state) return <Navigate to="/" replace />;
   // A new route (after leaving the old one) replaces the history entry, so
   // its key starts the tracking afresh.
   return (
@@ -242,6 +234,8 @@ function Navigation({
   );
   // The tree whose "עץ לאימות" panel is open, if any.
   const [stopTree, setStopTree] = useState<StopTree | null>(null);
+  // The one they tapped, which the map has glided to.
+  const [lookedAt, setLookedAt] = useState<string | null>(null);
   const closeStop = useCallback(() => setStopTree(null), []);
   // Walking up to the next tree opens its panel, once a tree: "Not now"
   // is not asked again. Worked out while rendering, as the fixes come.
@@ -300,10 +294,12 @@ function Navigation({
       trees: onRoute.map(({ tree }) => tree),
       next: yellow,
       open: stopTree?.id ?? null,
+      focus: STOP_VIEW,
       onSelect: (tree: { id: string }) => {
         const record = toVerify.byId.get(tree.id);
         const at = onRoute.find((t) => t.tree.id === tree.id);
         if (!record || !at) return;
+        setLookedAt(tree.id);
         setStopTree(
           stopTreeFrom(
             record,
@@ -488,7 +484,9 @@ function Navigation({
         }
         verify={verify}
         onTreeCard={closeStop}
-        follow={here.position}
+        // Not away from a tree they tapped, until its box closes.
+        follow={stopTree && stopTree.id === lookedAt ? null : here.position}
+        covered={Boolean(stopTree)}
         phone="card"
         // Not over the tree's panel, which stands where they are.
         report={stopTree ? undefined : "/navigate/report"}
@@ -586,6 +584,9 @@ function Navigation({
     </>
   );
 }
+
+/** A tapped tree stands clear of its box (StopPrompt). */
+const STOP_VIEW = { bottom: 256 };
 
 /** "12:45", the phone's own time. */
 const clock = new Intl.DateTimeFormat(LANG, {
