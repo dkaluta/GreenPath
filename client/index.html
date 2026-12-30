@@ -10,10 +10,9 @@
     <!-- viewport-fit=cover: the map runs up behind the phone's clock and
          battery, one picture edge to edge; the screens keep their buttons
          clear of them with env(safe-area-inset-*). On an iPhone home-screen
-         install the bar is one solid colour (.statusBar in
-         client/styles/global.css): see-through (black-translucent), iOS 26
-         lays a blurred gradient over the top of the page. An install keeps
-         the style it was added with. -->
+         install the bar is see-through (black-translucent), so the map is
+         full there too, even if iOS 26 may soften the page a little behind
+         the clock. An install keeps the style it was added with. -->
     <!-- maximum-scale=1: only the map zooms by pinching (client/lib/pinch.ts).
          It also keeps an iPhone from zooming in on a field one types in,
          which could not be pinched back out. -->
@@ -22,7 +21,10 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <title>המסלול הירוק</title>
     <!-- Link previews. The Worker sets these for shared walks on /route
          (server/routes/sharePage.ts), with a map of the walk as the image. -->
@@ -102,8 +104,6 @@
     />
   </head>
   <body>
-    <!-- The colour behind the clock, installed on an iPhone (global.css). -->
-    <div class="statusBar" aria-hidden="true"></div>
     <!-- React draws the whole app inside this one empty div. -->
     <div id="root"></div>
     <script type="module" src="/main.tsx"></script>

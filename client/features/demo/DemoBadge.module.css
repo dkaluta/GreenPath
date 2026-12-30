@@ -17,10 +17,3 @@
 :dir(rtl) .badge {
   translate: 50% 0;
 }
-
-/* Under the installed app's own bar (client/styles/global.css). */
-@media (display-mode: standalone) {
-  .badge {
-    inset-block-start: calc(max(env(safe-area-inset-top, 0px), 12px) + var(--space-1));
-  }
-}
