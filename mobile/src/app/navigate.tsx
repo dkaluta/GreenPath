@@ -1,7 +1,6 @@
 import { rerouteRequest } from "@client/features/routes/navigation";
 import * as Haptics from "expo-haptics";
 import { Redirect, router, Stack } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Text } from "@/theme/type";
@@ -14,7 +13,7 @@ import { sideInsets } from "@/lib/insets";
 import { words } from "@/lib/words";
 import { MapView } from "@/map/MapView";
 import { takeHandOff, type WalkState } from "@/navigation/handoff";
-import { turnSymbol } from "@/navigation/symbols";
+import { TurnIcon } from "@/navigation/TurnIcon";
 import { openSummary } from "@/navigation/openSummary";
 import { useGuidance } from "@/navigation/useGuidance";
 import { WalkPanel } from "@/navigation/WalkPanel";
@@ -139,13 +138,7 @@ function Navigation({
       >
         {/* Figma 2865 (full flow): the turn in a yellow disc. */}
         <View style={styles.turnBadge}>
-          <SymbolView
-            name={turnSymbol(step)}
-            size={24}
-            tintColor={colors.onSun}
-            weight="semibold"
-            style={styles.turnIcon}
-          />
+          <TurnIcon step={step} size={28} color={colors.onSun} />
         </View>
         <View style={styles.instruction}>
           {countdown ? <Text style={styles.countdown}>{countdown}</Text> : null}
@@ -295,7 +288,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.sun,
   },
-  turnIcon: { width: 26, height: 26 },
   instruction: { flex: 1, gap: 2 },
   countdown: {
     color: colors.tint,

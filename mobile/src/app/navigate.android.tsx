@@ -3,7 +3,6 @@ import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
 import { size } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
 import { Redirect, Stack } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,7 +15,7 @@ import { sideInsets } from "@/lib/insets";
 import { words } from "@/lib/words";
 import { MapView } from "@/map/MapView";
 import { takeHandOff, type WalkState } from "@/navigation/handoff";
-import { turnSymbol } from "@/navigation/symbols";
+import { TurnIcon } from "@/navigation/TurnIcon";
 import { openSummary } from "@/navigation/openSummary";
 import { useGuidance } from "@/navigation/useGuidance";
 import { WalkPanel } from "@/navigation/WalkPanel";
@@ -131,7 +130,7 @@ function Navigation({
       >
         {/* Figma 2865 (full flow): the turn on yellow, in M3's cookie. */}
         <ExpressiveShape shape="Cookie7Sided" size={52} color={m3.sun}>
-          <SymbolView name={turnSymbol(step)} size={26} tintColor={m3.onSun} />
+          <TurnIcon step={step} size={30} color={m3.onSun} />
         </ExpressiveShape>
         <View style={styles.instruction}>
           {countdown ? <Text style={styles.countdown}>{countdown}</Text> : null}
