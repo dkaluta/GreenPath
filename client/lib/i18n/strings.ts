@@ -266,11 +266,11 @@ const he = {
       hint: "מצלמים את העץ, והוא נבדק מול המפה",
     },
     kinds: {
-      missing_from_map: { title: "עץ חדש", hint: "העץ לא מופיע במפה" },
+      missing_from_map: { title: "עץ חדש", hint: "עץ שלא מופיע בכלל במפה" },
       gone: { title: "עץ חסר", hint: "במפה יש עץ, אבל כאן אין" },
       no_shade: {
         title: "צל חסר",
-        hint: "מסומן קטע מוצל, אבל הוא לא",
+        hint: "מסומן קטע מוצל אך הוא לא",
       },
       damaged: {
         title: "עץ פגוע או חולה",
@@ -304,7 +304,6 @@ const he = {
       noCamera:
         "אין גישה למצלמה. כדי לדווח על עץ צריך לצלם אותו כאן ועכשיו. אפשר/י/ו גישה למצלמה ונסה/י/ו שוב.",
       locating: "מחכים למיקום מדויק…",
-      accuracy: "המיקום מדויק עד {distance}",
       locationDenied:
         "בלי גישה למיקום אי אפשר לדווח על עץ. אפשר/י/ו גישה למיקום ונסה/י/ו שוב.",
     },
@@ -1375,7 +1374,7 @@ const ar: Strings = {
     kinds: {
       missing_from_map: {
         title: "شجرة جديدة",
-        hint: "الشجرة غير موجودة على الخريطة",
+        hint: "شجرة لا تظهر على الخريطة إطلاقًا",
       },
       gone: { title: "شجرة مفقودة", hint: "على الخريطة شجرة، لكن لا شجرة هنا" },
       no_shade: {
@@ -1414,7 +1413,6 @@ const ar: Strings = {
       noCamera:
         "لا وصول إلى الكاميرا. للإبلاغ عن شجرة يجب تصويرها هنا والآن. اسمح/ي/وا بالوصول إلى الكاميرا وحاول/ي/وا مرة أخرى.",
       locating: "ننتظر موقعًا دقيقًا…",
-      accuracy: "الموقع دقيق حتى {distance}",
       locationDenied:
         "لا يمكن الإبلاغ عن شجرة دون الوصول إلى الموقع. اسمح/ي/وا بالوصول إلى الموقع وحاول/ي/وا مرة أخرى.",
     },
@@ -2477,7 +2475,7 @@ const en: Strings = {
     kinds: {
       missing_from_map: {
         title: "A new tree",
-        hint: "The tree isn't on the map",
+        hint: "A tree that isn't on the map at all",
       },
       gone: {
         title: "A missing tree",
@@ -2519,7 +2517,6 @@ const en: Strings = {
       noCamera:
         "No access to the camera. To report a tree, photograph it here and now. Allow camera access and try again.",
       locating: "Waiting for a precise location…",
-      accuracy: "Location accurate to {distance}",
       locationDenied:
         "A tree can't be reported without your location. Allow location access and try again.",
     },
