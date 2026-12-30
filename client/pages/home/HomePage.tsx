@@ -33,7 +33,7 @@ import {
   SearchResults,
 } from "./controls";
 import styles from "./HomePage.module.css";
-import { addRecent, readRecents } from "./recents";
+import { addRecent, readRecents } from "../../features/places/recents";
 
 /** How high the phone's greeting reaches, in pixels from the bottom. */
 const GREETING_TOP = 145;

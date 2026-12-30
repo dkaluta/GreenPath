@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { LatLng } from "@shared/schemas/route";
 import { t } from "../../lib/i18n";
 import { useOrigin } from "../routes/hooks";
@@ -35,14 +35,17 @@ export function StartPicker({
   classNames?: { field: string; label: string; place: string; action: string };
 }) {
   const [picking, setPicking] = useState(false);
+  const field = useRef<HTMLButtonElement>(null);
   const located = useOrigin(value, picking);
   const near: LatLng | null = located?.point ?? null;
 
-  if (!picking) {
-    return (
+  return (
+    <>
       <button
+        ref={field}
         type="button"
         className={classNames?.field ?? styles.start}
+        aria-haspopup="dialog"
         onClick={() => setPicking(true)}
       >
         <span className={styles.startText}>
@@ -55,20 +58,17 @@ export function StartPicker({
         </span>
         <span className={classNames?.action ?? styles.change}>{action}</span>
       </button>
-    );
-  }
-
-  return (
-    <PlaceSearch
-      label={label}
-      placeholder={t.places.startPlaceholder}
-      near={near}
-      offerHere={value !== null}
-      onChoose={(start) => {
-        onChange(start);
-        setPicking(false);
-      }}
-      onCancel={() => setPicking(false)}
-    />
+      {picking ? (
+        <PlaceSearch
+          field={field}
+          label={label}
+          placeholder={t.places.startPlaceholder}
+          near={near}
+          here={value === null ? "chosen" : "offered"}
+          onChoose={onChange}
+          onClosed={() => setPicking(false)}
+        />
+      ) : null}
+    </>
   );
 }

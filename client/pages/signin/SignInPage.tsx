@@ -196,7 +196,9 @@ export default function SignInPage() {
           <p className={styles.intro}>{t.auth.intro}</p>
           {auth.isTemporary ? (
             <p className={styles.notice}>{t.auth.leaveTemporary}</p>
-          ) : null}
+          ) : (
+            <p className={styles.intro}>{t.auth.optional}</p>
+          )}
           <form onSubmit={onSignIn}>
             {emailField}
             <Button type="submit" loading={busy} className={styles.fullWidth}>

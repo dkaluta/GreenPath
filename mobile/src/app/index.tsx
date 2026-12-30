@@ -1,4 +1,4 @@
-import { readRecents } from "@client/pages/home/recents";
+import { readRecents } from "@client/features/places/recents";
 import { placeName } from "@client/features/places/search";
 import { rankFor } from "@client/features/collection/progress";
 import { useQuery } from "@tanstack/react-query";

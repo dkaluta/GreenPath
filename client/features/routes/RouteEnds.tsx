@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { LatLng } from "@shared/schemas/route";
 import { t } from "../../lib/i18n";
 import { PlaceSearch, type ChosenPlace } from "../places/PlaceSearch";
@@ -35,41 +35,15 @@ export function RouteEnds({
 }) {
   const [editing, setEditing] = useState<"start" | "destination" | null>(null);
 
-  if (editing === "start") {
-    return (
-      <PlaceSearch
-        label={t.walk.startFrom}
-        placeholder={t.places.startPlaceholder}
-        near={near}
-        offerHere={start !== null}
-        onChoose={(place) => {
-          onStart(place);
-          setEditing(null);
-        }}
-        onCancel={() => setEditing(null)}
-      />
-    );
-  }
-
-  if (editing === "destination") {
-    return (
-      <PlaceSearch
-        label={t.route.destinationLabel}
-        placeholder={t.places.destinationPlaceholder}
-        near={near}
-        onChoose={(place) => {
-          if (place) onDestination(place);
-          setEditing(null);
-        }}
-        onCancel={() => setEditing(null)}
-      />
-    );
-  }
+  const startField = useRef<HTMLButtonElement>(null);
+  const destinationField = useRef<HTMLButtonElement>(null);
 
   return (
     <div className={styles.card} data-own-panes>
       <button
+        ref={startField}
         type="button"
+        aria-haspopup="dialog"
         className={`${styles.row} ${styles.start}`}
         onClick={() => setEditing("start")}
       >
@@ -82,7 +56,9 @@ export function RouteEnds({
         </span>
       </button>
       <button
+        ref={destinationField}
         type="button"
+        aria-haspopup="dialog"
         className={`${styles.row} ${styles.destination}`}
         onClick={() => setEditing("destination")}
       >
@@ -104,6 +80,29 @@ export function RouteEnds({
       >
         <SwapIcon />
       </button>
+
+      {editing === "start" ? (
+        <PlaceSearch
+          field={startField}
+          label={t.walk.startFrom}
+          placeholder={t.places.startPlaceholder}
+          near={near}
+          here={start === null ? "chosen" : "offered"}
+          onChoose={onStart}
+          onClosed={() => setEditing(null)}
+        />
+      ) : editing === "destination" ? (
+        <PlaceSearch
+          field={destinationField}
+          label={t.route.destinationLabel}
+          placeholder={t.places.destinationPlaceholder}
+          near={near}
+          onChoose={(place) => {
+            if (place) onDestination(place);
+          }}
+          onClosed={() => setEditing(null)}
+        />
+      ) : null}
     </div>
   );
 }
