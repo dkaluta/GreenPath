@@ -63,12 +63,10 @@ shows the base, then each bonus on its own line, then the sum and how far the
 next stage is (`client/features/points/Score.tsx`). Reports say what they earned
 and what is still to come. "איך צוברים נקודות?" in the garden explains it all.
 
-"הנקודות שלי" (`/points`, from the garden and the menu) lists the person's own
-checks, reports and walks, latest first (at most 200), with what each earned,
-how it adds up and its photo, and the points taken off, crossed out
-(`GET /api/collection/points`, `server/lib/pointsHistory.ts`). What is not
-crossed out adds up to the total. A species' page shows all the person's photos
-of it.
+The garden shows only the total. `GET /api/collection/points`
+(`server/lib/pointsHistory.ts`) lists the person's own checks, reports and
+walks, latest first (at most 200), with what each earned and its photo: a
+species' page takes from it all the person's photos of that species.
 
 ## Setting it up
 

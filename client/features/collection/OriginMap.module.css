@@ -10,30 +10,39 @@
   fill: none;
   stroke: var(--pane-brown);
   stroke-width: 1;
-  stroke-dasharray: 3 2;
+  stroke-dasharray: 3.5 2.33;
 }
 
-.filled,
-.dot {
+/* Its own even edge, over the dashes. */
+.filled {
   fill: var(--pane-brown);
+  stroke: var(--pane-brown);
+}
+
+.grain {
+  mix-blend-mode: overlay;
+  opacity: 0.33;
 }
 
 .sun {
   fill: var(--pane-sun);
 }
 
+.dot,
 .pin {
   fill: var(--pane-brown);
   stroke: var(--pane-light);
+  stroke-width: 1.815;
 }
 
 /* Over the coasts, so it keeps a rim of the page around it. */
 .label {
   fill: var(--pane-ink);
   stroke: var(--pane-light);
-  stroke-width: 4px;
+  stroke-width: 3px;
   stroke-linejoin: round;
   paint-order: stroke;
   font-size: 14px;
+  dominant-baseline: central;
   text-anchor: middle;
 }

@@ -36,8 +36,20 @@
 }
 
 .gardenTree {
+  position: relative;
   display: block;
   flex: none;
+}
+
+/* The paper's colour around a found tree (Figma 1841:3185), so where crowns
+   overlap a light gap keeps each its own. Not under it: the ground is whole.
+   The drawing is a mask, so the edge is a shadow on every side. */
+.found {
+  --edge: var(--pane-light);
+
+  filter: drop-shadow(2px 2px var(--edge)) drop-shadow(-2px 2px var(--edge))
+    drop-shadow(2px -2px var(--edge)) drop-shadow(-2px -2px var(--edge));
+  clip-path: inset(-0.5rem -0.5rem 0);
 }
 
 /* The first tree stands a little past the start edge, as in the Figma. */
@@ -48,7 +60,6 @@
 /* A tree to tap: it turns yellow inside its outline, dashed for a kind
    still to find (Figma 1938:1759), solid for one found (1938:1834). */
 .tree {
-  position: relative;
   padding: 0;
   border: 0;
   background: none;
@@ -69,13 +80,18 @@
     drop-shadow(0 1px var(--color-text)) drop-shadow(0 -1px var(--color-text));
 }
 
-.lit {
+.lit,
+.paper {
   position: absolute;
   inset: 0;
+  color: var(--pane-light);
+}
+
+.lit {
   color: var(--color-sun);
 }
 
-.tree > :last-child {
+.gardenTree > :last-child {
   position: relative;
 }
 

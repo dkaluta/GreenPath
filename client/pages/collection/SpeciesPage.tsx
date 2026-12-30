@@ -99,15 +99,15 @@ export default function SpeciesPage() {
                 </bdi>
               </p>
             )}
-            <ul className={styles.tags}>
-              <li>{t.collection.kinds[kind]}</li>
-              {facts?.shade ? (
-                <li className={styles.shade}>
-                  {t.collection.shade[facts.shade]}
-                </li>
-              ) : null}
-            </ul>
           </div>
+          <ul className={styles.tags}>
+            <li>{t.collection.kinds[kind]}</li>
+            {facts?.shade ? (
+              <li className={styles.shade}>
+                {t.collection.shade[facts.shade]}
+              </li>
+            ) : null}
+          </ul>
         </header>
 
         <Section title={t.collection.howToTell}>
@@ -239,7 +239,9 @@ function Mine({ scientific }: { scientific: string }) {
         </>
       ) : (
         <>
-          <p>{plural(t.collection.checked, count)}</p>
+          <p>
+            <Count text={plural(t.collection.checked, count)} count={count} />
+          </p>
           <ul className={styles.pins}>
             {checks.map((check) => (
               <li key={check.at}>
@@ -295,6 +297,20 @@ function Mine({ scientific }: { scientific: string }) {
   );
 }
 
+/** A line with its number a little bolder, as the Figma's. */
+function Count({ text, count }: { text: string; count: number }) {
+  const number = formatNumber(count);
+  const at = text.indexOf(number);
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <strong>{number}</strong>
+      {text.slice(at + number.length)}
+    </>
+  );
+}
+
 type PhotoProps = {
   url: string;
   path: string | null;
@@ -323,19 +339,19 @@ function Photo({ url, path, at, points }: PhotoProps) {
   );
 }
 
-/** The Figma's pin, 28 by 37 (1938:2624). */
+/** The Figma's pin (1938:2625): brown in a light outline, a yellow dot. */
 function Pin() {
   return (
     <svg
       className={styles.pin}
-      viewBox="-1 -1 19.8 25.3"
-      width="28"
-      height="37"
+      viewBox="0 0 31.4 40.96"
+      width="31.4"
+      height="40.96"
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M 8.9 23.3 C 8.9 23.3 0 12.8 0 8.9 C 0 3.9 3.9 0 8.9 0 C 13.9 0 17.8 3.9 17.8 8.9 C 17.8 12.8 8.9 23.3 8.9 23.3 Z" />
-      <circle cx="8.9" cy="8.9" r="3.5" />
+      <path d="M15.7 38.7C15.7 38.7 1.45 21.95 1.45 15.7C1.45 7.72 7.72 1.45 15.7 1.45C23.68 1.45 29.95 7.72 29.95 15.7C29.95 21.95 15.7 38.7 15.7 38.7Z" />
+      <circle cx="15.7" cy="15.7" r="5.48" />
     </svg>
   );
 }

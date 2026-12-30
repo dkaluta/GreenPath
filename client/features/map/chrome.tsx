@@ -124,9 +124,6 @@ export function AppMenu({ trigger }: { trigger: ReactElement }) {
       <Menu.Item onClick={() => navigate("/garden")}>
         {t.nav.collection}
       </Menu.Item>
-      <Menu.Item onClick={() => navigate("/points")}>
-        {t.points.history.title}
-      </Menu.Item>
       {user && !loading && isTemporary ? (
         <Menu.Item
           onClick={() =>

@@ -56,6 +56,7 @@ import {
   formatPercent,
 } from "../../features/walks/format";
 import { ApiRequestError } from "../../lib/api";
+import { usePhotoStep } from "../../features/verifications/usePhotoStep";
 import { useAccount } from "../../lib/auth";
 import { LANG } from "../../lib/config";
 import { t } from "../../lib/i18n";
@@ -89,10 +90,10 @@ const REPORT = "report:";
  * recognition looks at all its photos again.
  */
 export default function ContributePage() {
-  const navigate = useNavigate();
   // Where to go back to: a walk in progress opens this with
   // { back: "/navigate" }, so finishing or cancelling returns to the walk.
   const back = (useLocation().state as { back?: string } | null)?.back ?? "/";
+  const navigate = useNavigate();
   const create = useCreateContribution();
   const addAngle = useAddReportPhoto();
   // ?tree=: a tree chosen on the map, for now only demo mode's.
@@ -167,6 +168,7 @@ export default function ContributePage() {
     setChoice(presetDemo);
     setError(null);
     setStep("place");
+    photoStep.taken();
     // In demo mode the photo waits until a real tree is chosen (send()):
     // a demo tree's photo never leaves the device.
     if (!demo) startUpload(next.file);
@@ -186,16 +188,23 @@ export default function ContributePage() {
 
   function cancel() {
     dropUpload();
-    navigate(back, { replace: true });
+    photoStep.leave(back);
   }
 
-  function retake() {
+  /** The photo gone: the camera again. */
+  function dropPhoto() {
     dropUpload();
     setUpload(null);
     setShot(null);
     setPreview(null);
     setStep("camera");
   }
+
+  // Going back once the photo is taken is the camera again, until it is sent.
+  const photoStep = usePhotoStep(() => {
+    if (step === "done") navigate(back, { replace: true });
+    else dropPhoto();
+  });
 
   // The יע"ד trees near the pin, nearest first.
   const box = pin ? boxAround(pin, MATCH_RADIUS_M) : null;
@@ -415,7 +424,7 @@ export default function ContributePage() {
           className={styles.deletePhoto}
           aria-label={t.contribute.deletePhoto}
           title={t.contribute.deletePhoto}
-          onClick={retake}
+          onClick={photoStep.back}
         >
           <TrashIcon />
         </button>
@@ -483,7 +492,7 @@ export default function ContributePage() {
         <button
           type="button"
           className={styles.doneButton}
-          onClick={() => navigate(back, { replace: true })}
+          onClick={() => photoStep.leave(back)}
         >
           {t.contribute.done.back}
         </button>
@@ -602,7 +611,7 @@ export default function ContributePage() {
               {t.contribute.next}
             </Button>
           )}
-          <Button variant="secondary" onClick={retake}>
+          <Button variant="secondary" onClick={photoStep.back}>
             {t.contribute.place.retake}
           </Button>
           <Button variant="ghost" onClick={cancel}>

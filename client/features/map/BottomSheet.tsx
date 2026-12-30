@@ -23,12 +23,17 @@ export type BottomSheetProps = {
   heading?: "h1" | "h2";
   /** "brown": the Figma's brown pane, its title in yellow. */
   tone?: "light" | "brown";
+  /** A short card: no handle, its title for screen readers only. */
+  plain?: boolean;
+  /** Floats over the sheet's top edge: the map's round buttons. */
+  above?: ReactNode;
   ref?: Ref<HTMLElement>;
 };
 
 /**
- * A panel that slides up from the bottom of the map, for the phone layout.
- * Not modal: the map above it still works.
+ * A box floating over the bottom of the map, for the phone layout, with the
+ * map showing all around it as the Figma's cards have it. Not modal: the map
+ * still works.
  *
  *     const [expanded, setExpanded] = useState(false);
  *     {open ? (
@@ -55,6 +60,8 @@ export function BottomSheet({
   className,
   heading: Heading = "h2",
   tone = "light",
+  plain = false,
+  above,
   ref,
 }: BottomSheetProps) {
   const titleId = useId();
@@ -86,21 +93,24 @@ export function BottomSheet({
       data-tone={tone === "brown" ? "brown" : undefined}
       aria-labelledby={titleId}
     >
-      <button
-        type="button"
-        className={styles.handle}
-        aria-expanded={expanded}
-        aria-label={expanded ? t.map.sheetCollapse : t.map.sheetExpand}
-        onClick={() => {
-          if (dragged.current) dragged.current = false;
-          else onExpandedChange(!expanded);
-        }}
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-      >
-        <span className={styles.grip} aria-hidden="true" />
-      </button>
-      <header className={styles.header}>
+      {above ? <div className={styles.above}>{above}</div> : null}
+      {plain ? null : (
+        <button
+          type="button"
+          className={styles.handle}
+          aria-expanded={expanded}
+          aria-label={expanded ? t.map.sheetCollapse : t.map.sheetExpand}
+          onClick={() => {
+            if (dragged.current) dragged.current = false;
+            else onExpandedChange(!expanded);
+          }}
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+        >
+          <span className={styles.grip} aria-hidden="true" />
+        </button>
+      )}
+      <header className={plain ? styles.visuallyHidden : styles.header}>
         <Heading id={titleId} className={styles.title}>
           {title}
         </Heading>
@@ -123,7 +133,9 @@ export function BottomSheet({
           </button>
         ) : null}
       </header>
-      <div className={styles.body}>{children}</div>
+      <div className={cx(styles.body, plain && styles.plainBody)}>
+        {children}
+      </div>
     </section>
   );
 }

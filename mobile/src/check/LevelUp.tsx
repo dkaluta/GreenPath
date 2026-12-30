@@ -78,21 +78,11 @@ export function LevelUp({
   const compact = height < 704;
   const rank = rankFor(points);
   const total = RANKS.length;
-  const early = rank.level <= 2;
   // In the middle of a sentence, so in small letters.
   const name = t.progress.ranks[rank.key].toLocaleLowerCase(LANG);
   const [before = "", after = ""] = (
     rank.level === 1 ? t.levelUp.first : t.levelUp.now
   ).split("{rank}");
-  const checked = fill(plural(t.levelUp.checked, trees), {
-    points: formatNumber(points),
-  });
-  const toNext = rank.next
-    ? plural(t.levelUp.toNext, rank.next.checks)
-    : t.progress.top;
-  const why = <Text style={styles.why}>{t.levelUp.why}</Text>;
-  const next = <Text style={[styles.line, styles.medium]}>{toNext}</Text>;
-
   return (
     <View style={styles.page}>
       <StatusBar style="dark" />
@@ -131,18 +121,17 @@ export function LevelUp({
           {after}
         </Text>
 
-        <View
-          style={[
-            styles.box,
-            compact
-              ? { marginVertical: 12, paddingVertical: 10 }
-              : { marginTop: 22, marginBottom: 24, minHeight: 81 },
-          ]}
-        >
-          <Text style={[styles.line, !early && styles.medium]}>{checked}</Text>
-          {early ? next : why}
+        <View style={[styles.stats, compact && styles.statsCompact]}>
+          {rank.next ? (
+            <Stat
+              count={rank.next.checks}
+              words={plural(t.levelUp.toNext, rank.next.checks)}
+            />
+          ) : null}
+          <Stat count={trees} words={plural(t.levelUp.added, trees)} />
         </View>
-        {early ? why : next}
+        {rank.next ? null : <Text style={styles.line}>{t.progress.top}</Text>}
+        <Text style={styles.why}>{t.levelUp.why}</Text>
       </ScrollView>
 
       <View
@@ -158,6 +147,16 @@ export function LevelUp({
         />
         <QuietButton label={t.actions.backToMap} onPress={onBack} />
       </View>
+    </View>
+  );
+}
+
+/** A large number over its words (Figma 1959:2600). */
+function Stat({ count, words }: { count: number; words: string }) {
+  return (
+    <View style={styles.stat} accessible>
+      <Text style={styles.count}>{formatNumber(count)}</Text>
+      <Text style={styles.line}>{words}</Text>
     </View>
   );
 }
@@ -238,17 +237,21 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   medium: { fontWeight: "500" },
-  box: {
+  stats: {
     alignSelf: "stretch",
-    alignItems: "center",
+    flexDirection: "row",
     justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderWidth: 1.5,
-    borderColor: paneColors.ink,
-    borderRadius: 14,
-    borderCurve: "continuous",
+    marginTop: 36,
+    marginBottom: 24,
+  },
+  statsCompact: { marginTop: 16, marginBottom: 12 },
+  stat: { flex: 1, maxWidth: 170, alignItems: "center", gap: 5 },
+  count: {
+    color: paneColors.ink,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: "500",
+    textAlign: "center",
   },
   line: {
     color: paneColors.ink,
@@ -257,6 +260,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   why: {
+    // Just over the button.
+    marginTop: "auto",
     maxWidth: 264,
     color: paneColors.ink,
     fontSize: 14,

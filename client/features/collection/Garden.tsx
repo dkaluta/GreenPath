@@ -74,13 +74,13 @@ export function Garden({
             const width = treeWidth(tree.kind, tree.height);
             const before = drawn[index - 1];
             const overlap = before
-              ? Math.min(width, treeWidth(before.kind, before.height)) *
-                (tree.dashed ? 0.1 : 0.3)
+              ? Math.min(width, treeWidth(before.kind, before.height)) * 0.3
               : 0;
-            const place =
-              index > 0
-                ? { marginInlineStart: `${-overlap / 16}rem` }
-                : undefined;
+            const place = {
+              ...(index > 0 && { marginInlineStart: `${-overlap / 16}rem` }),
+              // Each stands in front of the next, as the Figma's.
+              zIndex: drawn.length - index,
+            };
             const art = (
               <TreeArt
                 kind={tree.kind}
@@ -89,14 +89,26 @@ export function Garden({
                 grain
               />
             );
+            // Behind a dashed outline, the paper: it hides the trees behind.
+            const inside = (
+              <TreeArt
+                kind={tree.kind}
+                height={tree.height}
+                className={selected === tree.key ? styles.lit : styles.paper}
+              />
+            );
+            const treeClass = tree.dashed
+              ? styles.gardenTree
+              : `${styles.gardenTree} ${styles.found}`;
             if (!onSelect)
               return (
                 <span
                   key={tree.key}
-                  className={styles.gardenTree}
+                  className={treeClass}
                   style={place}
                   aria-hidden="true"
                 >
+                  {tree.dashed ? inside : null}
                   {art}
                 </span>
               );
@@ -106,19 +118,13 @@ export function Garden({
                 key={tree.key}
                 ref={on ? lit : undefined}
                 type="button"
-                className={`${styles.gardenTree} ${styles.tree}`}
+                className={`${treeClass} ${styles.tree}`}
                 style={place}
                 aria-pressed={on}
                 aria-label={tree.label}
                 onClick={() => onSelect(on ? null : tree.key)}
               >
-                {on && tree.dashed ? (
-                  <TreeArt
-                    kind={tree.kind}
-                    height={tree.height}
-                    className={styles.lit}
-                  />
-                ) : null}
+                {tree.dashed ? inside : null}
                 {on && !tree.dashed ? (
                   <span className={styles.litFound}>{art}</span>
                 ) : (

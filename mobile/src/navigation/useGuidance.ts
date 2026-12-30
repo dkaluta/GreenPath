@@ -7,9 +7,12 @@ import {
   measureLine,
   OFF_ROUTE_M,
   ON_ROUTE,
+  pointAlong,
   progressAlong,
   routeAhead,
   snapToLine,
+  spacedAlong,
+  TREE_SPACING_M,
   trackOffRoute,
   type OffRoute,
   type Snap,
@@ -234,22 +237,32 @@ export function useGuidance(
   // The trees to verify on the way: a stamp each, the next one ahead (the
   // one prompted for, else the first not yet passed) large and yellow.
   const walkedTo = snap?.along ?? 0;
+  // Spaced out, and each on the road where the route passes it, not beside
+  // it where it grows, as the web's (features/routes/treesAlong.ts).
   const onRoute = useMemo(
     () =>
-      trees.trees.flatMap((t) => {
-        const tree = verifyTreeFrom(t.tree);
-        return tree ? [{ tree, along: t.along }] : [];
-      }),
-    [trees.trees],
+      spacedAlong(
+        trees.trees.flatMap((t) => {
+          const tree = verifyTreeFrom(t.tree);
+          const snap = pointAlong(line, t.along);
+          return tree
+            ? [{ tree: { ...tree, position: snap.point }, snap }]
+            : [];
+        }),
+        TREE_SPACING_M,
+        ({ tree }) => tree.id === promptId,
+      ),
+    [trees.trees, line, promptId],
   );
   const nextTree =
     prompt?.tree.tree.id ??
-    onRoute.find((t) => t.along > walkedTo + PASSED_M)?.tree.id ??
+    onRoute.find((t) => t.snap.along > walkedTo + PASSED_M)?.tree.id ??
     null;
   // One small line under the numbers (client/features/routes/moments.ts):
   // the next tree, a kilometre, halfway, the trees reported on this walk.
   const [reportedBefore] = useState(() => readReported().size);
-  const nextAlong = onRoute.find((t) => t.along > walkedTo + PASSED_M)?.along;
+  const nextAlong = onRoute.find((t) => t.snap.along > walkedTo + PASSED_M)
+    ?.snap.along;
   const moment =
     snap && here.status === "found"
       ? words.formatMoment({
