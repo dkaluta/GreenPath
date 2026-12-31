@@ -25,6 +25,11 @@
   line-height: 1rem;
 }
 
+/* On a phone, in line with the cards' edge, 18px in. */
+.map[data-credit="start"] :global(.maplibregl-ctrl-attrib) {
+  margin-inline: 1.125rem;
+}
+
 .map :global(.maplibregl-ctrl-attrib a) {
   color: inherit;
 }

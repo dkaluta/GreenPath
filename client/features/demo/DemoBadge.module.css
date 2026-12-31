@@ -17,3 +17,8 @@
 :dir(rtl) .badge {
   translate: 50% 0;
 }
+
+/* Under the strip behind the clock (client/styles/global.css). */
+:global(html[data-installed]) .badge {
+  inset-block-start: calc(max(env(safe-area-inset-top), 12px) + var(--space-1));
+}
