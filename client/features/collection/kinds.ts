@@ -73,6 +73,7 @@ const GENUS_KIND: Record<string, TreeKind> = {
   // Needles and cones.
   pinus: "pine",
   cedrus: "pine",
+  abies: "pine",
   araucaria: "pine",
   casuarina: "pine",
   // Palms.
@@ -118,6 +119,8 @@ const HEBREW_KIND: [string, TreeKind][] = [
   ["רימון", "fruit"],
   ["אורן", "pine"],
   ["ארז", "pine"],
+  ["אשוח", "pine"],
+  ["חג המולד", "pine"],
   ["קזוארינה", "pine"],
   ["דקל", "palm"],
   ["תמר", "palm"],

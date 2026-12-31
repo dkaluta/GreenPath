@@ -35,11 +35,26 @@ export type LevelUpState = { trees: number; points: number };
  */
 export default function LevelUpPage() {
   const state = useLocation().state as Partial<LevelUpState> | null;
-  const back = afterCheck();
-  const toast = useToast();
-  if (!state?.trees || !state.points) return <Navigate to={back} replace />;
+  if (!state?.trees || !state.points)
+    return <Navigate to={afterCheck()} replace />;
+  return (
+    <main className={styles.frame} aria-labelledby="level-title">
+      <LevelUp trees={state.trees} points={state.points} />
+    </main>
+  );
+}
 
-  const rank = rankFor(state.points);
+/**
+ * What the page shows. Given `onClose` it lies over another screen
+ * (./ClassLevelUp.tsx): the ways on close it, and the way back stays there.
+ */
+export function LevelUp({
+  trees,
+  points,
+  onClose,
+}: LevelUpState & { onClose?: () => void }) {
+  const toast = useToast();
+  const rank = rankFor(points);
   const total = RANKS.length;
   // In the middle of a sentence, so in small letters.
   const name = t.progress.ranks[rank.key].toLocaleLowerCase(LANG);
@@ -62,7 +77,7 @@ export default function LevelUpPage() {
   const length = 2 * Math.PI * r;
 
   return (
-    <main className={styles.page} aria-labelledby="level-title">
+    <div className={styles.page}>
       <div className={styles.ring}>
         <svg viewBox="0 0 230 230" className={styles.track} aria-hidden="true">
           <circle cx="115" cy="115" r={r} />
@@ -98,17 +113,17 @@ export default function LevelUpPage() {
               ? plural(t.levelUp.toNext, rank.next.checks)
               : t.levelUp.total}
           </dt>
-          <dd>{formatNumber(rank.next?.checks ?? state.points)}</dd>
+          <dd>{formatNumber(rank.next?.checks ?? points)}</dd>
         </div>
         <div>
-          <dt>{plural(t.levelUp.added, state.trees)}</dt>
-          <dd>{formatNumber(state.trees)}</dd>
+          <dt>{plural(t.levelUp.added, trees)}</dt>
+          <dd>{formatNumber(trees)}</dd>
         </div>
       </dl>
 
       <div className={styles.actions}>
         <p className={styles.why}>{t.levelUp.why}</p>
-        <Link to="/garden" className={styles.primary}>
+        <Link to="/garden" className={styles.primary} onClick={onClose}>
           {t.summary.toCollection}
         </Link>
         <div className={styles.others}>
@@ -120,12 +135,19 @@ export default function LevelUpPage() {
             {t.levelUp.share}
             <span aria-hidden="true"> &gt;</span>
           </button>
-          <Link to={back} replace className={styles.quiet}>
-            {t.actions.backToMap}
-            <span aria-hidden="true"> &gt;</span>
-          </Link>
+          {onClose ? (
+            <button type="button" className={styles.quiet} onClick={onClose}>
+              {t.actions.backToMap}
+              <span aria-hidden="true"> &gt;</span>
+            </button>
+          ) : (
+            <Link to={afterCheck()} replace className={styles.quiet}>
+              {t.actions.backToMap}
+              <span aria-hidden="true"> &gt;</span>
+            </Link>
+          )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

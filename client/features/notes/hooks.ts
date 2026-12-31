@@ -1,3 +1,4 @@
+import { isDemoTree } from "@shared/demo";
 import type { SaveNoteInput, TreeNote, TreeNotes } from "@shared/schemas/note";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
@@ -25,8 +26,14 @@ export function useSaveNote() {
   const client = useQueryClient();
   const { user } = useAuth();
   return useMutation({
-    mutationFn: ({ treeId, ...body }: SaveNoteInput & { treeId: string }) =>
-      api<TreeNote>(pathOf(treeId), { method: "PUT", body }),
+    mutationFn: async ({
+      treeId,
+      ...body
+    }: SaveNoteInput & { treeId: string }): Promise<unknown> =>
+      // Nothing about a demo tree is kept.
+      isDemoTree(treeId)
+        ? null
+        : api<TreeNote>(pathOf(treeId), { method: "PUT", body }),
     onSuccess: () => client.invalidateQueries({ queryKey: notesKey(user?.id) }),
   });
 }

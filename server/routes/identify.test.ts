@@ -1,3 +1,4 @@
+import { CHRISTMAS_TREE, PLASTIC_CHAIR_TREE } from "@shared/demo";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../env";
@@ -129,6 +130,66 @@ describe("POST /api/identify", () => {
       { op: "insert", values: { ...place, accuracy_m: 6, user_id: ME } },
       { op: "update", values: { ai_species: "Olea europaea" } },
     ]);
+  });
+
+  describe("in demo mode", () => {
+    const chair: Recognition = {
+      ...olive,
+      species: PLASTIC_CHAIR_TREE.la,
+      species_he: PLASTIC_CHAIR_TREE.he,
+      confidence: 0.95,
+    };
+
+    it("answers a plastic chair with the demo tree, not the real one", async () => {
+      const recognize = vi.fn(async () => chair);
+      const body = await (await ask(recognize, { demo: true })).json();
+      expect(body).toMatchObject({
+        status: "done",
+        tree: { id: PLASTIC_CHAIR_TREE.code, species: PLASTIC_CHAIR_TREE.la },
+        candidates: [{ species: PLASTIC_CHAIR_TREE.la }],
+      });
+      expect(recognize).toHaveBeenCalledWith(
+        expect.objectContaining({ demo: true }),
+      );
+      expect(writes[1].values.tree_id).toBe(PLASTIC_CHAIR_TREE.code);
+    });
+
+    it("answers the same when the page asks again", async () => {
+      results = {
+        insert: { error: { code: "23505" } },
+        single: {
+          data: {
+            tree_id: PLASTIC_CHAIR_TREE.code,
+            ai_status: "done",
+            ai_candidates: [],
+          },
+        },
+      };
+      const body = await (await ask(async () => chair, { demo: true })).json();
+      expect(body).toMatchObject({ tree: { id: PLASTIC_CHAIR_TREE.code } });
+    });
+
+    it("never offers one as a second guess for a real tree", async () => {
+      const recognize = async () => ({
+        ...olive,
+        others: [
+          { species: CHRISTMAS_TREE.la, species_he: null, confidence: 0.1 },
+        ],
+      });
+      const body = (await (await ask(recognize, { demo: true })).json()) as {
+        tree: { id: string };
+        candidates: { species: string }[];
+      };
+      expect(body.tree.id).toBe("tlv-1");
+      expect(body.candidates.map((one) => one.species)).toEqual([
+        "Olea europaea",
+      ]);
+    });
+
+    it("knows no demo tree when it is off", async () => {
+      const body = await (await ask(async () => chair)).json();
+      expect(body).toMatchObject({ tree: { id: "tlv-1" }, candidates: [] });
+    });
   });
 
   it("offers up to three species, likeliest first, each once", async () => {

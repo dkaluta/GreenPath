@@ -77,6 +77,13 @@ export type Bindings = {
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
+  /**
+   * Demo mode's level-up for the whole class (routes/demo.ts,
+   * classLevelUp.ts). Optional: without it there is never one.
+   */
+  CLASS_LEVEL_UPS?: DurableObjectNamespace<
+    import("./classLevelUp").ClassLevelUps
+  >;
 };
 
 /** Things our own middleware adds to the request, for handlers to read. */

@@ -6,6 +6,13 @@
  * taller or shorter one. On a very short phone it scrolls.
  */
 
+.frame {
+  block-size: 100%;
+  max-inline-size: none;
+  margin: 0;
+  padding: 0;
+}
+
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

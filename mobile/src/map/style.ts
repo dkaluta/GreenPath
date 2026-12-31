@@ -46,6 +46,7 @@ const OWN_LAYERS: readonly string[] = [
   TREES.demoCanopy,
   TREES.rare,
   PARK_MARKER,
+  TREES.demoMark,
 ];
 
 export type OverlayLayers = {

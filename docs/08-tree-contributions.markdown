@@ -346,31 +346,52 @@ are still in the database, unused: `tree_stories`, `tree_story_helpful`,
 
 ## Demo mode
 
-For showing the app live: one made-up tree, "the elusive plastic chair tree" (עץ
-כיסא פלסטיק, _Sella monoblocca_), on Heshin Street by Bezalel's campus in the
-Russian Compound, across from the Magistrates' Court. Tap it, choose "בדיקת
-העץ", photograph a plastic chair, and the photo is identified as the plastic
-chair tree.
+For showing the app live: two made-up trees at Bezalel's campus in the Russian
+Compound, across from the Magistrates' Court. "The elusive plastic chair tree"
+(עץ כיסא פלסטיק, _Sella monoblocca_) is on the pavement of Heshin Street, and a
+Christmas tree (עץ חג המולד, _Abies natalis_) in the forecourt, about 50 m up
+the street. Tap one, choose "בדיקת העץ" and photograph a plastic chair or a
+Christmas tree: Claude says which it is.
 
 - **On and off.** Off by default, and kept on the device only
   (`client/features/demo/mode.ts`). Web: open any page with `?demo=1` (`?demo=0`
   turns it off), or hold the "רחוב מוצל" legend on the home map for a second.
   Phone: hold the "report a tree" button, or open `greenpath://?demo=1`. A small
   "דמו" badge shows while it is on.
-- **The tree** is in `shared/demo.ts`, with its מזעץ from `treeCode()`. The map
-  style draws it from a `demo-trees` GeoJSON source in the browser or on the
-  phone, with copies of the real tree layers, so it looks and taps like a real
-  tree. It is never in the database, the tree tiles or the routing data.
+- **The trees** are in `shared/demo.ts`, each with its מזעץ from `treeCode()`.
+  The map style draws them from a `demo-trees` GeoJSON source in the browser or
+  on the phone, with copies of the real tree layers, so they look and tap like
+  real trees, under a badge of their own: a plastic chair or a Christmas tree
+  (`demoIcon` in `client/features/map/markerIcons.ts`). They are never in the
+  database, the tree tiles or the routing data.
 - **The garden** is full of made-up trees (`client/features/demo/garden.ts`), in
   place of the person's own, with an account or without: the garden, its species
   pages, the points' history and the avatar's points. The person's own garden is
   untouched and comes back when demo mode is off; what a check really earns, and
   the rare trees on the map, still follow it.
-- **Nothing is sent.** In demo mode the photo is only uploaded once a real tree
-  is chosen. A report of the demo tree never reaches `fetch` (`sendContribution`
-  on the web, `createContribution` on the phone): it is answered on the device,
-  and the identification comes from `demoIdentification()`, not the recognition
-  model.
+- **A level-up for the whole class.** A reviewer (`public.reviewers`) with demo
+  mode on has a "עליית שלב לכל הכיתה" card in the web's settings, on a computer
+  too. It opens the level-up screen on every phone that has demo mode on, with
+  an account or without, within about three seconds, over whatever they were
+  doing. Everyone sees the demo garden a stage up; no points change. To bring
+  the class in, share `https://greenpath.org.il/?demo=1`. Those phones ask
+  `GET /api/demo/level-up` every three seconds; the last one sent is kept in the
+  `ClassLevelUps` Durable Object, with only an id and a time. A phone that was
+  locked still gets it for a minute; one that joins later does not. Code:
+  `client/features/demo/classLevelUp.ts`, `server/routes/demo.ts`.
+- **Claude knows them.** In demo mode `POST /api/identify` is sent `demo: true`,
+  and the recognition prompt gains a part about the two (`DEMO_PROMPT` in
+  `server/lib/treeRecognition.ts`): a plastic chair or a Christmas tree, indoors
+  too. It works from a demo tree on the map, from the report button, and in the
+  check of any real tree. The answer is then the demo tree itself, never the
+  real tree beside it. With no answer (offline, no `ANTHROPIC_API_KEY`, the
+  day's share used, or a photo of neither) the demo tree tapped on the map
+  stands.
+- **Nothing about them is saved.** A report or a check of a demo tree is
+  answered on the device (`sendContribution` and `sendVerification` on the web,
+  `createContribution` and `createVerification` on the phone), and the photo
+  Claude looked at is deleted. A real tree checked in demo mode is saved as
+  always.
 
 ## Setup
 

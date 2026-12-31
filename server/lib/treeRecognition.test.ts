@@ -1,3 +1,4 @@
+import { DEMO_TREES } from "@shared/demo";
 import type Anthropic from "@anthropic-ai/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -239,6 +240,19 @@ describe("claudeRecognizer", () => {
       },
     });
     expect(text.text).toContain("Ficus microcarpa");
+  });
+
+  it("knows the plastic chair and the Christmas tree in demo mode alone", async () => {
+    const { client, requests } = fakeClient({ parsed_output: ANSWER });
+    await claudeRecognizer(client).recognize(INPUT);
+    await claudeRecognizer(client).recognize({ ...INPUT, demo: true });
+    const [usual, demo] = requests.map((r) => (r as { system: string }).system);
+    for (const { la, he } of DEMO_TREES) {
+      expect(usual).not.toContain(la);
+      expect(demo).toContain(la);
+      expect(demo).toContain(he);
+    }
+    expect(demo.startsWith(usual)).toBe(true);
   });
 
   it("sends every angle of the tree, and says they are the same tree", async () => {

@@ -1,6 +1,7 @@
 import type { Identification } from "@shared/schemas/identify";
 import { api } from "../../lib/api";
 import { t } from "../../lib/i18n";
+import { isDemoMode } from "../demo/mode";
 import { candidateNameIn } from "./candidates";
 import type { TreeCandidate, VerifyFlow } from "./flow";
 
@@ -30,6 +31,7 @@ export function identifyPhoto(
         tree_id: flow.tree.id,
         location: { lat: flow.tree.lat, lng: flow.tree.lng },
         geotag: photo.geotag ?? null,
+        demo: isDemoMode(),
       },
     }).catch(() => null);
     asked.set(photo.path, answer);

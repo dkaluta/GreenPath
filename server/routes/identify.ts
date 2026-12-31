@@ -1,3 +1,4 @@
+import { demoTree, demoTreeOfSpecies, type DemoTree } from "@shared/demo";
 import {
   boxAround,
   MATCH_RADIUS_M,
@@ -36,6 +37,10 @@ import { findTrees } from "./trees";
  * the date, what flowers or fruits then, and the species around. Whatever
  * fails, the answer is still 200 with the tree asked about, so a person's
  * check never waits on this: recognition is a help, not a gate.
+ *
+ * In demo mode (`demo`) a photo of a plastic chair or a Christmas tree is
+ * answered with that demo tree, never with the real one beside it, so what
+ * is said about it is never saved for a real tree.
  */
 
 /** The app moves on without an answer after about this long. */
@@ -69,6 +74,14 @@ export function candidatesOf(seen: Recognition): SpeciesCandidate[] {
     .sort((a, b) => b.confidence - a.confidence)
     .slice(0, MAX_CANDIDATES);
 }
+
+/** A demo tree as the answer gives a tree. */
+const asCandidate = ({ code, lat, lng, la }: DemoTree): Candidate => ({
+  id: code,
+  lat,
+  lng,
+  species: la,
+});
 
 export function createIdentifyRoutes(
   getRecognizer: (c: Context<AppEnv>) => TreeRecognizer | null = (c) =>
@@ -143,9 +156,13 @@ export function createIdentifyRoutes(
           .eq("photo_path", input.photo_path)
           .single<Row>();
         if (data?.ai_status !== "done") return answer("failed", byPlace);
+        const shown = demoTree(data.tree_id);
         return answer(
           "done",
-          [asked, ...nearby].find((t) => t.id === data.tree_id) ?? byPlace,
+          shown
+            ? asCandidate(shown)
+            : ([asked, ...nearby].find((t) => t.id === data.tree_id) ??
+                byPlace),
           data.ai_candidates,
         );
       }
@@ -170,6 +187,7 @@ export function createIdentifyRoutes(
           await recognizer.recognize({
             photo,
             mediaType,
+            demo: input.demo,
             expected: byPlace.species
               ? {
                   species_en: byPlace.species,
@@ -193,13 +211,16 @@ export function createIdentifyRoutes(
               .join(" "),
           }),
         );
-        const candidates = candidatesOf(seen);
-        const tree = matchTree(
-          asked,
-          nearby,
-          geotag,
-          candidates[0]?.species ?? null,
-        );
+        const all = candidatesOf(seen);
+        const shown = input.demo ? demoTreeOfSpecies(all[0]?.species) : null;
+        // A demo tree is the whole answer or no part of it: a second guess
+        // must not be offered as the name of a real tree.
+        const candidates = shown
+          ? all.slice(0, 1)
+          : all.filter((one) => !demoTreeOfSpecies(one.species));
+        const tree = shown
+          ? asCandidate(shown)
+          : matchTree(asked, nearby, geotag, candidates[0]?.species ?? null);
         const { error: updateError } = await db
           .from("tree_photos")
           .update({

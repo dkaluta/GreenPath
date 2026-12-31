@@ -7,6 +7,7 @@ import { appleAppSite } from "./routes/appleAppSite";
 import { collection } from "./routes/collection";
 import { contributions } from "./routes/contributions";
 import { coverage } from "./routes/coverage";
+import { demo } from "./routes/demo";
 import { exportRoutes } from "./routes/export";
 import { fonts } from "./routes/fonts";
 import { identify } from "./routes/identify";
@@ -59,6 +60,9 @@ app.route("/api/where", where);
 app.route("/api/weather", weather);
 // A walk's alerts on a locked phone: a walk needs no account either.
 app.route("/api/walk-alerts", walkAlerts);
+// Demo mode's level-up for the class: anyone may ask, reviewers send (the
+// route checks).
+app.route("/api/demo", demo);
 // Shared walks' link previews: the page's tags and the map picture.
 app.route("/route", sharePage);
 // The brand font, unlocked for the site's own pages (routes/fonts.ts).
@@ -111,5 +115,7 @@ export type { ApiError };
 export { RouterContainer } from "./container";
 // Each browser's lock-screen walk alerts, for the WALK_ALERTS binding.
 export { WalkAlerts } from "./walkAlerts";
+// Demo mode's last level-up for the class, for the CLASS_LEVEL_UPS binding.
+export { ClassLevelUps } from "./classLevelUp";
 
 export default app;

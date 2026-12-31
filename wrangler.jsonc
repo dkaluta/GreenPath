@@ -81,11 +81,14 @@
       { "name": "ROUTER", "class_name": "RouterContainer" },
       // Lock-screen alerts for a walk (server/walkAlerts.ts).
       { "name": "WALK_ALERTS", "class_name": "WalkAlerts" },
+      // Demo mode's level-up for the class (server/classLevelUp.ts).
+      { "name": "CLASS_LEVEL_UPS", "class_name": "ClassLevelUps" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["RouterContainer"] },
     { "tag": "v2", "new_sqlite_classes": ["WalkAlerts"] },
+    { "tag": "v3", "new_sqlite_classes": ["ClassLevelUps"] },
   ],
 
   // Local development does not run the container (it needs Docker and the
