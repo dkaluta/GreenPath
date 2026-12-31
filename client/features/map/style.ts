@@ -72,6 +72,8 @@ export const TREES = {
   demoSource: "demo-trees",
   demoShadow: "demo-trees-shadow",
   demoCanopy: "demo-trees-canopy",
+  /** Their badges, so whoever shows the app finds them (demoMarkLayer). */
+  demoMark: "demo-trees-mark",
 } as const;
 
 /** The marker on the parks (parkMarkerLayer). */
@@ -132,6 +134,7 @@ export function rareFilter(verified: readonly string[]): FilterSpecification {
 export const TREE_TAP_LAYERS: readonly string[] = [
   TREES.canopy,
   TREES.demoCanopy,
+  TREES.demoMark,
   TREES.rare,
 ];
 
@@ -413,6 +416,9 @@ export function buildMapStyle({
 
       // The parks, marked (parkMarkerLayer).
       parkMarkerLayer(colors),
+
+      // Demo mode's trees, marked too.
+      ...(treeTiles ? [demoMarkLayer()] : []),
 
       // Labels.
       {
@@ -791,6 +797,30 @@ function parkMarkerLayer(colors: MapColors): LayerSpecification {
       // A one-value array, not a bare number: MapLibre Android reads
       // padding only as an array (the style spec allows both).
       "icon-padding": [4],
+    },
+  };
+}
+
+/**
+ * A badge on each demo tree: a plastic chair, a Christmas tree. From further
+ * out than the trees themselves, and never hidden by another label.
+ */
+function demoMarkLayer(): LayerSpecification {
+  return {
+    id: TREES.demoMark,
+    type: "symbol",
+    source: TREES.demoSource,
+    minzoom: 12,
+    layout: {
+      "icon-image": [
+        "match",
+        ["get", "icon"],
+        "christmas",
+        iconNames.christmas,
+        iconNames.chair,
+      ],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.7, 17, 1],
+      "icon-allow-overlap": true,
     },
   };
 }

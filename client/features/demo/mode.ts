@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
  * Demo mode, for showing the app live: it adds the made-up trees of
  * shared/demo.ts to the map. Off unless turned on, and kept on this device
  * only (localStorage; on the phone, the localStorage expo-sqlite provides).
- * Nothing about it goes to the server.
+ * The server is only asked for the class's level-up (./classLevelUp.ts) and
+ * told, with a photo to identify, that it is on (./recognise.ts).
  *
  * Turning it on and off is hidden: on the web, ?demo=1 or ?demo=0 in the
  * address, or holding the map legend; on the phone, holding the "report a

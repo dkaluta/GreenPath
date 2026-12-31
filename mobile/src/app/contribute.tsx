@@ -17,6 +17,7 @@ import {
   isDemoTree,
 } from "@shared/demo";
 import { useDemoMode } from "@client/features/demo/mode";
+import { recogniseDemoTree } from "@client/features/demo/recognise";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -43,6 +44,7 @@ import {
   discardUpload,
   getNearbyReports,
   getTrees,
+  identifyTree,
   uploadPhoto,
   type UploadedPhoto,
 } from "@/lib/api";
@@ -122,6 +124,9 @@ export default function ContributeScreen() {
   const [error, setError] = useState<string | null>(null);
   /** From pressing send until the server answers, upload wait included. */
   const [sending, setSending] = useState(false);
+  /** Demo mode: Claude is looking at the photo, and which tree it found. */
+  const [recognising, setRecognising] = useState(false);
+  const [demoFound, setDemoFound] = useState<string | null>(null);
   /** Photos of the tree now, when the photo went to a report as an angle. */
   const [doneAngle, setDoneAngle] = useState<number | null>(null);
   /** What the report earned, for the thanks. */
@@ -167,15 +172,45 @@ export default function ContributeScreen() {
     setChoice(presetDemo);
     setError(null);
     setStep("place");
-    // In demo mode the photo waits until a real tree is chosen (send()):
-    // a demo tree's photo never leaves the phone.
-    if (!demo) startUpload(next.uri);
+    startUpload(next.uri);
+    if (demo) void recogniseDemo(next);
+  }
+
+  /**
+   * Demo mode: Claude looks for a plastic chair or a Christmas tree, and
+   * what it finds is chosen, unless a real tree was meanwhile. Without an
+   * answer the tree tapped on the map stays chosen.
+   */
+  async function recogniseDemo(next: Shot) {
+    const current = uploading.current;
+    if (!current) return;
+    setDemoFound(null);
+    setRecognising(true);
+    const photo = await current.done.catch(() => null);
+    const found = photo
+      ? await recogniseDemoTree(
+          identifyTree,
+          {
+            path: photo.path,
+            location: next.photoLocation,
+            accuracyM: next.accuracyM,
+          },
+          presetDemo,
+        )
+      : null;
+    // Another photo was taken, or this one was sent, or thrown away.
+    if (uploading.current !== current) return;
+    setRecognising(false);
+    if (!found) return;
+    setDemoFound(found);
+    setChoice((was) => (was === null || isDemoTree(was) ? found : was));
   }
 
   /** Stops the photo's upload, and deletes the copy if it got there. */
   function dropUpload() {
     const current = uploading.current;
     uploading.current = null;
+    setRecognising(false);
     if (!current) return;
     current.controller.abort();
     current.done.then(
@@ -210,20 +245,22 @@ export default function ContributeScreen() {
   });
   const nearby = useMemo(() => {
     if (!pin || !trees.data) return [];
-    // Demo mode adds its made-up trees here, and the one chosen on the
-    // map even if the phone's location is off indoors.
+    // Demo mode adds its made-up trees here, and first the one chosen on the
+    // map or found in the photo, wherever the phone is.
+    const first = (id: string) => id === presetDemo || id === demoFound;
     const all = demo
       ? [...trees.data.trees, ...demoTreeRecords()]
       : trees.data.trees;
     return all
       .map((tree) => ({ tree, distance: metresBetween(tree, pin) }))
-      .filter(
-        (near) =>
-          near.distance <= MATCH_RADIUS_M || near.tree.id === presetDemo,
+      .filter((near) => near.distance <= MATCH_RADIUS_M || first(near.tree.id))
+      .sort(
+        (a, b) =>
+          Number(first(b.tree.id)) - Number(first(a.tree.id)) ||
+          a.distance - b.distance,
       )
-      .sort((a, b) => a.distance - b.distance)
       .slice(0, 5);
-  }, [pin, trees.data, demo, presetDemo]);
+  }, [pin, trees.data, demo, presetDemo, demoFound]);
   // The tree the walk asked about, when it is near the pin.
   const picked =
     choice ??
@@ -235,7 +272,7 @@ export default function ContributeScreen() {
     picked ?? (trees.isSuccess && nearby.length === 0 ? NEW : null);
 
   // Reports near the pin, for another angle of a tree already photographed.
-  // Never in demo mode: nothing there leaves the phone.
+  // Never in demo mode, where they would only get in the way.
   const reports = useQuery({
     queryKey: ["contributions", "near", pin],
     queryFn: ({ signal }) => getNearbyReports(pin!, signal),
@@ -314,11 +351,13 @@ export default function ContributeScreen() {
     setSending(true);
     let photo: UploadedPhoto;
     try {
-      // A demo tree's report is answered on the phone, photo and all.
+      // A demo tree's report is answered on the phone, and the photo Claude
+      // looked at is deleted.
       photo =
         demoChoice || !pending
           ? { path: "demo", url: null }
           : await pending.done;
+      if (demoChoice) dropUpload();
     } catch {
       setSending(false);
       setError(t.contribute.errors.upload);
@@ -403,6 +442,16 @@ export default function ContributeScreen() {
         <Text style={[styles.muted, styles.latin]}>{identified.la}</Text>
       ) : null}
     </View>
+  ) : null;
+
+  // Demo mode, while Claude looks and once it has found one.
+  const recognised = recognising ? (
+    <View style={styles.row}>
+      <ActivityIndicator />
+      <Text style={styles.muted}>{t.verify.checking.title}</Text>
+    </View>
+  ) : demoFound && demoFound === effectiveChoice ? (
+    identifiedCard
   ) : null;
 
   if (failed) {
@@ -509,7 +558,10 @@ export default function ContributeScreen() {
           />
         </Pressable>
       </View>
-      <UploadStatus upload={upload} onRetry={() => startUpload(shot.uri)} />
+      <UploadStatus
+        upload={identified ? null : upload}
+        onRetry={() => startUpload(shot.uri)}
+      />
     </View>
   ) : null;
 
@@ -524,6 +576,7 @@ export default function ContributeScreen() {
     body = (
       <>
         {photoCard}
+        {recognised}
         <Text style={styles.muted}>{t.contribute.place.hint}</Text>
         {trees.isPending ? (
           <View style={styles.row}>
@@ -698,7 +751,7 @@ export default function ContributeScreen() {
           <Button
             label={t.contribute.send}
             busy={sending}
-            disabled={sending || upload?.state === "failed"}
+            disabled={sending || (upload?.state === "failed" && !identified)}
             onPress={() => void send()}
           />
           <Button

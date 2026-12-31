@@ -1,3 +1,4 @@
+import { demoVerification, isDemoTree } from "@shared/demo";
 import type {
   CreateVerificationInput,
   Verification,
@@ -29,12 +30,28 @@ export function discardUpload(path: string) {
   );
 }
 
+/**
+ * Sends the answer about a tree. One about a demo tree (shared/demo.ts) is
+ * answered here and never sent, and its photo is deleted.
+ */
+export async function sendVerification(
+  input: CreateVerificationInput,
+): Promise<Verification> {
+  if (isDemoTree(input.tree_id)) {
+    if (input.tree_photo_path) void discardUpload(input.tree_photo_path);
+    return demoVerification(input);
+  }
+  return api<Verification>("/api/verifications", {
+    method: "POST",
+    body: input,
+  });
+}
+
 /** Records the answer to "is it the same tree?". */
 export function useCreateVerification() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateVerificationInput) =>
-      api<Verification>("/api/verifications", { method: "POST", body: input }),
+    mutationFn: sendVerification,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["collection"] });
       // The trees still waiting for a name.

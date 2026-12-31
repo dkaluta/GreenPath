@@ -1,3 +1,4 @@
+import { DEMO_TREES } from "@shared/demo";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,6 +44,7 @@ describe("splitStyle", () => {
       "demo-trees-shadow",
       "demo-trees-canopy",
       PARK_MARKER,
+      "demo-trees-mark",
     ]);
     expect(base.layers.some((l) => ids.includes(l.id))).toBe(false);
     const baseIds = base.layers.map((l) => l.id);
@@ -73,7 +75,7 @@ describe("splitStyle", () => {
         }
       ).data.features;
     expect(features(false)).toHaveLength(0);
-    expect(features(true)).toHaveLength(1);
+    expect(features(true)).toHaveLength(DEMO_TREES.length);
   });
 });
 

@@ -17,6 +17,11 @@ export const identifyInputSchema = z.object({
   geotag: pointSchema
     .extend({ accuracy_m: z.number().min(0).max(10_000) })
     .nullish(),
+  /**
+   * Demo mode is on: a plastic chair or a Christmas tree is a tree too
+   * (shared/demo.ts), and the answer is then that demo tree.
+   */
+  demo: z.boolean().optional(),
 });
 export type IdentifyInput = z.infer<typeof identifyInputSchema>;
 

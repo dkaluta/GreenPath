@@ -19,6 +19,7 @@ import { PhoneOnly } from "./lib/PhoneOnly";
 import { RequireMobile } from "./lib/RequireMobile";
 import { useStatusBarColor } from "./lib/useStatusBarColor";
 import { MapLayout } from "./pages/Layout";
+import { ClassLevelUp } from "./pages/navigate/ClassLevelUp";
 
 // One line per page. Each page is downloaded the first time someone visits
 // it, so adding pages never slows down the rest of the app.
@@ -116,6 +117,8 @@ export function App() {
           <BrowserRouter>
             <StatusBarColor />
             <AuthProvider>
+              {/* Demo mode: a level-up for the whole class, over any screen. */}
+              <ClassLevelUp />
               {/* Shows a spinner while a page downloads. Pages inside
                 <Layout> or <MapLayout> get their own. */}
               <Suspense

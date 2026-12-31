@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { ClassLevelUp } from "@/check/ClassLevelUp";
 import { LaunchIntro } from "@/components/LaunchIntro";
 import { AuthProvider } from "@/lib/auth";
 import { directionReady, fixDirection } from "@/lib/direction";
@@ -129,6 +130,8 @@ export default function RootLayout() {
               }}
             />
           </Stack>
+          {/* Demo mode: a level-up for the whole class, over any screen. */}
+          <ClassLevelUp />
           <LaunchIntro />
         </ThemeProvider>
       </AuthProvider>

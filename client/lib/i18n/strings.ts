@@ -29,6 +29,14 @@ const he = {
     back: "חזרה",
   },
   /** The Hasadna's team's download, in the settings. */
+  /** Demo mode's level-up for everyone, sent by a reviewer. */
+  classLevelUp: {
+    title: "עליית שלב לכל הכיתה",
+    body: "מסך עליית השלב ייפתח אצל כל מי שמצב הדמו פתוח אצלו, גם בלי חשבון. הנקודות לא משתנות.",
+    send: "לשלוח לכולם",
+    sent: "נשלח. המסך ייפתח אצל כולם תוך כמה שניות.",
+    failed: "השליחה נכשלה. נסה/י/ו שוב.",
+  },
   exportTrees: {
     title: "העצים המאומתים",
     body: "כל העצים שאומתו, בקובץ GeoJSON. רק צוות הסדנא רואה את זה.",
@@ -1112,6 +1120,14 @@ const ar: Strings = {
     settings: "الإعدادات",
     back: "رجوع",
   },
+  /** Demo mode's level-up for everyone, sent by a reviewer. */
+  classLevelUp: {
+    title: "ارتقاء مرحلة لكل الصف",
+    body: "ستُفتح شاشة الارتقاء لدى كل من فعّل وضع العرض التجريبي، حتى بلا حساب. النقاط لا تتغير.",
+    send: "إرسال إلى الجميع",
+    sent: "أُرسلت. ستُفتح الشاشة لدى الجميع خلال ثوانٍ.",
+    failed: "تعذّر الإرسال. حاول/ي/وا مرة أخرى.",
+  },
   exportTrees: {
     title: "الأشجار التي تم التحقق منها",
     body: "كل الأشجار التي تم التحقق منها، في ملف GeoJSON. يظهر هذا لفريق هسدنا فقط.",
@@ -2190,6 +2206,14 @@ const en: Strings = {
     source: "Source code",
     settings: "Settings",
     back: "Back",
+  },
+  /** Demo mode's level-up for everyone, sent by a reviewer. */
+  classLevelUp: {
+    title: "Level up the whole class",
+    body: "Opens the level-up screen for everyone with demo mode on, with or without an account. Nobody's points change.",
+    send: "Send to everyone",
+    sent: "Sent. It opens for everyone within a few seconds.",
+    failed: "It was not sent. Try again.",
   },
   exportTrees: {
     title: "Verified trees",
