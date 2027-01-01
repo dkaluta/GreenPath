@@ -2,6 +2,7 @@ import MaskedViewClass from "@react-native-masked-view/masked-view";
 import type { ComponentType, ReactElement } from "react";
 import type { TreeKind } from "@client/features/collection/kinds";
 import {
+  Platform,
   StyleSheet,
   View,
   type ColorValue,
@@ -22,6 +23,9 @@ const MaskedView = MaskedViewClass as unknown as ComponentType<
  * grain's overlay blend needs the brown under it in the same mask, or iOS
  * blends it with nothing and it shows as plain grey. Fainter at night, as
  * the web's (client/features/collection/TreeArt.module.css).
+ *
+ * Android draws the tree plain: its masked view takes the mask once, before
+ * the picture has loaded, so the garden came out empty.
  */
 export function GrainyTree({
   kind,
@@ -34,6 +38,8 @@ export function GrainyTree({
   grain: number;
   color: ColorValue;
 }) {
+  if (Platform.OS === "android")
+    return <TreeArt kind={kind} height={height} color={color} />;
   const width = artWidth(`tree-${kind}`, height);
   return (
     <MaskedView
