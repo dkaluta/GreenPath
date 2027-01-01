@@ -278,6 +278,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 20,
     textAlign: "center",
+    // Android cuts the last line's g and p to the line: room for them, which
+    // takes none from the layout.
+    paddingBottom: 4,
+    marginBottom: -4,
   },
   why: {
     alignSelf: "center",
